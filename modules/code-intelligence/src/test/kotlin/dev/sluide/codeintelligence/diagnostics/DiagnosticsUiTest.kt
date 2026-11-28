@@ -5,6 +5,7 @@ import dev.sluide.codeintelligence.DiagnosticsSource
 import dev.sluide.codeintelligence.EditorUiFixture
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.SourceDiagnostic
+import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.SourceSeverity
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.BindingFeature
@@ -198,6 +199,141 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
         // The real delay after a change (300 ms here) runs the source again.
         robot.interact { editor.applyEdits(listOf(OffsetEdit(16, 16, " "))) }
         awaitTrue("checked again after the change") { analyses.get() == 2 }
+    }
+
+    /** The delays of the source's runner, held back until [runDelays]: the text stays changed while they wait. */
+    private val delays = mutableListOf<() -> Unit>()
+    private val sourceOriginal = "{\"a\": 1, \"a\": 2}\n"
+    private lateinit var sourceHandle: AutoCloseable
+
+    /** A JSON editor whose source finds one duplicate key at 9..12 with the fix "Rename the key", caret inside it. */
+    private fun openSourceFixes(robot: FxRobot): ExtensibleCodeEditor {
+        servers = FakeLanguageServers(listOf(PySpec()), dir, dispatch = Platform::runLater)
+        intelligence =
+            fx {
+                CodeIntelligence(
+                    servers.servers,
+                    FXCollections.observableSet(),
+                    CompletionFeature(),
+                    SourceDiagnosticsFeature(
+                        schedule = { _, action ->
+                            delays += action
+                            AutoCloseable { delays -= action }
+                        },
+                    ),
+                ) { emptyList() }
+            }
+        val rename =
+            DiagnosticsSource { _, _, _ ->
+                listOf(
+                    SourceDiagnostic(
+                        9,
+                        12,
+                        SourceSeverity.WARNING,
+                        "Duplicate key",
+                        "duplicate-key",
+                        listOf(SourceFix("Rename the key", listOf(OffsetEdit(9, 12, "\"b\"")))),
+                    ),
+                )
+            }
+        sourceHandle = fx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", rename) }
+        val editor = open(robot, dir.resolve("a.json"), sourceOriginal, listOf(intelligence))
+        awaitTrue("underlined") { styled(".diagnostic-warning").isNotEmpty() }
+        robot.interact { editor.moveCaret(10) }
+        return editor
+    }
+
+    private fun runDelays() = fx { delays.toList().also { delays.clear() } }.forEach { fx { it() } }
+
+    private fun altEnter(robot: FxRobot) {
+        val area = area()
+        robot.interact {
+            Event.fireEvent(area, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, true, false))
+        }
+    }
+
+    /** The texts of the labels in the caret popups showing. */
+    private fun popupTexts(): List<String> =
+        fx {
+            popups("caret-popup").flatMap { popup ->
+                popup.content.flatMap { (it as Parent).lookupAll(".label") }.map { (it as Label).text }
+            }
+        }.filter { it.isNotBlank() }
+
+    private fun noCaretPopup() = fx { popups("caret-popup").isEmpty() }
+
+    @Test
+    fun `Alt+Enter at a source's diagnostic lists its fix and Enter applies it as one undo step`(robot: FxRobot) {
+        val editor = openSourceFixes(robot)
+
+        altEnter(robot)
+        awaitTrue("the fix listed") { popups("caret-popup").isNotEmpty() && fixTitles().isNotEmpty() }
+        assertEquals(listOf("Rename the key"), fixTitles())
+        assertEquals(bounds(editor, 10).minX, fx { popups("caret-popup").single().x }, 1.0, "at the caret")
+
+        press(robot, KeyCode.ENTER)
+        val renamed = "{\"a\": 1, \"b\": 2}\n"
+        awaitTrue("applied") { fx { editor.text } == renamed }
+        press(robot, KeyCode.Z, shortcut = true)
+        assertEquals(sourceOriginal, fx { editor.text })
+    }
+
+    @Test
+    fun `Alt+Enter after a change says the text changed until the source has checked again`(robot: FxRobot) {
+        val editor = openSourceFixes(robot)
+        altEnter(robot)
+        awaitTrue("the fix listed") { popups("caret-popup").isNotEmpty() && fixTitles().isNotEmpty() }
+
+        typeText(robot, "x")
+        altEnter(robot)
+
+        val message = "The text changed. Ask for the quick fixes again."
+        awaitTrue("the message") { popupTexts() == listOf(message) }
+        assertEquals(1, popups("caret-popup").size, "the fix list is gone, only the message shows")
+        assertEquals(bounds(editor, 11).minX, fx { popups("caret-popup").single().x }, 1.0, "at the caret")
+
+        runDelays()
+        awaitTrue("checked again") {
+            fx {
+                (EditorDiagnostics.ownerOf(editor) as SourceDiagnosticsRunner).let { it.analysedVersion == it.version }
+            }
+        }
+        altEnter(robot)
+        awaitTrue("the fix listed again") { popupTexts() == listOf("Rename the key") }
+        assertEquals(1, popups("caret-popup").size)
+    }
+
+    @Test
+    fun `Alt+Enter where no diagnostic is says there are no quick fixes`(robot: FxRobot) {
+        val editor = openSourceFixes(robot)
+        robot.interact { editor.moveCaret(1) }
+
+        altEnter(robot)
+
+        awaitTrue("the placeholder") { popupTexts() == listOf("No quick fixes") }
+    }
+
+    @Test
+    fun `detaching the source hides its quick fix popup`(robot: FxRobot) {
+        openSourceFixes(robot)
+        altEnter(robot)
+        awaitTrue("the fix listed") { popups("caret-popup").isNotEmpty() && fixTitles().isNotEmpty() }
+
+        fx { sourceHandle.close() }
+
+        awaitTrue("no popup left") { noCaretPopup() }
+    }
+
+    @Test
+    fun `detaching the source hides its message too`(robot: FxRobot) {
+        openSourceFixes(robot)
+        typeText(robot, "x")
+        altEnter(robot)
+        awaitTrue("the message") { popupTexts().isNotEmpty() }
+
+        fx { sourceHandle.close() }
+
+        awaitTrue("no popup left") { noCaretPopup() }
     }
 
     private fun fixTitles(): List<String> =

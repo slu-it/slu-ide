@@ -181,7 +181,10 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
   offer (not in its `executeCommandProvider`, nor registered dynamically for `workspace/executeCommand`; a command
   meant for the client) is not listed; actions with only an edit, or resolved later, are. A command that appears only
   when the action is resolved is checked then: the action is not applied and the popup says the server does not offer
-  its command. The menu item is disabled "(server not running)" while the server does not run.
+  its command. The menu item is disabled "(server not running)" while the server does not run. Editors with the
+  diagnostics of an in-process source (ADR 0196) get them too, from the source's fixes at the caret (the same fix
+  offered by two findings once): one undo step, "The text changed" refuses a fix when the text moved since the
+  findings or the popup, and the menu item is never disabled.
 - **Edits in other files** (from a fix or a rename): an open editor gets them unsaved, as one undo step; a
   closed file in the project is changed on disk in one step, keeping its line breaks, its permissions and a BOM.
   Nothing changes when one of the files cannot be edited: it changed since the server made the edit or while the

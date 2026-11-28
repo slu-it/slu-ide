@@ -7,9 +7,11 @@ import dev.sluide.codeintelligence.FakeCodeEditor
 import dev.sluide.codeintelligence.FxServers
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitTrue
+import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
+import javafx.scene.control.MenuItem
 import org.eclipse.lsp4j.DidCloseTextDocumentParams
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -63,6 +65,8 @@ class EditorAttachmentTest {
             override fun fileChanged() {
                 renamesTold++
             }
+
+            override fun menuItems() = emptyList<MenuItem>()
 
             override fun close() {
                 diagnosing -= entry.name
@@ -141,6 +145,38 @@ class EditorAttachmentTest {
 
         fx.onFx { editor.fileProperty.set(folder.resolve("b.txt")) }
         assertEquals(emptyList(), diagnosing, "no source applies")
+    }
+
+    @Test
+    fun `the editor's one menu provider adds Show Quick Fixes while a diagnostics source is attached`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.json"), "{}")
+        val feature = SourceDiagnosticsFeature({}, Runnable::run, { _, _ -> AutoCloseable {} })
+        var registered: DiagnosticsSourceEntry? = null
+        val attachment =
+            fx.onFx {
+                EditorAttachment(
+                    editor,
+                    fx.servers,
+                    emptyList(),
+                    { null },
+                    { emptyList() },
+                    { null },
+                    { _, _ -> AutoCloseable {} },
+                    { registered },
+                    { target, entry -> feature.attach(target, entry.name, entry.source) },
+                    {},
+                )
+            }
+        assertEquals(emptyList(), fx.onFx { editor.menuItems().map { it.text } })
+
+        registered = json
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(listOf("Show Quick Fixes"), fx.onFx { editor.menuItems().map { it.text } })
+
+        registered = null
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(emptyList(), fx.onFx { editor.menuItems().map { it.text } })
     }
 
     @Test

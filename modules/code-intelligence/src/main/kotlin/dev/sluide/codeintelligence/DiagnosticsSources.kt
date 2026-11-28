@@ -1,5 +1,6 @@
 package dev.sluide.codeintelligence
 
+import javafx.scene.control.MenuItem
 import java.nio.file.Path
 
 /** A registered diagnostics source; told apart by identity, so one source may be added twice. */
@@ -17,6 +18,9 @@ internal class DiagnosticsSourceEntry(
  */
 internal interface AttachedDiagnostics : AutoCloseable {
     fun fileChanged()
+
+    /** The items the editor's context menu shows while this is attached (the source's quick fixes). */
+    fun menuItems(): List<MenuItem>
 }
 
 /**

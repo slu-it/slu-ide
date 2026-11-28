@@ -2,6 +2,7 @@ package dev.sluide.codeintelligence.diagnostics
 
 import dev.sluide.codeintelligence.AttachedDiagnostics
 import dev.sluide.codeintelligence.DiagnosticsSource
+import dev.sluide.codeintelligence.quickfix.SourceQuickFixes
 import dev.sluide.codeintelligence.ui.HoverFeature
 import dev.sluide.codeintelligence.ui.fxDelay
 import dev.sluide.fileviewers.ExtensibleCodeEditor
@@ -38,11 +39,15 @@ internal class SourceDiagnosticsFeature(
         val owner = EditorDiagnostics.own(editor, runner)
         val providers = listOf(diagnosticHover(runner::diagnostics, DIAGNOSTICS_CSS))
         val popup = hover.attach(editor) { providers }
+        val quickFixes = SourceQuickFixes(editor, runner)
         return object : AttachedDiagnostics {
             override fun fileChanged() = runner.fileChanged()
 
+            override fun menuItems() = quickFixes.menuItems()
+
             override fun close() {
                 popup.close()
+                quickFixes.close()
                 owner.close()
                 runner.close()
                 gutter.show(null)

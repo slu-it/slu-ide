@@ -95,7 +95,7 @@ keys of a popup are taken only while it shows, before the editor's own; otherwis
 | Alt+F7 (Option+F7 on macOS) | Find usages of the name at the caret (Navigate → Find Usages shows it) |
 | Ctrl+Space (Ctrl on macOS too) | Completion at the caret (also opens by itself after a typed `.` or while typing a name; in `.http` files also after `{{`, `$`, `-`, `/`) |
 | Shortcut+P | Signature help at the caret (also opens by itself after a typed `(` or `,` in a call) |
-| Alt+Enter (Option+Enter on macOS) | Show the quick fixes at the caret or selection (also Show Quick Fixes in the context menu) |
+| Alt+Enter (Option+Enter on macOS) | Show the quick fixes at the caret or selection (also Show Quick Fixes in the context menu); also for diagnostics sources |
 | Shift+F6 | Rename the name at the caret: a field at the name takes the focus (also Rename… in the context menu) |
 | Shortcut+F12 | File structure of the file in the search popup (Navigate → File Structure shows it; the editor's binding takes the key first) |
 | Shortcut+Alt+Shift+O | Go to Symbol… (Menus table above; search popup over the project's symbols) |

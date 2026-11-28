@@ -53,7 +53,9 @@ internal class EditorAttachment(
     // A provider per editor, not per binding: the editor's menu items cannot be removed, and a file renamed back and
     // forth binds again.
     init {
-        editor.addContextMenuItems { target -> binding?.menuItems(target).orEmpty() }
+        editor.addContextMenuItems { target ->
+            binding?.menuItems(target).orEmpty() + sourceDiagnostics?.menuItems().orEmpty()
+        }
     }
 
     private val fileSubscription = editor.file.subscribe { file -> follow(file) }

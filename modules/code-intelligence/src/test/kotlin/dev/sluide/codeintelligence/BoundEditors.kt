@@ -69,6 +69,8 @@ internal class OverlayEditor(
 
     override fun applyEdits(edits: List<OffsetEdit>): Boolean {
         if (!editable) return false
+        // As the real editor's sortedEdits: edits outside the text are an IllegalArgumentException.
+        edits.forEach { require(it.start in 0..it.end && it.end <= currentText.length) { "$it is outside the text" } }
         appliedBatches += edits
         batch(edits.sortedByDescending { it.start }.map { Triple(it.start, it.end, it.text) })
         return true

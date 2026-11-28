@@ -9,10 +9,11 @@ internal fun interface DiagnosticsOwner {
 }
 
 /**
- * The diagnostics of each editor for the features that act on them rather than show them (ADR 0196): the quick fixes
- * of a source's diagnostics and Next/Previous Problem. Per editor its current [DiagnosticsOwner] and the hover that
- * opens at an offset as F1 does at the caret. Each is set by whoever attaches it and removed when its handle closes
- * (detach, rename, editor disposed, window closed); nothing else removes it, as each holds its editor. FX thread.
+ * The diagnostics of each editor for the features that act on them rather than show them (ADR 0196): Next/Previous
+ * Problem (the quick fixes of a source's diagnostics take their runner directly). Per editor its current
+ * [DiagnosticsOwner] and the hover that opens at an offset as F1 does at the caret. Each is set by whoever attaches it
+ * and removed when its handle closes (detach, rename, editor disposed, window closed); nothing else removes it, as each
+ * holds its editor. FX thread.
  */
 internal object EditorDiagnostics {
     private val owners = HashMap<ExtensibleCodeEditor, DiagnosticsOwner>()

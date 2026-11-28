@@ -52,18 +52,25 @@ server and without `code-intelligence` knowing JSON or YAML.
 - **Hover split:** `HoverFeature.attach(editor, providers)` runs the popup and its model without a `DocumentBinding`;
   the binding path calls it with the binding's providers. A source-attached editor's hover has the diagnostics'
   provider (`diagnosticHover`) as its only one; F1 and the mouse rest work as in a served editor.
-- **Registry** (`diagnostics/EditorDiagnostics`, internal, for the quick fixes of source diagnostics and Next/Previous
-  Problem): per editor (entries removed when their handles close; nothing else removes them, as each holds its
-  editor) the current `DiagnosticsOwner`, whose
-  `diagnostics()` gives the diagnostics shown now, placed in the current text, and the hover that opens at an offset
+- **Registry** (`diagnostics/EditorDiagnostics`, internal, for Next/Previous Problem; the quick fixes of source
+  diagnostics take their runner directly): per editor (entries removed when their handles close; nothing else removes
+  them, as each holds its editor) the current `DiagnosticsOwner`, whose `diagnostics()` gives the diagnostics shown now, placed in the current text, and the hover that opens at an offset
   (`showHoverAt(editor, offset)`, as F1 does at the caret). `DiagnosticsFeature` and `SourceDiagnosticsRunner` own
   an editor's diagnostics while attached, `HoverFeature` registers the hover; a handle closed late leaves the newer
   owner. A source's owner is the runner, whose `analysedVersion` (the version of the text the shown diagnostics were
   made for) and `version` (the current one) tell whether the offsets of their fixes still fit the text;
   `fixesAt(start, end)` gives the fixes of the diagnostics there (the overlap rule of the quick fixes in ADR 0148), or
   `null` while the text changed since they were found.
-- **Later in this round:** the JSON and YAML checks (module `json-yaml`, registered in `ide`), the quick fixes of
-  source diagnostics (Alt+Enter) and F2 / Shift+F2 (Next / Previous Problem) come in later packages.
+- **Quick fixes** (`quickfix/SourceQuickFixes`, decided here): a source-attached editor gets Alt+Enter and "Show
+  Quick Fixes" (shown always, accelerator text only) from the runner's `fixesAt` at the selection, listed in a
+  `CaretPopup` of the `SourceFix`es themselves (`QuickFix` is bound to an lsp4j code action), an identical fix of two
+  findings once. `null` (text changed) shows "The text changed. Ask for the quick fixes again."; choosing checks the
+  version again, then `applyEdits` as one undo step, "The fix could not be applied." if it refuses. The controller
+  is made and closed with the source's attachment, its menu item reaches the editor's one provider through
+  `AttachedDiagnostics.menuItems`. Edits that do not fit the text (a source's bug) show the "could not be applied"
+  message, as a refusal does.
+- **Later in this round:** the JSON and YAML checks (module `json-yaml`, registered in `ide`) and F2 /
+  Shift+F2 (Next / Previous Problem) come in later packages.
 
 Rejected:
 - **A fake language server per format:** a protocol translation for one notification, and a server spec would bring
