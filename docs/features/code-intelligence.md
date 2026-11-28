@@ -4,13 +4,13 @@
 the binding in `binding`, the banners and the restart item in `server`, the popups in `ui`, navigation in
 `navigation`, completion and signature help in `completion` and `signature`, diagnostics, quick fixes and semantic
 colours in `diagnostics`, `quickfix` and `semantic`, edits of other files in `edits`, rename in `rename`, file
-structure and go to symbol in `symbols`); wired per window by
+structure and go to symbol in `symbols`, the key path at the caret in `keypath`); wired per window by
 `ide/.../codeintelligence/CodeIntelligenceWiring`, the Navigate menu by `ide/.../codeintelligence/NavigateMenu`;
 decisions in [ADR 0145](../adr/0145-code-intelligence-module.md), [ADR 0146](../adr/0146-navigation.md),
 [ADR 0147](../adr/0147-completion-signature-help-and-docs.md),
 [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting.md),
-[ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md) and
-[ADR 0196](../adr/0196-in-process-diagnostics-sources.md)
+[ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md),
+[ADR 0196](../adr/0196-in-process-diagnostics-sources.md) and [ADR 0197](../adr/0197-key-paths-at-the-caret.md)
 
 Code editors of files a language server serves get code intelligence from it: Python (`.py`, `.pyi`, `.pyw`)
 through ty ([python.md](python.md)), and TypeScript and JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`,
@@ -205,6 +205,17 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
 - **Semantic highlighting:** parameters, `self` and `cls`, and builtin constants (`__name__`, `NotImplemented`) get
   subtle colours of their own over the usual highlighting, in the dark and the light theme; they follow about 0.5 s
   after typing. It cannot be turned off yet.
+
+## Key paths at the caret
+Decision in [ADR 0197](../adr/0197-key-paths-at-the-caret.md). Editors no server serves can get the path of the value
+at the caret from a key path source inside the app (meant for JSON and YAML; the sources and their notations come with
+the rest of round 2 of [the JSON/YAML editing ideas](../ideas/json-yaml-editing.md)): the status bar below the text
+shows it as crumbs, e.g. `doc 2 › spec › containers › [1] › image`, following the caret. More than eight crumbs show the
+first, `…` and the last six; the `…` and the whole item have the full path as a tooltip. A click on a crumb moves the
+caret to that ancestor (Back returns), and the focus stays in the text. The path is indexed like a diagnostics source's
+checks (at once, then 0.3 s after the last change, longer on big files); while a newer text waits for its index the
+last path stays, dimmed, and its crumbs do not jump. Where the caret is on no value (blank text, after a syntax error)
+the bar stays and shows nothing, so the text does not move.
 
 ## Rename
 Decision in [ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md).

@@ -2,7 +2,9 @@
 
 - Status: accepted; amends [0145](0145-code-intelligence-module.md) (a second kind of source beside the completion
   sources) and [0148](0148-diagnostics-quick-fixes-semantic-highlighting.md) (the gutter column kept by one shared
-  accessor, a registry of each editor's diagnostics); see [0195](0195-http-file-completion.md),
+  accessor, a registry of each editor's diagnostics); amended by [0197](0197-key-paths-at-the-caret.md) (the scheduling moved into
+  `SourceRunner`, placing off the FX thread, `AttachedDiagnostics` became `AttachedSource`); see
+  [0195](0195-http-file-completion.md),
   [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-28
 
@@ -24,7 +26,7 @@ server and without `code-intelligence` knowing JSON or YAML.
   shows the first registered source that applies, next to its completion source. Adding or closing a handle attaches
   or detaches live; a rename to a file that no source applies to, or to a served one, detaches (the running analysis
   cancelled, the overlay cleared, the gutter pointed away, the hover gone), a rename back attaches again. A rename
-  the same source stays for is told to it (`AttachedDiagnostics.fileChanged`), as a source may read the name (JSON's
+  the same source stays for is told to it (`AttachedDiagnostics.fileChanged`, now `AttachedSource`, ADR 0197), as a source may read the name (JSON's
   dialect from the extension): the version is raised, so a result out now is dropped, the running analysis is
   cancelled, what shows goes, and a new analysis starts at once, or when the one out has ended.
 - **Scheduling** (`SourceDiagnosticsRunner`, one per attached editor): one analysis at once when it attaches, then
@@ -37,7 +39,8 @@ server and without `code-intelligence` knowing JSON or YAML.
   exception's class only (its message may quote the text) and shows nothing; the next change runs it again. The
   analysis runs on an injected `Executor` (a virtual thread per run), the result comes back through an injected
   `dispatch` (`Platform::runLater`), the delays through the `schedule` of the other features (`fxDelay`); everything
-  but `analyze` runs on the FX thread, and a result that arrives after the detach is ignored.
+  but `analyze` runs on the FX thread (and, since ADR 0197, the placing below), and a result that arrives after the
+  detach is ignored.
 - **Conversion** (`placeSourceDiagnostics`): each finding becomes an lsp4j `Diagnostic` (severity mapped, message,
   `source` = the registered name, `code`, `data` = its `List<SourceFix>`, no `range`, as it never goes to a server) and
   a `PlacedDiagnostic` with offsets clamped to the text and an empty range `widened` as in ADR 0148. So the underlines
@@ -68,7 +71,7 @@ server and without `code-intelligence` knowing JSON or YAML.
   (`runner.checked` false) "The file is still being checked. Try again in a moment."; choosing checks the
   version again, then `applyEdits` as one undo step, "The fix could not be applied." if it refuses. The controller
   is made and closed with the source's attachment, its menu item reaches the editor's one provider through
-  `AttachedDiagnostics.menuItems`. Edits that do not fit the text (a source's bug) show the "could not be applied"
+  `AttachedDiagnostics.menuItems` (now `AttachedSource`, ADR 0197). Edits that do not fit the text (a source's bug) show the "could not be applied"
   message, as a refusal does.
 - **One caret overlay per editor** (`ui/CaretOverlays`, internal, FX thread): the hover popup, the quick-fix lists
   (LSP and source) and the caret notes (problem navigation, source quick fixes, rename, File Structure) replace each
