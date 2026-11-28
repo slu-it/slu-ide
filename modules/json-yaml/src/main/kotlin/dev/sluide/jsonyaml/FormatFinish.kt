@@ -7,8 +7,10 @@ private val log = System.getLogger(FormatFinish::class.java.name)
  * and how it turns the size guard into a refusal. A new transform:
  * 1. builds the result into a [FormatBuilder] inside [guarded], so that a result past the limit becomes
  *    `Refused(`[FormatRefusals.TOO_LARGE]`)` while it is built;
- * 2. calls [finish] with the replaced range `[start, end)` of the input, the built [FormatFinish.finish] `result`, the
- *    caret, its re-check (true when the result still holds the input's data) and its caret [CaretAnchor];
+ * 2. calls [finish] with the replaced range `[start, end)` of the input, the built text as `result`, the caret, its
+ *    re-check (true when the result still holds the input's data) and its caret [CaretAnchor]. The anchor counts
+ *    significant characters in the result, not in the input: a transform that moves text (Sort Keys) gives the
+ *    caret's position in the new order;
  * 3. returns that outcome: `Unchanged` when the result equals the input slice, a refusal (logged without any content)
  *    when the re-check fails, else `Changed` with the caret placed in the new text.
  */
