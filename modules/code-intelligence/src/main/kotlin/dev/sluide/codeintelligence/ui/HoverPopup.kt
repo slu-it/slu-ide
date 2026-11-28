@@ -2,6 +2,7 @@ package dev.sluide.codeintelligence.ui
 
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
+import dev.sluide.codeintelligence.diagnostics.EditorDiagnostics
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import javafx.animation.PauseTransition
 import javafx.scene.Node
@@ -87,17 +88,24 @@ internal class HoverPopup(
 /**
  * The hover popup of a binding (ADR 0145): asks [DocumentBinding.hovers] when the mouse rests on a character for
  * [restDelay], or at the caret on F1 (only while there are providers), and hides on another character, typing,
- * scrolling, a click and Escape.
+ * scrolling, a click and Escape. The same without a binding for an editor a diagnostics source serves, with the
+ * providers given ([attach] with an editor, ADR 0196). It is the editor's hover in [EditorDiagnostics], which opens it
+ * at an offset as F1 does at the caret.
  */
 internal class HoverFeature(
     private val restDelay: Duration = 500.milliseconds,
     private val schedule: (Duration, () -> Unit) -> AutoCloseable = ::fxDelay,
 ) : BindingFeature {
-    override fun attach(binding: DocumentBinding): AutoCloseable {
-        val editor = binding.editor
+    override fun attach(binding: DocumentBinding): AutoCloseable = attach(binding.editor, binding.hovers::providers)
+
+    /** The hover popup of [editor], asking [providers] (in their order), until the handle is closed. */
+    fun attach(
+        editor: ExtensibleCodeEditor,
+        providers: () -> List<HoverProvider>,
+    ): AutoCloseable {
         lateinit var model: HoverModel
         val popup = HoverPopup(editor) { model.hiddenByView() }
-        model = HoverModel(binding.hovers::providers, popup, restDelay, schedule)
+        model = HoverModel(providers, popup, restDelay, schedule)
         val handles =
             listOf(
                 popup,
@@ -119,6 +127,7 @@ internal class HoverFeature(
                     }
                 },
                 editor.addKeyBinding(KeyCodeCombination(KeyCode.F1)) { model.showAt(editor.caretOffset) },
+                EditorDiagnostics.hover(editor, model::showAt),
             )
         return AutoCloseable { handles.asReversed().forEach { it.close() } }
     }
