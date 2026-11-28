@@ -102,8 +102,12 @@ format, built in the background like the checks, and shown without a language se
   attachment. The provider asks `placeAt(offset)`; while the editor is dirty the submenu `Copy JSON Path` holds one
   disabled note `(save first: the preview shows the saved file)`, as the offsets are into the saved text; a stale
   index gives `(checking…)`; no place, no items. The items are the copy menu's `copyChoices`.
-- **Later in round 2:** the JSON and YAML index (`json-yaml`), the preview's copy menu and the wiring in `ide` come in
-  their own packages; they amend this ADR where they decide more.
+- **JSON and YAML** (`json-yaml/KeyPaths`, mapping in `ide/.../codeintelligence/JsonYamlKeyPaths.kt`, registered in
+  `CodeIntelligenceWiring`): the index and notations are json-yaml's; `ide` only maps. Prefix `doc N` for YAML with
+  several documents, `line N` for JSON Lines (dialect from the path at each run); crumbs `root`, names (escaped, cut at
+  40 with `…`), `[n]`, `?` and `*name` as given; copies `jq / yq`, `JSONPath`, `JSON Pointer`, `Dotted`, all disabled
+  with "at the root" or "a key that is not a string", only Dotted with "not expressible in this notation"; the tooltip
+  is the jq path. See [json-yaml-paths.md](../features/json-yaml-paths.md).
 
 Rejected:
 - **Re-adding the status item on each caret move:** it would flicker and change places with other items; the node

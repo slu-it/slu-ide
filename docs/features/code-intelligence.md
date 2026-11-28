@@ -133,7 +133,7 @@ while the document is served. `ConfigProblemsModel`, `ConfigProblemsBanner`; ADR
 - **Key paths in JSON and YAML:** the context menu of such an editor has **Copy JSON / YAML Path** and
   **Go to JSON / YAML Path…**. Shortcut+Alt+Shift+C copies the jq / yq path, and Shortcut+Alt+Shift+G or
   **Navigate → Go to JSON/YAML Path…** opens the field that jumps to a typed path
-  ([ADR 0197](../adr/0197-key-paths-at-the-caret.md)).
+  ([json-yaml-paths.md](json-yaml-paths.md), [ADR 0197](../adr/0197-key-paths-at-the-caret.md)).
 
 ## Completion and documentation
 Decision in [ADR 0147](../adr/0147-completion-signature-help-and-docs.md).
@@ -212,8 +212,8 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
 
 ## Key paths at the caret
 Decision in [ADR 0197](../adr/0197-key-paths-at-the-caret.md). Editors no server serves can get the path of the value
-at the caret from a key path source inside the app (meant for JSON and YAML; the sources and their notations come with
-the rest of round 2 of [the JSON/YAML editing ideas](../ideas/json-yaml-editing.md)): the status bar below the text
+at the caret from a key path source inside the app (JSON and YAML, with their notations and labels in
+[json-yaml-paths.md](json-yaml-paths.md)): the status bar below the text
 shows it as crumbs, e.g. `doc 2 › spec › containers › [1] › image`, following the caret. More than eight crumbs show the
 first, `…` and the last six; the `…` and the whole item have the full path as a tooltip. A click on a crumb moves the
 caret to that ancestor (Back returns), and the focus stays in the text. The path is indexed like a diagnostics source's
