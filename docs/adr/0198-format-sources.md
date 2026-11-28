@@ -71,8 +71,8 @@ the format, computed in the background, applied as a user edit.
 - **What sources promise** (the JSON and YAML transforms in `json-yaml`, mapped in `ide`):
   - Safety re-check: each transform checks its own output before answering, and answers `Refused("<Action> would change
     the data; nothing was changed.")` with a log line without content when it fails. Reformat and Minify keep the
-    significant JSON token sequence (Minify also ignores comments and trailing commas) or the YAML event stream without
-    marks and comments; Sort Keys' output parses and has the input's canonical form (keys sorted recursively, comments
+    significant JSON token sequence (Minify also ignores comments and trailing commas), or the YAML event stream without
+    marks plus each comment's text and the number of nodes before it; Sort Keys' output parses and has the input's canonical form (keys sorted recursively, comments
     dropped).
   - Size guard: a result over 64 MiB is refused ("The result would be larger than 64 MiB."), checked while it is built,
     as indenting a deep minified file grows quadratically. Invalid text is refused with "Line N has a syntax error."
