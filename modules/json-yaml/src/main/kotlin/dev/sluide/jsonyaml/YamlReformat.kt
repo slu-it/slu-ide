@@ -115,8 +115,6 @@ internal class YamlReformat(
                 frames.removeLastOrNull()
             }
 
-            YamlEv.DOC_END -> {}
-
             else -> {
                 val role = nextRole()
                 val question = if (role == Role.KEY) explicitQuestion(i) else -1
@@ -162,9 +160,8 @@ internal class YamlReformat(
         if (block) {
             frames.add(Frame(scan.kind[i] == YamlEv.MAP, col, lines.column(content)))
         } else if (scan.kind[i] == YamlEv.MAP || scan.kind[i] == YamlEv.SEQ) {
-            val skipped = skipFlow(i)
-            next = skipped.first
-            nodeEnd = skipped.second
+            next = skipFlow(i)
+            nodeEnd = scan.end[next - 1]
             layoutFlow(i, next, nodeEnd)
         }
         keyColon(nodeEnd)
@@ -297,23 +294,21 @@ internal class YamlReformat(
     }
 
     /**
-     * The index after the flow collection that starts with event [i], and the end offset of its closing bracket;
+     * The index after the flow collection that starts with event [i] (its last event ends at the closing bracket);
      * scalars inside that span lines keep their trailing whitespace and blank lines.
      */
-    private fun skipFlow(i: Int): Pair<Int, Int> {
+    private fun skipFlow(i: Int): Int {
         var depth = 0
         var j = i
-        var end: Int
         do {
             when (scan.kind[j]) {
                 YamlEv.MAP, YamlEv.SEQ -> depth++
                 YamlEv.END -> depth--
                 YamlEv.SCALAR -> protectScalar(j)
             }
-            end = scan.end[j]
             j++
         } while (depth > 0)
-        return j to end
+        return j
     }
 
     private fun protectScalar(event: Int) {

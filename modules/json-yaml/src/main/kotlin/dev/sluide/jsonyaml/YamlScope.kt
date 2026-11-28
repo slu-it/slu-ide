@@ -24,7 +24,6 @@ internal object YamlScope {
             }
         }
         val doc = docs.lastBelow(selection.start + 1)
-        if (doc < 0) return null
         val docEnd = if (doc + 1 < docs.size) docs[doc + 1] else scan.text.length
         if (selection.end > docEnd) return null
         val documentLines = {
@@ -33,7 +32,7 @@ internal object YamlScope {
             if (first == 0 && last == lines.count - 1) null else YamlScopeLines(first, last, false)
         }
         val node = smallestNode(scan, docEvents[doc], selection) ?: return documentLines()
-        return YamlScopeLines(lines.lineOf(node.first), lines.lineOf(maxOf(node.second - 1, node.first)), true)
+        return YamlScopeLines(lines.lineOf(node.start), lines.lineOf(maxOf(node.end - 1, node.start)), true)
     }
 
     /** The start and end of the smallest non-root node of the document starting at event [first] covering [selection]. */
@@ -41,10 +40,10 @@ internal object YamlScope {
         scan: YamlScan,
         first: Int,
         selection: FormatScope,
-    ): Pair<Int, Int>? {
+    ): Span? {
         val starts = ArrayList<Int>()
         val ends = ArrayList<Int>()
-        var best: Pair<Int, Int>? = null
+        var best: Span? = null
 
         fun leave(
             start: Int,
@@ -78,13 +77,19 @@ internal object YamlScope {
     }
 
     private fun better(
-        best: Pair<Int, Int>?,
+        best: Span?,
         start: Int,
         end: Int,
         selection: FormatScope,
-    ): Pair<Int, Int>? {
+    ): Span? {
         if (start > selection.start || end < selection.end) return best
-        if (best != null && best.second - best.first <= end - start) return best
-        return start to end
+        if (best != null && best.end - best.start <= end - start) return best
+        return Span(start, end)
     }
+
+    /** The source range of a node. */
+    private class Span(
+        val start: Int,
+        val end: Int,
+    )
 }

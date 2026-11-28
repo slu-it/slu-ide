@@ -40,10 +40,10 @@ internal object YamlFlowSpacing {
                         p++
                     }
 
-                    c == '[' || c == '{' || c == '?' -> {
+                    c == '[' || c == '{' -> {
                         if (needSpace) out.append(' ')
                         out.append(c)
-                        needSpace = c == '?'
+                        needSpace = false
                         lastWord = false
                         p++
                     }
@@ -68,9 +68,6 @@ internal object YamlFlowSpacing {
                         word(p, q)
                         p = q
                     }
-                }
-                if (needSpace && p < to && (text[p] == ',' || text[p] == ':' || text[p] == ']' || text[p] == '}')) {
-                    needSpace = false
                 }
             }
         }

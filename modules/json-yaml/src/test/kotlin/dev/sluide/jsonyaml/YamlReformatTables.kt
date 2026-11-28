@@ -260,6 +260,13 @@ internal object YamlReformatTables {
                 y("¦a:\n¦    # c\n¦\n¦    b: 1"),
                 y("¦a:\n¦  # c\n¦\n¦  b: 1"),
             ),
+            YamlRow("a comment at the very start of the text", y("¦# top\n¦a:    1"), y("¦# top\n¦a: 1")),
+            YamlRow("trailing whitespace after a comment goes", y("¦a: 1 # c··\n¦b:   2"), y("¦a: 1 # c\n¦b: 2")),
+            YamlRow(
+                "a comment before a CRLF line break",
+                y("¦a:   1 # c\n¦b: 2").replace("\n", "\r\n"),
+                y("¦a: 1 # c\n¦b: 2").replace("\n", "\r\n"),
+            ),
         )
 
     val blockScalars =
@@ -366,6 +373,7 @@ internal object YamlReformatTables {
                 y("¦a: [k: 1, l : 2, \"m\" : 3]"),
                 y("¦a: [k: 1, l: 2, \"m\": 3]"),
             ),
+            YamlRow("closing brackets in a row", y("¦a: {b: {c: 1} }\n¦d: [ [1] ]"), y("¦a: {b: {c: 1}}\n¦d: [[1]]")),
         )
 
     val explicitKeys =
@@ -419,6 +427,11 @@ internal object YamlReformatTables {
                 "a multi-line flow value ends the explicit entry",
                 y("¦x:\n¦    ? a\n¦    : [1,\n¦        2]\n¦    y: 1"),
                 y("¦x:\n¦  ? a\n¦  : [1,\n¦      2]\n¦  y: 1"),
+            ),
+            YamlRow(
+                "the last line of a block scalar in an explicit entry and its blank lines",
+                y("¦x:\n¦    ? a\n¦    : |\n¦        t··\n¦·····\n¦\n¦        u··\n¦    y: 1"),
+                y("¦x:\n¦  ? a\n¦  : |\n¦      t··\n¦···\n¦\n¦      u··\n¦  y: 1"),
             ),
         )
 }

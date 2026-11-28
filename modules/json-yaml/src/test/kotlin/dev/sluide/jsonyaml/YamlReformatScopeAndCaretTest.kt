@@ -98,6 +98,21 @@ internal class YamlReformatScopeAndCaretTest {
                     y("¦a:    1\n¦---\n¦# c\n¦b: 2"),
                 ),
                 MarkedRow(
+                    "a node in the second document",
+                    y("¦a: 1\n¦---\n¦b:\n¦    c:    «2»"),
+                    y("¦a: 1\n¦---\n¦b:\n¦    c: 2"),
+                ),
+                MarkedRow(
+                    "a node in the third document",
+                    y("¦x:    1\n¦---\n¦y:    2\n¦---\n¦z:\n¦  w:    «3»"),
+                    y("¦x:    1\n¦---\n¦y:    2\n¦---\n¦z:\n¦  w: 3"),
+                ),
+                MarkedRow(
+                    "a selection outside any node of the only document drops trailing blank lines",
+                    y("¦«#» c\n¦a:    1\n¦\n¦"),
+                    y("¦# c\n¦a: 1"),
+                ),
+                MarkedRow(
                     "a scalar at the end of its line formats that line only",
                     y("¦a:     «1»\n¦b:    2"),
                     y("¦a: 1\n¦b:    2"),

@@ -5,7 +5,6 @@ import org.yaml.snakeyaml.error.YAMLException
 import org.yaml.snakeyaml.events.AliasEvent
 import org.yaml.snakeyaml.events.CollectionEndEvent
 import org.yaml.snakeyaml.events.CollectionStartEvent
-import org.yaml.snakeyaml.events.DocumentEndEvent
 import org.yaml.snakeyaml.events.DocumentStartEvent
 import org.yaml.snakeyaml.events.MappingStartEvent
 import org.yaml.snakeyaml.events.ScalarEvent
@@ -19,7 +18,6 @@ import java.io.StringReader
 /** The event kinds of a [YamlScan] and the bits of its `flags`. */
 internal object YamlEv {
     const val DOC_START = 0
-    const val DOC_END = 1
     const val SCALAR = 2
     const val ALIAS = 3
     const val MAP = 4
@@ -163,14 +161,10 @@ internal object YamlScanner {
                 if (++events % CANCEL_INTERVAL == 0 && cancelled()) return YamlScanResult.Cancelled
                 val start = offsets.offset(event.startMark)
                 val end = offsets.offset(event.endMark)
-                scan.fingerprint.add(event, start, end)
+                scan.fingerprint.add(event, start)
                 when (event) {
                     is DocumentStartEvent -> {
                         scan.add(YamlEv.DOC_START, start, end, start, 0)
-                    }
-
-                    is DocumentEndEvent -> {
-                        scan.add(YamlEv.DOC_END, start, end, start, 0)
                     }
 
                     is AliasEvent -> {
