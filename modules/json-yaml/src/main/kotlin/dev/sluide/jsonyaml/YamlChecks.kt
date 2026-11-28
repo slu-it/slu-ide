@@ -12,7 +12,7 @@ object YamlChecks {
 
     private const val CANCEL_INTERVAL = 1024
 
-    private fun options() =
+    internal fun options() =
         LoaderOptions().apply {
             setProcessComments(false)
             // The default (3 MB) would reject large files the editor shows.

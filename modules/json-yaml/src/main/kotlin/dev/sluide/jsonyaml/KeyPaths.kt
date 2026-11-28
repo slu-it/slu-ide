@@ -1,5 +1,9 @@
 package dev.sluide.jsonyaml
 
+import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.error.YAMLException
+import java.io.StringReader
+
 object KeyPaths {
     private const val CANCEL_INTERVAL = 1024
 
@@ -27,6 +31,29 @@ object KeyPaths {
             stopped = !builder.document(parser, bom, text.length, 0)
         }
         if (stopped) return null
+        return builder.index()
+    }
+
+    /**
+     * The index of the YAML [text]: the events before the first syntax error (open collections end there) and above
+     * the depth limit, over the stream as [YamlChecks] reads it; null when [cancelled] says so (asked every 1024
+     * events). Aliases are never expanded.
+     */
+    fun yaml(
+        text: String,
+        cancelled: () -> Boolean = { false },
+    ): KeyPathIndex? {
+        val offsets = YamlOffsets(text)
+        val builder = YamlKeyPathBuilder(text, offsets)
+        try {
+            var events = 0
+            for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) {
+                if (++events % CANCEL_INTERVAL == 0 && cancelled()) return null
+                if (!builder.accept(event)) break
+            }
+        } catch (e: YAMLException) {
+            builder.truncate(yamlProblem(e, offsets, text.length).offset)
+        }
         return builder.index()
     }
 
