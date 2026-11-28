@@ -41,6 +41,9 @@ internal class KeyPathEditor(
     /** What a right-click on the status item opens at a screen point; nothing until a feature sets it. */
     var onStatusMenu: ((screenX: Double, screenY: Double) -> Unit)? = null
 
+    /** What opens the Go to field; nothing until a feature sets it. Whether it opened. */
+    var onGoTo: (() -> Boolean)? = null
+
     /** What the status item shows now. */
     var shown = KeyPathShown(null, false)
         private set
@@ -69,9 +72,17 @@ internal class KeyPathEditor(
      */
     fun jump(crumb: KeyPathCrumb): Boolean {
         if (!runner.fresh) return false
-        record(positionAt(editor.caretOffset), positionAt(crumb.offset))
-        editor.jumpTo(crumb.offset)
+        moveTo(crumb.offset)
         return true
+    }
+
+    /**
+     * Moves the caret to [offset] of the fresh index's text as a navigation jump does: recorded in the history, the
+     * focus left where it is.
+     */
+    fun moveTo(offset: Int) {
+        record(positionAt(editor.caretOffset), positionAt(offset))
+        editor.jumpTo(offset)
     }
 
     private fun positionAt(offset: Int): SourcePosition {

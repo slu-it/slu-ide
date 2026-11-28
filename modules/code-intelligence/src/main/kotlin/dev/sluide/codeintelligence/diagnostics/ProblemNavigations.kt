@@ -35,7 +35,7 @@ internal class ProblemNavigations {
         all.entries.firstOrNull { isFocused(it.key) && it.value.hasOwner }?.value
 }
 
-private fun hasFocus(editor: ExtensibleCodeEditor): Boolean {
+internal fun hasFocus(editor: ExtensibleCodeEditor): Boolean {
     val area = editor.popupOwner ?: return false
     return area.scene?.focusOwner === area
 }

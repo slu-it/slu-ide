@@ -10,6 +10,7 @@ import dev.sluide.codeintelligence.keypath.KeyPathEditors
 import dev.sluide.codeintelligence.keypath.KeyPathFeature
 import dev.sluide.codeintelligence.keypath.KeyPathShown
 import dev.sluide.codeintelligence.keypath.KeyPathStatus
+import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.ServerAvailability
 import dev.sluide.languageservers.ServerState
@@ -209,7 +210,12 @@ class CodeIntelligenceTest {
      */
     private fun keyPathing(spec: PySpec): CodeIntelligence {
         fx = FxServers(folder, spec)
-        return fx.onFx {
+        return anotherKeyPathing()
+    }
+
+    /** Another window's code intelligence over the servers of [keyPathing], built the same way. */
+    private fun anotherKeyPathing(): CodeIntelligence =
+        fx.onFx {
             CodeIntelligence(
                 fx.servers,
                 FXCollections.observableSet(),
@@ -218,7 +224,6 @@ class CodeIntelligenceTest {
                 KeyPathFeature(Runnable::run, Runnable::run, delaysNeverRun) { _, _, _ -> NoStatus },
             ) { emptyList() }
         }
-    }
 
     /** The name of the key path source attached to [editor], `null` for none. */
     private fun keyPathsOf(editor: ExtensibleCodeEditor): String? = fx.onFx { KeyPathEditors.of(editor)?.name }
@@ -278,6 +283,7 @@ class CodeIntelligenceTest {
     fun `a crumb's jump is recorded in the window's history, and closing the window takes the key paths away`() {
         val intelligence = keyPathing(PySpec())
         val before = fx.onFx { KeyPathEditors.size }
+        val overlaysBefore = fx.onFx { CaretOverlays.editorCount }
         val json = editor("a.json", "{\"a\": 1}")
         fx.onFx {
             intelligence.addKeyPathSource({ true }, "JSON") { _, _, _ -> Empty }
@@ -289,10 +295,84 @@ class CodeIntelligenceTest {
         val file = folder.resolve("a.json")
         assertEquals(listOf(SourcePosition(file, 0, 8)), fx.onFx { intelligence.history.places.first })
         assertEquals(before + 1, fx.onFx { KeyPathEditors.size })
+        assertTrue(fx.onFx { json.keyBindings.containsAll(listOf(COPY_KEY_PATH_KEYS, GO_TO_KEY_PATH_KEYS)) })
         fx.onFx { intelligence.close() }
         assertNull(keyPathsOf(json))
+        assertEquals(emptyList(), fx.onFx { json.keyBindings.toList() }, "the keys are free again")
+        assertEquals(overlaysBefore, fx.onFx { CaretOverlays.editorCount }, "the note's overlay is gone")
         assertEquals(before, fx.onFx { KeyPathEditors.size })
         assertEquals(0, json.subscribed, "the index no longer follows the text")
+    }
+
+    @Test
+    fun `Go to Path acts in the focused editor with a key path source, else the menu says why not`() {
+        val intelligence = keyPathing(PySpec())
+        val json = editor("a.json", "{}")
+        val plain = editor("a.txt", "x")
+        fx.onFx {
+            intelligence.addKeyPathSource({ it.toString().endsWith(".json") }, "JSON") { _, _, _ -> Empty }
+            intelligence.extend(json)
+            intelligence.extend(plain)
+        }
+        var opened = 0
+        fx.onFx { KeyPathEditors.of(json)?.onGoTo = { (++opened > 0) } }
+        var focused: ExtensibleCodeEditor? = null
+        fx.onFx { intelligence.keyPathNavigations.isFocused = { it === focused } }
+        assertEquals("no editor with key paths focused", fx.onFx { intelligence.goToKeyPathBlocker() })
+        assertFalse(fx.onFx { intelligence.goToKeyPath() }, "no editor focused")
+
+        focused = plain
+        assertEquals("no editor with key paths focused", fx.onFx { intelligence.goToKeyPathBlocker() })
+        assertFalse(fx.onFx { intelligence.goToKeyPath() }, "no key path source")
+        assertEquals(0, opened)
+
+        focused = json
+        assertNull(fx.onFx { intelligence.goToKeyPathBlocker() })
+        assertTrue(fx.onFx { intelligence.goToKeyPath() })
+        assertEquals(1, opened)
+
+        fx.onFx { KeyPathEditors.of(json)?.onGoTo = { false } }
+        assertFalse(fx.onFx { intelligence.goToKeyPath() }, "the field did not open")
+        fx.onFx { KeyPathEditors.of(json)?.onGoTo = null }
+        assertFalse(fx.onFx { intelligence.goToKeyPath() }, "nothing opens it")
+    }
+
+    @Test
+    fun `Go to Path of a window opens only the field of its own editor, whatever has the focus in another window`() {
+        val first = keyPathing(PySpec())
+        val second = anotherKeyPathing()
+        val inFirst = editor("a.json", "{}")
+        val inSecond = editor("b.json", "{}")
+        fx.onFx {
+            first.addKeyPathSource({ true }, "JSON") { _, _, _ -> Empty }
+            second.addKeyPathSource({ true }, "JSON") { _, _, _ -> Empty }
+            first.extend(inFirst)
+            second.extend(inSecond)
+        }
+        val opened = mutableListOf<String>()
+        fx.onFx {
+            KeyPathEditors.of(inFirst)?.onGoTo = { opened.add("first").let { true } }
+            KeyPathEditors.of(inSecond)?.onGoTo = { opened.add("second").let { true } }
+            // A focus owner survives its window's deactivation: both editors still "have the focus".
+            first.keyPathNavigations.isFocused = { true }
+            second.keyPathNavigations.isFocused = { true }
+        }
+
+        assertTrue(fx.onFx { first.goToKeyPath() })
+        assertTrue(fx.onFx { second.goToKeyPath() })
+
+        assertEquals(listOf("first", "second"), opened)
+
+        fx.onFx { first.keyPathNavigations.isFocused = { it === inSecond } }
+        assertEquals("no editor with key paths focused", fx.onFx { first.goToKeyPathBlocker() })
+        assertFalse(fx.onFx { first.goToKeyPath() }, "the other window's editor is not this window's")
+        assertNull(fx.onFx { second.goToKeyPathBlocker() })
+        fx.onFx { second.close() }
+        assertEquals(
+            "no editor with key paths focused",
+            fx.onFx { second.goToKeyPathBlocker() },
+            "a closed window has none",
+        )
     }
 
     @Test

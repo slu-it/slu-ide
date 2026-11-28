@@ -10,6 +10,7 @@ import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
 import dev.sluide.codeintelligence.diagnostics.ProblemNavigations
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.keypath.KeyPathFeature
+import dev.sluide.codeintelligence.keypath.KeyPathNavigations
 import dev.sluide.codeintelligence.navigation.BindingNavigation
 import dev.sluide.codeintelligence.navigation.BoundText
 import dev.sluide.codeintelligence.navigation.DEFINITION
@@ -242,6 +243,15 @@ class CodeIntelligence internal constructor(
         name: String,
         source: KeyPathSource,
     ): AutoCloseable = keyPathSources.add(appliesTo, name, source)
+
+    /** The Navigate menu's Go to Path: the editors with key paths and the focused one. */
+    internal val keyPathNavigations: KeyPathNavigations get() = keyPaths.navigations
+
+    /** Opens the Go to field of the focused editor with a key path source (ADR 0197); `false` without one. */
+    fun goToKeyPath(): Boolean = keyPathNavigations.goTo()
+
+    /** Why Go to Path cannot act now ("no editor with key paths focused"), `null` if it can; for the Navigate menu. */
+    fun goToKeyPathBlocker(): String? = keyPathNavigations.blocker()
 
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source

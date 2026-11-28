@@ -5,7 +5,7 @@
  * icons, which have their own rules below.
  */
 
-.caret-popup, .hover-popup, .search-popup, .rename-popup {
+.caret-popup, .hover-popup, .search-popup, .rename-popup, .go-to-key-path-popup {
     -fx-background-color: -fx-control-inner-background;
     -fx-border-color: -fx-box-border;
 }
@@ -16,7 +16,7 @@
  * colours (alt keeps the list rows' stripe), and a light edge. Single classes only (ADR 0009).
  */
 @media (prefers-color-scheme: dark) {
-    .caret-popup, .hover-popup, .search-popup, .rename-popup, .signature-popup {
+    .caret-popup, .hover-popup, .search-popup, .rename-popup, .go-to-key-path-popup, .signature-popup {
         -fx-control-inner-background: #35383a;
         -fx-control-inner-background-alt: #3a3d40;
         -fx-box-border: #6b6f73;
@@ -24,7 +24,7 @@
 
     /* The fields keep theme.css's input look, a fill a little brighter than the popup's and an edge lighter than that
        (keep in sync with theme.css .text-input, one step up). */
-    .search-popup-field, .rename-field {
+    .search-popup-field, .rename-field, .go-to-key-path-field {
         -fx-control-inner-background: #3f4245;
         -fx-text-box-border: #6b6f73;
     }
@@ -39,6 +39,21 @@
 /* The rename field at the name, and below it what is wrong with the name typed. */
 .rename-popup {
     -fx-padding: 4;
+}
+
+/* The Go to key path field: a title over the field, and below it why the query leads nowhere. */
+.go-to-key-path-popup {
+    -fx-padding: 4;
+}
+
+.go-to-key-path-title {
+    -fx-text-fill: -fx-text-base-color;
+    -fx-opacity: 0.8;
+}
+
+.go-to-key-path-problem {
+    -fx-text-fill: -fx-text-base-color;
+    -fx-opacity: 0.8;
 }
 
 .rename-problem {
