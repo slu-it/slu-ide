@@ -45,8 +45,8 @@ internal class IntList {
  * Every node of the texts of an index in pre-order, so the starts ascend and a node's subtree is the run of nodes up to
  * [subtreeEnd]. A builder (JSON, YAML) fills it with [add] in text order and finishes each node with [close].
  *
- * A node's range is where its text begins ([start]: the key for a member, else the value) to [end]. [keyEnd] is -1 for
- * a root or an array item; [index] is -1 for a root or a member.
+ * A node's range is where its text begins ([start]: the key for a member, the `-` for a YAML block sequence item, else
+ * the value) to [end]. [keyEnd] is -1 for a root or an array item; [index] is -1 for a root or a member.
  */
 internal class NodeTable {
     private val starts = IntList()

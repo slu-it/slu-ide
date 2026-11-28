@@ -30,6 +30,16 @@ class YamlKeyPathHostileTest {
     }
 
     @Test
+    fun `indexes 200000 flow sequences on one line in linear time`() {
+        val text = "[" + "[1],".repeat(200_000) + "]"
+        val index = timed(Duration.ofSeconds(10)) { checkNotNull(KeyPaths.yaml(text)) }
+        assertEquals(
+            listOf<PathSegment>(PathSegment.Index(199_999), PathSegment.Index(0)),
+            index.at(text.length - 3)?.segments,
+        )
+    }
+
+    @Test
     fun `indexes 100000 nested flow sequences up to the depth limit`() {
         val text = "[".repeat(100_000)
         val index = timed(Duration.ofSeconds(20)) { checkNotNull(KeyPaths.yaml(text)) }

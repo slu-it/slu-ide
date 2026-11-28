@@ -3,7 +3,10 @@ package dev.sluide.jsonyaml
 /** The node at an offset: [segments] from the root, and where each ancestor can be jumped to. */
 data class KeyPathAt(
     val segments: List<PathSegment>,
-    /** Per segment: the offset of that ancestor's key (a member) or value start (an item). */
+    /**
+     * Per segment: the offset of that ancestor's key (a member), its `-` (an item of a YAML block sequence) or its
+     * value start (any other item).
+     */
     val jumpOffsets: List<Int>,
     /** The value start of the document's root. */
     val rootOffset: Int,

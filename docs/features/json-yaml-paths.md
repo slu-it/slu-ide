@@ -28,7 +28,7 @@ The path of the value at the caret, as crumbs in the status bar below the text, 
   shows nothing; the bar keeps its height.
 - More than 8 crumbs show the first one, `…` and the last 6. The `…` and the whole item have a tooltip with the full
   jq path (none for the root or a path that has no jq form).
-- **Left-click** on a crumb moves the caret to that ancestor: its key for a member, else the start of its value. The
+- **Left-click** on a crumb moves the caret to that ancestor: its key for a member, the `-` of an item in a YAML block sequence, else the start of its value. The
   editor keeps the focus, and Back returns.
 - **Right-click** on the item opens the copy menu (below).
 - The index is built in the background: at once, then `max(300 ms, 200 ms per MiB)` after the last change. While a
@@ -73,7 +73,7 @@ an empty field does nothing.
 - A path that leads nowhere keeps the field open with "Not found: <the first segment without a match>".
 - The search runs in the document (YAML) or line (JSON Lines) that holds the caret. An empty document says "Not
   found: the document at the caret has no value".
-- Enter moves the caret to the key of a member, else to the start of the value, reveals it and records a Back entry.
+- Enter moves the caret to the key of a member, the `-` of an item in a YAML block sequence, else the start of the value, reveals it and records a Back entry.
 
 ## The preview
 Right-clicking a node in the formatted JSON or YAML preview opens the same Copy ... Path items for that node (no menu

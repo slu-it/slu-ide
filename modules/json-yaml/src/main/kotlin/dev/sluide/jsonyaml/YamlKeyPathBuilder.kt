@@ -8,13 +8,15 @@ import org.yaml.snakeyaml.events.DocumentStartEvent
 import org.yaml.snakeyaml.events.Event
 import org.yaml.snakeyaml.events.MappingStartEvent
 import org.yaml.snakeyaml.events.ScalarEvent
+import org.yaml.snakeyaml.events.SequenceStartEvent
 
 /**
  * Fills a [NodeTable] from SnakeYAML's events, one document after the other; feeds one event at a time.
  *
- * A node starts where its text starts: a member at its key, an item at its value, which includes an anchor or tag
- * before it (SnakeYAML's event marks start there). A block collection ends at the end of its last child, so the
- * blank lines and comments behind it are not in it; a flow collection ends after its closing bracket. A complex key
+ * A node starts where its text starts: a member at its key, an item of a block sequence at its `-`, any other value
+ * where it begins, which includes an anchor or tag before it (SnakeYAML's event marks start there). A block
+ * collection ends at the end of its last child, so the blank lines and comments behind it are not in it; a flow
+ * collection ends after its closing bracket. A complex key
  * (a collection) and an alias key name their member `?` and `*name`, and the collection's own events are skipped.
  */
 internal class YamlKeyPathBuilder(
@@ -34,6 +36,9 @@ internal class YamlKeyPathBuilder(
     private var keyEnd = IntArray(16)
     private var keyName = arrayOfNulls<PathSegment.Key>(16)
     private var bracketed = BooleanArray(16)
+
+    /** The column of the `-` of each open block sequence. */
+    private var dashColumn = IntArray(16)
     private var mapping = BooleanArray(16)
     private var expectKey = BooleanArray(16)
     private var depth = 0
@@ -143,6 +148,11 @@ internal class YamlKeyPathBuilder(
         items[depth] = 0
         bracketed[depth] = event.isFlow && (event !is MappingStartEvent || opensWithBrace(event))
         mapping[depth] = event is MappingStartEvent
+        if (event is SequenceStartEvent && !event.isFlow) {
+            // a block sequence's start event ends at its first dash, also behind an anchor or tag
+            val dash = offsets.offset(event.endMark)
+            dashColumn[depth] = dash - lineStart(dash)
+        }
         expectKey[depth] = true
         depth++
         return true
@@ -191,11 +201,46 @@ internal class YamlKeyPathBuilder(
         }
         if (!mapping[top]) {
             keys.add(null)
-            return table.add(start, open[top], -1, items[top]++)
+            val itemStart = if (bracketed[top]) start else dashOf(start, dashColumn[top])
+            return table.add(itemStart, open[top], -1, items[top]++)
         }
         expectKey[top] = true
         keys.add(keyName[top])
         return table.add(keyStart[top], open[top], keyEnd[top], -1)
+    }
+
+    /**
+     * The `-` of the block sequence item whose value starts at [valueStart]: on the nearest line at or above the value
+     * whose character at [column] is a `-` with only spaces or a parent's `- ` in front of it. A comment line never
+     * has one. The value start when there is none.
+     */
+    private fun dashOf(
+        valueStart: Int,
+        column: Int,
+    ): Int {
+        var from = lineStart(valueStart)
+        while (true) {
+            if (isDashAt(from, column)) return from + column
+            if (from == 0) return valueStart
+            // the `\n` of a `\r\n` is a line of its own for lineStart, which has no dash in it
+            from = lineStart(from - 1)
+        }
+    }
+
+    private fun isDashAt(
+        lineStart: Int,
+        column: Int,
+    ): Boolean {
+        if (text[lineStart + column] != '-') return false
+        for (i in lineStart until lineStart + column) if (text[i] != ' ' && text[i] != '-') return false
+        return true
+    }
+
+    /** The offset where the line of [offset] starts. */
+    private fun lineStart(offset: Int): Int {
+        var i = offset
+        while (i > 0 && text[i - 1] != '\n' && text[i - 1] != '\r') i--
+        return i
     }
 
     private fun grow() {
@@ -206,6 +251,7 @@ internal class YamlKeyPathBuilder(
         keyEnd = keyEnd.copyOf(size)
         keyName = keyName.copyOf(size)
         bracketed = bracketed.copyOf(size)
+        dashColumn = dashColumn.copyOf(size)
         mapping = mapping.copyOf(size)
         expectKey = expectKey.copyOf(size)
     }

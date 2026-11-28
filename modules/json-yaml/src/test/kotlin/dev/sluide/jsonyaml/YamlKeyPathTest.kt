@@ -45,7 +45,21 @@ class YamlKeyPathTest {
             "a:\\n- x\\n- ‸y¦0:.a[1]",
             "a:\\n  - name: ‸a\\n    v: 1¦0:.a[0].name",
             "- ‸a\\n- b¦0:[0]",
-            "- a\\n‸- b¦0:root",
+            "‸- a\\n- b¦0:[0]",
+            "- a\\n‸- b¦0:[1]",
+            "- a\\n-‸ b¦0:[1]",
+            "-‸\\n- x¦0:[0]",
+            "a:\\n  ‸- x\\n  - y¦0:.a[0]",
+            "- ‸name: app\\n  image: x¦0:[0].name",
+            "- # c\\n  ‸a: 1¦0:[0].a",
+            "‸- # c\\n  a: 1¦0:[0]",
+            "- # c -\\n  ‸a: 1¦0:[0].a",
+            "[a, #-\\n ‸b]¦0:[1]",
+            "a: &x\\n  - y\\n  ‸- z¦0:.a[1]",
+            "a: !!seq\\n  - y\\n  ‸- z¦0:.a[1]",
+            "- - a\\n  ‸- b¦0:[0][1]",
+            "- x:\\n    - y\\n  # - z\\n  ‸w: 1¦0:[0].w",
+            "[a, ‸-b]¦0:[1]",
             "- - ‸a¦0:[0][0]",
             "[a, ‸b]¦0:[1]",
             "[a: 1 ‸, b]¦0:root",
@@ -150,10 +164,37 @@ class YamlKeyPathTest {
         assertEquals(0, members.rootOffset)
         // a complex key's member starts at the key's collection, not inside it
         assertEquals(listOf(2), index("? [[a], b]\n: v").at(13)!!.jumpOffsets)
-        // an item with an anchor starts at the anchor, not at the dash or the text
+        // an item of a block sequence starts at its dash, also when an anchor is in front of the text
         val item = index("- &x a\n- b").at(5)!!
-        assertEquals(listOf(2), item.jumpOffsets)
+        assertEquals(listOf(0), item.jumpOffsets)
         assertEquals(0, item.rootOffset)
+        assertEquals(listOf(0, 2), index("- - a").at(4)!!.jumpOffsets)
+        // a comment between the dash and the value does not move it, not even one that ends in a dash
+        assertEquals(listOf(0, 8), index("- # c\n  a: 1").at(8)!!.jumpOffsets)
+        assertEquals(listOf(0, 10), index("- # c -\n  a: 1").at(10)!!.jumpOffsets)
+        assertEquals(listOf(0, 9), index("- # c\r\n  a: 1").at(9)!!.jumpOffsets)
+        assertEquals(listOf(0, 8), index("- # c\r  a: 1").at(8)!!.jumpOffsets)
+        assertEquals(listOf(0, 5, 11), index("a:\r  -\r    b: 1").at(11)!!.jumpOffsets)
+        // a comment line with a dash at the column is not the item's dash
+        assertEquals(listOf(0, 5, 17), index("a:\n  -\n# - d\n    b: 1").at(17)!!.jumpOffsets)
+        // a dash behind something else than spaces and dashes (here `: `) is not found: the value start
+        assertEquals(listOf(2, 8), index("? a\n: - x\n  - y").at(8)!!.jumpOffsets)
+        assertEquals(listOf(2, 12), index("? a\n: - x\n  - y").at(14)!!.jumpOffsets)
+        assertEquals(listOf(3, 9), index("\n? a\n: - x").at(9)!!.jumpOffsets)
+        // a flow sequence's item starts at its value, whatever a comment in front ends in
+        assertEquals(listOf(4), index("[a, b]").at(4)!!.jumpOffsets)
+        assertEquals(listOf(8), index("[a, #-\n b]").at(8)!!.jumpOffsets)
+    }
+
+    @Test
+    fun `finds an item of a block sequence at its dash`() {
+        val raw = "a:\n  - x\n  - y"
+        val index = index("- name: app\n  image: x\n- - a")
+        assertEquals(KeyPathFind.Found(0), index.find(".[0]", 0))
+        assertEquals(KeyPathFind.Found(23), index.find("/1", 0))
+        assertEquals(KeyPathFind.Found(23), index.find(".[1]", 0))
+        assertEquals(KeyPathFind.Found(25), index.find(".[1][0]", 0))
+        assertEquals(KeyPathFind.Found(11), index(raw).find(".a[1]", 0))
     }
 
     @Test
