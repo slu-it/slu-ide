@@ -65,6 +65,20 @@ class YamlSortKeysGuardsTest {
     }
 
     @Test
+    fun `the same alias undefined twice in the input stays undefined twice`() {
+        val text = "b: *x\na: *x\n"
+        assertEquals(FormatOutcome.Changed(0, 12, "a: *x\nb: *x\n", 0), SortKeys.yaml(text, null, 6))
+    }
+
+    @Test
+    fun `a second alias that sorting leaves without its anchor is refused although one was undefined already`() {
+        assertEquals(
+            FormatOutcome.Refused("Sorting would put *x before &x."),
+            SortKeys.yaml("a: *x\nc: &x 1\nb: *x\n", null, 0),
+        )
+    }
+
+    @Test
     fun `an anchor redefined before the alias still counts`() {
         val text = "c: &x 1\nb: &x 2\nd: *x\n"
         assertEquals(FormatOutcome.Changed(0, 22, "b: &x 2\nc: &x 1\nd: *x\n", 8), SortKeys.yaml(text, null, 0))

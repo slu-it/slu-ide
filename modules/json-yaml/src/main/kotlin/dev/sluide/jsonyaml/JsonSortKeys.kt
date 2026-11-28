@@ -47,8 +47,12 @@ internal class JsonSortKeys(
             caret,
             keepsData = { sameData(text.substring(span.start, span.end), it, dialect) },
             anchor = { at ->
-                tracker.member?.let { ContainerPlan.anchor(it, built, at) }
-                    ?: CaretAnchor(FormatCaret.nonWhitespace(text, span.start, at))
+                val member = tracker.member
+                if (member == null) {
+                    CaretAnchor(FormatCaret.nonWhitespace(text, span.start, at))
+                } else {
+                    ContainerPlan.anchor(member, built, at)
+                }
             },
         )
     }

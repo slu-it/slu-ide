@@ -48,7 +48,6 @@ internal object ContainerPlan {
         Comparator<SortMember> { a, b ->
             when {
                 a.rank != b.rank -> a.rank.compareTo(b.rank)
-                a.rank == 0 -> 0
                 else -> KeyOrder.compare(a.key, b.key)
             }
         }

@@ -91,7 +91,7 @@ internal class JsonSortWalk(
         parent: Frame,
         groups: MutableList<SortGroup>,
     ) {
-        if (parent.nested.isEmpty()) parent.nested = groups else parent.nested.addAll(groups)
+        parent.nested.addAll(groups)
     }
 
     private fun valueDone(
@@ -109,7 +109,7 @@ internal class JsonSortWalk(
         closeStart: Int,
     ): MutableList<SortGroup> {
         val members = frame.members
-        val order = if (members.size < 2) null else ContainerPlan.order(members)
+        val order = ContainerPlan.order(members)
         if (order == null) return ContainerPlan.flatten(members)
         ContainerPlan.resolve(text, members, tokenize, frame.openEnd, closeStart, -1)
         return mutableListOf(ContainerPlan.planCommas(text, members, order, frame.openEnd, closeStart, tracker))

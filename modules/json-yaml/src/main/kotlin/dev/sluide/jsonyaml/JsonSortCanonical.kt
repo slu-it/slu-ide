@@ -37,7 +37,7 @@ internal object JsonSortCanonical {
         }
         var valid = true
         JsonLines.forEach(text) { from, to, _ ->
-            if (!(from until to).all { text[it].isWhitespace() }) valid = parser.parse(from, to) == null
+            valid = parser.parse(from, to) == null
             valid
         }
         return if (valid) hash.result() else null

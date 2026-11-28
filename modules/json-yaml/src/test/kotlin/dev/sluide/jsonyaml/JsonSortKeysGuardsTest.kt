@@ -160,4 +160,52 @@ class JsonSortKeysGuardsTest {
             )
         }
     }
+
+    @Test
+    fun `the re-check reads past 1024 tokens`() {
+        val text = (1..3000).joinToString(",", "[", "]") { """{"b": $it, "a": 0}""" }
+        assertEquals(refused, sort(text, { it.dropLast(2) + "7]" }))
+        assertEquals(refused, sort(text, { it.replace("\"b\": 2999}", "\"b\": 2998}") }))
+    }
+
+    @Test
+    fun `a long single JSON Lines line can be cancelled at every poll`() {
+        val text = (1..3000).joinToString(",", "[", "]") { """{"b": $it, "a": 0}""" }
+        var polls = 0
+        SortKeys.json(text, JsonDialect.LINES, null, 0) {
+            polls++
+            false
+        }
+        val total = polls
+        assertTrue(total > 8, "$total polls")
+        for (cancelAt in 1..total) {
+            var n = 0
+            assertNull(SortKeys.json(text, JsonDialect.LINES, null, 0) { ++n == cancelAt }, "poll $cancelAt of $total")
+        }
+    }
+
+    @Test
+    fun `a cancel in the line loop wins over an error on a later line`() {
+        val text = (1..1100).joinToString("\n") { "1" } + "\n[1 2]"
+        var n = 0
+        // the second poll is at line 1024
+        assertNull(SortKeys.json(text, JsonDialect.LINES, null, 0) { ++n == 2 })
+    }
+
+    @Test
+    fun `a cancel while walking a line wins over an error on the next line`() {
+        val first = (1..3000).joinToString(",", "[", "]") { """{"b": $it, "a": 0}""" }
+        val text = first + "\n[1 2]"
+        var polls = 0
+        SortKeys.json(first, JsonDialect.LINES, null, 0) {
+            polls++
+            false
+        }
+        // the start, then the check and the walk of the first line; the writer's polls come after the second line's error
+        assertTrue(polls > 50, "$polls polls")
+        for (cancelAt in 1..50) {
+            var n = 0
+            assertNull(SortKeys.json(text, JsonDialect.LINES, null, 0) { ++n == cancelAt }, "poll $cancelAt")
+        }
+    }
 }

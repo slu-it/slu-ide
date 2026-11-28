@@ -57,24 +57,22 @@ internal class YamlSortKeys(
         val builder = FormatBuilder(maxLength)
         if (!SortPlan.write(SortPlan.region(start, end, nested), text, builder, cancelled)) return null
         val built = tamper(builder.toString())
-        val unchanged = built.length == end - start && text.regionMatches(start, built, 0, built.length)
-        val output =
-            if (unchanged) null else YamlCanonical.of(text.substring(0, start) + built + text.substring(end), cancelled)
+        val anchor = { at: Int ->
+            val member = tracker.member
+            if (member == null) {
+                CaretAnchor(FormatCaret.nonWhitespace(text, start, at))
+            } else {
+                ContainerPlan.anchor(member, built, at)
+            }
+        }
+        // Unchanged needs none of the checks: ask the common end first, without a re-check
+        val probe = FormatFinish.finish("Sort Keys", text, start, end, built, caret, { true }, anchor)
+        if (probe == FormatOutcome.Unchanged) return probe
+        val output = YamlCanonical.of(text.substring(0, start) + built + text.substring(end), cancelled)
         if (output != null && output.stopped) return null
         if (output != null) aliasBeforeAnchor(input, output)?.let { return it }
-        return FormatFinish.finish(
-            "Sort Keys",
-            text,
-            start,
-            end,
-            built,
-            caret,
-            keepsData = { output != null && output.result() == input.result() },
-            anchor = { at ->
-                tracker.member?.let { ContainerPlan.anchor(it, built, at) }
-                    ?: CaretAnchor(FormatCaret.nonWhitespace(text, start, at))
-            },
-        )
+        val keepsData = { _: String -> output != null && output.result() == input.result() }
+        return FormatFinish.finish("Sort Keys", text, start, end, built, caret, keepsData, anchor)
     }
 
     /**

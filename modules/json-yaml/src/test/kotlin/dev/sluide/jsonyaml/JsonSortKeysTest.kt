@@ -259,6 +259,11 @@ class JsonSortKeysTest {
                     "{\"c\": 1, // k\n \"b\": 2, // x\n \"a\": 3}",
                     "{\"a\": 3,\n \"b\": 2, // x\n \"c\": 1 // k\n}",
                 ),
+                Arguments.of(
+                    "a line comment that moves to the end keeps the line break behind it",
+                    "{\n \"c\": 1, // k\n \"a\": 2\n}",
+                    "{\n \"a\": 2,\n \"c\": 1 // k\n}",
+                ),
                 Arguments.of("already sorted", """{"a": 1, "b": 2}""", """{"a": 1, "b": 2}"""),
             )
 
@@ -298,6 +303,11 @@ class JsonSortKeysTest {
                 Arguments.of("no objects", "[3, 1, 2]", JsonDialect.STRICT),
                 Arguments.of("a scalar", "\"b\"", JsonDialect.STRICT),
                 Arguments.of("a comma on its own line", "{\"a\": 1 // c\n, \"b\": 2}", JsonDialect.JSONC),
+                Arguments.of(
+                    "equal keys with a comma on its own line",
+                    "{\"a\": 1 // c\n, \"a\": 2}",
+                    JsonDialect.JSONC,
+                ),
                 Arguments.of("sorted lines", "{\"a\":1}\n\n{\"a\":1,\"b\":2}\n", JsonDialect.LINES),
             )
     }

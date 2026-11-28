@@ -279,6 +279,40 @@ class SortKeysScopeAndCaretTest {
         assertEquals("p: 2 # last\n  q: 1", outcome.text)
     }
 
+    @Test
+    fun `a caret in the whitespace of a sorted selection counts from the start of the selection`() {
+        val text = "{\"k\": {  \"y\": 1, \"x\": 2}}"
+        val inner = text.indexOf("{  ")
+        val scope = scopeOf(text, "\"y\": 1", "\"x\": 2")
+        val outcome = SortKeys.json(text, JsonDialect.JSONC, scope, inner + 1) as FormatOutcome.Changed
+        assertEquals(inner, outcome.start)
+        assertEquals("{  \"x\": 2, \"y\": 1}", outcome.text)
+        assertEquals(inner + 3, outcome.caret)
+    }
+
+    @Test
+    fun `YAML replaces the whole flow mapping a selection covers`() {
+        val text = "k: {b: 1, a: 2}\nz: 0\n"
+        val outcome = SortKeys.yaml(text, scopeOf(text, "b: 1", "a: 2"), 0) as FormatOutcome.Changed
+        assertEquals(text.indexOf('{'), outcome.start)
+        assertEquals(text.indexOf('}') + 1, outcome.end)
+        assertEquals("{a: 2, b: 1}", outcome.text)
+    }
+
+    @Test
+    fun `YAML replaces the root mapping up to its last value`() {
+        val text = "b: 1\na: 2\n"
+        val outcome = SortKeys.yaml(text, FormatScope(0, text.length - 1), 0) as FormatOutcome.Changed
+        assertEquals(0, outcome.start)
+        assertEquals(text.indexOf("2") + 1, outcome.end)
+    }
+
+    @Test
+    fun `YAML leaves a sorted selection alone while its siblings are unsorted`() {
+        val text = "z: {b: 1, a: 2}\ny: {p: 1, q: 2}\n"
+        assertEquals(FormatOutcome.Unchanged, SortKeys.yaml(text, scopeOf(text, "p: 1", "q: 2"), 0))
+    }
+
     companion object {
         @JvmStatic
         fun syntaxErrors(): Stream<Arguments> =
