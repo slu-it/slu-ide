@@ -122,6 +122,16 @@ class YamlSortKeysTest {
                     "base: &base {z: 1}\nderived:\n  <<: *base\n  a: 2\n  b: 1\n",
                 ),
                 row(
+                    "a merge key stays before a key that sorts lower",
+                    "base: &base {z: 1}\nm:\n  0: x\n  <<: *base\n  a: 1\n",
+                    "base: &base {z: 1}\nm:\n  <<: *base\n  0: x\n  a: 1\n",
+                ),
+                row(
+                    "a quoted << is an ordinary key",
+                    "m:\n  b: 1\n  \"<<\": 2\n  0: 3\n",
+                    "m:\n  0: 3\n  \"<<\": 2\n  b: 1\n",
+                ),
+                row(
                     "merge keys keep their own order",
                     "x: &x {p: 1}\ny: &y {q: 1}\nz:\n  b: 1\n  <<: *y\n  <<: *x\n  a: 2\n",
                     "x: &x {p: 1}\ny: &y {q: 1}\nz:\n  <<: *y\n  <<: *x\n  a: 2\n  b: 1\n",

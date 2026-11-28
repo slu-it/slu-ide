@@ -149,7 +149,7 @@ internal class YamlSortModel(
             parent.scalarKeys = false
         } else {
             parent.key = event.value
-            parent.merge = false
+            parent.merge = event.scalarStyle == ScalarStyle.PLAIN && event.value == "<<" && event.tag == null
         }
     }
 
