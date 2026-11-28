@@ -1,0 +1,85 @@
+# 0196. In-process diagnostics sources for editors no language server serves
+
+- Status: accepted; amends [0145](0145-code-intelligence-module.md) (a second kind of source beside the completion
+  sources) and [0148](0148-diagnostics-quick-fixes-semantic-highlighting.md) (the gutter column kept by one shared
+  accessor, a registry of each editor's diagnostics); see [0195](0195-http-file-completion.md),
+  [0084](0084-testability-logic-out-of-controls.md)
+- Date: 2026-11-28
+
+## Context
+JSON and YAML have no language server, so mistakes in them show only in the preview after a save, and text that
+parses but is probably wrong (duplicate keys, `no` read as false) shows nowhere. The checks can run inside the app on
+the editor's text, as the `.http` completion does ([ADR 0195](0195-http-file-completion.md)); their findings should
+look and act like a server's diagnostics (underline, gutter icon, hover section, ADR 0148), without a fake language
+server and without `code-intelligence` knowing JSON or YAML.
+
+## Decision
+- **API** (root package, `DiagnosticsSource.kt`): `fun interface DiagnosticsSource` with
+  `analyze(file, text, cancelled): List<SourceDiagnostic>`, called off the FX thread on a snapshot, returning early
+  once `cancelled()` is true; `SourceDiagnostic(start, end, severity, message, code, fixes)` with whole-document UTF-16
+  offsets into the analysed text, `SourceSeverity` (`ERROR`, `WARNING`, `INFORMATION`) and `SourceFix(title, edits)`
+  (`OffsetEdit`s into the analysed text). No lsp4j type, as for the completion sources.
+- **Registration:** `CodeIntelligence.addDiagnosticsSource(appliesTo, name, source): AutoCloseable` (FX thread). The
+  list lives in `DiagnosticsSources`; the `EditorAttachment` of an editor whose file no `LanguageServerSpec` serves
+  shows the first registered source that applies, next to its completion source. Adding or closing a handle attaches
+  or detaches live; a rename to a file that no source applies to, or to a served one, detaches (the running analysis
+  cancelled, the overlay cleared, the gutter pointed away, the hover gone), a rename back attaches again. A rename
+  the same source stays for is told to it (`AttachedDiagnostics.fileChanged`), as a source may read the name (JSON's
+  dialect from the extension): the version is raised, so a result out now is dropped, the running analysis is
+  cancelled, what shows goes, and a new analysis starts at once, or when the one out has ended.
+- **Scheduling** (`SourceDiagnosticsRunner`, one per attached editor): one analysis at once when it attaches, then
+  one after each change with the delay `sourceDelay(length) = max(300 ms, 200 ms per MiB)` (MiB = 1 048 576 chars;
+  "always check, slower", no size limit), counted from the last change. The length is followed through the changes,
+  so a keystroke does not read the whole text. At most one analysis per editor is out: a change sets its `cancelled()`
+  to true, and the next one starts when the delay has passed and the one out has ended, never beside it. Each run
+  takes `editor.text` and a version (a counter the runner raises on each change); a result for another version is
+  dropped, only the version decides. A source that throws is logged at WARNING with the source's name and the
+  exception's class only (its message may quote the text) and shows nothing; the next change runs it again. The
+  analysis runs on an injected `Executor` (a virtual thread per run), the result comes back through an injected
+  `dispatch` (`Platform::runLater`), the delays through the `schedule` of the other features (`fxDelay`); everything
+  but `analyze` runs on the FX thread, and a result that arrives after the detach is ignored.
+- **Conversion** (`placeSourceDiagnostics`): each finding becomes an lsp4j `Diagnostic` (severity mapped, message,
+  `source` = the registered name, `code`, `data` = its `List<SourceFix>`, no `range`, as it never goes to a server) and
+  a `PlacedDiagnostic` with offsets clamped to the text and an empty range `widened` as in ADR 0148. So the underlines
+  (`diagnosticRanges`, layer `ci-diagnostics` with `followEdits`), the gutter (`lineMarkers`) and the hover
+  (`hoverContent`, read as `JSON · duplicate-key`) work unchanged. While the next run is pending, the shown
+  diagnostics follow the edits with `followEdit`, as a server's do.
+- **Shared gutter:** the per-editor gutter map moved out of `DiagnosticsFeature` into `gutterOf(editor)`, which both
+  the LSP feature and the source feature use: an editor has one 12 px column for its life, also across renames
+  between a source's file and a served one. The gutter gets the diagnostics with a line lookup instead of the text:
+  `editor.positionOf(offset).line` for a source (the editor's paragraphs, so a keystroke never joins the whole text),
+  one line index over the document's copy, made only when a diagnostic asks, for a server.
+- **Hover split:** `HoverFeature.attach(editor, providers)` runs the popup and its model without a `DocumentBinding`;
+  the binding path calls it with the binding's providers. A source-attached editor's hover has the diagnostics'
+  provider (`diagnosticHover`) as its only one; F1 and the mouse rest work as in a served editor.
+- **Registry** (`diagnostics/EditorDiagnostics`, internal, for the quick fixes of source diagnostics and Next/Previous
+  Problem): per editor (entries removed when their handles close; nothing else removes them, as each holds its
+  editor) the current `DiagnosticsOwner`, whose
+  `diagnostics()` gives the diagnostics shown now, placed in the current text, and the hover that opens at an offset
+  (`showHoverAt(editor, offset)`, as F1 does at the caret). `DiagnosticsFeature` and `SourceDiagnosticsRunner` own
+  an editor's diagnostics while attached, `HoverFeature` registers the hover; a handle closed late leaves the newer
+  owner. A source's owner is the runner, whose `analysedVersion` (the version of the text the shown diagnostics were
+  made for) and `version` (the current one) tell whether the offsets of their fixes still fit the text;
+  `fixesAt(start, end)` gives the fixes of the diagnostics there (the overlap rule of the quick fixes in ADR 0148), or
+  `null` while the text changed since they were found.
+- **Later in this round:** the JSON and YAML checks (module `json-yaml`, registered in `ide`), the quick fixes of
+  source diagnostics (Alt+Enter) and F2 / Shift+F2 (Next / Previous Problem) come in later packages.
+
+Rejected:
+- **A fake language server per format:** a protocol translation for one notification, and a server spec would bring
+  banners, the restart item and a project folder requirement.
+- **Placing the findings without lsp4j `Diagnostic`s:** the hover, the gutter and the quick fix selection would need a
+  second model beside the server's.
+- **A second gutter map for sources:** a rename from a source's file to a served one and back would add a column that
+  cannot be removed.
+- **Starting a new analysis beside a cancelled one:** a source that ignores `cancelled()` on a large file would pile
+  up threads while the user types.
+
+## Consequences
+- A module can show diagnostics in the editors without knowing LSP, and `code-intelligence` knows nothing of the
+  formats it shows them for.
+- A source's diagnostics on a big file arrive later (2 s after the last change at 10 MiB), and the text is copied once
+  per run on the FX thread.
+- A source's hover has only the diagnostics' section; nothing else attaches to such an editor (no banners, no menu
+  items).
+- Listed in [../index.md](../index.md).

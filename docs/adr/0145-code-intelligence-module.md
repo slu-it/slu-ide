@@ -5,8 +5,10 @@
   (`CaretPopup` `choosable`, `DocumentBinding.bindingOf`), [0149](0149-rename-file-structure-go-to-symbol.md)
   (`PopupCell.indent`, the search popup that takes the focus, `DocumentBinding.bindings`),
   [0151](0151-workspace-folders-per-project.md) (status line, environment notice),
-  [0184](0184-preview-of-places-in-caret-lists.md) (`CaretPopup` footer and `onSelected`), and below (completion
-  sources, 2026-11-21; trigger characters per source and filtering after a fixed part, 2026-11-28); amends
+  [0184](0184-preview-of-places-in-caret-lists.md) (`CaretPopup` footer and `onSelected`),
+  [0196](0196-in-process-diagnostics-sources.md) (diagnostics sources beside the completion sources, the hover popup
+  without a binding), and below (completion sources, 2026-11-21; trigger characters per source and filtering after a
+  fixed part, 2026-11-28); amends
   [0142](0142-language-server-foundation.md) (`ServerInstaller.toolName`, `ServerAvailability.Failed.canRetry`),
   [0141](0141-editor-api-for-language-features.md) (`popupOwner`),
   [0108](0108-code-editor-extensions-and-context-menu.md) (`CodeEditorExtensions.extensions` public); see

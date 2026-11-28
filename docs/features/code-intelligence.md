@@ -8,8 +8,9 @@ structure and go to symbol in `symbols`); wired per window by
 `ide/.../codeintelligence/CodeIntelligenceWiring`, the Navigate menu by `ide/.../codeintelligence/NavigateMenu`;
 decisions in [ADR 0145](../adr/0145-code-intelligence-module.md), [ADR 0146](../adr/0146-navigation.md),
 [ADR 0147](../adr/0147-completion-signature-help-and-docs.md),
-[ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting.md) and
-[ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md)
+[ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting.md),
+[ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md) and
+[ADR 0196](../adr/0196-in-process-diagnostics-sources.md)
 
 Code editors of files a language server serves get code intelligence from it: Python (`.py`, `.pyi`, `.pyw`)
 through ty ([python.md](python.md)), and TypeScript and JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`,
@@ -169,6 +170,10 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
   next answer. Each line with an error, warning or information has an icon in a narrow gutter column (the worst one;
   hovering it lists the messages). When the server stops (a crash, Restart), its diagnostics and semantic colours go
   until the new server answers.
+- **Diagnostics sources** ([ADR 0196](../adr/0196-in-process-diagnostics-sources.md)): editors no server serves can
+  get diagnostics from a checker inside the app, shown the same way (underline, gutter icon, hover section such as
+  "JSON · duplicate-key"). It checks once when the file opens and again after each change, after 0.3 s, and 0.2 s per
+  MiB on files larger than 1.5 MiB; underlines next to an edit disappear until the next check.
 - **Quick fixes:** **Alt+Enter**, or **Show Quick Fixes** in the context menu, lists the server's fixes for the caret
   or the selection at the caret (ty: add an import, ignore the rule for this line); preferred ones first, ones that
   cannot be applied now greyed with the reason. **Enter** applies the selected one as one undo step. A fix taken after

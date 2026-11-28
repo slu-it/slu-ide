@@ -1,8 +1,9 @@
 # 0148. Diagnostics, quick fixes, workspace edits and semantic highlighting
 
 - Status: accepted; amended by [0179](0179-java-via-jdtls.md) (code actions whose command the server does not offer
-  are not listed); amends [0145](0145-code-intelligence-module.md) (`CaretPopup` `choosable`,
-  `DocumentBinding.bindingOf`); see [0141](0141-editor-api-for-language-features.md),
+  are not listed), [0196](0196-in-process-diagnostics-sources.md) (the gutter column kept by one shared accessor
+  with a line lookup, a registry of each editor's diagnostics owner); amends
+  [0145](0145-code-intelligence-module.md) (`CaretPopup` `choosable`, `DocumentBinding.bindingOf`); see [0141](0141-editor-api-for-language-features.md),
   [0142](0142-language-server-foundation.md), [0144](0144-python-via-ty.md), [0115](0115-converting-tool.md),
   [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-08
@@ -39,9 +40,11 @@ files that are not open. Answers arrive while the user types, so each must be ma
   `diagnostic-unnecessary` (opacity 0.5), `Deprecated` `diagnostic-deprecated` (strikethrough). A diagnostic without
   severity counts as an error. Colours in `diagnostics.css` with a dark block, added with `addStylesheet`.
 - **Gutter:** one 12 px column per editor for its life (columns cannot be removed, and a file renamed back and forth
-  binds again), kept by the feature in a `WeakHashMap` by editor and pointed at the current binding. Each line shows
+  binds again), kept by the shared accessor `gutterOf(editor)` of [ADR 0196](0196-in-process-diagnostics-sources.md)
+  and pointed at the current owner of the editor's diagnostics (this binding, or a diagnostics source). Each line shows
   the icon of its worst diagnostic (hints none) with the messages as tooltip; the markers are worked out lazily after
-  a change, and `refreshGutter` runs only when a shown line's marker changed.
+  a change, through the owner's line lookup (one line index over the document's copy here), and `refreshGutter` runs
+  only when a shown line's marker changed.
 - **Hover:** a `HoverProvider` listed before the server's hover gives one section per diagnostic at the offset:
   severity icon, message (wrapped, line breaks kept), `source · code` and the `codeDescription` link as dim text.
 - **Quick fixes** (`quickfix/QuickFixes`): Alt+Enter (an editor key binding, free in the editors) and "Show Quick
