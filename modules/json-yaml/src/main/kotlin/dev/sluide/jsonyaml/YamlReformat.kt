@@ -51,6 +51,32 @@ internal class YamlLinePlan(
     /** The new number of leading spaces of each line, -1 while undecided. */
     val lead = IntArray(lines.count) { -1 }
     val edits = YamlEdits()
+
+    /** How a line is written: [NORMAL], [SHIFT], [VERBATIM] or [BLANK_SHIFT]. */
+    val mode = ByteArray(lines.count)
+
+    /** The shift of a [BLANK_SHIFT] line. */
+    val delta = IntArray(lines.count)
+
+    /** Lines whose end is inside a scalar: trailing whitespace is content. */
+    val keepEol = BooleanArray(lines.count)
+
+    /** Blank lines inside a scalar: content, never collapsed. */
+    val keepBlank = BooleanArray(lines.count)
+
+    companion object {
+        /** A line that starts with its new indentation and the text after its first character. */
+        const val NORMAL: Byte = 0
+
+        /** A line inside a scalar: its leading spaces become [lead] spaces, the rest is copied. */
+        const val SHIFT: Byte = 1
+
+        /** A whitespace-only line inside a scalar that is not shifted. */
+        const val VERBATIM: Byte = 2
+
+        /** A whitespace-only line inside a block scalar: it keeps what is left of its spaces after the shift. */
+        const val BLANK_SHIFT: Byte = 3
+    }
 }
 
 /**
@@ -70,6 +96,7 @@ internal class YamlReformat(
     private class Frame(
         val mapping: Boolean,
         val newCol: Int,
+        val oldCol: Int,
     ) {
         var expectKey = true
     }
@@ -136,10 +163,11 @@ internal class YamlReformat(
         setLead(start, col)
         setLead(content, col)
         if (start < text.length && (text[start] == '&' || text[start] == '!')) gapsInProperties(start)
+        if (scan.kind[i] == YamlEv.SCALAR && scan.end[i] > content) markScalar(i, parent)
         var next = i + 1
         var nodeEnd = scan.end[i]
         if (block) {
-            frames.add(Frame(scan.kind[i] == YamlEv.MAP, col))
+            frames.add(Frame(scan.kind[i] == YamlEv.MAP, col, lines.column(content)))
         } else if (scan.kind[i] == YamlEv.MAP || scan.kind[i] == YamlEv.SEQ) {
             val skipped = skipFlow(i)
             next = skipped.first
@@ -147,6 +175,41 @@ internal class YamlReformat(
         }
         if (role == Role.KEY) keyColon(start, nodeEnd)
         return next
+    }
+
+    /** The lines of a scalar that starts in the middle of its first line: they shift with their owner. */
+    private fun markScalar(
+        i: Int,
+        parent: Frame?,
+    ) {
+        val from = lines.lineOf(scan.content[i])
+        val to = lines.lineOf(scan.end[i] - 1)
+        if (scan.flags[i] and YamlEv.BLOCK_SCALAR != 0) {
+            val delta = if (parent == null) 0 else parent.newCol - parent.oldCol
+            for (line in from + 1..to) shiftLine(line, delta, 0, true)
+        } else if (to > from) {
+            val delta = if (plan.lead[from] >= 0) plan.lead[from] - lines.indent(from) else 0
+            for (line in from until to) plan.keepEol[line] = true
+            for (line in from + 1..to) shiftLine(line, delta, (parent?.newCol ?: -1) + 1, false)
+        }
+    }
+
+    /** Marks [line] as inside a scalar, moved by [delta] but not left of [min]. */
+    private fun shiftLine(
+        line: Int,
+        delta: Int,
+        min: Int,
+        block: Boolean,
+    ) {
+        plan.keepBlank[line] = true
+        if (block) plan.keepEol[line] = true
+        if (lines.isBlank(line)) {
+            plan.mode[line] = if (block) YamlLinePlan.BLANK_SHIFT else YamlLinePlan.VERBATIM
+            plan.delta[line] = delta
+        } else {
+            plan.mode[line] = YamlLinePlan.SHIFT
+            plan.lead[line] = maxOf(min, lines.indent(line) + delta)
+        }
     }
 
     private fun leafColumn(

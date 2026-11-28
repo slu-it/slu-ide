@@ -167,4 +167,57 @@ internal object YamlReformatTables {
                 y("¦a:\n¦  b:\n¦    c: 1\n¦  # between\n¦  d: 2"),
             ),
         )
+
+    val blockScalars =
+        listOf(
+            YamlRow(
+                "a literal block scalar shifts with its key",
+                y("¦a:\n¦    b: |\n¦        line 1\n¦          line 2\n¦    c: 1"),
+                y("¦a:\n¦  b: |\n¦      line 1\n¦        line 2\n¦  c: 1"),
+            ),
+            YamlRow(
+                "a folded scalar with a strip indicator and a header comment",
+                y("¦a:\n¦    b: >-  # why\n¦        text\n¦        more"),
+                y("¦a:\n¦  b: >-  # why\n¦      text\n¦      more"),
+            ),
+            YamlRow(
+                "an explicit indentation indicator stays valid",
+                y("¦a:\n¦    b: |2\n¦          two extra\n¦        base"),
+                y("¦a:\n¦  b: |2\n¦        two extra\n¦      base"),
+            ),
+            YamlRow(
+                "trailing spaces and blank lines in a block scalar are content",
+                y("¦a:\n¦    b: |+\n¦        x··\n¦\n¦\n¦        y\n¦\n¦\n¦    c: 1"),
+                y("¦a:\n¦  b: |+\n¦      x··\n¦\n¦\n¦      y\n¦\n¦\n¦  c: 1"),
+            ),
+            YamlRow(
+                "a negative shift takes only the spaces a blank line has",
+                y("¦a:\n¦          b: |\n¦                  x\n¦·····\n¦·\n¦                  y"),
+                y("¦a:\n¦  b: |\n¦          x\n¦\n¦\n¦          y"),
+            ),
+            YamlRow(
+                "a block scalar in a sequence item",
+                y("¦-     |\n¦        text\n¦-     a: >\n¦          folded"),
+                y("¦- |\n¦        text\n¦- a: >\n¦      folded"),
+            ),
+        )
+
+    val multiLine =
+        listOf(
+            YamlRow(
+                "a multi-line plain scalar shifts with its start line",
+                y("¦a:\n¦    b: one\n¦        two\n¦        three\n¦    c: 1"),
+                y("¦a:\n¦  b: one\n¦      two\n¦      three\n¦  c: 1"),
+            ),
+            YamlRow(
+                "a multi-line double-quoted scalar keeps its trailing spaces and blank lines",
+                y("¦a:\n¦    b: \"one··\n¦\n¦\n¦        two\\ \n¦        three\"··\n¦    c: 1"),
+                y("¦a:\n¦  b: \"one··\n¦\n¦\n¦      two\\ \n¦      three\"\n¦  c: 1"),
+            ),
+            YamlRow(
+                "continuation lines stay deeper than the parent",
+                y("¦a:\n¦      b:\n¦          first\n¦        second"),
+                y("¦a:\n¦  b:\n¦    first\n¦   second"),
+            ),
+        )
 }

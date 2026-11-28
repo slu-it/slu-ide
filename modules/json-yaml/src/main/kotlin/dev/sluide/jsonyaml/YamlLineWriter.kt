@@ -23,7 +23,7 @@ internal class YamlLineWriter(
         var pendingBreak = ""
         var blankBreak: String? = null
         for (line in first..last) {
-            if (lines.isBlank(line)) {
+            if (lines.isBlank(line) && !plan.keepBlank[line]) {
                 if (written && blankBreak == null) blankBreak = lines.terminator(line)
                 continue
             }
@@ -40,9 +40,49 @@ internal class YamlLineWriter(
     }
 
     private fun writeLine(line: Int) {
+        val start = lines.indentStart(line)
+        val end = lines.end(line)
+        when (plan.mode[line]) {
+            YamlLinePlan.VERBATIM -> {
+                builder.append(text, start, end)
+            }
+
+            YamlLinePlan.BLANK_SHIFT -> {
+                if (end > start) builder.appendRepeated(" ", maxOf(0, end - start + plan.delta[line]))
+            }
+
+            YamlLinePlan.SHIFT -> {
+                builder.appendRepeated(" ", plan.lead[line])
+                builder.append(text, start + lines.indent(line), if (plan.keepEol[line]) end else trimmed(start, end))
+            }
+
+            else -> {
+                writeNormal(line, trimmedIf(line, lines.firstContent(line), end))
+            }
+        }
+    }
+
+    private fun trimmedIf(
+        line: Int,
+        from: Int,
+        end: Int,
+    ) = if (plan.keepEol[line]) end else trimmed(from, end)
+
+    /** [end] moved back over trailing spaces and tabs, not before [from]. */
+    private fun trimmed(
+        from: Int,
+        end: Int,
+    ): Int {
+        var e = end
+        while (e > from && (text[e - 1] == ' ' || text[e - 1] == '\t')) e--
+        return e
+    }
+
+    private fun writeNormal(
+        line: Int,
+        end: Int,
+    ) {
         val from = lines.firstContent(line)
-        var end = lines.end(line)
-        while (text[end - 1] == ' ' || text[end - 1] == '\t') end--
         builder.appendRepeated(" ", plan.lead[line])
         val edits = plan.edits
         var pos = from
