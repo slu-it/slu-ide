@@ -4,7 +4,6 @@ import org.yaml.snakeyaml.DumperOptions.ScalarStyle
 import org.yaml.snakeyaml.events.AliasEvent
 import org.yaml.snakeyaml.events.CollectionEndEvent
 import org.yaml.snakeyaml.events.CollectionStartEvent
-import org.yaml.snakeyaml.events.DocumentStartEvent
 import org.yaml.snakeyaml.events.Event
 import org.yaml.snakeyaml.events.MappingStartEvent
 import org.yaml.snakeyaml.events.ScalarEvent
