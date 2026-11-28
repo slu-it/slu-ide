@@ -14,6 +14,8 @@ import org.eclipse.lsp4j.Range
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 
 /**
  * The gutter column of the diagnostics: one per editor, and the shown rows are created again only when the marker of
@@ -59,6 +61,19 @@ class DiagnosticsGutterTest {
 
         gutter.show(null)
         assertEquals(3, editor.refreshes, "unbound: the marker goes")
+    }
+
+    @Test
+    fun `the gutter of an editor is made once, with one column, and another editor gets its own`() {
+        val first = GutterEditor("x")
+        val second = GutterEditor("y")
+
+        val gutter = gutterOf(first)
+
+        assertSame(gutter, gutterOf(first))
+        assertEquals(1, first.columns)
+        assertNotSame(gutter, gutterOf(second))
+        assertEquals(1, second.columns)
     }
 
     /** An editor with [text], lines 0 to 4 shown, that counts gutter columns and refreshes. */

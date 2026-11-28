@@ -6,8 +6,6 @@ import dev.sluide.codeintelligence.edits.BindingEditTarget
 import dev.sluide.codeintelligence.edits.WorkspaceEdits
 import dev.sluide.codeintelligence.quickfix.QuickFixes
 import dev.sluide.codeintelligence.ui.fxDelay
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import java.util.WeakHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -17,7 +15,7 @@ internal val DIAGNOSTICS_CSS: String =
 
 /**
  * Diagnostics and quick fixes of a bound editor (ADR 0148): the diagnostics ([DocumentDiagnostics]) underlined in the
- * text, as icons in the gutter ([DiagnosticsGutter], one column per editor for its life) and first in the hover; Alt+Enter
+ * text, as icons in the gutter ([gutterOf], one column per editor for its life) and first in the hover; Alt+Enter
  * and "Show Quick Fixes" ([QuickFixes]) apply the server's fixes through [WorkspaceEdits]. FX thread.
  *
  * @param pullDelay how long after the last change the diagnostics are pulled again.
@@ -31,11 +29,9 @@ internal class DiagnosticsFeature(
         DocumentBinding,
     ) -> WorkspaceEdits = { WorkspaceEdits(BindingEditTarget(it), libraryReadOnly = libraryReadOnly) },
 ) : BindingFeature {
-    private val gutters = WeakHashMap<ExtensibleCodeEditor, DiagnosticsGutter>()
-
     override fun attach(binding: DocumentBinding): AutoCloseable {
         val editor = binding.editor
-        val gutter = gutters.getOrPut(editor) { DiagnosticsGutter(editor) }
+        val gutter = gutterOf(editor)
         val stylesheet = editor.addStylesheet(DIAGNOSTICS_CSS)
         val diagnostics = DocumentDiagnostics(binding, pullDelay, schedule) { gutter.changed() }
         gutter.show { diagnostics.all to binding.document.text }

@@ -7,6 +7,7 @@ import javafx.scene.control.Tooltip
 import javafx.scene.layout.Region
 import javafx.util.Duration
 import java.lang.ref.WeakReference
+import java.util.WeakHashMap
 
 /** The width of the gutter column of the diagnostics' icons. */
 private const val COLUMN_WIDTH = 12.0
@@ -14,14 +15,14 @@ private const val COLUMN_WIDTH = 12.0
 /**
  * The gutter column of one editor's diagnostics (ADR 0148): per line the icon of its worst diagnostic (hints have
  * none), with the messages as tooltip. An editor's gutter columns cannot be removed, so there is one per editor for its
- * life ([DiagnosticsFeature] keeps it), showing the diagnostics of its current binding ([source]). The markers are
+ * life ([gutterOf] keeps it), showing the diagnostics of its current binding ([source]). The markers are
  * worked out when a row asks after a change; [changed] creates the shown rows again only if a shown line's marker
  * changed. FX thread.
  */
 internal class DiagnosticsGutter(
     editor: ExtensibleCodeEditor,
 ) {
-    // Weak: the feature keeps the gutters in a WeakHashMap by editor, whose values must not hold their keys.
+    // Weak: gutterOf keeps the gutters in a WeakHashMap by editor, whose values must not hold their keys.
     private val editorRef = WeakReference(editor)
 
     /** The diagnostics shown and the text they are placed in, `null` while the editor is not bound. */
@@ -72,6 +73,16 @@ internal class DiagnosticsGutter(
         }
     }
 }
+
+/**
+ * The diagnostics gutter of [editor], made with its column on first use and kept for the editor's life: one column per
+ * editor, shared by the diagnostics of a language server ([DiagnosticsFeature]) and of a diagnostics source
+ * ([SourceDiagnosticsFeature]), so a rename between the two never adds a second one (ADR 0148, ADR 0196). FX thread.
+ */
+internal fun gutterOf(editor: ExtensibleCodeEditor): DiagnosticsGutter =
+    gutters.getOrPut(editor) { DiagnosticsGutter(editor) }
+
+private val gutters = WeakHashMap<ExtensibleCodeEditor, DiagnosticsGutter>()
 
 /** A small icon of [severity] (style classes `diagnostic-icon` and the severity's), coloured by the stylesheet. */
 internal fun severityIcon(severity: Severity): Region =
