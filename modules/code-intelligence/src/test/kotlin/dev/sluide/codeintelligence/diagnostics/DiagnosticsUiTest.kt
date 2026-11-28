@@ -21,6 +21,7 @@ import javafx.event.Event
 import javafx.scene.Parent
 import javafx.scene.control.Label
 import javafx.scene.control.Separator
+import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.stage.Stage
@@ -334,6 +335,93 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
         fx { sourceHandle.close() }
 
         awaitTrue("no popup left") { noCaretPopup() }
+    }
+
+    /** Code intelligence whose `.json` editors get the diagnostics of [source] (named JSON). */
+    private fun jsonIntelligence(source: DiagnosticsSource) {
+        servers = FakeLanguageServers(listOf(PySpec()), dir, dispatch = Platform::runLater)
+        intelligence =
+            fx {
+                CodeIntelligence(
+                    servers.servers,
+                    FXCollections.observableSet(),
+                    CompletionFeature(),
+                    SourceDiagnosticsFeature(),
+                ) { emptyList() }
+            }
+        fx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", source) }
+    }
+
+    private fun pressShiftF2(robot: FxRobot) {
+        val area = area()
+        robot.interact {
+            Event.fireEvent(area, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.F2, true, false, false, false))
+        }
+    }
+
+    @Test
+    fun `F2 moves the caret to a source's problem and opens its hover, Shift+F2 before the first wraps to the last`(
+        robot: FxRobot,
+    ) {
+        jsonIntelligence(
+            DiagnosticsSource { _, _, _ ->
+                listOf(SourceDiagnostic(9, 12, SourceSeverity.WARNING, "Duplicate key \"a\"", "duplicate-key"))
+            },
+        )
+        val editor = open(robot, dir.resolve("a.json"), "{\"a\": 1, \"a\": 2}\n", listOf(intelligence))
+        awaitTrue("underlined") { styled(".diagnostic-warning").isNotEmpty() }
+        robot.interact { editor.moveCaret(0) }
+
+        press(robot, KeyCode.F2)
+        assertEquals(9, fx { editor.caretOffset })
+        val section =
+            fx {
+                popups("hover-popup")
+                    .single()
+                    .content
+                    .single()
+                    .lookup(".diagnostic-hover")
+            }
+        assertEquals(true, section != null, "the hover shows the diagnostic")
+
+        robot.interact { editor.moveCaret(3) }
+        pressShiftF2(robot)
+        assertEquals(9, fx { editor.caretOffset }, "nothing before the caret: wrapped to the last problem")
+    }
+
+    /** The texts of the placeholders of the caret popups shown. */
+    private fun caretNotes(): List<String> =
+        fx {
+            popups("caret-popup").flatMap {
+                it.content.flatMap { node ->
+                    node.lookupAll(".caret-popup-placeholder")
+                }
+            }
+        }.map { fx { (it as Label).text } }
+
+    @Test
+    fun `F2 in an editor without problems notes it at the caret until the editor closes, and focus decides the blocker`(
+        robot: FxRobot,
+    ) {
+        jsonIntelligence(DiagnosticsSource { _, _, _ -> emptyList() })
+        open(robot, dir.resolve("a.json"), "{}\n", listOf(intelligence))
+        val elsewhere = TextField()
+        robot.interact {
+            container.children += elsewhere
+            area().requestFocus()
+        }
+        awaitTrue("checked") { fx { intelligence.problemBlocker() } == null }
+
+        press(robot, KeyCode.F2)
+        assertEquals(listOf("No problems shown in this file"), caretNotes())
+        press(robot, KeyCode.F2)
+        assertEquals(listOf("No problems shown in this file"), caretNotes(), "the same note again, not a second one")
+
+        robot.interact { elsewhere.requestFocus() }
+        assertEquals("no editor with problems checked", fx { intelligence.problemBlocker() })
+
+        robot.interact { view?.dispose() }
+        assertEquals(emptyList(), caretNotes(), "the note went with the editor")
     }
 
     private fun fixTitles(): List<String> =
