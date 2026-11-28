@@ -10,6 +10,8 @@ import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.httpclient.isHttpFile
 import dev.sluide.ide.ProjectService
 import dev.sluide.ide.WINDOW_SCOPE
+import dev.sluide.jsonyaml.isYamlFile
+import dev.sluide.jsonyaml.jsonDialectOf
 import dev.sluide.languageservers.LanguageServerSpec
 import dev.sluide.languageservers.LanguageServers
 import dev.sluide.languageservers.TrustGate
@@ -27,7 +29,8 @@ import org.springframework.stereotype.Component
  * ended with the window (Spring closes window beans when the window's scope is destroyed, after
  * `MainWindow.dispose` closed the tabs). `.jsh` editors complete from the JShell of their view in [editorArea]
  * ([JShellCompletionSource], ADR 0145 amendment); `.http` and `.rest` editors complete from http-client's engine
- * ([HttpCompletionSource], ADR 0195).
+ * ([HttpCompletionSource], ADR 0195). JSON and YAML editors show the live checks of json-yaml as diagnostics
+ * ([jsonDiagnosticsSource], [yamlDiagnosticsSource], ADR 0196).
  */
 @Component
 @Scope(WINDOW_SCOPE)
@@ -66,6 +69,9 @@ class CodeIntelligenceWiring(
         intelligence.addCompletionSource(::isJShellFile, JShellCompletionSource(editorArea::viewOf))
         // The completion of `.http` and `.rest` editors, from http-client's engine and the project's environment files.
         intelligence.addCompletionSource(::isHttpFile, HttpCompletionSource { projectService.projectFolder.get() })
+        // The live checks of JSON and YAML editors, wherever they open (previews' source, Compose, workflows, env files).
+        intelligence.addDiagnosticsSource({ jsonDialectOf(it) != null }, "JSON", jsonDiagnosticsSource)
+        intelligence.addDiagnosticsSource(::isYamlFile, "YAML", yamlDiagnosticsSource)
     }
 
     /** The extension that binds the window's code editors to the servers. */

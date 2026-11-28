@@ -103,6 +103,8 @@ dependencies {
     // The editors' code intelligence: CodeIntelligence is a code editor extension, InstallPrompts a singleton found by
     // component scan (ADR 0145).
     implementation(project(":modules:code-intelligence"))
+    // The live checks of JSON and YAML editors: CodeIntelligenceWiring registers them as diagnostics sources (ADR 0196).
+    implementation(project(":modules:json-yaml"))
     // Saved secrets: values encrypted with one key in the OS secret store; Secrets is a singleton (ADR 0122).
     implementation(project(":modules:secrets"))
     // Encrypted files: EncryptedFileViewer is a FileViewer and EncryptedFiles a singleton, both found by component scan
