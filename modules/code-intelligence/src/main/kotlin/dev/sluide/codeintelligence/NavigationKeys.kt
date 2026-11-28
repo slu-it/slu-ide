@@ -4,7 +4,8 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 
-// The keys of navigation and rename (ADR 0146, ADR 0149), for the editors' bindings and the Navigate menu.
+// The keys of navigation, rename and key paths (ADR 0146, ADR 0149, ADR 0197), for the editors' bindings and the
+// Navigate menu.
 
 /** Go to Definition at the caret: Shortcut+B, a key binding of bound editors. */
 val GO_TO_DEFINITION_KEYS = KeyCodeCombination(KeyCode.B, KeyCombination.SHORTCUT_DOWN)
@@ -33,3 +34,14 @@ val PREVIOUS_PROBLEM_KEYS = KeyCodeCombination(KeyCode.F2, KeyCombination.SHIFT_
 /** Go to Symbol: Shortcut+Alt+Shift+O, the Navigate menu's accelerator only (it acts window-wide). */
 val GO_TO_SYMBOL_KEYS =
     KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN, KeyCombination.ALT_DOWN, KeyCombination.SHIFT_DOWN)
+
+/**
+ * Copy the key path at the caret in the default notation: Shortcut+Alt+Shift+C, a key binding of editors with a key
+ * path source (ADR 0197).
+ */
+val COPY_KEY_PATH_KEYS =
+    KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN, KeyCombination.ALT_DOWN, KeyCombination.SHIFT_DOWN)
+
+/** Go to a key path: Shortcut+Alt+Shift+G, a key binding of editors with a key path source (ADR 0197). */
+val GO_TO_KEY_PATH_KEYS =
+    KeyCodeCombination(KeyCode.G, KeyCombination.SHORTCUT_DOWN, KeyCombination.ALT_DOWN, KeyCombination.SHIFT_DOWN)
