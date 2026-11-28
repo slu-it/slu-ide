@@ -9,6 +9,7 @@ import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
 import dev.sluide.codeintelligence.diagnostics.ProblemNavigations
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
+import dev.sluide.codeintelligence.keypath.KeyPathFeature
 import dev.sluide.codeintelligence.navigation.BindingNavigation
 import dev.sluide.codeintelligence.navigation.BoundText
 import dev.sluide.codeintelligence.navigation.DEFINITION
@@ -71,6 +72,8 @@ class CodeIntelligence internal constructor(
     private val sourceCompletion: CompletionFeature = CompletionFeature(),
     /** The diagnostics of the editors a [DiagnosticsSource] serves. */
     private val sourceDiagnostics: SourceDiagnosticsFeature = SourceDiagnosticsFeature(),
+    /** The key paths of the editors a [KeyPathSource] serves. */
+    private val keyPaths: KeyPathFeature = KeyPathFeature(),
     featuresOf: CodeIntelligence.(ObservableSet<String>) -> List<BindingFeature>,
 ) : CodeEditorExtension,
     AutoCloseable {
@@ -92,6 +95,7 @@ class CodeIntelligence internal constructor(
         FXCollections.observableSet(),
         CompletionFeature(),
         SourceDiagnosticsFeature(),
+        KeyPathFeature(),
         { notNow ->
             builtInFeatures(
                 notNow,
@@ -185,6 +189,8 @@ class CodeIntelligence internal constructor(
                 sourceCompletion::attachSource,
                 diagnosticsSources::sourceFor,
                 { target, entry -> sourceDiagnostics.attach(target, entry.name, entry.source) },
+                keyPathSources::sourceFor,
+                { target, entry -> keyPaths.attach(target, entry.name, entry.source, history::record) },
             ) {
                 attachments -= attachment
                 keys.close()
@@ -223,6 +229,19 @@ class CodeIntelligence internal constructor(
         name: String,
         source: DiagnosticsSource,
     ): AutoCloseable = diagnosticsSources.add(appliesTo, name, source)
+
+    private val keyPathSources = KeyPathSources { attachments.toList().forEach { it.sourcesChanged() } }
+
+    /**
+     * Gives editors whose file [appliesTo] (and that no language server serves) the key paths of [source], named
+     * [name] in the menus (`JSON`, `YAML`), until the handle is closed (ADR 0197): the path at the caret in the status
+     * bar. The first registered that applies wins. FX thread.
+     */
+    fun addKeyPathSource(
+        appliesTo: (Path) -> Boolean,
+        name: String,
+        source: KeyPathSource,
+    ): AutoCloseable = keyPathSources.add(appliesTo, name, source)
 
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source

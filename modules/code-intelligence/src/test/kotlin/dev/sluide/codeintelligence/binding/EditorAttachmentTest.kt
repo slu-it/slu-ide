@@ -1,10 +1,11 @@
 package dev.sluide.codeintelligence.binding
 
-import dev.sluide.codeintelligence.AttachedDiagnostics
+import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
 import dev.sluide.codeintelligence.FakeCodeEditor
 import dev.sluide.codeintelligence.FxServers
+import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
@@ -49,10 +50,21 @@ class EditorAttachmentTest {
     private var diagnosticsAttaches = 0
     private var renamesTold = 0
 
+    /** The key path sources attached now, by name; a closed handle removes its source. */
+    private val keyPathing = mutableListOf<String>()
+
+    /** How often a key path source was attached, and told that the file was renamed. */
+    private var keyPathAttaches = 0
+    private var keyPathRenamesTold = 0
+
+    /** The items a key path source's handle gives the editor's context menu. */
+    private var keyPathItems = emptyList<MenuItem>()
+
     private fun attachment(
         editor: FakeCodeEditor,
         sourceFor: (Path) -> CompletionSource? = { null },
         diagnosticsFor: (Path) -> DiagnosticsSourceEntry? = { null },
+        keyPathsFor: (Path) -> KeyPathSourceEntry? = { null },
         closed: () -> Unit,
     ) = EditorAttachment(editor, fx.servers, emptyList(), { null }, { emptyList() }, sourceFor, { _, source ->
         attached += source
@@ -61,7 +73,7 @@ class EditorAttachmentTest {
     }, diagnosticsFor, { _, entry ->
         diagnosing += entry.name
         diagnosticsAttaches++
-        object : AttachedDiagnostics {
+        object : AttachedSource {
             override fun fileChanged() {
                 renamesTold++
             }
@@ -70,6 +82,20 @@ class EditorAttachmentTest {
 
             override fun close() {
                 diagnosing -= entry.name
+            }
+        }
+    }, keyPathsFor, { _, entry ->
+        keyPathing += entry.name
+        keyPathAttaches++
+        object : AttachedSource {
+            override fun fileChanged() {
+                keyPathRenamesTold++
+            }
+
+            override fun menuItems() = keyPathItems
+
+            override fun close() {
+                keyPathing -= entry.name
             }
         }
     }, closed)
@@ -165,6 +191,8 @@ class EditorAttachmentTest {
                     { _, _ -> AutoCloseable {} },
                     { registered },
                     { target, entry -> feature.attach(target, entry.name, entry.source) },
+                    { null },
+                    { _, _ -> error("no key path source applies") },
                     {},
                 )
             }
@@ -201,6 +229,50 @@ class EditorAttachmentTest {
             attachment.close()
         }
         assertEquals(emptyList(), diagnosing)
+    }
+
+    private val yaml = KeyPathSourceEntry({ it.toString().endsWith(".yaml") }, "YAML") { _, _, _ -> null }
+
+    @Test
+    fun `a key path source attaches while the file applies and no server serves it, told of renames it stays for`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
+        val attachment =
+            fx.onFx { attachment(editor, keyPathsFor = { path -> yaml.takeIf { yaml.appliesTo(path) } }) {} }
+        assertEquals(listOf("YAML"), keyPathing)
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.py")) }
+        assertEquals(emptyList(), keyPathing, "a served file has none")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.yaml")) }
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.yaml")) }
+        assertEquals(listOf("YAML"), keyPathing, "the same source stays")
+        assertEquals(2, keyPathAttaches, "attached again only after the served file")
+        assertEquals(1, keyPathRenamesTold, "and is told the new name")
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(1, keyPathRenamesTold, "the sources changing renames nothing")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.txt")) }
+        assertEquals(emptyList(), keyPathing, "no source applies")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("c.yaml")) }
+        fx.onFx { attachment.close() }
+        assertEquals(emptyList(), keyPathing, "closing takes it away")
+    }
+
+    @Test
+    fun `the editor's one menu provider adds the items of the key path source while it is attached`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
+        keyPathItems = listOf(MenuItem("Copy YAML Path"))
+        var registered: KeyPathSourceEntry? = yaml
+        val attachment = fx.onFx { attachment(editor, keyPathsFor = { registered }) {} }
+        assertEquals(listOf("Copy YAML Path"), fx.onFx { editor.menuItems().map { it.text } })
+
+        registered = null
+        fx.onFx { attachment.sourcesChanged() }
+
+        assertEquals(emptyList(), fx.onFx { editor.menuItems().map { it.text } })
     }
 
     @Test

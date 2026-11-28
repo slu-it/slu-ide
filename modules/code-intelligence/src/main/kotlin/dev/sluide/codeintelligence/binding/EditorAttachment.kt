@@ -1,8 +1,9 @@
 package dev.sluide.codeintelligence.binding
 
-import dev.sluide.codeintelligence.AttachedDiagnostics
+import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
+import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.LanguageServers
 import java.nio.file.Path
@@ -11,9 +12,9 @@ import java.nio.file.Path
  * The code intelligence of one code editor (ADR 0145), for its whole life: bound ([binding]) while a language server
  * serves its file, following renames and moves (bound, unbound, bound to another language, or the document moved
  * within its language), and the one context menu provider that shows the binding's items. While no server serves the
- * file, the completion of the [CompletionSource] that applies to it, if any (ADR 0145 amendment), and the
- * diagnostics of the diagnostics source that applies to it, if any (ADR 0196), told of renames it stays for. [closed]
- * is told once on [close]. FX thread.
+ * file, the completion of the [CompletionSource] that applies to it, if any (ADR 0145 amendment), the diagnostics of
+ * the diagnostics source that applies to it, if any (ADR 0196), and the key paths of the key path source that applies
+ * to it, if any (ADR 0197), the last two told of renames they stay for. [closed] is told once on [close]. FX thread.
  */
 internal class EditorAttachment(
     private val editor: ExtensibleCodeEditor,
@@ -28,9 +29,13 @@ internal class EditorAttachment(
     /** Gives [editor] the completion of a source until the handle is closed. */
     private val attachSource: (ExtensibleCodeEditor, CompletionSource) -> AutoCloseable,
     /** The window's diagnostics source of a file, for an editor no server serves. */
-    private val diagnosticsSourceFor: (Path) -> DiagnosticsSourceEntry?,
+    diagnosticsSourceFor: (Path) -> DiagnosticsSourceEntry?,
     /** Shows a diagnostics source's findings in [editor] until the handle is closed. */
-    private val attachDiagnosticsSource: (ExtensibleCodeEditor, DiagnosticsSourceEntry) -> AttachedDiagnostics,
+    attachDiagnosticsSource: (ExtensibleCodeEditor, DiagnosticsSourceEntry) -> AttachedSource,
+    /** The window's key path source of a file, for an editor no server serves. */
+    keyPathSourceFor: (Path) -> KeyPathSourceEntry?,
+    /** Gives [editor] the key paths of a source until the handle is closed. */
+    attachKeyPathSource: (ExtensibleCodeEditor, KeyPathSourceEntry) -> AttachedSource,
     private val closed: () -> Unit,
 ) : AutoCloseable {
     /** The binding while the editor's file is served. */
@@ -43,18 +48,18 @@ internal class EditorAttachment(
     private var source: CompletionSource? = null
     private var sourceCompletion: AutoCloseable? = null
 
-    /** The diagnostics source whose findings the editor shows, and its handle. */
-    private var diagnosticsSource: DiagnosticsSourceEntry? = null
-    private var sourceDiagnostics: AttachedDiagnostics? = null
+    /** The diagnostics source whose findings the editor shows. */
+    private val diagnostics = FollowedSource(diagnosticsSourceFor) { attachDiagnosticsSource(editor, it) }
 
-    /** The file the diagnostics source last analysed for, to tell it of a rename it stays for. */
-    private var diagnosedFile: Path? = null
+    /** The key path source whose paths the editor shows. */
+    private val keyPaths = FollowedSource(keyPathSourceFor) { attachKeyPathSource(editor, it) }
 
     // A provider per editor, not per binding: the editor's menu items cannot be removed, and a file renamed back and
     // forth binds again.
     init {
         editor.addContextMenuItems { target ->
-            binding?.menuItems(target).orEmpty() + sourceDiagnostics?.menuItems().orEmpty()
+            binding?.menuItems(target).orEmpty() + diagnostics.attached?.menuItems().orEmpty() +
+                keyPaths.attached?.menuItems().orEmpty()
         }
     }
 
@@ -77,16 +82,17 @@ internal class EditorAttachment(
         }
     }
 
-    /** The window's sources changed: the editor gets the completion and diagnostics of those that apply now. */
+    /** The window's sources changed: the editor gets the completion, diagnostics and key paths of those that apply now. */
     fun sourcesChanged() {
         if (isClosed) return
         if (binding == null) followSources(editor.file.value)
     }
 
-    /** Gives the editor the completion and the diagnostics of the sources that apply to [file] (none for `null`). */
+    /** Gives the editor what the sources that apply to [file] add (none for `null`). */
     private fun followSources(file: Path?) {
         followSource(file)
-        followDiagnosticsSource(file)
+        diagnostics.follow(file)
+        keyPaths.follow(file)
     }
 
     /** Gives the editor the completion of the source that applies to [file] (none for `null`), if not already. */
@@ -99,33 +105,53 @@ internal class EditorAttachment(
         if (wanted != null) sourceCompletion = attachSource(editor, wanted)
     }
 
-    /**
-     * Shows the diagnostics of the source that applies to [file] (none for `null`), if not already; the same source
-     * is told when the file is another one than before.
-     */
-    private fun followDiagnosticsSource(file: Path?) {
-        val wanted = file?.let(diagnosticsSourceFor)
-        val renamed = file != diagnosedFile
-        diagnosedFile = file
-        if (wanted === diagnosticsSource) {
-            if (renamed) sourceDiagnostics?.fileChanged()
-            return
-        }
-        sourceDiagnostics?.close()
-        sourceDiagnostics = null
-        diagnosticsSource = wanted
-        if (wanted != null) sourceDiagnostics = attachDiagnosticsSource(editor, wanted)
-    }
-
     /** Unbinds for good: the editor was disposed or the window closed. */
     override fun close() {
         if (isClosed) return
         isClosed = true
         fileSubscription.unsubscribe()
         sourceCompletion?.close()
-        sourceDiagnostics?.close()
+        diagnostics.close()
+        keyPaths.close()
         binding?.close()
         binding = null
         closed()
+    }
+}
+
+/**
+ * The in-process source of one kind ([E], a registry entry) that an editor shows: the one [entryFor] its file names,
+ * [attach]ed while it applies; the same source is told when the file is another one than before.
+ */
+private class FollowedSource<E : Any>(
+    private val entryFor: (Path) -> E?,
+    private val attach: (E) -> AttachedSource,
+) : AutoCloseable {
+    private var entry: E? = null
+
+    /** The attached source's handle, while one is. */
+    var attached: AttachedSource? = null
+        private set
+
+    /** The file the source last ran for, to tell it of a rename it stays for. */
+    private var file: Path? = null
+
+    /** Attaches the source that applies to [file] (none for `null`), if not already. */
+    fun follow(file: Path?) {
+        val wanted = file?.let(entryFor)
+        val renamed = file != this.file
+        this.file = file
+        if (wanted === entry) {
+            if (renamed) attached?.fileChanged()
+            return
+        }
+        attached?.close()
+        attached = null
+        entry = wanted
+        if (wanted != null) attached = attach(wanted)
+    }
+
+    override fun close() {
+        attached?.close()
     }
 }

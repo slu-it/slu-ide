@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.diagnostics
 
-import dev.sluide.codeintelligence.AttachedDiagnostics
+import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.DiagnosticsSource
 import dev.sluide.codeintelligence.quickfix.SourceQuickFixes
 import dev.sluide.codeintelligence.ui.HoverFeature
@@ -31,7 +31,7 @@ internal class SourceDiagnosticsFeature(
         editor: ExtensibleCodeEditor,
         name: String,
         source: DiagnosticsSource,
-    ): AttachedDiagnostics {
+    ): AttachedSource {
         val gutter = gutterOf(editor)
         val stylesheet = editor.addStylesheet(DIAGNOSTICS_CSS)
         val runner = SourceDiagnosticsRunner(editor, name, source, executor, dispatch, schedule) { gutter.changed() }
@@ -40,7 +40,7 @@ internal class SourceDiagnosticsFeature(
         val providers = listOf(diagnosticHover(runner::diagnostics, DIAGNOSTICS_CSS))
         val popup = hover.attach(editor) { providers }
         val quickFixes = SourceQuickFixes(editor, runner)
-        return object : AttachedDiagnostics {
+        return object : AttachedSource {
             override fun fileChanged() = runner.fileChanged()
 
             override fun menuItems() = quickFixes.menuItems()

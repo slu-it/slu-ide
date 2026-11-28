@@ -1,10 +1,13 @@
 package dev.sluide.codeintelligence
 
 import dev.sluide.codeintelligence.binding.BindingFeature
+import dev.sluide.codeintelligence.binding.SourcePosition
 import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
 import dev.sluide.codeintelligence.diagnostics.EditorDiagnostics
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
+import dev.sluide.codeintelligence.keypath.KeyPathEditors
+import dev.sluide.codeintelligence.keypath.KeyPathFeature
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.ServerAvailability
 import dev.sluide.languageservers.ServerState
@@ -196,6 +199,88 @@ class CodeIntelligenceTest {
         fx.onFx { second.close() }
         assertNull(shownBy(json))
         assertNull(shownBy(txt))
+    }
+
+    /** Code intelligence with key paths from sources indexing at once on the FX thread; its delays never run. */
+    private fun keyPathing(spec: PySpec): CodeIntelligence {
+        fx = FxServers(folder, spec)
+        return fx.onFx {
+            CodeIntelligence(
+                fx.servers,
+                FXCollections.observableSet(),
+                CompletionFeature(),
+                sourceDiagnostics(),
+                KeyPathFeature(Runnable::run, Runnable::run, delaysNeverRun),
+            ) { emptyList() }
+        }
+    }
+
+    /** The name of the key path source attached to [editor], `null` for none. */
+    private fun keyPathsOf(editor: ExtensibleCodeEditor): String? = fx.onFx { KeyPathEditors.of(editor)?.name }
+
+    /** An index without nodes. */
+    private object Empty : KeyPathLookup {
+        override fun at(offset: Int): KeyPathPlace? = null
+
+        override fun find(
+            query: String,
+            near: Int,
+        ): KeyPathTarget = KeyPathTarget.NotFound(query)
+    }
+
+    @Test
+    fun `a key path source reaches the editors no server serves, the first registered that applies, live`() {
+        val intelligence = keyPathing(PySpec())
+        val py = editor("a.py", "x")
+        val json = editor("a.json", "{}")
+        val txt = editor("a.txt", "t")
+        fx.onFx { listOf(py, json, txt).forEach { intelligence.extend(it) } }
+        val indexed = Collections.synchronizedList(mutableListOf<Path>())
+        val source =
+            KeyPathSource { file, _, _ ->
+                indexed.add(file)
+                Empty
+            }
+
+        val first = fx.onFx { intelligence.addKeyPathSource({ it.toString().endsWith(".json") }, "JSON", source) }
+        assertEquals("JSON", keyPathsOf(json))
+        assertNull(keyPathsOf(txt))
+
+        val second = fx.onFx { intelligence.addKeyPathSource({ true }, "YAML", source) }
+        assertEquals("JSON", keyPathsOf(json), "the first registered wins")
+        assertEquals("YAML", keyPathsOf(txt))
+        assertNull(keyPathsOf(py), "a served file has none")
+
+        fx.onFx { json.fileProperty.set(folder.resolve("b.json")) }
+        assertEquals(folder.resolve("b.json"), indexed.last(), "a rename the source stays for indexes again")
+
+        fx.onFx { first.close() }
+        assertEquals("YAML", keyPathsOf(json))
+
+        fx.onFx { second.close() }
+        assertNull(keyPathsOf(json))
+        assertNull(keyPathsOf(txt))
+    }
+
+    @Test
+    fun `a crumb's jump is recorded in the window's history, and closing the window takes the key paths away`() {
+        val intelligence = keyPathing(PySpec())
+        val before = fx.onFx { KeyPathEditors.size }
+        val json = editor("a.json", "{\"a\": 1}")
+        fx.onFx {
+            intelligence.addKeyPathSource({ true }, "JSON") { _, _, _ -> Empty }
+            intelligence.extend(json)
+        }
+
+        assertEquals(true, fx.onFx { KeyPathEditors.of(json)?.jump(KeyPathCrumb("a", 1)) })
+
+        val file = folder.resolve("a.json")
+        assertEquals(listOf(SourcePosition(file, 0, 8)), fx.onFx { intelligence.history.places.first })
+        assertEquals(before + 1, fx.onFx { KeyPathEditors.size })
+        fx.onFx { intelligence.close() }
+        assertNull(keyPathsOf(json))
+        assertEquals(before, fx.onFx { KeyPathEditors.size })
+        assertEquals(0, json.subscribed, "the index no longer follows the text")
     }
 
     @Test
