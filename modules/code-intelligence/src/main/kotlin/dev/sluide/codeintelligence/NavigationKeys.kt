@@ -30,6 +30,6 @@ val NEXT_PROBLEM_KEYS = KeyCodeCombination(KeyCode.F2)
 /** Previous Problem: Shift+F2, bound and shown as [NEXT_PROBLEM_KEYS] is. */
 val PREVIOUS_PROBLEM_KEYS = KeyCodeCombination(KeyCode.F2, KeyCombination.SHIFT_DOWN)
 
-/** Go to Symbol:Shortcut+Alt+Shift+O, the Navigate menu's accelerator only (it acts window-wide). */
+/** Go to Symbol: Shortcut+Alt+Shift+O, the Navigate menu's accelerator only (it acts window-wide). */
 val GO_TO_SYMBOL_KEYS =
     KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN, KeyCombination.ALT_DOWN, KeyCombination.SHIFT_DOWN)

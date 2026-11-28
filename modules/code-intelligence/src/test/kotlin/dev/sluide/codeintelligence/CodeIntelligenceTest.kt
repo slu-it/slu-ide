@@ -16,7 +16,9 @@ import java.nio.file.Path
 import java.util.Collections
 import java.util.concurrent.CompletableFuture
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 
 /**
@@ -27,6 +29,9 @@ import kotlin.time.Duration
 class CodeIntelligenceTest {
     @TempDir
     lateinit var folder: Path
+
+    /** The subscriptions an extended editor keeps for good: F2 and Shift+F2 of Next and Previous Problem. */
+    private val problemKeys = 2
 
     private lateinit var fx: FxServers
 
@@ -213,6 +218,56 @@ class CodeIntelligenceTest {
     }
 
     @Test
+    fun `next and previous problem act on the focused source editor, and the blocker says when none can`() {
+        val intelligence = diagnosing(PySpec())
+        fx.onFx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", firstChar) }
+        val json = editor("a.json", "{ }")
+        val plain = editor("a.txt", "x")
+        fx.onFx {
+            intelligence.extend(json)
+            intelligence.extend(plain)
+            // The source feature's hover builds controls: out of reach without a scene, so this replaces it.
+            EditorDiagnostics.hover(json) { true }
+        }
+        json.caret = 2
+        var focused: ExtensibleCodeEditor? = null
+        fx.onFx { intelligence.problems.isFocused = { it === focused } }
+        assertEquals("no editor with problems checked", fx.onFx { intelligence.problemBlocker() })
+        assertFalse(fx.onFx { intelligence.nextProblem() }, "no editor focused")
+
+        focused = plain
+        assertEquals("no editor with problems checked", fx.onFx { intelligence.problemBlocker() })
+        assertFalse(fx.onFx { intelligence.nextProblem() }, "no diagnostics owner")
+        assertFalse(fx.onFx { intelligence.previousProblem() })
+
+        focused = json
+        assertNull(fx.onFx { intelligence.problemBlocker() })
+        assertTrue(fx.onFx { intelligence.nextProblem() })
+        assertEquals(0, json.caret, "wrapped to the one problem")
+        json.caret = 0
+        assertTrue(fx.onFx { intelligence.previousProblem() })
+        assertEquals(0, json.caret)
+        assertEquals(listOf(0, 0), json.caretMoves.takeLast(2))
+    }
+
+    @Test
+    fun `F2 and Shift+F2 are bound on every extended editor until its handle closes`() {
+        val intelligence = diagnosing(PySpec())
+        val plain = editor("a.txt", "x")
+        val handle = fx.onFx { intelligence.extend(plain) }
+        assertEquals(setOf(NEXT_PROBLEM_KEYS, PREVIOUS_PROBLEM_KEYS), fx.onFx { plain.keyBindings.toSet() })
+        assertFalse(fx.onFx { plain.keyActions.getValue(NEXT_PROBLEM_KEYS)() }, "no owner, key not taken")
+
+        fx.onFx { handle?.close() }
+        assertEquals(emptyList(), fx.onFx { plain.keyBindings.toList() })
+        fx.onFx { intelligence.problems.isFocused = { true } }
+        val owned = fx.onFx { EditorDiagnostics.own(plain) { emptyList() } }
+        assertFalse(fx.onFx { intelligence.nextProblem() }, "a closed editor is no longer asked")
+        assertEquals("no editor with problems checked", fx.onFx { intelligence.problemBlocker() })
+        fx.onFx { owned.close() }
+    }
+
+    @Test
     fun `a source completes the editors no server serves, a served editor asks only its server`() {
         val spec = PySpec()
         val intelligence = completing(spec)
@@ -244,7 +299,7 @@ class CodeIntelligenceTest {
         assertEquals(1, sourceCalls.size)
 
         fx.onFx { jsh.fileProperty.set(folder.resolve("a.txt")) }
-        assertEquals(0, fx.onFx { jsh.subscribed }, "the completion let go of the editor")
+        assertEquals(problemKeys, fx.onFx { jsh.subscribed }, "the completion let go of the editor")
         fx.onFx { jsh.typeKey(".") }
         assertEquals(1, sourceCalls.size)
 
@@ -274,7 +329,7 @@ class CodeIntelligenceTest {
         assertEquals(listOf<Pair<ExtensibleCodeEditor, Int>>(jsh to 2), sourceCalls.toList())
 
         fx.onFx { handle.close() }
-        assertEquals(0, fx.onFx { jsh.subscribed })
+        assertEquals(problemKeys, fx.onFx { jsh.subscribed })
         fx.onFx { jsh.typeKey(".") }
         assertEquals(1, sourceCalls.size)
     }

@@ -254,7 +254,7 @@ class SemanticTokensFeatureTest {
         assertEquals(emptyList(), harness.onFx { harness.editor.stylesheets.toList() })
         assertEquals(emptyList<StyledRange>(), layer)
         assertEquals(0, delays.count, "the waiting request is dropped")
-        assertEquals(0, harness.onFx { harness.editor.subscribed }, "no listener is left on the editor")
+        assertEquals(0, harness.onFx { harness.editor.featureSubscribed }, "no listener is left on the editor")
     }
 
     @Test

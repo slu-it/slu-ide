@@ -7,6 +7,7 @@ import dev.sluide.codeintelligence.binding.ServedFeatures
 import dev.sluide.codeintelligence.binding.SourcePosition
 import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
+import dev.sluide.codeintelligence.diagnostics.ProblemNavigations
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.navigation.BindingNavigation
 import dev.sluide.codeintelligence.navigation.BoundText
@@ -124,6 +125,9 @@ class CodeIntelligence internal constructor(
 
     private val attachments = LinkedHashSet<EditorAttachment>()
 
+    /** F2 and Shift+F2 of every editor extended, bound or not, and the one that has the focus. */
+    internal val problems = ProblemNavigations()
+
     /** A registered completion source; told apart by identity, so one source may be added twice. */
     private class SourceEntry(
         val appliesTo: (Path) -> Boolean,
@@ -169,6 +173,7 @@ class CodeIntelligence internal constructor(
         if (closed) return null
         lastHost = editor.host
         lateinit var attachment: EditorAttachment
+        lateinit var keys: AutoCloseable
         attachment =
             EditorAttachment(
                 editor,
@@ -180,7 +185,11 @@ class CodeIntelligence internal constructor(
                 sourceCompletion::attachSource,
                 diagnosticsSources::sourceFor,
                 { target, entry -> sourceDiagnostics.attach(target, entry.name, entry.source) },
-            ) { attachments -= attachment }
+            ) {
+                attachments -= attachment
+                keys.close()
+            }
+        keys = problems.attach(editor)
         attachments += attachment
         return attachment
     }
@@ -232,6 +241,15 @@ class CodeIntelligence internal constructor(
 
     /** Find Usages at the caret of the focused bound editor; `false` without one. */
     fun findUsages(): Boolean = atCaret { actions, offset -> actions.findUsages(offset) }
+
+    /** Next Problem in the focused code editor, bound or not (ADR 0196); `false` without one that shows diagnostics. */
+    fun nextProblem(): Boolean = problems.next()
+
+    /** Previous Problem in the focused code editor; `false` without one that shows diagnostics. */
+    fun previousProblem(): Boolean = problems.previous()
+
+    /** Why Next and Previous Problem cannot act now, `null` if they can; for the Navigate menu. */
+    fun problemBlocker(): String? = problems.blocker()
 
     /** Why File Structure cannot act now, `null` if it can; for the Navigate menu. */
     fun fileStructureBlocker(): String? = blocker(DOCUMENT_SYMBOL)

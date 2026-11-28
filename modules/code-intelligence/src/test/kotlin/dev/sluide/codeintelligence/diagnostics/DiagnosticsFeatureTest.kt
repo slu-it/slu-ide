@@ -65,7 +65,7 @@ class DiagnosticsFeatureTest {
         bind("x\n")
 
         assertEquals(listOf(DIAGNOSTICS_CSS), harness.onFx { editor.stylesheets.toList() })
-        assertEquals(listOf(QUICK_FIX_KEYS), harness.onFx { editor.keyBindings.toList() })
+        assertEquals(listOf(QUICK_FIX_KEYS), harness.onFx { editor.featureKeyBindings })
         assertTrue(
             harness.onFx {
                 editor
@@ -80,7 +80,7 @@ class DiagnosticsFeatureTest {
         detach()
 
         assertEquals(emptyList(), harness.onFx { editor.stylesheets.toList() })
-        assertEquals(emptyList(), harness.onFx { editor.keyBindings.toList() })
+        assertEquals(emptyList(), harness.onFx { editor.featureKeyBindings })
         assertEquals(emptyList(), harness.onFx { editor.menuItems() })
         assertEquals(0, harness.onFx { harness.binding.hovers.providers.size })
     }

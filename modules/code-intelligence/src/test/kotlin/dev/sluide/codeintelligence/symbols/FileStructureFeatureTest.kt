@@ -67,7 +67,7 @@ class FileStructureFeatureTest {
     @Test
     fun `the editor gets Shortcut+F12 and the Navigate entry, both show the structure popup`() {
         setUp()
-        assertEquals(listOf<KeyCombination>(FILE_STRUCTURE_KEYS), editor.keyBindings)
+        assertEquals(listOf<KeyCombination>(FILE_STRUCTURE_KEYS), editor.featureKeyBindings)
         assertTrue(fx.onFx { editor.keyActions.getValue(FILE_STRUCTURE_KEYS)() }, "the key is taken")
         assertTrue(fx.onFx { view.isShowing })
 

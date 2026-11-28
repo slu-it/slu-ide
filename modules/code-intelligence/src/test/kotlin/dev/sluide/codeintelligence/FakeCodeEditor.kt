@@ -222,6 +222,13 @@ internal open class FakeCodeEditor(
 
     /** How many listeners and filters are still subscribed, to see that closing removed them. */
     val subscribed: Int get() = changeListeners.size + savedListeners.size + filters.size + keyBindings.size
+
+    /** [keyBindings] without F2 and Shift+F2, which every editor code intelligence extends keeps for good. */
+    val featureKeyBindings: List<KeyCombination>
+        get() = keyBindings.filter { it != NEXT_PROBLEM_KEYS && it != PREVIOUS_PROBLEM_KEYS }
+
+    /** [subscribed] without F2 and Shift+F2. */
+    val featureSubscribed: Int get() = subscribed - (keyBindings.size - featureKeyBindings.size)
 }
 
 /** A host without window services: opens nothing. */
