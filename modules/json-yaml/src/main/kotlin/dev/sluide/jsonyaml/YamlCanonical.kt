@@ -66,12 +66,28 @@ internal class YamlCanonical {
         }
     }
 
+    /** True when [of] stopped at a cancel; what it read is not the whole text. */
+    var stopped = false
+        private set
+
     companion object {
-        /** Reads all of [text]; null when it is not valid YAML. */
-        fun of(text: String): YamlCanonical? {
+        private const val CANCEL_INTERVAL = 1024
+
+        /** Reads all of [text] (or until [cancelled] says true, asked every 1024 events); null when it is not valid YAML. */
+        fun of(
+            text: String,
+            cancelled: () -> Boolean = { false },
+        ): YamlCanonical? {
             val canonical = YamlCanonical()
             try {
-                for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) canonical.accept(event)
+                var events = 0
+                for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) {
+                    if (++events % CANCEL_INTERVAL == 0 && cancelled()) {
+                        canonical.stopped = true
+                        break
+                    }
+                    canonical.accept(event)
+                }
             } catch (_: YAMLException) {
                 return null
             }

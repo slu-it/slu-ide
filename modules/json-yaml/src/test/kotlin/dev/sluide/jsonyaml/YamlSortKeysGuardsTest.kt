@@ -1,6 +1,7 @@
 package dev.sluide.jsonyaml
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -131,6 +132,40 @@ class YamlSortKeysGuardsTest {
         assertEquals(Level.SEVERE, record.level)
         assertTrue("Sort Keys" in message, message)
         assertTrue("secret" !in message && "9" !in message, message)
+    }
+
+    @Test
+    fun `the size guard refuses a result past the limit and allows one at the limit`() {
+        val text = "b: 1\na: 2\n"
+        assertEquals(
+            FormatOutcome.Changed(0, text.length, "a: 2\nb: 1\n", 5),
+            YamlSortKeys(maxLength = text.length).sort(text, null, 0) { false },
+        )
+        assertEquals(
+            FormatOutcome.Refused("The result would be larger than 64 MiB."),
+            YamlSortKeys(maxLength = text.length - 1).sort(text, null, 0) { false },
+        )
+    }
+
+    @Test
+    fun `cancelling answers null`() {
+        assertNull(SortKeys.yaml("b: 1\na: 2\n", null, 0) { true })
+    }
+
+    @Test
+    fun `every poll of a big text can cancel`() {
+        val text = "- b: 1\n  a: 2\n".repeat(2000)
+        var polls = 0
+        SortKeys.yaml(text, null, 0) {
+            polls++
+            false
+        }
+        val total = polls
+        assertTrue(total > 4, "polled $total times")
+        for (cancelAt in 1..total) {
+            var n = 0
+            assertNull(SortKeys.yaml(text, null, 0) { ++n == cancelAt }, "cancelled at poll $cancelAt of $total")
+        }
     }
 
     companion object {

@@ -25,13 +25,16 @@ internal class YamlSortKeys(
         caret: Int,
         cancelled: () -> Boolean,
     ): FormatOutcome? {
+        if (cancelled()) return null
         val selection = scope.effective(text.length)
         val tracker = CaretTracker(caret.coerceIn(0, text.length))
         val offsets = YamlOffsets(text)
         val model = YamlSortModel(text, offsets, selection, tracker)
         val input = YamlCanonical()
         try {
+            var events = 0
             for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) {
+                if (++events % CANCEL_INTERVAL == 0 && cancelled()) return null
                 input.accept(event)
                 if (!model.accept(event)) break
             }
@@ -52,10 +55,12 @@ internal class YamlSortKeys(
             end = maxOf(model.scopeEnd, nested.lastOrNull()?.end ?: model.scopeEnd)
         }
         val builder = FormatBuilder(maxLength)
-        SortPlan.write(SortPlan.region(start, end, nested), text, builder, cancelled)
+        if (!SortPlan.write(SortPlan.region(start, end, nested), text, builder, cancelled)) return null
         val built = tamper(builder.toString())
         val unchanged = built.length == end - start && text.regionMatches(start, built, 0, built.length)
-        val output = if (unchanged) null else YamlCanonical.of(text.substring(0, start) + built + text.substring(end))
+        val output =
+            if (unchanged) null else YamlCanonical.of(text.substring(0, start) + built + text.substring(end), cancelled)
+        if (output != null && output.stopped) return null
         if (output != null) aliasBeforeAnchor(input, output)?.let { return it }
         return FormatFinish.finish(
             "Sort Keys",
@@ -93,5 +98,9 @@ internal class YamlSortKeys(
             }
         }
         return null
+    }
+
+    private companion object {
+        const val CANCEL_INTERVAL = 1024
     }
 }
