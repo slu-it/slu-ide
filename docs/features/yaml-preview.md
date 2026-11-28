@@ -9,6 +9,8 @@ YAML files show their highlighted source with a formatted, foldable view beside 
 - **Files:** `.yml` and `.yaml`. GitHub Actions workflows (directly in `.github/workflows`) keep their
   [graph view](github-actions-graph.md); compose files (`compose.yaml`, `docker-compose.yml`, `compose.<part>.yaml`, …)
   open in the [Compose view](docker-compose.md) instead ([ADR 0119](../adr/0119-compose-files.md)).
+- **Live checks:** the source shows errors and warnings as you type ([json-yaml-checks.md](json-yaml-checks.md));
+  the preview still shows its own error on save.
 - **Modes:** the toolbar's **Source**, **Split** and **Preview**. A file opens in **Split**, the focus in the source
   so it can be edited at once ([ADR 0050](../adr/0050-focus-when-a-file-tab-is-shown.md)).
 - **Zoom:** the formatted view zooms as a document: [previews.md](previews.md#zooming-documents).

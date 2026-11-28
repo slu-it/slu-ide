@@ -8,6 +8,8 @@ JSON files show their highlighted source with a formatted, foldable view beside 
 - **Files:** `.json`, `.jsonc`, `.geojson`, `.tfstate`, `.babelrc`, `.jshintrc` and Pipenv's `Pipfile.lock`. The HTTP client's environment files
   (`http-client.env.json`, `http-client.private.env.json`) keep their [visual editor](http-client-env-editor.md),
   notebooks (`.ipynb`) their [rendered view](previews.md).
+- **Live checks:** the source shows errors and warnings as you type ([json-yaml-checks.md](json-yaml-checks.md));
+  the preview still shows its own error on save.
 - **Modes:** the toolbar's **Source**, **Split** and **Preview**. A file opens in **Split**, with the focus in the source
   so it can be edited at once ([ADR 0050](../adr/0050-focus-when-a-file-tab-is-shown.md)); Source hides the formatted
   view, Preview shows it alone.
