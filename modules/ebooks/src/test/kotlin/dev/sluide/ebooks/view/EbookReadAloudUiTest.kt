@@ -28,11 +28,13 @@ import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * Read Aloud in the reader on a real WebView, with fake controls: the wiring of toolbar, highlight, scroll-away
@@ -230,6 +232,15 @@ class EbookReadAloudUiTest {
                    button: 0, detail: 1}))""",
         )
 
+    // What a lost click would hang on: the load state, the viewport and whether the page finds a caret at the click point.
+    private fun clickDiagnosis(view: EpubFileView) =
+        "state ${view.webView.engine.loadWorker.state}, " +
+            view.webView.engine.executeScript(
+                """var r = document.querySelector('p span[data-o]').getBoundingClientRect();
+                   'viewport ' + window.innerWidth + 'x' + window.innerHeight + ', span at ' + r.left + ',' + r.top +
+                   ', caret ' + (document.caretRangeFromPoint(r.left + 3, r.top + 3) ? 'found' : 'null')""",
+            )
+
     @Test
     fun `a navigation during a reading keeps the clicked place and offers Back to reading`() {
         val opened = open()
@@ -302,8 +313,17 @@ class EbookReadAloudUiTest {
             opened.surface.lock(false)
             clickFirstParagraph(view)
         }
-        await { view.startOffset() != before }
-        assertTrue(fx { checkNotNull(view.page).text.substring(view.startOffset()).startsWith("Alpha paragraph 1.") })
+        // The mark lands on the clicked sentence itself, whatever offset the view's top gave before the click.
+        val clicked = fx { checkNotNull(view.page).text.indexOf("Alpha paragraph 1.") }
+        try {
+            await { view.startOffset() == clicked }
+        } catch (e: TimeoutException) {
+            fail(
+                "start ${fx { view.startOffset() }}, wanted $clicked (before the click $before); " +
+                    "the page said ${fx { clickDiagnosis(view) }}",
+                e,
+            )
+        }
 
         // While reading, the start mark follows the sentence spoken and is hidden; after the unlock it is painted there.
         val text = checkNotNull(view.page).text
