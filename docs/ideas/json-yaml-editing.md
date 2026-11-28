@@ -3,17 +3,11 @@
 The JSON and YAML editors show highlighted source beside a foldable preview that updates on save
 ([json-preview.md](../features/json-preview.md), [yaml-preview.md](../features/yaml-preview.md)), with Copy Formatted
 and a parse error in the preview after a save. Round 1 added live errors and warnings with quick fixes and F2
-([json-yaml-checks.md](../features/json-yaml-checks.md), [ADR 0196](../adr/0196-in-process-diagnostics-sources.md)).
+([json-yaml-checks.md](../features/json-yaml-checks.md), [ADR 0196](../adr/0196-in-process-diagnostics-sources.md)),
+round 2 the key path at the caret with Copy and Go to ([json-yaml-paths.md](../features/json-yaml-paths.md),
+[ADR 0197](../adr/0197-key-paths-at-the-caret.md)).
 This page lists the ideas still open. It is the tracker for the rounds that build them one after the other: each round becomes a feature
 and is removed from this page when it is done.
-
-## 2. Path at the caret and Copy Path
-
-- The path of the value at the caret in the status line or a breadcrumb, from the same paths the preview uses for
-  its folds (JSON Pointer; YAML `/0/spec/containers/1`).
-- **Copy Path** in several notations: `/spec/containers/1/image`, `$.spec.containers[1].image`,
-  `spec.containers[1].image`, for jq, kubectl, Helm and Spring.
-- Open questions: where it shows, which notation is the default, keys that need quoting (`$["a.b"]`).
 
 ## 3. Reformat, minify and sort keys in the source
 
@@ -75,3 +69,15 @@ and is removed from this page when it is done.
   are not reported as duplicates; a quoted key with a non-string tag (`!!int "1"`) counts as a string.
 - **The YAML preview on `json-yaml`:** `YamlProblem` copies the preview's error wording (`YamlTree.describe`); the
   preview could read through `json-yaml` instead.
+
+## Left out of round 2 (key paths)
+
+- **Wildcards and filters in Go to:** `$..name`, `[*]`, `?(...)`, jq pipes; Go to takes names and indexes only.
+- **Copying the value itself** at the caret (as JSON, as YAML), beside Copy … Path.
+- **Breadcrumbs for other languages:** the `KeyPathSource` seam could show LSP `documentSymbol` paths in Python,
+  TypeScript or Java editors.
+- **The document or line in copies:** `doc 2` / `line 3` are shown but never copied; a notation that addresses them
+  (yq `select(documentIndex == 1)`, a JSON Lines line number) could be offered.
+- **Keyboard access to the preview's copy menu:** the context-menu key opens nothing in the preview.
+- **A comment between `-` and its value** (`- # c` then the value on the next line) and explicit entries (`? - a`)
+  keep the value start as the item's start in the index and the preview.
