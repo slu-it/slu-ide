@@ -99,14 +99,8 @@ internal object JsonTree {
                         }
                     // A member starts at its key, an element or the root at its value.
                     val line = if (key != null) keyLine else parser.currentTokenLocation().lineNr - 1
-                    val offset =
-                        if (key !=
-                            null
-                        ) {
-                            keyOffset
-                        } else {
-                            parser.currentTokenLocation().charOffset.toInt() + shift
-                        }
+                    val valueOffset = parser.currentTokenLocation().charOffset.toInt() + shift
+                    val offset = if (key != null) keyOffset else valueOffset
                     val node = JsonValue(kind, key, if (kind.container) "" else parser.text, line, offset)
                     key = null
                     if (stack.isEmpty()) root = node else stack.last().children += node

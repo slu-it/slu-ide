@@ -13,11 +13,11 @@ import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.fileviewers.CodeEditor
 import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.EditorMenuTarget
 import dev.sluide.languageservers.FakeLanguageServers
 import javafx.application.Platform
 import javafx.collections.FXCollections
 import javafx.scene.control.Menu
+import javafx.scene.input.Clipboard
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
@@ -29,7 +29,6 @@ import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.nio.file.Path
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * An editor with a key path source answers the preview's right-click ([CodeEditor.previewMenuItems]) with the Copy
@@ -47,7 +46,7 @@ internal class PreviewKeyPathMenuUiTest : EditorUiFixture() {
     private lateinit var sourceHandle: AutoCloseable
     private lateinit var editor: CodeEditor
 
-    /** An index whose node at every offset is `value` of the line, copied as `.line<n>`. */
+    /** An index whose node at every offset is the one of its line, copied as `.line<n>`. */
     private class LineLookup(
         private val text: String,
     ) : KeyPathLookup {
@@ -105,30 +104,27 @@ internal class PreviewKeyPathMenuUiTest : EditorUiFixture() {
         }
     }
 
-    private fun submenu(line: Int): List<String> =
+    /** The submenu the editor answers for the node at [offset] of the saved text: its title and item texts. */
+    private fun submenu(offset: Int): List<String> =
         fx {
-            editor.previewMenuItems(EditorMenuTarget(line, 0, "")).map {
+            editor.previewMenuItems(offset).map {
                 (it as Menu).let { m ->
-                    m.text + ": " +
-                        m.items.map { i -> i.text }
+                    m.text + ": " + m.items.map { i -> i.text }
                 }
             }
         }
 
     @Test
-    fun `a clean editor answers with the copy submenu of the line's node`(robot: FxRobot) {
+    fun `a clean editor answers with the copy submenu of the node at the offset, and a choice copies to the clipboard`(
+        robot: FxRobot,
+    ) {
         open(robot)
+        // Offset 4 is on line 1 of the text.
+        awaitTrue("the copies of line 1") { submenu(4) == listOf("Copy JSON Path: [jq   .line1]") }
 
-        awaitTrue("the copies of line 1") { submenu(1) == listOf("Copy JSON Path: [jq   .line1]") }
-    }
+        // The app's own clipboard, as the default writer of the feature uses it; the test JVM has no other.
+        robot.interact { (fx { editor.previewMenuItems(4) }.single() as Menu).items.single().fire() }
 
-    @Test
-    fun `an editor with unsaved changes answers with the save-first note`(robot: FxRobot) {
-        open(robot)
-        awaitTrue("the index") { submenu(1).isNotEmpty() }
-
-        assertTrue(fx { editor.replaceText("{}\n") })
-
-        assertEquals(listOf("Copy JSON Path: [(save first: the preview shows the saved file)]"), submenu(1))
+        assertEquals(".line1", fx { Clipboard.getSystemClipboard().string })
     }
 }

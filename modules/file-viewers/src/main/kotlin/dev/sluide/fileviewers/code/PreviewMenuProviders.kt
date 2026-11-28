@@ -1,6 +1,5 @@
 package dev.sluide.fileviewers.code
 
-import dev.sluide.fileviewers.EditorMenuTarget
 import javafx.scene.control.MenuItem
 
 /**
@@ -9,18 +8,18 @@ import javafx.scene.control.MenuItem
  */
 internal class PreviewMenuProviders {
     private class Entry(
-        val items: (EditorMenuTarget) -> List<MenuItem>,
+        val items: (Int) -> List<MenuItem>,
     )
 
     private val providers = mutableListOf<Entry>()
 
     /** Adds [items]; closing the handle removes it (closing twice is harmless). */
-    fun add(items: (EditorMenuTarget) -> List<MenuItem>): AutoCloseable {
+    fun add(items: (Int) -> List<MenuItem>): AutoCloseable {
         val entry = Entry(items)
         providers += entry
         return AutoCloseable { providers.removeAll { it === entry } }
     }
 
-    /** The items of every provider for [target], in the order the providers were added. */
-    fun itemsFor(target: EditorMenuTarget): List<MenuItem> = providers.toList().flatMap { it.items(target) }
+    /** The items of every provider for the node at [offset], in the order the providers were added. */
+    fun itemsFor(offset: Int): List<MenuItem> = providers.toList().flatMap { it.items(offset) }
 }

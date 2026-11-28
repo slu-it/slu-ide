@@ -64,7 +64,7 @@ internal class YamlLayout(
             if (index > 0 || document.directives.isNotEmpty() || rootProperties || empty) {
                 val marker = Line().word("---", KEYWORD)
                 if (rootProperties && root != null) marker.properties(root)
-                sink.line(marker, document.line.takeIf { document.explicit }, null)
+                sink.line(marker, if (document.explicit) document.line else null, null)
             }
             if (root != null && !empty) root(root, "/$index")
         }

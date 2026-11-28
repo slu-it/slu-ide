@@ -324,13 +324,13 @@
         }
     };
 
-    // A right-click on a node that records its source line (data-line) asks the view for a menu there; the view shows
-    // it at the viewport point (client coordinates). Elsewhere nothing happens.
+    // A right-click on a node that records its offset in the source text (data-offset) asks the view for a menu there;
+    // the view shows it at the viewport point (client coordinates). Elsewhere nothing happens.
     document.addEventListener('contextmenu', function (event) {
-        var node = event.target.closest ? event.target.closest('[data-line]') : null;
+        var node = event.target.closest ? event.target.closest('[data-offset]') : null;
         if (!node || !window.sluideBridge || !window.sluideBridge.contextMenu) return;
         event.preventDefault();
-        window.sluideBridge.contextMenu(parseInt(node.getAttribute('data-line'), 10), event.clientX, event.clientY);
+        window.sluideBridge.contextMenu(parseInt(node.getAttribute('data-offset'), 10), event.clientX, event.clientY);
     });
 
     document.addEventListener('click', function (event) {

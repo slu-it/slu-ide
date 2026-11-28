@@ -97,7 +97,7 @@ internal class PreviewFileView(
 
     val source: CodeEditor = CodeEditors.open(file, highlighter, comment.line, comment.block, content)
     val webView = WebView().apply { isContextMenuEnabled = false }
-    private val previewMenu = PreviewContextMenu(webView) { target -> source.previewMenuItems(target) }
+    private val previewMenu = PreviewContextMenu(webView) { offset -> source.previewMenuItems(offset) }
     val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
 
     /** Whether the page's own scripts run, if the preview [offers that][Preview.offersScripts]. */

@@ -5,6 +5,7 @@ import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
+import javafx.scene.control.MenuItem
 import javafx.scene.control.TextField
 import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
@@ -246,6 +247,40 @@ class CodeEditorUiTest {
     }
 
     private fun CodeEditor.area() = node.lookup(".code-area") as CodeArea
+
+    @Test
+    fun `answers the preview items its window's extensions added for an offset, until their handle is closed`(
+        robot: FxRobot,
+    ) {
+        val editor = open(dir.resolve("a.json").apply { writeText("{}\n") }, robot)
+        val handles = mutableListOf<AutoCloseable>()
+        val extensions =
+            CodeEditorExtensions().apply {
+                add { extended ->
+                    handles += extended.addPreviewMenuItems { offset -> listOf(MenuItem("at $offset")) }
+                    null
+                }
+            }
+        robot.interact { editor.host = extending(extensions) }
+
+        assertEquals(listOf("at 7"), onFx { editor.previewMenuItems(7).map { it.text } })
+
+        handles.forEach { it.close() }
+
+        assertEquals(emptyList(), onFx { editor.previewMenuItems(7).map { it.text } })
+    }
+
+    /** A host of a window with [extensions]. */
+    private fun extending(extensions: CodeEditorExtensions) =
+        object : FileViewHost {
+            private val services = WindowServices().apply { register(CodeEditorExtensions::class.java, extensions) }
+
+            override fun openFile(file: Path) = false
+
+            override fun openWebPage(uri: URI) {}
+
+            override fun <T : Any> windowService(type: Class<T>): T? = services.get(type)
+        }
 
     /** A host of a window whose services hold [softWrap]. */
     private fun host(softWrap: SoftWrap) =

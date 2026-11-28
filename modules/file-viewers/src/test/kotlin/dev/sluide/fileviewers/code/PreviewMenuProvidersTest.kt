@@ -1,16 +1,13 @@
 package dev.sluide.fileviewers.code
 
-import dev.sluide.fileviewers.EditorMenuTarget
 import javafx.scene.control.MenuItem
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class PreviewMenuProvidersTest {
-    private val target = EditorMenuTarget(3, 0, "")
+    private fun provider(vararg texts: String): (Int) -> List<MenuItem> = { texts.map { MenuItem(it) } }
 
-    private fun provider(vararg texts: String): (EditorMenuTarget) -> List<MenuItem> = { texts.map { MenuItem(it) } }
-
-    private fun PreviewMenuProviders.texts(at: EditorMenuTarget = target) = itemsFor(at).map { it.text }
+    private fun PreviewMenuProviders.texts(offset: Int = 3) = itemsFor(offset).map { it.text }
 
     @Test
     fun `no provider gives no items`() {
@@ -26,10 +23,10 @@ class PreviewMenuProvidersTest {
     }
 
     @Test
-    fun `a provider is asked with the target`() {
+    fun `a provider is asked with the offset`() {
         val providers = PreviewMenuProviders()
-        providers.add { t -> listOf(MenuItem("${t.line}:${t.column}:${t.selectedText}")) }
-        assertEquals(listOf("7:0:"), providers.texts(EditorMenuTarget(7, 0, "")))
+        providers.add { offset -> listOf(MenuItem("at $offset")) }
+        assertEquals(listOf("at 7"), providers.texts(7))
     }
 
     @Test

@@ -64,6 +64,8 @@ internal class KeyPathFeature(
         keyPaths = KeyPathEditor(editor, name, source, executor, dispatch, schedule, record, item::show)
         val registered = KeyPathEditors.register(editor, keyPaths)
         val navigated = navigations.register(editor, keyPaths)
+        // The editor's preview answers a right-click on a node with the copy submenu.
+        val preview = PreviewKeyPathMenu.attach(editor, clipboard)
         val notes = CaretNote(editor)
         val field = lazy { GoToKeyPathField(editor) }
         val goTo = KeyPathGoTo(editor, keyPaths, LazyGoToView(field))
@@ -90,6 +92,7 @@ internal class KeyPathFeature(
                 keys.forEach { it.close() }
                 if (field.isInitialized()) field.value.close()
                 notes.close()
+                preview.close()
                 navigated.close()
                 registered.close()
                 keyPaths.close()

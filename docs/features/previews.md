@@ -25,10 +25,10 @@ show in every preview's toolbar, on the left after the preview's own controls, i
 marker shows the source's activity (`PreviewFileView.activity`). Before all of these comes the Soft Wrap toggle, hidden
 in Preview mode ([soft-wrap.md](soft-wrap.md)).
 
-Right-clicking a node of the page that records its source line (`data-line`: the JSON, YAML and XML trees, Markdown
-blocks) opens a JavaFX menu of the items the source editor's extensions add for it
-(`ExtensibleCodeEditor.addPreviewMenuItems`, `PreviewContextMenu`); without items, or off a node, no menu opens. The
-JSON and YAML previews get Copy JSON/YAML Path there ([json-yaml-paths.md](json-yaml-paths.md)).
+Right-clicking a node of the page that records its offset in the source text (`data-offset`: only the JSON and YAML
+trees do) opens a JavaFX menu of the items the source editor's extensions add for it
+(`ExtensibleCodeEditor.addPreviewMenuItems`, asked with the offset; `PreviewContextMenu`); without items, or off a
+node, no menu opens. The JSON and YAML previews get Copy JSON/YAML Path there ([json-yaml-paths.md](json-yaml-paths.md)).
 
 ## Folding (`FoldControls`)
 Previews with foldable sections (JSON, XML, YAML: [json-preview.md](json-preview.md),

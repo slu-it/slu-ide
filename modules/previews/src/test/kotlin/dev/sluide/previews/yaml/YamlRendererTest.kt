@@ -44,6 +44,84 @@ class YamlRendererTest {
     }
 
     @Test
+    fun `directive and document marker lines carry no offset`() {
+        val text = "%YAML 1.2\n---\na: 1\n---\nb: 2\n"
+
+        assertEquals(listOf("a", "b"), pointedAt(text, page(text), 1))
+    }
+
+    @Test
+    fun `explicit document markers carry their source line, and the lines of items theirs`() {
+        val text = "%YAML 1.2\n---\n- x\n- y\n---\nb: 2\n"
+        val doc = page(text)
+
+        assertEquals(
+            listOf("%YAML 1.2", "---", "- x", "- y", "---", "b: 2"),
+            doc.select(".fold-tree div").map { it.text() },
+        )
+        assertEquals(listOf("", "1", "2", "3", "4", "5"), doc.select(".fold-tree div").map { it.attr("data-line") })
+    }
+
+    @Test
+    fun `a root scalar points at its own start, after comments`() {
+        val doc = page("# c\nplain\n")
+
+        assertEquals("1", doc.selectFirst(".fold-tree div")?.attr("data-line"))
+        assertEquals("4", doc.selectFirst(".fold-tree div")?.attr("data-offset"))
+    }
+
+    @Test
+    fun `the lines of a block scalar of a compact item point at its first key`() {
+        val text = "- a: |\n    one\n    two\n"
+        val offset = text.indexOf("a:").toString()
+
+        assertEquals(listOf(offset, offset, offset), page(text).select("[data-offset]").map { it.attr("data-offset") })
+    }
+
+    @Test
+    fun `text of blanks that only Kotlin counts as blank is not parsed`() {
+        // Kotlin's isBlank counts the no-break space, the parser does not.
+        val doc = page("\u00A0\n")
+
+        assertEquals("Empty file", doc.selectFirst("p.fold-note")?.text())
+        assertNull(error(doc))
+        assertNull(doc.selectFirst(".fold-tree"))
+    }
+
+    @Test
+    fun `a marker line forced by root properties of an implicit document has no source line`() {
+        listOf("!!map\nb: 1\n", "&a\nb: 1\n").forEach { text ->
+            val marker = page(text).selectFirst(".fold-tree div")
+
+            assertEquals(true, marker?.text()?.startsWith("---"), text)
+            assertEquals(false, marker?.hasAttr("data-line"), text)
+        }
+    }
+
+    @Test
+    fun `an item whose first member has an empty collection value points at its keys`() {
+        val text = "- a: []\n  b: 1\n"
+
+        assertEquals(listOf("a", "b"), pointedAt(text, page(text), 1))
+    }
+
+    @Test
+    fun `an item with an anchor, and one whose first member is an alias, point at their starts`() {
+        val text = "- &x 1\n- a: *x\n"
+
+        assertEquals(listOf("&", "a"), pointedAt(text, page(text), 1))
+    }
+
+    @Test
+    fun `an explicit key and its value point at their own starts, the key row at line 0`() {
+        val text = "? [a, b]\n: c\n"
+        val rows = page(text).select(".fold-tree [data-offset]")
+
+        assertEquals("0", rows.first()?.attr("data-line"))
+        assertEquals("2", rows.first()?.attr("data-offset"))
+    }
+
+    @Test
     fun `members point at their key and items at their value, also inside flow collections`() {
         val text = "a: {b: 1, c: [x, y]}\n"
 

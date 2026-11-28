@@ -89,16 +89,19 @@ format, built in the background like the checks, and shown without a language se
   among those its own window's `KeyPathFeature` attached (`KeyPathNavigations`, one per window like
   `ProblemNavigations`, so another window's editor, whose focus owner survives the window's deactivation, is never
   found) and is disabled while none is focused (`goToKeyPathBlocker()`: "no editor with key paths focused").
-- **Preview menu** (`keypath/PreviewKeyPathMenu`): the editor hook `ExtensibleCodeEditor.addPreviewMenuItems(items):
-  AutoCloseable` (file-viewers, default no-op; the code view keeps the providers, removable by the handle) with the
-  public accessor `CodeEditor.previewMenuItems(EditorMenuTarget)` that a preview asks. The previews page script's
-  `contextmenu` listener finds the nearest `data-line` node, prevents the page's own menu and calls
-  `sluideBridge.contextMenu(line, x, y)` (viewport point; `PreviewContextMenu` maps it with `localToScreen` and the
-  page zoom and shows a JavaFX `ContextMenu` when the source answers items; no node, no menu). `KeyPathEditors.register`
-  attaches the provider to the editor and closes it with the entry. The provider maps the line to its first non-blank
-  character and asks `placeAt`; while the editor is dirty the submenu `Copy JSON Path` holds one disabled note
-  `(save first: the preview shows the saved file)`, as `data-line` is a line of the saved text; a stale index gives
-  `(checking…)`; no place, no items. `keyPathCopyItems` builds the copy items (`label   text`, disabled with the reason).
+- **Preview menu** (`keypath/PreviewKeyPathMenu`): the editor hook `ExtensibleCodeEditor.addPreviewMenuItems(items:
+  (offset: Int) -> List<MenuItem>): AutoCloseable` (file-viewers, default no-op; the code view keeps the providers,
+  removable by the handle) with the public accessor `CodeEditor.previewMenuItems(offset)` that a preview asks. The
+  JSON and YAML renderers put `data-offset` on every node element: the UTF-16 offset in the saved text of a member's
+  key, else of the value (a YAML item that is a mapping: its first key, not the `-`; the continuation lines of a
+  multi-line scalar carry their node's), so minified JSON and flow YAML need no line guessing. The page script's
+  `contextmenu` listener takes the nearest `[data-offset]` element, prevents the page's own menu and calls
+  `sluideBridge.contextMenu(offset, x, y)` (viewport point; `PreviewContextMenu` maps it with `localToScreen` and the
+  page zoom and shows a JavaFX `ContextMenu` when the source answers items; no node, no menu). `KeyPathFeature.attach`
+  attaches the provider to the editor, with the feature's clipboard seam for a choice, and closes it with the
+  attachment. The provider asks `placeAt(offset)`; while the editor is dirty the submenu `Copy JSON Path` holds one
+  disabled note `(save first: the preview shows the saved file)`, as the offsets are into the saved text; a stale
+  index gives `(checking…)`; no place, no items. The items are the copy menu's `copyChoices`.
 - **Later in round 2:** the JSON and YAML index (`json-yaml`), the preview's copy menu and the wiring in `ide` come in
   their own packages; they amend this ADR where they decide more.
 

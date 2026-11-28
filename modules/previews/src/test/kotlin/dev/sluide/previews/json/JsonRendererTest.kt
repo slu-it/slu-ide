@@ -304,6 +304,16 @@ class JsonRendererTest {
     }
 
     @Test
+    fun `text of blanks that only Kotlin counts as blank is not parsed`() {
+        // Kotlin's isBlank counts the no-break space, the parser does not: it would report an error.
+        val doc = page("\u00A0\n")
+
+        assertEquals("Empty file", doc.selectFirst("p.fold-note")?.text())
+        assertNull(doc.selectFirst("p.fold-error"))
+        assertNull(doc.selectFirst(".fold-tree"))
+    }
+
+    @Test
     fun `empty text`() {
         val doc = page("  \n")
 

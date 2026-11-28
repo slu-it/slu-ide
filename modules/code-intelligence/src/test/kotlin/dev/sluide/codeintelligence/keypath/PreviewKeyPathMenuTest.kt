@@ -3,19 +3,50 @@ package dev.sluide.codeintelligence.keypath
 import dev.sluide.codeintelligence.FakeCodeEditor
 import dev.sluide.codeintelligence.KeyPathCopy
 import dev.sluide.codeintelligence.KeyPathCrumb
+import dev.sluide.codeintelligence.KeyPathLookup
 import dev.sluide.codeintelligence.KeyPathPlace
+import dev.sluide.codeintelligence.KeyPathSource
+import dev.sluide.codeintelligence.KeyPathTarget
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.value.ObservableBooleanValue
+import javafx.scene.control.Menu
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
-/** What a right-click on a preview node offers: the line's offset, the dirty, stale and no-place cases, the items. */
+/** What a right-click on a preview node offers: the dirty, stale and no-place cases, the items, what a choice copies. */
 class PreviewKeyPathMenuTest {
-    private val editor = FakeCodeEditor(Path.of("/p/a.json"), "{\n  \"a\": 1,\n\t\"b\": 2,\n   \n}")
+    private class DirtyEditor : FakeCodeEditor(Path.of("/p/a.json"), "{\"a\": 1}") {
+        val unsaved = SimpleBooleanProperty(false)
+        override val dirty: ObservableBooleanValue get() = unsaved
+    }
+
+    /** An index with a node at every offset of the text, whose copy is `.at<offset>`. */
+    private class OffsetLookup(
+        private val length: Int,
+    ) : KeyPathLookup {
+        override fun at(offset: Int): KeyPathPlace? =
+            if (offset >= length) {
+                null
+            } else {
+                KeyPathPlace(null, listOf(KeyPathCrumb("a", offset)), listOf(KeyPathCopy("jq", ".at$offset")), null)
+            }
+
+        override fun find(
+            query: String,
+            near: Int,
+        ): KeyPathTarget = KeyPathTarget.NotFound(query)
+    }
+
+    private val editor = DirtyEditor()
     private val copied = mutableListOf<String>()
+    private val closers = mutableListOf<AutoCloseable>()
+    private val menu = PreviewKeyPathMenu(editor, copied::add)
 
     private val place =
         KeyPathPlace(
@@ -28,77 +59,83 @@ class PreviewKeyPathMenuTest {
             null,
         )
 
+    @AfterEach
+    fun close() = closers.reversed().forEach { it.close() }
+
+    /** Registers key paths for the editor whose index (run inline) has a node at each offset of its text. */
+    private fun register(): KeyPathEditor {
+        val keyPaths =
+            KeyPathEditor(
+                editor,
+                "JSON",
+                KeyPathSource { _, text, _ -> OffsetLookup(text.length) },
+                { it.run() },
+                { it.run() },
+                { _: Duration, _: () -> Unit -> AutoCloseable {} },
+                { _, _ -> },
+            ) {}
+        closers += keyPaths
+        closers += KeyPathEditors.register(editor, keyPaths)
+        return keyPaths
+    }
+
+    private fun submenu(offset: Int): List<String> =
+        menu.items(offset).map { item -> (item as Menu).let { it.text + ": " + it.items.map { entry -> entry.text } } }
+
     @Test
-    fun `the offset of a line is its first character that is not a blank`() {
-        assertEquals(0, firstNonBlankOffset(editor, 0))
-        assertEquals(4, firstNonBlankOffset(editor, 1))
-        assertEquals(13, firstNonBlankOffset(editor, 2), "a tab counts as a blank")
+    fun `an editor without key paths gives no items`() {
+        assertEquals(emptyList(), menu.items(0))
     }
 
     @Test
-    fun `the offset of a blank line is its end`() {
-        // Line 3 is three spaces, starting at offset 21.
-        assertEquals(24, firstNonBlankOffset(editor, 3))
+    fun `a clean editor with a fresh index gives the copies of the node at the offset`() {
+        register()
+
+        assertEquals(listOf("Copy JSON Path: [jq   .at3]"), submenu(3))
     }
 
     @Test
-    fun `a line the editor does not have has no offset`() {
-        assertNull(firstNonBlankOffset(editor, 5))
-        assertNull(firstNonBlankOffset(editor, -1))
+    fun `choosing a copy of the items copies its text`() {
+        register()
+
+        (menu.items(5).single() as Menu).items.single().fire()
+
+        assertEquals(listOf(".at5"), copied)
     }
 
     @Test
-    fun `an unsaved editor gets one disabled note, whatever the index says`() {
-        val menu = assertNotNull(previewSubmenu("JSON", dirty = true, fresh = true, place = place, copied::add))
+    fun `an offset without a node gives no items`() {
+        register()
 
-        assertEquals("Copy JSON Path", menu.text)
-        assertEquals(listOf("(save first: the preview shows the saved file)"), menu.items.map { it.text })
-        assertTrue(menu.items.single().isDisable)
+        assertEquals(emptyList(), submenu(99))
     }
 
     @Test
-    fun `a stale index gets one disabled checking note`() {
-        val menu = assertNotNull(previewSubmenu("YAML", dirty = false, fresh = false, place = null, copied::add))
+    fun `an unsaved editor gets the save-first note, though the index is fresh`() {
+        register()
+        editor.unsaved.set(true)
 
-        assertEquals("Copy YAML Path", menu.text)
-        assertEquals(listOf("(checking…)"), menu.items.map { it.text })
-        assertTrue(menu.items.single().isDisable)
+        assertEquals(listOf("Copy JSON Path: [(save first: the preview shows the saved file)]"), submenu(3))
+        assertTrue((menu.items(3).single() as Menu).items.single().isDisable)
     }
 
     @Test
-    fun `a fresh index without a place gives no submenu`() {
-        assertNull(previewSubmenu("JSON", dirty = false, fresh = true, place = null, copied::add))
-    }
+    fun `a change waiting for its index gets the checking note`() {
+        register()
+        editor.edit(0, 0, " ")
 
-    @Test
-    fun `a fresh index with a place gives its copies`() {
-        val menu = assertNotNull(previewSubmenu("JSON", dirty = false, fresh = true, place = place, copied::add))
-
-        assertEquals("Copy JSON Path", menu.text)
-        assertEquals(listOf("jq   .a", "JSONPath (not expressible)"), menu.items.map { it.text })
+        assertEquals(listOf("Copy JSON Path: [(checking…)]"), submenu(3))
+        assertTrue((menu.items(3).single() as Menu).items.single().isDisable)
     }
 
     @Test
     fun `choosing a copy puts its text on the clipboard, a disabled one has none to choose`() {
-        val items = keyPathCopyItems(place.copies, copied::add)
+        val items = assertNotNull(previewSubmenu("JSON", false, true, place, copied::add)).items
 
         assertFalse(items[0].isDisable)
         assertTrue(items[1].isDisable)
         items[0].fire()
+        items[1].fire()
         assertEquals(listOf(".a"), copied)
-    }
-
-    @Test
-    fun `a copy with a text and a reason, or with neither, is disabled and copies nothing`() {
-        val items =
-            keyPathCopyItems(
-                listOf(KeyPathCopy("jq", ".a", "too long"), KeyPathCopy("yq", null)),
-                copied::add,
-            )
-
-        assertEquals(listOf("jq   .a (too long)", "yq"), items.map { it.text })
-        assertTrue(items.all { it.isDisable })
-        items.forEach { it.fire() }
-        assertEquals(emptyList(), copied)
     }
 }
