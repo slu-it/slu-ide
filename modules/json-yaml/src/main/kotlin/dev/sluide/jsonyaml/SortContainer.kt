@@ -1,0 +1,186 @@
+package dev.sluide.jsonyaml
+
+/**
+ * One member of an object or mapping: its [key] (decoded), [rank] (0 for a YAML merge key, which stays first in its own
+ * order, else 1), where its key starts ([keyStart]) and its value ends ([valueEnd]), and the sorted groups inside it.
+ * [start] and [end] are the member's slice once its gaps are resolved: from its attached comments to its trailing
+ * comment; [commaAt] is the comma after it, wherever it sits.
+ */
+internal class SortMember(
+    val key: String,
+    val rank: Int,
+    val keyStart: Int,
+    val valueEnd: Int,
+    val nested: MutableList<SortGroup>,
+) {
+    var start = keyStart
+    var end = valueEnd
+    var commaAt = -1
+
+    /** The group that writes this member (its head, with commas), set when the container is planned. */
+    var placed: SortGroup? = null
+
+    /** Whether a comma was written after this member in the result. */
+    var newComma = false
+}
+
+/** Finds the innermost member of a re-ordered container that holds the caret. */
+internal class CaretTracker(
+    val caret: Int,
+) {
+    var member: SortMember? = null
+        private set
+
+    fun offer(members: List<SortMember>) {
+        if (member == null) member = members.firstOrNull { caret >= it.start && caret <= it.end }
+    }
+}
+
+/** The order of the members of one container and the pieces of its re-ordered text. */
+internal object ContainerPlan {
+    private val byKey =
+        Comparator<SortMember> { a, b ->
+            when {
+                a.rank != b.rank -> a.rank.compareTo(b.rank)
+                a.rank == 0 -> 0
+                else -> KeyOrder.compare(a.key, b.key)
+            }
+        }
+
+    /** The members' indexes in their new order, or null when they already are in order. */
+    fun order(members: List<SortMember>): IntArray? {
+        var sorted = true
+        for (i in 1 until members.size) {
+            if (byKey.compare(members[i - 1], members[i]) > 0) {
+                sorted = false
+                break
+            }
+        }
+        if (sorted) return null
+        return members.indices.sortedWith { a, b -> byKey.compare(members[a], members[b]) }.toIntArray()
+    }
+
+    /**
+     * The groups inside the members, for a container that stays as it is. Reuses the first non-empty list (the members
+     * are not used again), so that a chain of containers passes its groups up without copying them.
+     */
+    fun flatten(members: List<SortMember>): MutableList<SortGroup> {
+        var result: MutableList<SortGroup>? = null
+        for (member in members) {
+            if (member.nested.isEmpty()) continue
+            val list = result
+            if (list == null) result = member.nested else list.addAll(member.nested)
+        }
+        return result ?: ArrayList()
+    }
+
+    /**
+     * Fills each member's [SortMember.start], [SortMember.end] and [SortMember.commaAt]. [tokenize] lists the comments
+     * and commas in a range. [openEnd] is the end of the opening bracket, or -1 for a block mapping, whose first member
+     * starts at [firstStart]; [closeStart] ends the last gap (the closing bracket, or the end of the last line).
+     */
+    fun resolve(
+        text: String,
+        members: List<SortMember>,
+        tokenize: (from: Int, to: Int, into: GapTokens) -> Unit,
+        openEnd: Int,
+        closeStart: Int,
+        firstStart: Int,
+    ) {
+        val tokens = GapTokens()
+        val gap = GapResolution()
+        if (openEnd >= 0) {
+            val first = members[0].keyStart
+            tokenize(openEnd, first, tokens)
+            SortGaps.resolve(text, tokens, openEnd, first, openEnd, hasPrev = false, hasNext = true, out = gap)
+            members[0].start = gap.attachStart
+        } else {
+            members[0].start = firstStart
+        }
+        for (i in members.indices) {
+            val member = members[i]
+            val hasNext = i < members.size - 1
+            val nextStart = if (hasNext) members[i + 1].keyStart else closeStart
+            tokenize(member.valueEnd, nextStart, tokens)
+            SortGaps.resolve(text, tokens, member.valueEnd, nextStart, -1, hasPrev = true, hasNext = hasNext, out = gap)
+            member.end = gap.trailingEnd
+            member.commaAt = gap.commaAt
+            if (hasNext) members[i + 1].start = gap.attachStart
+        }
+    }
+
+    /** A block mapping: whole slices in their new [order], the text between the slots where it was. */
+    fun planBlock(
+        members: List<SortMember>,
+        order: IntArray,
+        tracker: CaretTracker,
+    ): SortGroup {
+        val groups = members.map { SortPlan.region(it.start, it.end, it.nested) }
+        members.forEachIndexed { i, member -> member.placed = groups[i] }
+        val parts = ArrayList<SortPart>()
+        for (slot in members.indices) {
+            parts.add(groups[order[slot]])
+            if (slot < members.size - 1) {
+                SortPlan.copyWithout(members[slot].end, members[slot + 1].start, -1, parts)
+            }
+        }
+        tracker.offer(members)
+        return SortGroup(members[0].start, members.last().end, parts)
+    }
+
+    /**
+     * A JSON object or flow mapping between [prefixStart] and [suffixEnd]: the members in their new [order], the commas
+     * rebuilt after each but the last (and after the last when the input had a trailing comma), the text between the
+     * slots where it was.
+     */
+    fun planCommas(
+        members: List<SortMember>,
+        order: IntArray,
+        prefixStart: Int,
+        suffixEnd: Int,
+        tracker: CaretTracker,
+    ): SortGroup {
+        val last = members.size - 1
+        val trailing = members[last].commaAt >= 0
+        val parts = ArrayList<SortPart>()
+        SortPlan.copyWithout(prefixStart, members[0].start, -1, parts)
+        for (slot in members.indices) {
+            val member = members[order[slot]]
+            val head = SortPlan.region(member.start, member.valueEnd, member.nested)
+            member.placed = head
+            parts.add(head)
+            member.newComma = slot < last || trailing
+            if (member.newComma) parts.add(SortLiteral(","))
+            SortPlan.copyWithout(member.valueEnd, member.end, member.commaAt, parts)
+            if (slot < last) {
+                SortPlan.copyWithout(members[slot].end, members[slot + 1].start, members[slot].commaAt, parts)
+            }
+        }
+        SortPlan.copyWithout(members[last].end, suffixEnd, members[last].commaAt, parts)
+        tracker.offer(members)
+        return SortGroup(prefixStart, suffixEnd, parts)
+    }
+
+    /** The caret anchor for [member], which moved: the characters before its new start and the offset inside it. */
+    fun anchor(
+        member: SortMember,
+        built: String,
+        caret: Int,
+        commas: Boolean,
+    ): CaretAnchor {
+        val placed = checkNotNull(member.placed)
+        val inside =
+            when {
+                !commas || caret <= member.valueEnd -> {
+                    caret - member.start
+                }
+
+                else -> {
+                    val commaBefore = if (member.commaAt in member.valueEnd until caret) 1 else 0
+                    (member.valueEnd - member.start) + (if (member.newComma) 1 else 0) +
+                        (caret - member.valueEnd) - commaBefore
+                }
+            }
+        return CaretAnchor(FormatCaret.nonWhitespace(built, 0, placed.outStart), inside)
+    }
+}

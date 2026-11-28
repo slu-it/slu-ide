@@ -1,0 +1,150 @@
+package dev.sluide.jsonyaml
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
+import java.util.stream.Stream
+
+/** Sort Keys for JSON, JSONC and JSON Lines: the members move, everything between them stays. */
+class JsonSortKeysTest {
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("sorts")
+    fun `sorts the keys and keeps the layout`(
+        name: String,
+        input: String,
+        expected: String,
+    ) {
+        assertEquals(expected, sortedJson(input))
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("lines")
+    fun `sorts JSON Lines per line`(
+        name: String,
+        input: String,
+        expected: String,
+    ) {
+        assertEquals(expected, sortedJson(input, JsonDialect.LINES))
+    }
+
+    companion object {
+        fun sortedJson(
+            text: String,
+            dialect: JsonDialect = JsonDialect.JSONC,
+            scope: FormatScope? = null,
+            caret: Int = 0,
+        ): String =
+            when (val outcome = SortKeys.json(text, dialect, scope, caret)) {
+                is FormatOutcome.Changed -> {
+                    text.substring(0, outcome.start) + outcome.text +
+                        text.substring(outcome.end)
+                }
+
+                FormatOutcome.Unchanged -> {
+                    text
+                }
+
+                else -> {
+                    error("unexpected $outcome")
+                }
+            }
+
+        @JvmStatic
+        fun sorts(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("one line", """{"b": 1, "a": 2}""", """{"a": 2, "b": 1}"""),
+                Arguments.of(
+                    "nested objects and arrays of objects",
+                    """{"b": {"y": 1, "x": 2}, "a": [ {"d":1,"c":2} ]}""",
+                    """{"a": [ {"c":2,"d":1} ], "b": {"x": 2, "y": 1}}""",
+                ),
+                Arguments.of(
+                    "one member per line",
+                    "{\n  \"b\": 1,\n  \"a\": 2\n}",
+                    "{\n  \"a\": 2,\n  \"b\": 1\n}",
+                ),
+                Arguments.of(
+                    "a blank line stays between the same slots",
+                    "{\"b\": 1,\n\n  \"a\": 2}",
+                    "{\"a\": 2,\n\n  \"b\": 1}",
+                ),
+                Arguments.of(
+                    "a member moves with the comments above it",
+                    "{\n  // about b\n  \"b\": 1,\n  // about a\n  \"a\": 2\n}",
+                    "{\n  // about a\n  \"a\": 2,\n  // about b\n  \"b\": 1\n}",
+                ),
+                Arguments.of(
+                    "a trailing comment after the comma moves with its member",
+                    "{\n  \"b\": 1, // one\n  \"a\": 2 // two\n}",
+                    "{\n  \"a\": 2, // two\n  \"b\": 1 // one\n}",
+                ),
+                Arguments.of(
+                    "a comment behind a blank line stays at the start",
+                    "{\n  // header\n\n  \"b\": 1,\n  \"a\": 2\n}",
+                    "{\n  // header\n\n  \"a\": 2,\n  \"b\": 1\n}",
+                ),
+                Arguments.of(
+                    "a comment on the line of the brace stays",
+                    "{ // note\n  \"b\": 1,\n  \"a\": 2\n}",
+                    "{ // note\n  \"a\": 2,\n  \"b\": 1\n}",
+                ),
+                Arguments.of(
+                    "an own-line comment after the last member stays at the end",
+                    "{\n  \"b\": 1,\n  \"a\": 2\n  // end\n}",
+                    "{\n  \"a\": 2,\n  \"b\": 1\n  // end\n}",
+                ),
+                Arguments.of(
+                    "a block comment before the comma moves with its member",
+                    """{"b": 1 /* x */, "a": 2}""",
+                    """{"a": 2, "b": 1 /* x */}""",
+                ),
+                Arguments.of(
+                    "a JSONC trailing comma stays after the last member",
+                    """{"b": 1, "a": 2,}""",
+                    """{"a": 2, "b": 1,}""",
+                ),
+                Arguments.of(
+                    "keys compare by their decoded value",
+                    """{"b": 1, "a": 2}""",
+                    """{"a": 2, "b": 1}""",
+                ),
+                Arguments.of(
+                    "duplicate keys keep their order",
+                    """{"b": 1, "a": 2, "b": 3, "a": 4}""",
+                    """{"a": 2, "a": 4, "b": 1, "b": 3}""",
+                ),
+                Arguments.of(
+                    "natural and case-insensitive",
+                    """{"a10": 1, "a2": 2, "A1": 3}""",
+                    """{"A1": 3, "a2": 2, "a10": 1}""",
+                ),
+                Arguments.of(
+                    "arrays keep their order, the objects in them are sorted",
+                    """[3, 1, {"b": 1, "a": 2}]""",
+                    """[3, 1, {"a": 2, "b": 1}]""",
+                ),
+                Arguments.of(
+                    "a member keeps its inner layout",
+                    "{\"b\": {\n    \"y\": [1,\n 2],\n    \"x\": 0\n  },\n  \"a\": 1}",
+                    "{\"a\": 1,\n  \"b\": {\n    \"x\": 0,\n    \"y\": [1,\n 2]\n  }}",
+                ),
+                Arguments.of("already sorted", """{"a": 1, "b": 2}""", """{"a": 1, "b": 2}"""),
+            )
+
+        @JvmStatic
+        fun lines(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of(
+                    "each line",
+                    "{\"b\":1,\"a\":2}\n{\"d\":1,\"c\":2}\n",
+                    "{\"a\":2,\"b\":1}\n{\"c\":2,\"d\":1}\n",
+                ),
+                Arguments.of(
+                    "blank lines stay",
+                    "{\"b\":1,\"a\":2}\n\n[{\"y\":1,\"x\":2}]",
+                    "{\"a\":2,\"b\":1}\n\n[{\"x\":2,\"y\":1}]",
+                ),
+            )
+    }
+}
