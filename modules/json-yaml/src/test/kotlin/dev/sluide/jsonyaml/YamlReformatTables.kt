@@ -1,0 +1,97 @@
+package dev.sluide.jsonyaml
+
+/** One reformat case: [input] becomes [expected] with [size] spaces per level. */
+internal data class YamlRow(
+    val name: String,
+    val input: String,
+    val expected: String,
+    val size: Int = 2,
+) {
+    override fun toString() = name
+}
+
+/**
+ * Text of a table row: `¦` marks the start of each line (so indentation survives), `·` is a space, `→` a tab; the
+ * text ends with a line break.
+ */
+internal fun y(raw: String): String = raw.trimMargin("¦").replace('·', ' ').replace('→', '\t') + "\n"
+
+/** The same, without the final line break. */
+internal fun yNoEol(raw: String): String = y(raw).removeSuffix("\n")
+
+/** The rows of every reformat table; one test replays all of them through the re-check. */
+internal object YamlReformatTables {
+    val layout =
+        listOf(
+            YamlRow(
+                "unit 2 for nested mappings",
+                y("¦a:\n¦    b: 1\n¦    c:\n¦        d: 2"),
+                y("¦a:\n¦  b: 1\n¦  c:\n¦    d: 2"),
+            ),
+            YamlRow(
+                "unit 4",
+                y("¦a:\n¦  b: 1\n¦  c:\n¦    d: 2"),
+                y("¦a:\n¦    b: 1\n¦    c:\n¦        d: 2"),
+                size = 4,
+            ),
+            YamlRow(
+                "one space after the colon and none before it",
+                y("¦key :   value\n¦other:   2"),
+                y("¦key: value\n¦other: 2"),
+            ),
+            YamlRow(
+                "a document indented by 2 shifts left",
+                y("¦  a: 1\n¦  b:\n¦    c: 2"),
+                y("¦a: 1\n¦b:\n¦  c: 2"),
+            ),
+            YamlRow(
+                "a mapping under a dash",
+                y("¦- name: a\n¦  image: x\n¦-   name: b\n¦    image: y"),
+                y("¦- name: a\n¦  image: x\n¦- name: b\n¦  image: y"),
+            ),
+            YamlRow("dash in dash stays on one line", y("¦- - a\n¦  - b\n¦-   - c"), y("¦- - a\n¦  - b\n¦- - c")),
+            YamlRow(
+                "a mapping on the line after a lone dash",
+                y("¦-\n¦    a: 1\n¦    b: 2"),
+                y("¦-\n¦  a: 1\n¦  b: 2"),
+            ),
+            YamlRow(
+                "compact dashes stay compact",
+                y("¦spec:\n¦    containers:\n¦    - name: a\n¦      ports:\n¦      - port: 80\n¦      - port: 81"),
+                y("¦spec:\n¦  containers:\n¦  - name: a\n¦    ports:\n¦    - port: 80\n¦    - port: 81"),
+            ),
+            YamlRow(
+                "indented dashes stay indented",
+                y("¦spec:\n¦    containers:\n¦        - name: a\n¦          ports:\n¦              - port: 80"),
+                y("¦spec:\n¦  containers:\n¦    - name: a\n¦      ports:\n¦        - port: 80"),
+            ),
+            YamlRow(
+                "the majority of compact dashes decides",
+                y("¦a:\n¦- 1\n¦b:\n¦  - 2\n¦c:\n¦- 3"),
+                y("¦a:\n¦- 1\n¦b:\n¦- 2\n¦c:\n¦- 3"),
+            ),
+            YamlRow(
+                "the majority of indented dashes decides",
+                y("¦a:\n¦  - 1\n¦b:\n¦- 2\n¦c:\n¦  - 3"),
+                y("¦a:\n¦  - 1\n¦b:\n¦  - 2\n¦c:\n¦  - 3"),
+            ),
+            YamlRow("a tie indents the dashes", y("¦a:\n¦- 1\n¦b:\n¦  - 2"), y("¦a:\n¦  - 1\n¦b:\n¦  - 2")),
+            YamlRow("a root sequence has one space after the dash", y("¦-   a\n¦-   b"), y("¦- a\n¦- b")),
+            YamlRow(
+                "anchor and tag after the key stay on its line with single spaces",
+                y("¦key:   &a    !t\n¦    x: 1"),
+                y("¦key: &a !t\n¦  x: 1"),
+            ),
+            YamlRow(
+                "anchor before a scalar and an alias",
+                y("¦key: &a   value\n¦ref:   *a"),
+                y("¦key: &a value\n¦ref: *a"),
+            ),
+            YamlRow("a scalar on the line after the key stays there", y("¦key:\n¦        value"), y("¦key:\n¦  value")),
+            YamlRow(
+                "a nested sequence on the line after a dash",
+                y("¦-\n¦      - a\n¦      - b"),
+                y("¦-\n¦  - a\n¦  - b"),
+            ),
+        )
+}

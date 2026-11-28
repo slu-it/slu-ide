@@ -1,0 +1,259 @@
+package dev.sluide.jsonyaml
+
+/** The changes to the gaps inside lines: `[start, end)` of the text becomes `text`; kept in text order. */
+internal class YamlEdits {
+    private var starts = YamlInts()
+    private var ends = YamlInts()
+    private var texts = ArrayList<String>()
+
+    val size get() = starts.size
+
+    fun add(
+        start: Int,
+        end: Int,
+        text: String,
+    ) {
+        starts.add(start)
+        ends.add(end)
+        texts.add(text)
+    }
+
+    fun start(index: Int) = starts[index]
+
+    fun end(index: Int) = ends[index]
+
+    fun text(index: Int) = texts[index]
+
+    /** Puts the edits in text order (they are added in event order, which is nearly that). */
+    fun sort() {
+        var sorted = true
+        for (i in 1 until size) if (starts[i] < starts[i - 1]) sorted = false
+        if (sorted) return
+        val order = (0 until size).sortedBy { starts[it] }
+        val newStarts = YamlInts()
+        val newEnds = YamlInts()
+        val newTexts = ArrayList<String>()
+        for (i in order) {
+            newStarts.add(starts[i])
+            newEnds.add(ends[i])
+            newTexts.add(texts[i])
+        }
+        starts = newStarts
+        ends = newEnds
+        texts = newTexts
+    }
+}
+
+/** What the layout decided for each line: its new indentation, and the edits inside lines. */
+internal class YamlLinePlan(
+    val lines: YamlLines,
+) {
+    /** The new number of leading spaces of each line, -1 while undecided. */
+    val lead = IntArray(lines.count) { -1 }
+    val edits = YamlEdits()
+}
+
+/**
+ * Decides the layout of a scanned text: where each block collection stands, and so the indentation of every line that
+ * starts a key, a dash or a value, and the single spaces after `:` and `-`. Nothing is re-emitted: the text between
+ * is copied as written.
+ */
+internal class YamlReformat(
+    private val scan: YamlScan,
+    private val unit: Int,
+) {
+    private val text = scan.text
+    private val lines = scan.lines
+    val plan = YamlLinePlan(lines)
+
+    /** An open block collection: [newCol] is where its keys or dashes go, [oldCol] where they were. */
+    private class Frame(
+        val mapping: Boolean,
+        val newCol: Int,
+    ) {
+        var expectKey = true
+    }
+
+    private enum class Role { ROOT, KEY, VALUE, ITEM }
+
+    private val frames = ArrayList<Frame>()
+
+    fun run(): YamlLinePlan {
+        var i = 0
+        while (i < scan.kind.size) i = step(i)
+        finish()
+        plan.edits.sort()
+        return plan
+    }
+
+    private fun step(i: Int): Int {
+        when (scan.kind[i]) {
+            YamlEv.DOC_START -> {
+                frames.clear()
+                if (scan.flags[i] and YamlEv.EXPLICIT != 0) gapAfter(scan.end[i])
+            }
+
+            YamlEv.END -> {
+                frames.removeLastOrNull()
+            }
+
+            YamlEv.DOC_END -> {}
+
+            else -> {
+                return node(i, nextRole())
+            }
+        }
+        return i + 1
+    }
+
+    private fun nextRole(): Role {
+        val frame = frames.lastOrNull() ?: return Role.ROOT
+        if (!frame.mapping) return Role.ITEM
+        val role = if (frame.expectKey) Role.KEY else Role.VALUE
+        frame.expectKey = !frame.expectKey
+        return role
+    }
+
+    /** Lays out the node of event [i] in its [role]; returns the index of the next event after the node's start. */
+    private fun node(
+        i: Int,
+        role: Role,
+    ): Int {
+        val parent = frames.lastOrNull()
+        val start = scan.start[i]
+        val content = scan.content[i]
+        val dash = if (role == Role.ITEM) dashBefore(start) else -1
+        if (dash >= 0) {
+            setLead(dash, parent!!.newCol)
+            gapAfter(dash + 1)
+        }
+        val block = scan.flags[i] and YamlEv.FLOW == 0 && (scan.kind[i] == YamlEv.MAP || scan.kind[i] == YamlEv.SEQ)
+        val col =
+            when {
+                !block -> leafColumn(role, parent)
+                else -> collectionColumn(i, role, parent, dash)
+            }
+        setLead(start, col)
+        setLead(content, col)
+        if (start < text.length && (text[start] == '&' || text[start] == '!')) gapsInProperties(start)
+        var next = i + 1
+        var nodeEnd = scan.end[i]
+        if (block) {
+            frames.add(Frame(scan.kind[i] == YamlEv.MAP, col))
+        } else if (scan.kind[i] == YamlEv.MAP || scan.kind[i] == YamlEv.SEQ) {
+            val skipped = skipFlow(i)
+            next = skipped.first
+            nodeEnd = skipped.second
+        }
+        if (role == Role.KEY) keyColon(start, nodeEnd)
+        return next
+    }
+
+    private fun leafColumn(
+        role: Role,
+        parent: Frame?,
+    ): Int =
+        when (role) {
+            Role.ROOT -> 0
+            Role.KEY -> parent!!.newCol
+            Role.VALUE, Role.ITEM -> parent!!.newCol + unit
+        }
+
+    private fun collectionColumn(
+        i: Int,
+        role: Role,
+        parent: Frame?,
+        dash: Int,
+    ): Int {
+        val mapping = scan.kind[i] == YamlEv.MAP
+        return when (role) {
+            Role.ROOT, Role.KEY -> {
+                0
+            }
+
+            Role.VALUE -> {
+                if (!mapping && scan.compactDashes) parent!!.newCol else parent!!.newCol + unit
+            }
+
+            Role.ITEM -> {
+                if (lines.lineOf(scan.content[i]) == lines.lineOf(dash)) parent!!.newCol + 2 else parent!!.newCol + unit
+            }
+        }
+    }
+
+    /** The index after the flow collection that starts with event [i], and the end offset of its closing bracket. */
+    private fun skipFlow(i: Int): Pair<Int, Int> {
+        var depth = 0
+        var j = i
+        var end: Int
+        do {
+            when (scan.kind[j]) {
+                YamlEv.MAP, YamlEv.SEQ -> depth++
+                YamlEv.END -> depth--
+            }
+            end = scan.end[j]
+            j++
+        } while (depth > 0)
+        return j to end
+    }
+
+    /** The dash that belongs to the item starting at [start]. */
+    private fun dashBefore(start: Int): Int {
+        val index = scan.dashes.lastBelow(start)
+        return if (index >= 0) scan.dashes[index] else -1
+    }
+
+    /** Fixes the indentation of the line of [offset], when [offset] is the first thing on it. */
+    private fun setLead(
+        offset: Int,
+        col: Int,
+    ) {
+        val line = lines.lineOf(offset)
+        if (plan.lead[line] < 0 && lines.firstContent(line) == offset) plan.lead[line] = col
+    }
+
+    /** After a key ending at [keyEnd]: no gap before its colon, one space after it. */
+    private fun keyColon(
+        keyStart: Int,
+        keyEnd: Int,
+    ) {
+        val index = scan.colons.firstAtLeast(keyEnd)
+        if (index >= scan.colons.size) return
+        val colon = scan.colons[index]
+        if (keyEnd > keyStart && colon > keyEnd && onlyBlanks(keyEnd, colon)) plan.edits.add(keyEnd, colon, "")
+        gapAfter(colon + 1)
+    }
+
+    private fun onlyBlanks(
+        from: Int,
+        to: Int,
+    ): Boolean {
+        for (p in from until to) if (text[p] != ' ' && text[p] != '\t') return false
+        return true
+    }
+
+    /** One space at [from] when something other than a comment or the line's end follows on the line. */
+    private fun gapAfter(from: Int) {
+        var p = from
+        while (p < text.length && (text[p] == ' ' || text[p] == '\t')) p++
+        if (p == from || p >= text.length || text[p] == '\n' || text[p] == '\r' || text[p] == '#') return
+        if (p - from != 1 || text[from] != ' ') plan.edits.add(from, p, " ")
+    }
+
+    /** Single spaces between the anchor and tag starting at [from] and what follows them on their line. */
+    private fun gapsInProperties(from: Int) {
+        var p = from
+        while (p < text.length && (text[p] == '&' || text[p] == '!')) {
+            while (p < text.length && !text[p].isWhitespace()) p++
+            gapAfter(p)
+            while (p < text.length && (text[p] == ' ' || text[p] == '\t')) p++
+        }
+    }
+
+    /** Lines no element decided keep their indentation. */
+    private fun finish() {
+        for (line in 0 until lines.count) {
+            if (plan.lead[line] < 0) plan.lead[line] = lines.indent(line)
+        }
+    }
+}
