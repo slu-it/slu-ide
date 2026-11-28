@@ -120,6 +120,11 @@ class SortKeysScopeAndCaretTest {
                 Arguments.of("before a key", """{"b": 1, |"a": 2}""", """{|"a": 2, "b": 1}"""),
                 Arguments.of("after the value of the first", """{"b": 1|, "a": 2}""", """{"a": 2, "b": 1|}"""),
                 Arguments.of(
+                    "in a trailing comment after the comma",
+                    "{\"b\": 1, // c|d\n \"a\": 2}",
+                    "{\"a\": 2,\n \"b\": 1 // c|d\n}",
+                ),
+                Arguments.of(
                     "in a member inside a moved member",
                     """{"b": {"y": 1, "x": 2|}, "a": 0}""",
                     """{"a": 0, "b": {"x": 2|, "y": 1}}""",

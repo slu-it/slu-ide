@@ -121,7 +121,7 @@ internal class JsonSortWalk(
         val order = if (members.size < 2) null else ContainerPlan.order(members)
         if (order == null) return ContainerPlan.flatten(members)
         ContainerPlan.resolve(text, members, tokenize, frame.openEnd, closeStart, -1)
-        return mutableListOf(ContainerPlan.planCommas(members, order, frame.openEnd, closeStart, tracker))
+        return mutableListOf(ContainerPlan.planCommas(text, members, order, frame.openEnd, closeStart, tracker))
     }
 
     private fun gapTokens(

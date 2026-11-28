@@ -139,6 +139,16 @@ class JsonSortKeysTest {
                     "{\"b\": {\n    \"y\": [1,\n 2],\n    \"x\": 0\n  },\n  \"a\": 1}",
                     "{\"a\": 1,\n  \"b\": {\n    \"x\": 0,\n    \"y\": [1,\n 2]\n  }}",
                 ),
+                Arguments.of(
+                    "a line comment that moves to the end does not swallow the bracket",
+                    "{\"b\": 1, // c\n \"a\": 2}",
+                    "{\"a\": 2,\n \"b\": 1 // c\n}",
+                ),
+                Arguments.of(
+                    "the same inside an array",
+                    "[{\"b\": 1, // c\n \"a\": 2}, 3]",
+                    "[{\"a\": 2,\n \"b\": 1 // c\n}, 3]",
+                ),
                 Arguments.of("already sorted", """{"a": 1, "b": 2}""", """{"a": 1, "b": 2}"""),
             )
 

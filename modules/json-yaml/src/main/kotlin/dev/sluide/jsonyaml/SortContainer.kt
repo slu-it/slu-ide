@@ -17,6 +17,9 @@ internal class SortMember(
     var end = valueEnd
     var commaAt = -1
 
+    /** Whether the slice ends with a line comment, so that no text may follow on its line. */
+    var endsWithLine = false
+
     /** The group that writes this member (its head, with commas), set when the container is planned. */
     var placed: SortGroup? = null
 
@@ -105,6 +108,7 @@ internal object ContainerPlan {
             SortGaps.resolve(text, tokens, member.valueEnd, nextStart, -1, hasPrev = true, hasNext = hasNext, out = gap)
             member.end = gap.trailingEnd
             member.commaAt = gap.commaAt
+            member.endsWithLine = gap.trailingLine
             if (hasNext) members[i + 1].start = gap.attachStart
         }
     }
@@ -134,6 +138,7 @@ internal object ContainerPlan {
      * slots where it was.
      */
     fun planCommas(
+        text: String,
         members: List<SortMember>,
         order: IntArray,
         prefixStart: Int,
@@ -152,13 +157,28 @@ internal object ContainerPlan {
             member.newComma = slot < last || trailing
             if (member.newComma) parts.add(SortLiteral(","))
             SortPlan.copyWithout(member.valueEnd, member.end, member.commaAt, parts)
-            if (slot < last) {
-                SortPlan.copyWithout(members[slot].end, members[slot + 1].start, members[slot].commaAt, parts)
+            val following = members[slot]
+            val followingEnd = if (slot < last) members[slot + 1].start else suffixEnd
+            if (member.endsWithLine && !startsWithBreak(text, following.end, followingEnd, following.commaAt)) {
+                parts.add(SortLiteral("\n"))
             }
+            if (slot < last) SortPlan.copyWithout(following.end, followingEnd, following.commaAt, parts)
         }
         SortPlan.copyWithout(members[last].end, suffixEnd, members[last].commaAt, parts)
         tracker.offer(members)
         return SortGroup(prefixStart, suffixEnd, parts)
+    }
+
+    /** Whether `text[from, to)` without the character at [skip] starts with a line break. */
+    private fun startsWithBreak(
+        text: String,
+        from: Int,
+        to: Int,
+        skip: Int,
+    ): Boolean {
+        var i = from
+        if (i == skip) i++
+        return i < to && (text[i] == '\n' || text[i] == '\r')
     }
 
     /** The caret anchor for [member], which moved: the characters before its new start and the offset inside it. */

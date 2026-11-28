@@ -46,6 +46,9 @@ internal class GapResolution {
     /** The start of the next member including the own-line comments directly above it. */
     var attachStart = 0
 
+    /** Whether the last trailing token is a line comment, which runs to the end of its line. */
+    var trailingLine = false
+
     /** The offset of the comma in the gap, or -1. */
     var commaAt = -1
 }
@@ -79,6 +82,7 @@ internal object SortGaps {
         }
         var consumed = 0
         out.trailingEnd = prevEnd
+        out.trailingLine = false
         if (hasPrev && (prevEnd == 0 || text[prevEnd - 1] != '\n')) {
             val sameLine = sameLineAsNext(text, tokens, nextStart, hasNext)
             var previous = prevEnd
@@ -93,7 +97,10 @@ internal object SortGaps {
                 previous = tokens.ends[i]
                 consumed++
             }
-            if (consumed > 0) out.trailingEnd = tokens.ends[consumed - 1]
+            if (consumed > 0) {
+                out.trailingEnd = tokens.ends[consumed - 1]
+                out.trailingLine = tokens.kinds[consumed - 1] == GapTokens.LINE
+            }
         }
         var attach = nextStart
         if (hasNext) {
