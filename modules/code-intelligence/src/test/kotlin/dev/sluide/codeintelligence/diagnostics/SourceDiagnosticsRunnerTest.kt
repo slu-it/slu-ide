@@ -5,6 +5,7 @@ import dev.sluide.codeintelligence.OverlayEditor
 import dev.sluide.codeintelligence.SourceDiagnostic
 import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.SourceSeverity
+import dev.sluide.codeintelligence.binding.SourceRunner
 import dev.sluide.fileviewers.OffsetEdit
 import dev.sluide.fileviewers.StyledRange
 import dev.sluide.testsupport.LogCapture
@@ -15,12 +16,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * When an editor's diagnostics source runs and what of its results shows: at once on attach, then after the delay
- * following the last change, never two at a time, a result for an older text dropped, a failure showing nothing. The
- * analysis, the hop back and the delays are run by hand, all on the test thread playing the FX thread.
+ * What of an editor's diagnostics source shows: its result, underlined and told to the gutter, following the edits until
+ * the next one, gone on a rename, a failure or closing; the fixes at a place while the text is unchanged. When it runs
+ * is `SourceRunnerTest`'s. The analysis, the hop back and the delays are run by hand, all on the test thread playing the
+ * FX thread.
  */
 class SourceDiagnosticsRunnerTest {
     private val file = Path.of("/p/a.json")
@@ -97,35 +98,6 @@ class SourceDiagnosticsRunnerTest {
     }
 
     @Test
-    fun `changes run the source once after the delay since the last one, on the new text`() {
-        val runner = runner()
-        finishRun()
-        assertNull(underlines, "an empty result where nothing shows sets nothing")
-
-        editor.edit(0, 0, "a")
-        editor.edit(0, 0, "b")
-        assertEquals(0, tasks.size)
-        assertEquals(listOf(300.milliseconds), delays.map { it.first }, "the first change's delay was cancelled")
-        endDelay()
-        analyze()
-
-        assertEquals("ba0123456789", asked.last().second)
-        assertEquals(2, runner.version)
-    }
-
-    @Test
-    fun `the delay follows the text's length through the changes`() {
-        val mib = 1_048_576
-        val big = OverlayEditor(file, "x".repeat(2 * mib))
-        runner(big)
-
-        big.edit(0, 1, "")
-        assertEquals(listOf(399.milliseconds), delays.map { it.first }, "just under 2 MiB")
-        big.edit(0, 0, "ab")
-        assertEquals(listOf(400.milliseconds), delays.map { it.first }, "just over 2 MiB")
-    }
-
-    @Test
     fun `a rename analyses again at once with the new name, and what showed goes`() {
         answer = { listOf(warning(2, 4)) }
         val runner = runner()
@@ -148,114 +120,19 @@ class SourceDiagnosticsRunnerTest {
     }
 
     @Test
-    fun `a rename during a run cancels it, drops its result and analyses the new name when it ends`() {
-        answer = { listOf(warning(2, 4)) }
-        val runner = runner()
-        analyze()
-        val renamed = Path.of("/p/a.jsonc")
-
-        editor.fileProperty.set(renamed)
-        runner.fileChanged()
-
-        assertTrue(asked.single().third())
-        assertEquals(0, tasks.size, "no second run while the first one is out")
-        deliver()
-        assertNull(underlines, "the result for the old name is dropped")
-        analyze()
-        assertEquals(renamed, asked.last().first)
-        assertEquals(1, runner.version)
-    }
-
-    @Test
-    fun `a change during a run cancels it, and the follow-up starts when it ends if the delay ended meanwhile`() {
-        answer = { listOf(warning(2, 4)) }
-        runner()
-        analyze()
-        val cancelled = asked.single().third
-        assertFalse(cancelled())
-
-        editor.edit(0, 0, "a")
-        assertTrue(cancelled())
-        endDelay()
-        assertEquals(0, tasks.size, "no second run while the first one is out")
-
-        deliver()
-        assertNull(underlines, "the result for the older text is dropped")
-        assertEquals(1, tasks.size, "the follow-up starts as the run ends")
-        finishRun()
-        assertEquals(listOf(StyledRange(2, 4, "diagnostic-warning")), underlines)
-        assertEquals(0, tasks.size + results.size + delays.size, "exactly one follow-up")
-    }
-
-    @Test
-    fun `a run that ends before the delay since the last change leaves the follow-up to the delay`() {
-        runner()
-        analyze()
-        editor.edit(0, 0, "a")
-
-        deliver()
-        assertEquals(0, tasks.size, "waits for the delay")
-
-        endDelay()
-        assertEquals(1, tasks.size)
-    }
-
-    @Test
-    fun `a change after the delay ended during a run makes the follow-up wait for its own delay`() {
-        runner()
-        analyze()
-        editor.edit(0, 0, "a")
-        endDelay()
-        editor.edit(0, 0, "b")
-
-        deliver()
-        assertEquals(0, tasks.size, "waits for the second change's delay")
-
-        endDelay()
-        assertEquals(1, tasks.size)
-    }
-
-    @Test
-    fun `only the version decides, a result for the same text after two changes is dropped`() {
-        answer = { listOf(warning(2, 4)) }
-        val runner = runner()
-        analyze()
-        editor.edit(0, 0, "a")
-        editor.edit(0, 1, "")
-        assertEquals("0123456789", editor.text)
-
-        deliver()
-        assertNull(underlines)
-        assertNull(runner.analysedVersion)
-
-        endDelay()
-        finishRun()
-        assertEquals(listOf(2 to 4), runner.placed())
-        assertEquals(2, runner.analysedVersion)
-    }
-
-    @Test
-    fun `a source that throws shows nothing, is logged without the text, and runs again on the next change`() {
+    fun `a source that throws shows nothing, logged as the source's diagnostics, until it finds something again`() {
         answer = { listOf(warning(2, 4)) }
         val runner = runner()
         finishRun()
-        answer = { error("cannot read \"$it\"") }
-        editor.edit(0, 0, "secret")
+        answer = { error("cannot read") }
+        editor.edit(0, 0, "x")
         endDelay()
 
-        val log =
-            LogCapture(SourceDiagnosticsRunner::class.java.name).use { capture ->
-                finishRun()
-                capture.messages() to capture.thrown.toList()
-            }
+        val log = LogCapture(SourceRunner::class.java.name).use { capture -> finishRun().let { capture.messages() } }
 
         assertEquals(emptyList(), underlines)
         assertEquals(emptyList(), runner.placed())
-        assertEquals(1, log.first.size)
-        assertTrue("JSON" in log.first.single(), log.first.single())
-        assertTrue("IllegalStateException" in log.first.single(), log.first.single())
-        assertFalse("secret" in log.first.single(), "no text in the log")
-        assertEquals(emptyList(), log.second, "no exception, whose message may quote the text")
+        assertTrue("JSON diagnostics" in log.single(), log.single())
 
         answer = { listOf(warning(1, 3)) }
         editor.edit(0, 0, "x")
@@ -337,13 +214,12 @@ class SourceDiagnosticsRunnerTest {
     }
 
     @Test
-    fun `closing cancels a pending delay`() {
-        val runner = runner()
+    fun `an empty result where nothing shows sets no overlay`() {
+        runner()
+
         finishRun()
-        editor.edit(0, 0, "a")
 
-        runner.close()
-
-        assertEquals(0, delays.size)
+        assertNull(underlines)
+        assertEquals(1, shown, "the gutter is told all the same")
     }
 }

@@ -18,7 +18,7 @@ import kotlin.time.Duration
  *
  * @param executor runs each analysis; a virtual thread per analysis by default.
  * @param dispatch brings a result back to the FX thread.
- * @param schedule runs the analysis again after the delay since the last change ([sourceDelay]).
+ * @param schedule runs the analysis again after the delay since the last change (`sourceDelay`).
  */
 internal class SourceDiagnosticsFeature(
     private val executor: Executor = Executor { Thread.ofVirtual().name("diagnostics-source").start(it) },

@@ -4,17 +4,6 @@ import dev.sluide.codeintelligence.SourceDiagnostic
 import dev.sluide.codeintelligence.SourceSeverity
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.DiagnosticSeverity
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-
-private val MIN_SOURCE_DELAY = 300.milliseconds
-private const val MILLIS_PER_MIB = 200L
-private const val MIB = 1_048_576L
-
-/**
- * How long after a change a diagnostics source analyses a text of [length] chars again: `max(300 ms, 200 ms per MiB)`.
- */
-internal fun sourceDelay(length: Int): Duration = maxOf(MIN_SOURCE_DELAY, (length * MILLIS_PER_MIB / MIB).milliseconds)
 
 /**
  * [diagnostics] of the source [name], analysed on [text], placed in it as a server's are (ADR 0148, ADR 0196): each an

@@ -10,32 +10,12 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The rules of a diagnostics source's results: how long after a change it runs again, and how its findings become
- * placed lsp4j diagnostics (the hover, the gutter and the underlines read those unchanged).
+ * How a diagnostics source's findings become placed lsp4j diagnostics (the hover, the gutter and the underlines read
+ * those unchanged).
  */
 class SourceDiagnosticsTest {
-    @ParameterizedTest(name = "{0} chars wait {1} ms")
-    @CsvSource(
-        "0, 300",
-        "1048576, 300",
-        // 1.5 MiB: 200 ms per MiB reaches the floor.
-        "1572864, 300",
-        "1572870, 300",
-        "2097152, 400",
-        "10485760, 2000",
-        // No Int overflow on the way: 2^31 - 1 chars is just under 2 GiB.
-        "2147483647, 409599",
-    )
-    fun `a change waits 300 ms, and 200 ms per MiB of text above 1,5 MiB`(
-        length: Int,
-        millis: Long,
-    ) {
-        assertEquals(millis.milliseconds, sourceDelay(length))
-    }
-
     @ParameterizedTest(name = "{0} is {1}")
     @CsvSource("ERROR, Error", "WARNING, Warning", "INFORMATION, Information")
     fun `each severity maps to the lsp4j one`(
