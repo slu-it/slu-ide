@@ -123,10 +123,14 @@ class PreviewContextMenuUiTest {
 
     /**
      * Fires a JavaFX `ContextMenuEvent` (what the platform's popup trigger sends) at the WebView, at the centre of the
-     * element [selector] matches, or at the bottom right corner of the view, below the page's nodes, for null. A real
+     * element [selector] matches (its left edge for [atLeft]), or at the bottom right corner of the view, below the page's nodes, for null. A real
      * right-click is OS input; the event is what it turns into, and the point comes from the page's own layout.
      */
-    private fun PreviewFileView.rightClick(selector: String?): Click {
+    private fun PreviewFileView.rightClick(
+        selector: String?,
+        atLeft: Boolean = false,
+        keyboard: Boolean = false,
+    ): Click {
         val zoom = webView.zoom
         val (x, y) =
             if (selector == null) {
@@ -139,7 +143,7 @@ class PreviewContextMenuUiTest {
                 val centre =
                     script(
                         "(function () { var r = document.querySelector('$selector').getBoundingClientRect();" +
-                            " return (r.left + r.width / 2) + ',' + (r.top + r.height / 2); })()",
+                            " return (${if (atLeft) "r.left + 1" else "r.left + r.width / 2"}) + ',' + (r.top + r.height / 2); })()",
                     ) as String
                 centre.split(',').let { it[0].toDouble() to it[1].toDouble() }
             }
@@ -154,7 +158,7 @@ class PreviewContextMenuUiTest {
                         local.y,
                         screen.x,
                         screen.y,
-                        false,
+                        keyboard,
                         null,
                     )
                 Event.fireEvent(webView, event)
@@ -209,13 +213,26 @@ class PreviewContextMenuUiTest {
     }
 
     @Test
-    fun `in YAML the item that is a mapping asks for its first key's offset, not the dash's`(robot: FxRobot) {
+    fun `in YAML a right-click on the key of a compact item asks for the key's offset, on its dash for the item's`(
+        robot: FxRobot,
+    ) {
         val yaml = "- name: app\n  image: x\n"
         val page = show(robot, yaml, "data.yaml")
 
-        page.rightClick("details[data-offset] > summary")
+        page.rightClick("details[data-offset] > summary .property")
+        page.rightClick("details[data-offset] > summary", atLeft = true)
 
-        assertEquals(listOf(yaml.indexOf("name")), asked.toList())
+        assertEquals(listOf(yaml.indexOf("name"), 0), asked.toList())
+    }
+
+    @Test
+    fun `a request made by the keyboard shows no menu and asks nobody`(robot: FxRobot) {
+        val page = show(robot)
+
+        page.rightClick(".fold-tree div[data-offset]", keyboard = true)
+
+        assertEquals(emptyList(), asked.toList())
+        assertEquals(emptyList(), menusShowing())
     }
 
     @Test

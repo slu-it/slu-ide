@@ -20,13 +20,15 @@ import java.util.Locale
 /**
  * A node of the YAML a preview shows. [properties] are its anchor and tag as written (`&base`, `!!str`, `!Ref`), in
  * source order; [line] is the 0-based source line and [offset] the UTF-16 offset it starts at (at its first property,
- * if any).
+ * if any). [itemStart] is where it starts as an item of a block sequence: the `-` before it, else [offset].
  */
 internal sealed class YamlNode(
     val properties: List<String>,
     val line: Int,
     val offset: Int,
-)
+) {
+    var itemStart: Int = offset
+}
 
 /**
  * A scalar as written: [lines] holds its text split at the line breaks of the source ([breaks], one fewer), the first
@@ -65,6 +67,8 @@ internal class YamlSequence(
     properties: List<String>,
     line: Int,
     offset: Int,
+    /** The char column of the `-` of a block sequence, `null` for a flow one. */
+    val dashColumn: Int?,
 ) : YamlNode(properties, line, offset) {
     val items = ArrayList<YamlNode>()
 }
@@ -153,7 +157,12 @@ internal object YamlParser {
                         }
                         count++
                         val node = node(event, source, shift)
-                        attach(node, stack.lastOrNull(), documents.lastOrNull() ?: break)
+                        val parent = stack.lastOrNull()
+                        attach(node, parent, documents.lastOrNull() ?: break)
+                        if (parent is YamlSequence) {
+                            node.itemStart =
+                                source.itemStart(node.offset - shift, parent.dashColumn) + shift
+                        }
                         if (isCollection) stack += node
                     }
 
@@ -200,7 +209,9 @@ internal object YamlParser {
             }
 
             is SequenceStartEvent -> {
-                YamlSequence(source.properties(start, end, event.anchor, event.tag).properties, line, start + shift)
+                val written = source.properties(start, end, event.anchor, event.tag)
+                val column = if (event.isFlow) null else source.column(written.valueStart)
+                YamlSequence(written.properties, line, start + shift, column)
             }
 
             else -> {

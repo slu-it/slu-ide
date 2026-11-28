@@ -100,10 +100,13 @@ format, built in the background like the checks, and shown without a language se
   (offset: Int) -> List<MenuItem>): AutoCloseable` (file-viewers, default no-op; the code view keeps the providers,
   removable by the handle) with the public accessor `CodeEditor.previewMenuItems(offset)` that a preview asks. The
   JSON and YAML renderers put `data-offset` on every node element: the UTF-16 offset in the saved text of a member's
-  key, else of the value (a YAML item that is a mapping: its first key, not the `-`; the continuation lines of a
-  multi-line scalar carry their node's), so minified JSON and flow YAML need no line guessing. The right-click is
-  handled on the JavaFX side: a WebView whose own menu is disabled gets no `contextmenu` event in the page (found in
-  the real app; the first version listened in the page and only a synthetic DOM event reached it).
+  key, else of the value (a block sequence item: its `-`, found by the sequence's dash column on the nearest line at
+  or above the value's whose character there is a `-` with only spaces or parents' `- ` before it, so never in a
+  comment or a flow sequence, with a span of its own around a compact item's first key that carries the key's offset,
+  so a right-click on the key gives the member and one on the dash or the row's blank part the item; the continuation
+  lines of a multi-line scalar carry their node's), so minified JSON and flow YAML need no line guessing. The
+  right-click is handled on the JavaFX side: a WebView whose own menu is disabled gets no `contextmenu` event in the
+  page (found in the real app; the first version listened in the page and only a synthetic DOM event reached it).
   `PreviewContextMenu` handles `ContextMenuEvent.CONTEXT_MENU_REQUESTED` (the platform's popup trigger), asks the page
   for the node under the point (`sluide.nodeOffsetAt(x, y)`: `elementFromPoint` and its nearest `[data-offset]`, `-1`
   for none; the point is the pointer's place in the view divided by the page zoom) and shows a JavaFX `ContextMenu` at

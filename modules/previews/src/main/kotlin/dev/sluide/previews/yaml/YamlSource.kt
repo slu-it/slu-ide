@@ -65,6 +65,36 @@ internal class YamlSource(
 
     fun offset(mark: Mark): Int = offsetOfCodePoint(mark.index)
 
+    /**
+     * Where the item of a block sequence (whose `-` are in char [column] of their lines) whose value starts at [offset]
+     * starts: its `-`, found on the nearest line at or above the value's whose character at [column] is a `-` followed
+     * by white space with only spaces or a parent's `- ` before it (a comment line never matches); else [offset]. A flow
+     * sequence ([column] `null`) has no dashes: [offset].
+     */
+    fun itemStart(
+        offset: Int,
+        column: Int?,
+    ): Int {
+        if (column == null) return offset
+        for (line in line(offset) downTo 0) {
+            val start = lineStarts[line]
+            val end = if (line + 1 < lineStarts.size) lineStarts[line + 1] else text.length
+            val dash = start + column
+            val here = dash < offset && text[dash] == '-' && (dash + 1 >= end || text[dash + 1] in " \t\r\n")
+            if (here && onlyIndent(start, dash)) return dash
+        }
+        return offset
+    }
+
+    /** Whether `text[from, to)` holds only spaces and parents' `- `. */
+    private fun onlyIndent(
+        from: Int,
+        to: Int,
+    ): Boolean = (from until to).all { text[it] == ' ' || (text[it] == '-' && it + 1 < to && text[it + 1] == ' ') }
+
+    /** The char column of [offset] in its line. */
+    fun column(offset: Int): Int = offset - lineStarts[line(offset)]
+
     /** The 0-based line of the char [offset]. */
     fun line(offset: Int): Int {
         val found = lineStarts.binarySearch(offset)

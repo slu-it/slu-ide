@@ -130,7 +130,10 @@ internal object YamlRenderer {
                     out
                         .append("<span class=\"")
                         .append(part.style)
-                        .append("\">")
+                        .append('"')
+                    if (part.offset != null) out.append(" data-offset=\"").append(part.offset).append('"')
+                    out
+                        .append(">")
                         .append(text)
                         .append("</span>")
                 }

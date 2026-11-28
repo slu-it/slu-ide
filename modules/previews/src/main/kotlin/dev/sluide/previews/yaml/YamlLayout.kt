@@ -6,6 +6,8 @@ import org.yaml.snakeyaml.DumperOptions.ScalarStyle
 internal class YamlPart(
     val text: String,
     val style: String?,
+    /** The source offset of the node this piece stands for, where it has one of its own inside a line's. */
+    val offset: Int? = null,
 )
 
 /**
@@ -120,15 +122,17 @@ internal class YamlLayout(
         path: String?,
     ) {
         val head = Line().word(indicator)
+        // A sequence item starts at its dash, any other node at its own start; its first member inside it at its key.
+        val at = node.itemStart
         val first = (node as? YamlMapping)?.entries?.firstOrNull()
         if (first != null && node.properties.isEmpty() && isSimpleKey(first.key) && !first.value.isFilledCollection()) {
-            inline(head.key(first.key), first.value)
-            sink.open(head, node.line, node.offset, path, size(node), head.end)
+            inline(head.key(first.key, true), first.value)
+            sink.open(head, node.line, at, path, size(node), head.end)
             (first.value as? YamlScalar)?.let { continuation(it, first.key.offset) }
             entries(node as YamlMapping, path, 1)
             sink.close()
         } else {
-            value(head, node, path, node.line, node.offset)
+            value(head, node, path, node.line, at)
         }
     }
 
@@ -221,9 +225,10 @@ internal class YamlLayout(
         fun word(
             text: String,
             style: String? = null,
+            offset: Int? = null,
         ): Line {
             if (isNotEmpty()) add(YamlPart(" ", null))
-            add(YamlPart(text, style))
+            add(YamlPart(text, style, offset))
             return this
         }
 
@@ -232,15 +237,29 @@ internal class YamlLayout(
             return this
         }
 
-        /** A simple key with its colon. */
-        fun key(key: YamlNode): Line {
+        /** A simple key with its colon; [marked]: its text carries the key's own source offset. */
+        fun key(
+            key: YamlNode,
+            marked: Boolean = false,
+        ): Line {
             when (key) {
                 // `*a:` would read as the alias `a:`.
-                is YamlAlias -> word("*" + key.name, ANNOTATION).word(":")
+                is YamlAlias -> {
+                    word("*" + key.name, ANNOTATION).word(":")
+                }
 
-                is YamlScalar -> properties(key).word(key.lines.first(), PROPERTY).add(YamlPart(":", null))
+                is YamlScalar -> {
+                    properties(key)
+                        .word(
+                            key.lines.first(),
+                            PROPERTY,
+                            if (marked) key.offset else null,
+                        ).add(YamlPart(":", null))
+                }
 
-                else -> error("collections are no simple keys")
+                else -> {
+                    error("collections are no simple keys")
+                }
             }
             return this
         }

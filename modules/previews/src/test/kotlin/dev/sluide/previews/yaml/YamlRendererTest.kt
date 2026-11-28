@@ -37,10 +37,101 @@ class YamlRendererTest {
     ) = doc.select("[data-offset]").map { text.substring(it.attr("data-offset").toInt()).take(length) }
 
     @Test
-    fun `a sequence item that is a mapping points at its first key, not at the dash`() {
+    fun `a compact sequence item row points at its dash, the key inside it at the key`() {
         val text = "- name: app\n  image: x\n"
 
-        assertEquals(listOf("name", "imag"), pointedAt(text, page(text), 4))
+        assertEquals(listOf("- na", "name", "imag"), pointedAt(text, page(text), 4))
+    }
+
+    @Test
+    fun `an empty item that ends the text, and items after a byte order mark, point at their dash`() {
+        assertEquals("0", page("-").selectFirst(".fold-tree div")?.attr("data-offset"))
+        assertEquals("1", page("\uFEFF- a\n").selectFirst(".fold-tree div")?.attr("data-offset"))
+    }
+
+    @Test
+    fun `an item with a comment before its value still points at its dash, its key at the key`() {
+        val text = "- # c\n  a: 1\n"
+        val doc = page(text)
+
+        assertEquals("0", doc.selectFirst("details")?.attr("data-offset"))
+        assertEquals("8", doc.selectFirst("summary .property")?.attr("data-offset"))
+    }
+
+    @Test
+    fun `a dash inside a comment is no item dash, and a flow item has none`() {
+        val commented = "- # c -\n  a: 1\n"
+        val flow = "[a, #-\n b]\n"
+
+        assertEquals("0", page(commented).selectFirst("details")?.attr("data-offset"))
+        assertEquals(listOf("a", "b"), pointedAt(flow, page(flow), 1))
+    }
+
+    @Test
+    fun `items of a nested block sequence point at their dashes, after a parent's dash or indentation`() {
+        val text = "- - a\n  - b\n"
+
+        assertEquals(listOf(0, 2, 8), page(text).select("[data-offset]").map { it.attr("data-offset").toInt() })
+    }
+
+    @Test
+    fun `items on lines ended by CRLF point at their dashes`() {
+        val text = "- a\r\n- b\r\n"
+
+        assertEquals(listOf(0, 5), page(text).select("[data-offset]").map { it.attr("data-offset").toInt() })
+    }
+
+    @Test
+    fun `a flow sequence inside a block item has items at their own starts`() {
+        val text = "- [a, b]\n"
+
+        assertEquals(listOf(0, 3, 6), page(text).select("[data-offset]").map { it.attr("data-offset").toInt() })
+    }
+
+    @Test
+    fun `a dash in a comment line at the dash column is skipped on the way up to the item's own dash`() {
+        val text = "k:\n  -\n# -\n    a: 1\n"
+
+        assertEquals("5", page(text).select("details")[1].attr("data-offset"))
+    }
+
+    private fun offsets(text: String) = page(text).select("[data-offset]").map { it.attr("data-offset").toInt() }
+
+    @Test
+    fun `items without a final line break, an empty last one and one with its value below point at their dashes`() {
+        assertEquals(listOf(0, 4), offsets("- a\n- b"))
+        assertEquals(listOf(0, 4), offsets("- a\n-"))
+        assertEquals(listOf(0), offsets("-\n  x\n"))
+    }
+
+    @Test
+    fun `an item of a sequence that is an explicit key falls back to its value start`() {
+        // The dash is after the key's `? `, which is no indentation of a parent's item.
+        assertEquals(listOf(2, 4), offsets("? - a\n: b\n").take(2))
+    }
+
+    @Test
+    fun `a nested item, items after a byte order mark and a flow value after a block one`() {
+        assertEquals(listOf(0, 2), offsets("- - a\n"))
+        assertEquals(listOf(1, 3), offsets("\uFEFF-\n- b\n"))
+        assertEquals(15, offsets("a:\n  - 1\nb:\n  [x]\n").last())
+        assertEquals(3, offsets("\uFEFF? [a, b]\n: c\n").first())
+    }
+
+    @Test
+    fun `an item whose value starts on the next line still points at its dash`() {
+        val text = "key:\n  -\n    a: 1\n"
+
+        assertEquals(listOf("k", "-", "a"), pointedAt(text, page(text), 1))
+    }
+
+    @Test
+    fun `an item of a flow sequence, and a nested block item, point at their own starts`() {
+        val flow = "a: [x, -1]\n"
+        val nested = "- - b\n"
+
+        assertEquals(listOf("a", "x", "-"), pointedAt(flow, page(flow), 1))
+        assertEquals(listOf(0, 2), page(nested).select("[data-offset]").map { it.attr("data-offset").toInt() })
     }
 
     @Test
@@ -75,7 +166,10 @@ class YamlRendererTest {
         val text = "- a: |\n    one\n    two\n"
         val offset = text.indexOf("a:").toString()
 
-        assertEquals(listOf(offset, offset, offset), page(text).select("[data-offset]").map { it.attr("data-offset") })
+        assertEquals(
+            listOf("0", offset, offset, offset),
+            page(text).select("[data-offset]").map { it.attr("data-offset") },
+        )
     }
 
     @Test
@@ -102,14 +196,14 @@ class YamlRendererTest {
     fun `an item whose first member has an empty collection value points at its keys`() {
         val text = "- a: []\n  b: 1\n"
 
-        assertEquals(listOf("a", "b"), pointedAt(text, page(text), 1))
+        assertEquals(listOf("-", "a", "b"), pointedAt(text, page(text), 1))
     }
 
     @Test
     fun `an item with an anchor, and one whose first member is an alias, point at their starts`() {
         val text = "- &x 1\n- a: *x\n"
 
-        assertEquals(listOf("&", "a"), pointedAt(text, page(text), 1))
+        assertEquals(listOf("-", "-", "a"), pointedAt(text, page(text), 1))
     }
 
     @Test
