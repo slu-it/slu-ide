@@ -7,6 +7,8 @@ import dev.sluide.codeintelligence.FIND_USAGES_KEYS
 import dev.sluide.codeintelligence.FORWARD_KEYS
 import dev.sluide.codeintelligence.GO_TO_DEFINITION_KEYS
 import dev.sluide.codeintelligence.GO_TO_SYMBOL_KEYS
+import dev.sluide.codeintelligence.NEXT_PROBLEM_KEYS
+import dev.sluide.codeintelligence.PREVIOUS_PROBLEM_KEYS
 import dev.sluide.findinfiles.FIND_IN_FILES_KEYS
 import dev.sluide.ide.find.FindInFilesEntry
 import javafx.scene.control.Menu
@@ -16,13 +18,17 @@ import javafx.stage.Window
 
 /**
  * The Navigate menu of [window] (ADR 0146, ADR 0149), after View: Back, Forward | Go to Definition, Find Usages, File
- * Structure, Go to Symbol… | Find in Files…. All but the last act on the window's code intelligence. Back and Forward
- * follow the history; the next three act on the focused editor with code intelligence and are disabled, when the menu
- * opens, without one or while its server cannot answer. Their keys are the editors' own bindings, which consume the
- * press, so the accelerators here run only where no such editor has the focus, and a press acts once. Go to Symbol acts
- * window-wide; it is disabled only while the menu shows without a server to ask, so its accelerator always acts and
- * says why when it cannot. Find in Files… (ADR 0177) opens [findInFiles] for the folder the focused explorer tree has
- * selected, else the whole window; it is disabled the same way, while the menu shows without a folder open.
+ * Structure, Go to Symbol… | Next Problem, Previous Problem | Find in Files…. All but the last act on the window's code
+ * intelligence. Back and Forward follow the history; the next three act on the focused editor with code intelligence
+ * and are disabled, when the menu opens, without one or while its server cannot answer. Their keys are the editors' own
+ * bindings, which consume the press, so the accelerators here run only where no such editor has the focus, and a press
+ * acts once. Go to Symbol acts window-wide; it is disabled only while the menu shows without a server to ask, so its
+ * accelerator always acts and says why when it cannot. Next and Previous Problem (ADR 0196) act on the focused code
+ * editor that shows diagnostics, a language server's or a source's, and are disabled while the menu shows without one.
+ * Their keys are every such editor's own bindings too; the items are enabled again when the menu hides, as Go to
+ * Symbol is, so that the accelerators run where no editor binding took the key (they then do nothing). Find in
+ * Files… (ADR 0177) opens [findInFiles] for the folder the focused explorer tree has selected, else the whole window;
+ * it is disabled the same way, while the menu shows without a folder open.
  */
 internal fun navigateMenu(
     intelligence: CodeIntelligence,
@@ -61,13 +67,36 @@ internal fun navigateMenu(
             accelerator = GO_TO_SYMBOL_KEYS
             setOnAction { intelligence.goToSymbol(window) }
         }
+    val nextProblem =
+        MenuItem("Next Problem").apply {
+            accelerator = NEXT_PROBLEM_KEYS
+            setOnAction { intelligence.nextProblem() }
+        }
+    val previousProblem =
+        MenuItem("Previous Problem").apply {
+            accelerator = PREVIOUS_PROBLEM_KEYS
+            setOnAction { intelligence.previousProblem() }
+        }
     val find =
         MenuItem("Find in Files…").apply {
             accelerator = FIND_IN_FILES_KEYS
             setOnAction { findInFiles.open(window) }
         }
     val items =
-        arrayOf(back, forward, SeparatorMenuItem(), definition, usages, structure, symbol, SeparatorMenuItem(), find)
+        arrayOf(
+            back,
+            forward,
+            SeparatorMenuItem(),
+            definition,
+            usages,
+            structure,
+            symbol,
+            SeparatorMenuItem(),
+            nextProblem,
+            previousProblem,
+            SeparatorMenuItem(),
+            find,
+        )
     return Menu("Navigate", null, *items).apply {
         // The focus and the servers' states are read when the menu opens.
         setOnShowing {
@@ -75,10 +104,15 @@ internal fun navigateMenu(
             usages.isDisable = intelligence.usagesBlocker() != null
             structure.isDisable = intelligence.fileStructureBlocker() != null
             symbol.isDisable = intelligence.goToSymbolBlocker() != null
+            val noProblems = intelligence.problemBlocker() != null
+            nextProblem.isDisable = noProblems
+            previousProblem.isDisable = noProblems
             find.isDisable = findInFiles.blocker() != null
         }
         setOnHidden {
             symbol.isDisable = false
+            nextProblem.isDisable = false
+            previousProblem.isDisable = false
             find.isDisable = false
         }
     }

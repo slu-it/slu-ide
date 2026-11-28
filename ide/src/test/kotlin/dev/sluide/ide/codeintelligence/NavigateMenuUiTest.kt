@@ -2,6 +2,8 @@ package dev.sluide.ide.codeintelligence
 
 import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.codeintelligence.InstallPrompts
+import dev.sluide.codeintelligence.NEXT_PROBLEM_KEYS
+import dev.sluide.codeintelligence.PREVIOUS_PROBLEM_KEYS
 import dev.sluide.fileviewers.CodeEditorExtension
 import dev.sluide.fileviewers.CodeEditorExtensions
 import dev.sluide.fileviewers.ExtensibleCodeEditor
@@ -23,6 +25,7 @@ import javafx.event.Event
 import javafx.event.EventType
 import javafx.scene.Node
 import javafx.scene.Scene
+import javafx.scene.control.Label
 import javafx.scene.control.ListView
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
@@ -295,6 +298,9 @@ internal class NavigateMenuUiTest {
                 "File Structure",
                 "Go to Symbol…",
                 null,
+                "Next Problem",
+                "Previous Problem",
+                null,
                 "Find in Files…",
             ),
             menu().items.map { it.text },
@@ -421,6 +427,70 @@ internal class NavigateMenuUiTest {
             menu().onShowing.handle(null)
         }
         assertEquals(listOf(false, true, false, false), items.map { it.isDisable })
+    }
+
+    /** The texts of the labels of the popups shown. */
+    private fun popupTexts(): List<String> =
+        fx {
+            Window
+                .getWindows()
+                .filterIsInstance<Popup>()
+                .filter { it.isShowing }
+                .flatMap { popup ->
+                    popup.scene.root
+                        .lookupAll(".label")
+                        .mapNotNull { (it as? Label)?.text }
+                }
+        }
+
+    @Test
+    fun `Next and Previous Problem follow Go to Symbol with F2 keys, are enabled by a focused checked editor, and act`(
+        robot: FxRobot,
+    ) {
+        setUp(robot)
+        val items = listOf("Next Problem", "Previous Problem").map { name -> menu().items.single { it.text == name } }
+        assertEquals(listOf(NEXT_PROBLEM_KEYS, PREVIOUS_PROBLEM_KEYS), items.map { it.accelerator })
+        val symbol = menu().items.indexOfFirst { it.text == "Go to Symbol…" }
+        assertEquals(listOf(items[0], items[1]), menu().items.subList(symbol + 2, symbol + 4))
+        assertTrue(menu().items[symbol + 1] is SeparatorMenuItem, "after a separator")
+
+        robot.interact {
+            elsewhere.requestFocus()
+            menu().onShowing.handle(null)
+        }
+        assertEquals(listOf(true, true), items.map { it.isDisable }, "no editor focused")
+
+        robot.interact {
+            area().requestFocus()
+            menu().onShowing.handle(null)
+        }
+        assertEquals(listOf(false, false), items.map { it.isDisable })
+
+        robot.interact { items[0].fire() }
+        assertTrue("No problems shown in this file" in popupTexts(), "Next reached the editor: ${popupTexts()}")
+
+        robot.interact {
+            Window
+                .getWindows()
+                .filterIsInstance<Popup>()
+                .toList()
+                .forEach { it.hide() }
+        }
+        assertEquals(emptyList(), popupTexts())
+        robot.interact { items[1].fire() }
+        assertTrue("No problems shown in this file" in popupTexts(), "Previous reached the editor: ${popupTexts()}")
+
+        robot.interact {
+            elsewhere.requestFocus()
+            menu().onShowing.handle(null)
+        }
+        assertEquals(listOf(true, true), items.map { it.isDisable })
+        robot.interact { menu().onHidden.handle(null) }
+        assertEquals(
+            listOf(false, false),
+            items.map { it.isDisable },
+            "enabled again as Go to Symbol is, so that the accelerators act where no editor binding took the key",
+        )
     }
 
     @Test
