@@ -3,6 +3,7 @@ package dev.sluide.fileviewers
 import dev.sluide.fileviewers.code.CodeView
 import dev.sluide.fileviewers.code.Gutter
 import dev.sluide.fileviewers.languages.PythonFileViewer
+import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.TextPosition
 import javafx.event.Event
 import javafx.event.EventTarget
@@ -199,6 +200,7 @@ class ExtensibleCodeEditorApiUiTest {
         val lock = WaitForAsyncUtils.asyncFx<AutoCloseable> { editor.lock() }.get()
         robot.interact { assertFalse(editor.applyEdits(listOf(OffsetEdit(0, 4, "")))) }
         assertEquals("ONE! 2 three\n", view.area.text, "refused while locked")
+        robot.interact { assertFalse(editor.canApplyEdits, "says so while locked") }
         robot.interact { lock.close() }
         robot.interact {
             assertFailsWith<IllegalArgumentException> {
@@ -437,6 +439,19 @@ class ExtensibleCodeEditorApiUiTest {
             view.save()
         }
         assertEquals(1, saves, "closed")
+    }
+
+    @Test
+    fun `an extension reads the indent style of the editorconfig, taken again for the new path on a move`(
+        robot: FxRobot,
+    ) {
+        file(".editorconfig", "root = true\n\n[*.json]\nindent_style = tab\n\n[*.yaml]\nindent_size = 3\n")
+        val (view, editor) = plain(robot, "{}\n", "data.json")
+        robot.interact { assertEquals(IndentStyle(useTabs = true, size = 4), editor.indentStyle) }
+
+        robot.interact { view.moved(dir.resolve("data.yaml")) }
+
+        robot.interact { assertEquals(IndentStyle(useTabs = false, size = 3), editor.indentStyle) }
     }
 
     @Test

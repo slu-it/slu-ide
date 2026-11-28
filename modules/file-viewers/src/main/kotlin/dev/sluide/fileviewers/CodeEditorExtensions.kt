@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers
 
+import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.TextPosition
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyIntegerProperty
@@ -263,6 +264,12 @@ interface ExtensibleCodeEditor : GutterColumns {
 
     /** Whether [applyEdits] would change the text now: `false` while the editor is read-only or [lock]ed. */
     val canApplyEdits: Boolean get() = false
+
+    /**
+     * How the editor indents: the style Tab and Enter use, from `.editorconfig`, else detected in the text as opened,
+     * else the language's default (ADR 0023); taken again when the file is moved. [IndentStyle.DEFAULT] by default.
+     */
+    val indentStyle: IndentStyle get() = IndentStyle.DEFAULT
 
     /** Whether the editor has unsaved changes. */
     val dirty: ObservableBooleanValue get() = ReadOnlyBooleanWrapper(false).readOnlyProperty

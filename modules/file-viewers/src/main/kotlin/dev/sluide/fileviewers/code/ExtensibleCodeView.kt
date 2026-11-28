@@ -9,6 +9,7 @@ import dev.sluide.fileviewers.StyledRange
 import dev.sluide.fileviewers.TextChange
 import dev.sluide.fileviewers.ViewActivity
 import dev.sluide.fileviewers.onShownParagraphsChanged
+import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.LineEnding
 import dev.sluide.textediting.Selection
 import dev.sluide.textediting.TextEdit
@@ -267,6 +268,8 @@ internal class ExtensibleCodeView(
     }
 
     override val canApplyEdits: Boolean get() = view.canReplaceText
+
+    override val indentStyle: IndentStyle get() = view.indentStyle
 
     override val dirty: ObservableBooleanValue get() = view.dirty
 
