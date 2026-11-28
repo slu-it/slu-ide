@@ -1,0 +1,48 @@
+/*
+ * The key path at the caret (ADR 0197), a status item below the text: crumbs separated by ›, each a link to its place,
+ * the whole item dimmed while a newer text waits for its index. Only looked-up colours and opacity, so it needs no dark
+ * rules: it follows the theme as the status bar does. On the item itself, as status items do not get the editor's
+ * stylesheets; UI, so the system font (the view inherits the editor's).
+ */
+
+.key-path-status {
+    -fx-font-family: "System";
+    -fx-font-style: normal;
+    -fx-font-weight: normal;
+    -fx-spacing: 4;
+    -fx-alignment: center-left;
+}
+
+.key-path-status .label {
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.key-path-prefix,
+.key-path-separator,
+.key-path-ellipsis {
+    -fx-opacity: 0.6;
+}
+
+.key-path-crumb {
+    -fx-opacity: 0.8;
+    -fx-cursor: hand;
+}
+
+.key-path-crumb:hover {
+    -fx-opacity: 1;
+    -fx-underline: true;
+}
+
+/* Stale: the last place stays, dimmed, and its crumbs do not jump. */
+.key-path-status.stale {
+    -fx-opacity: 0.5;
+}
+
+.key-path-status.stale .key-path-crumb {
+    -fx-cursor: default;
+}
+
+.key-path-status.stale .key-path-crumb:hover {
+    -fx-opacity: 0.8;
+    -fx-underline: false;
+}

@@ -8,6 +8,8 @@ import dev.sluide.codeintelligence.diagnostics.EditorDiagnostics
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.keypath.KeyPathEditors
 import dev.sluide.codeintelligence.keypath.KeyPathFeature
+import dev.sluide.codeintelligence.keypath.KeyPathShown
+import dev.sluide.codeintelligence.keypath.KeyPathStatus
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.ServerAvailability
 import dev.sluide.languageservers.ServerState
@@ -201,7 +203,10 @@ class CodeIntelligenceTest {
         assertNull(shownBy(txt))
     }
 
-    /** Code intelligence with key paths from sources indexing at once on the FX thread; its delays never run. */
+    /**
+     * Code intelligence with key paths from sources indexing at once on the FX thread, shown nowhere; its delays never
+     * run.
+     */
     private fun keyPathing(spec: PySpec): CodeIntelligence {
         fx = FxServers(folder, spec)
         return fx.onFx {
@@ -210,13 +215,20 @@ class CodeIntelligenceTest {
                 FXCollections.observableSet(),
                 CompletionFeature(),
                 sourceDiagnostics(),
-                KeyPathFeature(Runnable::run, Runnable::run, delaysNeverRun),
+                KeyPathFeature(Runnable::run, Runnable::run, delaysNeverRun) { _, _, _ -> NoStatus },
             ) { emptyList() }
         }
     }
 
     /** The name of the key path source attached to [editor], `null` for none. */
     private fun keyPathsOf(editor: ExtensibleCodeEditor): String? = fx.onFx { KeyPathEditors.of(editor)?.name }
+
+    /** A key path status that shows nothing: the real one is a control, which needs the FX toolkit. */
+    private object NoStatus : KeyPathStatus {
+        override fun show(shown: KeyPathShown) {}
+
+        override fun close() {}
+    }
 
     /** An index without nodes. */
     private object Empty : KeyPathLookup {
