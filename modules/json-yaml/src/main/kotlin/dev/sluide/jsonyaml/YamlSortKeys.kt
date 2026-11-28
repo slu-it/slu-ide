@@ -1,6 +1,7 @@
 package dev.sluide.jsonyaml
 
 import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.error.YAMLException
 import java.io.StringReader
 
 /** The work behind [SortKeys.yaml]: read the events, plan the moved members, write the result. */
@@ -22,8 +23,13 @@ internal class YamlSortKeys(
     ): FormatOutcome? {
         val selection = scope.effective(text.length)
         val tracker = CaretTracker(caret.coerceIn(0, text.length))
-        val model = YamlSortModel(text, YamlOffsets(text), selection, tracker)
-        for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) model.accept(event)
+        val offsets = YamlOffsets(text)
+        val model = YamlSortModel(text, offsets, selection, tracker)
+        try {
+            for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) model.accept(event)
+        } catch (e: YAMLException) {
+            return FormatRefusals.syntaxError(text, yamlProblem(e, offsets, text.length).offset)
+        }
         var start = 0
         var end = text.length
         var nested: List<SortGroup> = model.roots
