@@ -28,7 +28,8 @@ in Preview mode ([soft-wrap.md](soft-wrap.md)).
 Right-clicking a node of the page that records its offset in the source text (`data-offset`: only the JSON and YAML
 trees do) opens a JavaFX menu of the items the source editor's extensions add for it
 (`ExtensibleCodeEditor.addPreviewMenuItems`, asked with the offset; `PreviewContextMenu`); without items, or off a
-node, no menu opens. The JSON and YAML previews get Copy JSON/YAML Path there ([json-yaml-paths.md](json-yaml-paths.md)).
+node, no menu opens. The JSON and YAML previews get Copy JSON/YAML Path there
+([json-yaml-paths.md](json-yaml-paths.md)).
 
 ## Folding (`FoldControls`)
 Previews with foldable sections (JSON, XML, YAML: [json-preview.md](json-preview.md),

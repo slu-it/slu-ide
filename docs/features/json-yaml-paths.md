@@ -20,8 +20,8 @@ A rename within the editor (say `a.json` to `a.jsonl`) indexes again with the ne
 The path of the value at the caret, as crumbs in the status bar below the text, e.g.
 `spec › containers › [1] › image`.
 - A key shows as its name; control characters are escaped (`\n`, `\t`, `\u0001`) and a label longer than 40
-  characters is cut to 40 followed by `…` (a cut never splits a character or an escape). An array item is `[1]`. A YAML key that is a collection shows as `?`, an
-  alias key as `*name`.
+  characters is cut to 40 followed by `…` (a cut never splits a character or an escape). An array item is `[1]`. A YAML
+  key that is a collection shows as `?`, an alias key as `*name`.
 - With several YAML documents (`---`) the path starts with `doc 2 ›`; in JSON Lines with `line 3 ›` (the line of the
   file, blank lines counted). A single YAML document, or plain JSON, has no prefix; JSON Lines always shows `line N`.
 - The root value, with no segments, shows `root`. A caret on no value (blank text, after the first syntax error)
@@ -49,7 +49,8 @@ shows "Copied <text>" at the caret.
 - **JSONPath** (RFC 9535): `$.name` for the same names, else `$['a.b']` with `\'` and `\\` escaped; `[1]`.
 - **JSON Pointer** (RFC 6901): `/` and the key with `~` as `~0` and `/` as `~1`; an index is its number.
 - **Dotted** (Spring, Helm): keys joined by `.`; a key with `.`, `[` or `]`, an empty key, or one with whitespace at
-  either end, or a first key starting with `/` or `$`, is written `[key]`, as Spring writes map keys; `[1]` for an index. A key with `]` right before `.` or `[`
+  either end, or a first key starting with `/` or `$`, is written `[key]`, as Spring writes map keys; `[1]` for an
+  index. A key with `]` right before `.` or `[`
   (`x][y`) cannot be read back, so it has no dotted form.
 - **Disabled items** say why: "(at the root)"; "(a key that is not a string)" for a path through a YAML collection or
   alias key; "(not expressible in this notation)" for the Dotted item of a key like `x][y`.
@@ -77,7 +78,8 @@ an empty field does nothing.
 ## The preview
 Right-clicking a node in the formatted JSON or YAML preview opens the same Copy ... Path items for that node (no menu
 where there is no node). While the editor has unsaved changes the items are disabled with "(save first: the preview
-shows the saved file)". Copying there puts the text on the clipboard without a note. See [json-preview.md](json-preview.md) and [yaml-preview.md](yaml-preview.md).
+shows the saved file)". Copying there puts the text on the clipboard without a note. See
+[json-preview.md](json-preview.md) and [yaml-preview.md](yaml-preview.md).
 
 ## Invalid text
 The index covers the text before the first syntax error; containers still open there end at the error.

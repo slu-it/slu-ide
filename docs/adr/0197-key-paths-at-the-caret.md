@@ -2,7 +2,9 @@
 
 - Status: accepted; amends [0196](0196-in-process-diagnostics-sources.md) (its runner's scheduling moved into a
   generic source runner, `AttachedDiagnostics` became `AttachedSource`) and [0145](0145-code-intelligence-module.md)
-  (a third kind of in-process source); see [0146](0146-navigation.md),
+  (a third kind of in-process source) and [0141](0141-editor-api-for-language-features.md) (the editor API
+  `addPreviewMenuItems`), [0146](0146-navigation.md) (the Navigate item Go to JSON/YAML Path…),
+  [0064](0064-json-preview.md) and [0079](0079-yaml-preview.md) (the previews' `data-offset` and right-click menu); see
   [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-28
 
@@ -24,12 +26,14 @@ format, built in the background like the checks, and shown without a language se
   a whole-document UTF-16 offset into the indexed text. Labels, prefixes and copy texts are the source's business:
   `code-intelligence` shows them as given.
 - **Registration:** `CodeIntelligence.addKeyPathSource(appliesTo, name, source): AutoCloseable` (FX thread; `name` is
-  `JSON` or `YAML`, for the later menu items). The list lives in `KeyPathSources`; like a diagnostics source, the first
+  `JSON` or `YAML`, which names the menu items `Copy JSON Path` / `Copy YAML Path` and the Go to field). The list
+  lives in `KeyPathSources`; like a diagnostics source, the first
   registered that applies is attached to an editor no language server serves, live on add and close, detached by a
   rename to a served file or one no source applies to, and told of a rename it stays for (`fileChanged`: the version is
   raised and it indexes again). `EditorAttachment` follows both kinds through one private `FollowedSource`, and both
   handles are an `AttachedSource` (`fileChanged`, `menuItems`, `close`; it replaces `AttachedDiagnostics`); the
-  editor's one context menu provider shows the key path handle's items after the quick fixes (none yet).
+  editor's one context menu provider shows the key path handle's items after the quick fixes (the Copy submenu and
+  the Go to item, below).
 - **Runner** (`binding/SourceRunner<T>`, amends ADR 0196): the scheduling of `SourceDiagnosticsRunner` moved out
   unchanged: a run at once on attach, then `sourceDelay(length) = max(300 ms, 200 ms per MiB)` after the last change,
   one run at a time (a change cancels it; the next starts when the delay has passed and the one out has ended), a
@@ -53,16 +57,16 @@ format, built in the background like the checks, and shown without a language se
   left-click on a crumb moves the caret with `jumpTo` (as the other navigation jumps) and records the jump in the
   window's `NavigationHistory`, which takes any two `SourcePosition`s, so Back returns (through the host, as the editor
   is no binding); the labels are not focus traversable, so the focus stays in the text. A right-click on the item calls
-  `KeyPathEditor.onStatusMenu` (screen point), unset until the copy feature sets it. Stale: style class `stale` (the
+  `KeyPathEditor.onStatusMenu` (screen point), which the copy feature sets to its menu. Stale: style class `stale` (the
   item at 0.5 opacity) and crumbs that do not jump. A place of `null` (and the time before the first index) shows an
   empty label as high as a crumb, so the bar stays and the text area never changes height when the caret moves to
   blank text or the text turns invalid. Its stylesheet `key-path-status.css` is on the node (status
   items do not get the editor's stylesheets), system font, looked-up colours and opacities only, so no dark rules.
-- **Hooks for the later packages** (internal): `KeyPathEditors.of(editor): KeyPathEditor?` (removed when the handle
+- **Hooks the features use** (internal): `KeyPathEditors.of(editor): KeyPathEditor?` (removed when the handle
   closes, like `EditorDiagnostics`), with `name`, `runner` (`result`, `fresh`, `runNow`), `placeAt(offset)` (the fresh
   index's place, `null` while stale), `jump(crumb)` and `onStatusMenu`; `AttachedSource.menuItems()` of the key path
   handle for the context menu; the keys `COPY_KEY_PATH_KEYS` (Shortcut+Alt+Shift+C) and `GO_TO_KEY_PATH_KEYS`
-  (Shortcut+Alt+Shift+G) declared beside the other key constants, bound by the copy and Go to package.
+  (Shortcut+Alt+Shift+G) declared beside the other key constants, bound by the copy and Go to features.
 - **Copy** (`keypath/KeyPathActions`, with the decisions as data in `KeyPathCopyModel`): the context menu has a
   submenu `Copy JSON Path` / `Copy YAML Path` (named after the source) with one item per `KeyPathPlace.copies` entry of
   the place at the caret, `<label>   <text>`, disabled with ` (<reason>)` appended when the copy has a reason; the first
@@ -124,4 +128,7 @@ Rejected:
   (2 s after the last change at 10 MiB).
 - Back after a crumb's jump in a source editor opens the place through the host, and starts from where the last jump
   arrived, not from the live caret (the history knows the carets of bound editors only).
+- Two sources per JSON or YAML editor (diagnostics and key paths) each copy `editor.text` once per run, after a pause.
+  The JSON index keeps its text snapshot for decoding keys lazily, so an open JSON editor holds about its text's size
+  more.
 - Listed in [../index.md](../index.md).

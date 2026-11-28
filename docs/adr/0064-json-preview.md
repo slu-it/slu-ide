@@ -1,6 +1,6 @@
 # 0064. JSON preview
 
-- Status: accepted
+- Status: accepted; amended by [0197](0197-key-paths-at-the-caret.md) (`data-offset` on nodes, a right-click menu)
 - Date: 2026-10-20
 
 ## Context
