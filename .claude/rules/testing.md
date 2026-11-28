@@ -46,6 +46,9 @@ Details, examples and the stories behind these rules: `docs/testing.md`, ADR 008
 - Mouse events in a UI test are fired at the node a real pointer would hit (the cell, the page slot), never at a
   `ScrollPane`, `ListView` or other skinned control itself: firing at the control skips its skin's nodes, which may
   consume the press or drags (`docs/testing.md`, "Writing UI tests").
+- Input on a WebView is tested with the JavaFX event a real pointer or key produces (a `ContextMenuEvent` or
+  `MouseEvent` at the WebView), never a DOM event dispatched by `executeScript`: that skips WebKit's own handling
+  (a real right-click fires no DOM `contextmenu` while the WebView's menu is off; ADR 0197).
 - No synthetic OS input (`clickOn`, `moveTo`, `type`, `scroll`) unless only real input can test it (`//` reason);
   `interact` already waits for FX events.
 - A test's name claims only what it asserts: "without saving", "zeroes the array", "dismissible" each need their
