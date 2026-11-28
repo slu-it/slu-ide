@@ -36,6 +36,7 @@ Accelerators of the menu bar ([open-folder.md](open-folder.md), [settings.md](se
 | Shortcut+B / Alt+F7 | Navigate → Go to Definition / Find Usages, at the caret of the focused editor with code intelligence (the editor's own bindings, see [Code intelligence](#code-intelligence)) |
 | Shortcut+F12 (Cmd+F12 on macOS, which may need Fn when the F keys control the Mac) | Navigate → File Structure of the focused editor with code intelligence (the editor's own binding, see [Code intelligence](#code-intelligence)) |
 | Shortcut+Alt+Shift+O (Cmd+Option+Shift+O on macOS) | Navigate → Go to Symbol… (searches the project's symbols in the search popup, window-wide; [code-intelligence.md](code-intelligence.md); not while a terminal has the focus on Linux and Windows) |
+| F2 / Shift+F2 (F2 may need Fn on a Mac whose F keys control the Mac) | Navigate → Next Problem / Previous Problem in the focused code editor that shows diagnostics ([code-intelligence.md](code-intelligence.md); the editors' own bindings take the key first; F2 keeps its meaning in the explorer, the branch tree, the games and tables, which consume it before the accelerator; a focused terminal gives F2 to the shell) |
 | Shortcut+Shift+F | Navigate → Find in Files… (the popup over the files of the window; scoped to the folder selected in the focused explorer tree, searches the selection of a focused editor; also in a focused terminal; [find-in-files.md](find-in-files.md), see [Find in Files](#find-in-files)) |
 | Shortcut+K | Git → Commit… |
 | Shortcut+Shift+K | Git → Push… |
@@ -82,7 +83,8 @@ and in read-only code views. On other platforms RichTextFX's Shortcut+Left / Rig
 Delete (word delete) stay, and the macOS rows do not exist.
 
 ## Code intelligence
-In code editors of files a language server serves, e.g. Python ([code-intelligence.md](code-intelligence.md)). The
+In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (Alt+Enter, F2,
+Shift+F2), of files with in-process checks such as JSON and YAML ([code-intelligence.md](code-intelligence.md)). The
 keys of a popup are taken only while it shows, before the editor's own; otherwise they do what the table above says.
 
 | Keys | Action |
@@ -98,6 +100,7 @@ keys of a popup are taken only while it shows, before the editor's own; otherwis
 | Alt+Enter (Option+Enter on macOS) | Show the quick fixes at the caret or selection (also Show Quick Fixes in the context menu); also for diagnostics sources |
 | Shift+F6 | Rename the name at the caret: a field at the name takes the focus (also Rename… in the context menu) |
 | Shortcut+F12 | File structure of the file in the search popup (Navigate → File Structure shows it; the editor's binding takes the key first) |
+| F2 / Shift+F2 | Next / previous problem (error or warning) of the file, wrapping around: the caret moves to its start and the hover opens there; "No problems shown in this file" at the caret when there is none (Navigate → Next Problem / Previous Problem show it; the editor's binding takes the key first). Not taken in an editor without diagnostics |
 | Shortcut+Alt+Shift+O | Go to Symbol… (Menus table above; search popup over the project's symbols) |
 | Escape (hover popup shown) | Hide the hover popup |
 | Escape (signature help shown) | Close the signature help (first, when the completion shows too) |

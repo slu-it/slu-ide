@@ -174,6 +174,12 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
   get diagnostics from a checker inside the app, shown the same way (underline, gutter icon, hover section such as
   "JSON · duplicate-key"). It checks once when the file opens and again after each change, after 0.3 s, and 0.2 s per
   MiB on files larger than 1.5 MiB; underlines next to an edit disappear until the next check.
+- **Next / Previous Problem:** **F2** / **Shift+F2** (also Navigate → Next Problem / Previous Problem) move the caret
+  to the start of the next / previous error or warning of the file, wrapping around, and open the hover there; several
+  problems at one offset are one stop, information and hints are skipped. Without any, "No problems shown in this file"
+  shows at the caret (it says what is shown, not that the file is clean: a language server that does not run shows
+  nothing). They work in every editor that shows diagnostics, a server's or a source's, and are not taken in the
+  others.
 - **Quick fixes:** **Alt+Enter**, or **Show Quick Fixes** in the context menu, lists the server's fixes for the caret
   or the selection at the caret (ty: add an import, ignore the rule for this line); preferred ones first, ones that
   cannot be applied now greyed with the reason. **Enter** applies the selected one as one undo step. A fix taken after
@@ -275,5 +281,6 @@ trusted)".
 All keys are listed in [keyboard-shortcuts.md](keyboard-shortcuts.md), "Code intelligence": **F1** and Shortcut+hover
 (hover, go to definition link), **Shortcut+click** and **Shortcut+B** (go to definition), **Alt+F7** (find usages),
 **Shortcut+Alt+Left**/**Right** (Back, Forward), **Ctrl+Space** (completion), **Shortcut+P** (signature help),
-**Alt+Enter** (quick fixes), **Shift+F6** (rename), **Shortcut+F12** (file structure), **Shortcut+Alt+Shift+O** (go to
-symbol), and the keys of the popups and fields (Up, Down, Page Up, Page Down, Home, End, Enter, Tab, Escape).
+**Alt+Enter** (quick fixes), **F2** / **Shift+F2** (next / previous problem), **Shift+F6** (rename), **Shortcut+F12**
+(file structure), **Shortcut+Alt+Shift+O** (go to symbol), and the keys of the popups and fields (Up, Down, Page Up,
+Page Down, Home, End, Enter, Tab, Escape).

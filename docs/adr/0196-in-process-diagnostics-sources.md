@@ -69,8 +69,21 @@ server and without `code-intelligence` knowing JSON or YAML.
   is made and closed with the source's attachment, its menu item reaches the editor's one provider through
   `AttachedDiagnostics.menuItems`. Edits that do not fit the text (a source's bug) show the "could not be applied"
   message, as a refusal does.
-- **Later in this round:** the JSON and YAML checks (module `json-yaml`, registered in `ide`) and F2 /
-  Shift+F2 (Next / Previous Problem) come in later packages.
+- **Next/Previous Problem** (`diagnostics/ProblemNavigation`, `ProblemNavigations`): F2 / Shift+F2 are key bindings of
+  every editor `CodeIntelligence.extend` extends, bound or not, and Navigate items. The pure rule `nextProblem` takes
+  the sorted distinct starts of the errors and warnings of the editor's `DiagnosticsOwner` (no severity counts as
+  error; information and hints skipped): forward the first start after the caret, else the first; backward the last
+  before the caret, else the last. It moves the caret with `jumpTo` and opens the hover with `showHoverAt`. The
+  consume rule: with an owner the key is always consumed (with a "No problems shown in this file" note at the caret
+  when there is nothing to go to; the wording says what is shown, not that the file is clean, because a bound editor
+  whose server does not run has an owner and shows nothing, and no server-state logic tells the cases apart); without
+  one the binding returns `false`, so the key falls through. Other F2 users (explorer and branch tree rename, games,
+  tables, the terminal) consume F2 on `KEY_PRESSED` before the menu accelerator runs; where they do not (no single
+  entry selected) the accelerator finds no focused editor with an owner and does nothing. The Navigate items are
+  disabled while the menu shows without such an editor (`CodeIntelligence.problemBlocker()`) and enabled again when it
+  hides.
+- **Later in this round:** the JSON and YAML checks (module `json-yaml`, registered in `ide`) come in a later
+  package.
 
 Rejected:
 - **A fake language server per format:** a protocol translation for one notification, and a server spec would bring
