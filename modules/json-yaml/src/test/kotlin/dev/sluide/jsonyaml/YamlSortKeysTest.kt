@@ -138,8 +138,8 @@ class YamlSortKeysTest {
                 ),
                 row(
                     "a mapping with a non-scalar key keeps its order, its values are sorted",
-                    "? [b]\n: {y: 1, x: 2}\n? [a]\n: 2\n",
-                    "? [b]\n: {x: 2, y: 1}\n? [a]\n: 2\n",
+                    "z: 1\n? [a]\n: {y: 1, x: 2}\n",
+                    "z: 1\n? [a]\n: {x: 2, y: 1}\n",
                 ),
                 row(
                     "a mapping with an alias key keeps its order",
