@@ -100,9 +100,12 @@ the format, computed in the background, applied as a user edit.
     style).
   - Sort Keys: natural, case-insensitive order with code point ties (stable, duplicates keep their order), recursive in
     scope, arrays and sequences unchanged; a member moves with its directly attached own-line comments, its trailing
-    comment and its inner layout; separators, commas and blank lines stay by position; YAML `<<` stays first, mappings
-    with non-scalar keys keep their order, flow mappings and every document are sorted, and an `*alias` that would
-    come before its `&anchor` refuses the action.
+    comment and its inner layout. An own-line comment is attached to the key below it only when it starts at that key's
+    column (counted in characters, a tab is one); one deeper, right below a member, trails that member, and any other
+    stays where it is, because the indentation before a moved comment stays in its slot and would land on another key;
+    separators, commas and blank lines stay by position; YAML `<<` stays first, mappings with non-scalar keys keep their
+    order, flow mappings and every document are sorted, and an `*alias` that would come before its `&anchor` refuses the
+    action.
 
 Rejected:
 - **Copy Formatted's or the converters' writers:** they parse into Jackson trees and lose comments, flow style and
