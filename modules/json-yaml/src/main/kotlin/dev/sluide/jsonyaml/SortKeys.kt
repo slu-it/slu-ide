@@ -15,5 +15,5 @@ object SortKeys {
         scope: FormatScope?,
         caret: Int,
         cancelled: () -> Boolean = { false },
-    ): FormatOutcome? = FormatOutcome.Unchanged
+    ): FormatOutcome? = YamlSortKeys().sort(text, scope, caret, cancelled)
 }

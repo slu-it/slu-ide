@@ -25,6 +25,9 @@ internal class SortMember(
 
     /** Whether a comma was written after this member in the result. */
     var newComma = false
+
+    /** Whether its container has commas between the members (JSON, flow mapping), not lines. */
+    var commaMode = false
 }
 
 /** Finds the innermost member of a re-ordered container that holds the caret. */
@@ -153,6 +156,7 @@ internal object ContainerPlan {
             val member = members[order[slot]]
             val head = SortPlan.region(member.start, member.valueEnd, member.nested)
             member.placed = head
+            member.commaMode = true
             parts.add(head)
             member.newComma = slot < last || trailing
             if (member.newComma) parts.add(SortLiteral(","))
@@ -186,12 +190,11 @@ internal object ContainerPlan {
         member: SortMember,
         built: String,
         caret: Int,
-        commas: Boolean,
     ): CaretAnchor {
         val placed = checkNotNull(member.placed)
         val inside =
             when {
-                !commas || caret <= member.valueEnd -> {
+                !member.commaMode || caret <= member.valueEnd -> {
                     caret - member.start
                 }
 
