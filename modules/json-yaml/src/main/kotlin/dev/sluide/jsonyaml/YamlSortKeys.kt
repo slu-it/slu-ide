@@ -26,9 +26,14 @@ internal class YamlSortKeys(
         val offsets = YamlOffsets(text)
         val model = YamlSortModel(text, offsets, selection, tracker)
         try {
-            for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) model.accept(event)
+            for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) if (!model.accept(event)) break
         } catch (e: YAMLException) {
             return FormatRefusals.syntaxError(text, yamlProblem(e, offsets, text.length).offset)
+        }
+        if (model.tooDeep) {
+            return FormatOutcome.Refused(
+                "The text is nested deeper than ${YamlChecks.MAX_DEPTH} levels.",
+            )
         }
         var start = 0
         var end = text.length

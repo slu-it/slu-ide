@@ -26,7 +26,27 @@ class YamlSortKeysGuardsTest {
         assertEquals(FormatOutcome.Refused("Line 3 has a syntax error."), SortKeys.yaml("a: 1\nb: [2\nc: 3\n", null, 0))
     }
 
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("nestings")
+    fun `refuses nesting past 200 levels and allows 200`(
+        name: String,
+        opening: String,
+        closing: String,
+        leaf: String,
+    ) {
+        val deep = FormatOutcome.Refused("The text is nested deeper than 200 levels.")
+        assertEquals(deep, SortKeys.yaml(opening.repeat(201) + leaf + closing.repeat(201), null, 0))
+        assertEquals(FormatOutcome.Unchanged, SortKeys.yaml(opening.repeat(200) + leaf + closing.repeat(200), null, 0))
+    }
+
     companion object {
+        @JvmStatic
+        fun nestings(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("flow sequences", "[", "]", "1"),
+                Arguments.of("flow mappings", "{a: ", "}", "1"),
+            )
+
         @JvmStatic
         fun syntaxErrors(): Stream<Arguments> =
             Stream.of(

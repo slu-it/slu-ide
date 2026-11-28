@@ -51,8 +51,12 @@ internal class YamlSortModel(
     private val frames = ArrayList<Frame>()
     private val tokenize: (Int, Int, GapTokens) -> Unit = { from, to, tokens -> gapTokens(from, to, tokens) }
 
-    /** Takes the next event in order. */
-    fun accept(event: Event) {
+    /** True once a collection would nest deeper than the limit; the walk must stop. */
+    var tooDeep = false
+        private set
+
+    /** Takes the next event in order; false when the walk must stop (the depth limit). */
+    fun accept(event: Event): Boolean {
         when (event) {
             is DocumentStartEvent -> {
                 frames.clear()
@@ -67,6 +71,10 @@ internal class YamlSortModel(
             }
 
             is CollectionStartEvent -> {
+                if (frames.size >= YamlChecks.MAX_DEPTH) {
+                    tooDeep = true
+                    return false
+                }
                 val position = next()
                 val start = offsets.offset(event.startMark)
                 frames.add(
@@ -80,6 +88,7 @@ internal class YamlSortModel(
 
             else -> {}
         }
+        return true
     }
 
     /** The position of the node that starts now in its parent; moves a mapping on to its next key or value. */
