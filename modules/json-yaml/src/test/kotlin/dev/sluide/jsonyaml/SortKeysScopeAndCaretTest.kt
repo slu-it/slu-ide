@@ -101,6 +101,80 @@ class SortKeysScopeAndCaretTest {
         assertEquals(expected.indexOf('|'), outcome.caret)
     }
 
+    private val doubled = "b:\n  y: 1\n  x: 2\na:\n  d: 1\n  c: 2\n"
+
+    @Test
+    fun `YAML sorts the mapping a selection covers, not its siblings`() {
+        val scope = scopeOf(doubled, "y: 1", "x: 2")
+        assertEquals(
+            "b:\n  x: 2\n  y: 1\na:\n  d: 1\n  c: 2\n",
+            YamlSortKeysTest.sortedYaml(doubled, scope),
+        )
+    }
+
+    @Test
+    fun `YAML gives a selection that touches a key the mapping around it`() {
+        assertEquals(
+            "b:\n  x: 2\n  y: 1\na:\n  d: 1\n  c: 2\n",
+            YamlSortKeysTest.sortedYaml(doubled, scopeOf(doubled, "y")),
+        )
+    }
+
+    @Test
+    fun `YAML sorts everything when the selection spans two members of the root`() {
+        assertEquals(
+            "a:\n  c: 2\n  d: 1\nb:\n  x: 2\n  y: 1\n",
+            YamlSortKeysTest.sortedYaml(doubled, scopeOf(doubled, "y: 1", "c: 2")),
+        )
+    }
+
+    @Test
+    fun `YAML selection inside a scalar changes nothing`() {
+        assertEquals(doubled, YamlSortKeysTest.sortedYaml(doubled, scopeOf(doubled, "1")))
+    }
+
+    @Test
+    fun `YAML sorts a sequence selection with the mappings in it`() {
+        val text = "k:\n  - b: 1\n    a: 2\n  - d: 1\n    c: 2\nz: {y: 1, x: 2}\n"
+        val scope = scopeOf(text, "- b: 1", "c: 2")
+        assertEquals(
+            "k:\n  - a: 2\n    b: 1\n  - c: 2\n    d: 1\nz: {y: 1, x: 2}\n",
+            YamlSortKeysTest.sortedYaml(text, scope),
+        )
+    }
+
+    @Test
+    fun `YAML sorts only the document a selection is in`() {
+        val text = "b: 1\na: 2\n---\nd: 1\nc: 2\n"
+        assertEquals(
+            "b: 1\na: 2\n---\nc: 2\nd: 1\n",
+            YamlSortKeysTest.sortedYaml(text, scopeOf(text, "d: 1", "c: 2")),
+        )
+    }
+
+    @Test
+    fun `YAML replaces the mapping that was sorted, with the comments above its first member`() {
+        val text = "m:\n  # about q\n  q: 1\n  p: 2\nz: 0\n"
+        val outcome = SortKeys.yaml(text, scopeOf(text, "q: 1", "p: 2"), 0) as FormatOutcome.Changed
+        assertEquals(text.indexOf("# about q"), outcome.start)
+        assertEquals(text.indexOf("\nz: 0"), outcome.end)
+        assertEquals("p: 2\n  # about q\n  q: 1", outcome.text)
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("yamlCarets")
+    fun `YAML moves the caret with its member`(
+        name: String,
+        input: String,
+        expected: String,
+    ) {
+        val text = input.replace("|", "")
+        val outcome = SortKeys.yaml(text, null, input.indexOf('|')) as FormatOutcome.Changed
+        assertEquals(0, outcome.start)
+        assertEquals(expected.replace("|", ""), outcome.text)
+        assertEquals(expected.indexOf('|'), outcome.caret)
+    }
+
     companion object {
         @JvmStatic
         fun syntaxErrors(): Stream<Arguments> =
@@ -141,6 +215,23 @@ class SortKeysScopeAndCaretTest {
                     """{"a": 1, "c": 3|, "b": 2}""",
                     """{"a": 1, "b": 2, "c": 3|}""",
                 ),
+            )
+
+        @JvmStatic
+        fun yamlCarets(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("inside a value", "b: 1\na: 2|2\n", "a: 2|2\nb: 1\n"),
+                Arguments.of("in a key", "b: 1\na|b: 2\n", "a|b: 2\nb: 1\n"),
+                Arguments.of(
+                    "in a comment above a member",
+                    "# about b\nb: 1\n# about| a\na: 2\n",
+                    "# about| a\na: 2\n# about b\nb: 1\n",
+                ),
+                Arguments.of("in a trailing comment", "b: 1 # o|ne\na: 2\n", "a: 2\nb: 1 # o|ne\n"),
+                Arguments.of("in a flow member before its comma", "{b: 1|, a: 2}\n", "{a: 2, b: 1|}\n"),
+                Arguments.of("in a nested member", "b:\n  y: 1\n  x: 2|\na: 0\n", "a: 0\nb:\n  x: 2|\n  y: 1\n"),
+                Arguments.of("in a blank line goes to the next token", "b: 1\n|\na: 2\n", "a: 2\n\n|b: 1\n"),
+                Arguments.of("at the end", "b: 1\na: 2\n|", "a: 2\nb: 1\n|"),
             )
     }
 }
