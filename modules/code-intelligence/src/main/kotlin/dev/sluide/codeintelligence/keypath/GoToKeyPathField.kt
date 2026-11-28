@@ -59,6 +59,9 @@ internal class GoToKeyPathField(
                 VBox(4.0, title, field, problem).apply {
                     styleClass += "go-to-key-path-popup"
                     stylesheets += POPUP_CSS
+                    addEventFilter(KeyEvent.KEY_TYPED) { if (swallowTyped) it.consume() }
+                    addEventFilter(KeyEvent.KEY_PRESSED) { swallowTyped = false }
+                    addEventFilter(KeyEvent.KEY_RELEASED) { swallowTyped = false }
                     // Keys the field leaves would go on to the editor beneath.
                     addEventHandler(KeyEvent.ANY) { it.consume() }
                 },
@@ -76,11 +79,19 @@ internal class GoToKeyPathField(
     private var watches: List<Subscription> = emptyList()
     private var returnFocus: Node? = null
 
+    /**
+     * Whether the keys that opened the field are still down: Linux delivers the character of a chord (Ctrl+Alt+Shift+G
+     * is an AltGr character there) after the focus moved here, so it is dropped until a key is released or the next
+     * is pressed (as the encrypted tab does after a lock by a key, ADR 0162).
+     */
+    private var swallowTyped = false
+
     override val isShowing: Boolean get() = popup.isShowing
 
     override fun show(
         title: String,
         submit: (String) -> Unit,
+        chordHeld: Boolean,
     ): Boolean {
         val at = anchor() ?: return false
         if (!at.owner.isShowing) return false
@@ -88,6 +99,7 @@ internal class GoToKeyPathField(
         overlay.shown()
         this.title.text = title
         this.submit = submit
+        swallowTyped = chordHeld
         field.text = ""
         returnFocus = at.returnFocus
         popup.show(at.owner, at.area.minX, at.area.minY)

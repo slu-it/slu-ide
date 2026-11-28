@@ -60,11 +60,15 @@ class KeyPathGoToTest {
         var submit: (String) -> Unit = {}
         var problem: String? = null
 
+        var chordHeld = false
+
         override fun show(
             title: String,
             submit: (String) -> Unit,
+            chordHeld: Boolean,
         ): Boolean {
             if (!hasPlace) return false
+            this.chordHeld = chordHeld
             isShowing = true
             this.title = title
             this.submit = submit
@@ -112,6 +116,16 @@ class KeyPathGoToTest {
 
         assertFalse(goTo.open())
         assertFalse(view.isShowing)
+    }
+
+    @Test
+    fun `the field is told whether the keys that opened it are still down`() {
+        settle()
+
+        assertTrue(goTo.open())
+        assertFalse(view.chordHeld, "opened from a menu")
+        assertTrue(goTo.open(chordHeld = true))
+        assertTrue(view.chordHeld, "opened by a key binding")
     }
 
     @Test

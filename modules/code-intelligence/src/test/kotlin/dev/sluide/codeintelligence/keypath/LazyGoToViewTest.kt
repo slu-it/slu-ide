@@ -15,8 +15,9 @@ class LazyGoToViewTest {
         override fun show(
             title: String,
             submit: (String) -> Unit,
+            chordHeld: Boolean,
         ): Boolean {
-            calls += "show $title"
+            calls += "show $title held=$chordHeld"
             if (!hasPlace) return false
             isShowing = true
             return true
@@ -48,18 +49,18 @@ class LazyGoToViewTest {
     fun `a show the view cannot make is not shown`() {
         val noPlace = LazyGoToView(lazy { Recording().apply { hasPlace = false } })
 
-        assertFalse(noPlace.show("Go") {})
+        assertFalse(noPlace.show("Go", {}, false))
         assertFalse(noPlace.isShowing)
     }
 
     @Test
     fun `after the first show the calls reach the view made`() {
-        assertTrue(view.show("Go") {})
+        assertTrue(view.show("Go", {}, true))
         assertTrue(view.isShowing)
         view.showProblem("x")
         view.hide()
 
         assertFalse(view.isShowing)
-        assertEquals(listOf("show Go", "problem x", "hide"), made.single().calls)
+        assertEquals(listOf("show Go held=true", "problem x", "hide"), made.single().calls)
     }
 }

@@ -93,6 +93,9 @@ format, built in the background like the checks, and shown without a language se
   among those its own window's `KeyPathFeature` attached (`KeyPathNavigations`, one per window like
   `ProblemNavigations`, so another window's editor, whose focus owner survives the window's deactivation, is never
   found) and is disabled while none is focused (`goToKeyPathBlocker()`: "no editor with key paths focused").
+  Opened by its key binding, the field drops the characters typed while the chord is still held (Linux delivers
+  Ctrl+Alt+Shift+G's character after the focus moved into the field) until a key is released or pressed, the rule of the
+  encrypted tab after a lock by a key (ADR 0162); the copy chord's character is consumed by the editor binding.
 - **Preview menu** (`keypath/PreviewKeyPathMenu`): the editor hook `ExtensibleCodeEditor.addPreviewMenuItems(items:
   (offset: Int) -> List<MenuItem>): AutoCloseable` (file-viewers, default no-op; the code view keeps the providers,
   removable by the handle) with the public accessor `CodeEditor.previewMenuItems(offset)` that a preview asks. The

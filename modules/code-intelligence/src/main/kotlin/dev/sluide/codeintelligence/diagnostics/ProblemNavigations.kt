@@ -1,5 +1,6 @@
 package dev.sluide.codeintelligence.diagnostics
 
+import dev.sluide.codeintelligence.ui.hasFocus
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 
 /**
@@ -33,9 +34,4 @@ internal class ProblemNavigations {
 
     private fun focused(): ProblemNavigation? =
         all.entries.firstOrNull { isFocused(it.key) && it.value.hasOwner }?.value
-}
-
-internal fun hasFocus(editor: ExtensibleCodeEditor): Boolean {
-    val area = editor.popupOwner ?: return false
-    return area.scene?.focusOwner === area
 }

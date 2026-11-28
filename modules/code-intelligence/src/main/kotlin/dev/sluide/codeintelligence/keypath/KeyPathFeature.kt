@@ -40,15 +40,6 @@ internal class KeyPathFeature(
     /** The key path handles of this window's editors, for the Navigate menu's Go to Path. */
     internal val navigations = KeyPathNavigations()
 
-    private fun showContextMenu(
-        owner: Node,
-        items: List<MenuItem>,
-        screenX: Double,
-        screenY: Double,
-    ) {
-        ContextMenu().apply { this.items.setAll(items) }.show(owner, screenX, screenY)
-    }
-
     /**
      * Shows the key paths of [source], named [name] (`JSON`), in [editor] until the handle is closed; a crumb's jump is
      * [record]ed in the window's Back/Forward history.
@@ -69,9 +60,15 @@ internal class KeyPathFeature(
         val notes = CaretNote(editor)
         val field = lazy { GoToKeyPathField(editor) }
         val goTo = KeyPathGoTo(editor, keyPaths, LazyGoToView(field))
-        val actions = KeyPathActions(editor, keyPaths, clipboard, notes::show, ::showContextMenu) { goTo.open() }
+        // The status item's menu open now: closing the attachment hides it, as its items copy the old path.
+        var statusMenu: ContextMenu? = null
+        val showMenu = { owner: Node, items: List<MenuItem>, screenX: Double, screenY: Double ->
+            statusMenu?.hide()
+            statusMenu = ContextMenu().apply { this.items.setAll(items) }.also { it.show(owner, screenX, screenY) }
+        }
+        val actions = KeyPathActions(editor, keyPaths, clipboard, notes::show, showMenu) { goTo.open() }
         keyPaths.onStatusMenu = actions::statusMenu
-        keyPaths.onGoTo = goTo::open
+        keyPaths.onGoTo = { goTo.open() }
         val keys =
             listOf(
                 editor.addKeyBinding(COPY_KEY_PATH_KEYS) {
@@ -79,7 +76,7 @@ internal class KeyPathFeature(
                     true
                 },
                 editor.addKeyBinding(GO_TO_KEY_PATH_KEYS) {
-                    goTo.open()
+                    goTo.open(chordHeld = true)
                     true
                 },
             )
@@ -89,6 +86,7 @@ internal class KeyPathFeature(
             override fun menuItems() = actions.menuItems()
 
             override fun close() {
+                statusMenu?.hide()
                 keys.forEach { it.close() }
                 if (field.isInitialized()) field.value.close()
                 notes.close()

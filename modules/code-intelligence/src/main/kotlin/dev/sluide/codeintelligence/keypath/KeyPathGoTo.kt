@@ -7,10 +7,15 @@ import dev.sluide.fileviewers.ExtensibleCodeEditor
 internal interface GoToView {
     val isShowing: Boolean
 
-    /** Shows the field titled [title] with the focus; Enter tells [submit] the text typed. `false` without a place. */
+    /**
+     * Shows the field titled [title] with the focus; Enter tells [submit] the text typed. With [chordHeld] the keys
+     * that opened it are still down: the characters they type, which Linux delivers after the focus moved into the
+     * field, are dropped until a key is released. `false` without a place.
+     */
     fun show(
         title: String,
         submit: (String) -> Unit,
+        chordHeld: Boolean,
     ): Boolean
 
     /** Shows [text] under the field (`null` removes it); the field stays. */
@@ -32,10 +37,10 @@ internal class KeyPathGoTo(
     /** Counts the openings of the field and the queries sent; an answer is for the last one only. */
     private var latest = 0
 
-    /** Opens the field; whether it opened. */
-    fun open(): Boolean {
+    /** Opens the field, [chordHeld] while the keys that asked for it are still down; whether it opened. */
+    fun open(chordHeld: Boolean = false): Boolean {
         latest++
-        return view.show("Go to ${keyPaths.name} Path", ::submit)
+        return view.show("Go to ${keyPaths.name} Path", ::submit, chordHeld)
     }
 
     private fun submit(query: String) {
@@ -72,7 +77,8 @@ internal class LazyGoToView(
     override fun show(
         title: String,
         submit: (String) -> Unit,
-    ): Boolean = made.value.show(title, submit)
+        chordHeld: Boolean,
+    ): Boolean = made.value.show(title, submit, chordHeld)
 
     override fun showProblem(text: String?) {
         if (made.isInitialized()) made.value.showProblem(text)

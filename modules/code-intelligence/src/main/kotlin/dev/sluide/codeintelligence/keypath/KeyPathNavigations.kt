@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.keypath
 
-import dev.sluide.codeintelligence.diagnostics.hasFocus
+import dev.sluide.codeintelligence.ui.hasFocus
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 
 /**

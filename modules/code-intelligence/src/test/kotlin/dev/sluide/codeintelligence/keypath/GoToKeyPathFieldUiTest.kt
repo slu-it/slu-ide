@@ -68,7 +68,7 @@ internal class GoToKeyPathFieldUiTest : EditorUiFixture() {
 
     private fun show(robot: FxRobot): Boolean {
         var shown = false
-        robot.interact { shown = field.show("Go to JSON Path") { submitted += it } }
+        robot.interact { shown = field.show("Go to JSON Path", { submitted += it }, false) }
         return shown
     }
 

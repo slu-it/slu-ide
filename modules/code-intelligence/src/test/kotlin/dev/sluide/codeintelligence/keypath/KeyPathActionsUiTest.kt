@@ -227,6 +227,59 @@ internal class KeyPathActionsUiTest : EditorUiFixture() {
         assertEquals(listOf(".alpha"), clipboard.toList())
     }
 
+    @Test
+    fun `detaching the key path source hides an open status menu, which would copy the old path`(robot: FxRobot) {
+        val editor = openKeyPaths(robot, "alpha\nbeta\n")
+        robot.interact { editor.moveCaret(1) }
+        awaitTrue("the place at the caret") { fx { KeyPathEditors.of(editor)?.shown?.place != null } }
+        val before =
+            fx {
+                javafx.stage.Window
+                    .getWindows()
+                    .toList()
+            }
+        robot.interact { KeyPathEditors.of(editor)?.statusMenu(stage.x + 40, stage.y + 60) }
+        val menu =
+            fx {
+                javafx.stage.Window
+                    .getWindows()
+                    .filterIsInstance<ContextMenu>()
+                    .single { it !in before && it.isShowing }
+            }
+
+        robot.interact { sourceHandle.close() }
+
+        assertFalse(fx { menu.isShowing })
+    }
+
+    @Test
+    fun `a second status menu replaces the first, so only one is open`(robot: FxRobot) {
+        val editor = openKeyPaths(robot, "alpha\nbeta\n")
+        robot.interact { editor.moveCaret(1) }
+        awaitTrue("the place at the caret") { fx { KeyPathEditors.of(editor)?.shown?.place != null } }
+        val before =
+            fx {
+                javafx.stage.Window
+                    .getWindows()
+                    .toList()
+            }
+
+        fun shown() =
+            fx {
+                javafx.stage.Window
+                    .getWindows()
+                    .filterIsInstance<ContextMenu>()
+                    .filter { it !in before && it.isShowing }
+            }
+
+        robot.interact { KeyPathEditors.of(editor)?.statusMenu(stage.x + 40, stage.y + 60) }
+        val first = shown().single()
+        robot.interact { KeyPathEditors.of(editor)?.statusMenu(stage.x + 60, stage.y + 80) }
+
+        assertFalse(fx { first.isShowing })
+        assertEquals(1, shown().size)
+    }
+
     /** The Go to field's popup, once it shows. */
     private fun goToPopup(): Popup {
         awaitTrue("the Go to field") { popups("go-to-key-path-popup").isNotEmpty() }
@@ -397,5 +450,62 @@ internal class KeyPathActionsUiTest : EditorUiFixture() {
             container.children.remove(view?.node)
         }
         assertFalse(fx { intelligence.goToKeyPath() }, "the field has no window to show in")
+    }
+
+    /** A key [type] event of [character] with [code] fired at [target], as Linux delivers a chord's characters. */
+    private fun fire(
+        robot: FxRobot,
+        target: javafx.scene.Node,
+        type: javafx.event.EventType<KeyEvent>,
+        code: KeyCode,
+        character: String = "",
+    ) {
+        robot.interact { Event.fireEvent(target, KeyEvent(type, character, "", code, false, false, false, false)) }
+    }
+
+    @Test
+    fun `the character the opening chord types is not put into the field, a typed one after its release is`(
+        robot: FxRobot,
+    ) {
+        openKeyPaths(robot, "alpha\nbeta\n")
+        pressChord(robot, KeyCode.G)
+        val field = goToField()
+
+        // Linux delivers the chord's character after the focus moved into the field, while the keys are held.
+        fire(robot, field, KeyEvent.KEY_TYPED, KeyCode.UNDEFINED, "G")
+        fire(robot, field, KeyEvent.KEY_RELEASED, KeyCode.G)
+        assertEquals("", fx { field.text }, "the chord's character is dropped")
+
+        fire(robot, field, KeyEvent.KEY_TYPED, KeyCode.UNDEFINED, "a")
+        assertEquals("a", fx { field.text }, "what is typed after the release goes in")
+    }
+
+    @Test
+    fun `the next key press ends the dropping of the chord's character even without a release`(robot: FxRobot) {
+        openKeyPaths(robot, "alpha\nbeta\n")
+        pressChord(robot, KeyCode.G)
+        val field = goToField()
+
+        fire(robot, field, KeyEvent.KEY_TYPED, KeyCode.UNDEFINED, "G")
+        assertEquals("", fx { field.text }, "the chord's character is dropped")
+
+        fire(robot, field, KeyEvent.KEY_PRESSED, KeyCode.A)
+        fire(robot, field, KeyEvent.KEY_TYPED, KeyCode.UNDEFINED, "a")
+        assertEquals("a", fx { field.text }, "a key pressed after the chord is typed")
+    }
+
+    @Test
+    fun `the character the copy chord types changes nothing in the text`(robot: FxRobot) {
+        val editor = openKeyPaths(robot, "alpha\nbeta\n")
+        robot.interact { editor.moveCaret(1) }
+        awaitTrue("the place at the caret") { fx { KeyPathEditors.of(editor)?.shown?.place != null } }
+
+        pressChord(robot, KeyCode.C)
+        // The key binding of COPY_KEY_PATH_KEYS (editor.addKeyBinding in KeyPathFeature) consumes the typed key that
+        // follows a handled press, so the text area never sees the "C".
+        fire(robot, area(), KeyEvent.KEY_TYPED, KeyCode.UNDEFINED, "C")
+        fire(robot, area(), KeyEvent.KEY_RELEASED, KeyCode.C)
+
+        assertEquals("alpha\nbeta\n", fx { editor.text })
     }
 }
