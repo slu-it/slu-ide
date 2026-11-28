@@ -1,6 +1,7 @@
 package dev.sluide.jsonyaml
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Collections
@@ -123,5 +124,12 @@ class JsonSortKeysGuardsTest {
         val text = """{"b": {"y": 1, "x": 2}, "a": 0}"""
         val scope = FormatScope(text.indexOf("\"y\""), text.indexOf("\"x\"") + 3)
         assertEquals(tooLarge, JsonSortKeys(maxLength = 5).sort(text, JsonDialect.JSONC, scope, 0) { false })
+    }
+
+    @Test
+    fun `cancelling answers null`() {
+        for (dialect in JsonDialect.entries) {
+            assertNull(SortKeys.json("""{"b": 1, "a": 2}""", dialect, null, 0) { true }, "$dialect")
+        }
     }
 }

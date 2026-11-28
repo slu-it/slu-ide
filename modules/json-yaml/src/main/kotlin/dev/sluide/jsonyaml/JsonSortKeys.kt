@@ -23,6 +23,7 @@ internal class JsonSortKeys(
         caret: Int,
         cancelled: () -> Boolean,
     ): FormatOutcome? {
+        if (cancelled()) return null
         val selection = scope.effective(text.length)
         val tracker = CaretTracker(caret.coerceIn(0, text.length))
         val walk = JsonSortWalk(text, tracker, cancelled)
