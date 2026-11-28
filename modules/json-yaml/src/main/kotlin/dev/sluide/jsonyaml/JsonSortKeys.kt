@@ -1,6 +1,6 @@
 package dev.sluide.jsonyaml
 
-/** The work behind [SortKeys.json]: walk the tokens, plan the moved members, write the result. */
+/** The work behind [SortKeys.json]: check the text, widen the scope, plan the moved members, write the result. */
 internal class JsonSortKeys(
     private val maxLength: Int = FormatBuilder.MAX_LENGTH,
 ) {
@@ -11,28 +11,91 @@ internal class JsonSortKeys(
         caret: Int,
         cancelled: () -> Boolean,
     ): FormatOutcome? {
+        val selection = scope.effective(text.length)
         val tracker = CaretTracker(caret.coerceIn(0, text.length))
         val walk = JsonSortWalk(text, tracker, cancelled)
-        if (dialect == JsonDialect.LINES) {
-            JsonLines.forEach(text) { from, to, _ ->
-                walk.scan(from, to)
-                true
+        val region =
+            if (dialect == JsonDialect.LINES) {
+                linesRegion(text, selection, walk)
+            } else {
+                documentRegion(text, dialect == JsonDialect.STRICT, selection, walk)
             }
-        } else {
-            walk.scan(JsonLines.bomLength(text), text.length)
-        }
+        if (region is Region.Failed) return region.outcome
+        val span = region as Region.Span
         val builder = FormatBuilder(maxLength)
-        SortPlan.write(SortPlan.region(0, text.length, walk.roots), text, builder, cancelled)
-        val built = builder.toString()
+        SortPlan.write(SortPlan.region(span.start, span.end, walk.roots), text, builder, cancelled)
         return FormatFinish.finish(
             "Sort Keys",
             text,
-            0,
-            text.length,
-            built,
+            span.start,
+            span.end,
+            builder.toString(),
             caret,
             keepsData = { true },
             anchor = { CaretAnchor(0) },
         )
+    }
+
+    private sealed interface Region {
+        class Span(
+            val start: Int,
+            val end: Int,
+        ) : Region
+
+        class Failed(
+            val outcome: FormatOutcome?,
+        ) : Region
+    }
+
+    private fun documentRegion(
+        text: String,
+        strict: Boolean,
+        selection: FormatScope?,
+        walk: JsonSortWalk,
+    ): Region {
+        val bom = JsonLines.bomLength(text)
+        val scan = JsonScope.analyze(text, strict, bom, text.length, selection) { false }
+        val span =
+            when (scan) {
+                JsonScope.Result.Cancelled -> return Region.Failed(null)
+                is JsonScope.Result.SyntaxError -> return Region.Failed(FormatRefusals.syntaxError(text, scan.offset))
+                is JsonScope.Result.Span -> scan
+                JsonScope.Result.Whole -> null
+            }
+        val start = span?.start ?: 0
+        val end = span?.end ?: text.length
+        walk.scan(span?.start ?: bom, end)
+        return Region.Span(start, end)
+    }
+
+    /** JSON Lines: each line is checked on its own; the touched lines (all without a selection) are planned. */
+    private fun linesRegion(
+        text: String,
+        selection: FormatScope?,
+        walk: JsonSortWalk,
+    ): Region {
+        var failure: FormatOutcome? = null
+        var firstFrom = -1
+        var lastTo = 0
+        JsonLines.forEach(text) { from, to, _ ->
+            val blank = (from until to).all { text[it].isWhitespace() }
+            if (!blank) {
+                val scan = JsonScope.analyze(text, true, from, to, null) { false }
+                if (scan is JsonScope.Result.SyntaxError) {
+                    failure = FormatRefusals.syntaxError(text, scan.offset)
+                    return@forEach false
+                }
+            }
+            if (selection == null || (to >= selection.start && from < selection.end)) {
+                if (firstFrom < 0) firstFrom = from
+                lastTo = to
+                if (!blank) walk.scan(from, to)
+            }
+            true
+        }
+        failure?.let { return Region.Failed(it) }
+        if (selection == null) return Region.Span(0, text.length)
+        if (firstFrom < 0) return Region.Failed(FormatOutcome.Unchanged)
+        return Region.Span(firstFrom, lastTo)
     }
 }
