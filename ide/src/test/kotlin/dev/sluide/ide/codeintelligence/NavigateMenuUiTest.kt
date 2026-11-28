@@ -1,7 +1,11 @@
 package dev.sluide.ide.codeintelligence
 
 import dev.sluide.codeintelligence.CodeIntelligence
+import dev.sluide.codeintelligence.GO_TO_KEY_PATH_KEYS
 import dev.sluide.codeintelligence.InstallPrompts
+import dev.sluide.codeintelligence.KeyPathLookup
+import dev.sluide.codeintelligence.KeyPathPlace
+import dev.sluide.codeintelligence.KeyPathTarget
 import dev.sluide.codeintelligence.NEXT_PROBLEM_KEYS
 import dev.sluide.codeintelligence.PREVIOUS_PROBLEM_KEYS
 import dev.sluide.fileviewers.CodeEditorExtension
@@ -168,7 +172,8 @@ internal class NavigateMenuUiTest {
         }
 
     private val text = "def run():\n    pass\n\nrun()\n\ndef main():\n    pass\n"
-    private val file get() = dir.resolve("a.py")
+    private var fileName = "a.py"
+    private val file get() = dir.resolve(fileName)
 
     @Start
     fun start(stage: Stage) {
@@ -188,12 +193,28 @@ internal class NavigateMenuUiTest {
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(Callable { block() }).get(5, TimeUnit.SECONDS)
 
     /** The window: the Navigate menu over a Python editor bound to the fake server, the caret on the call of `run`. */
-    private fun setUp(robot: FxRobot): ExtensibleCodeEditor {
+    private fun setUp(
+        robot: FxRobot,
+        json: Boolean = false,
+    ): ExtensibleCodeEditor {
+        if (json) fileName = "a.json"
         servers = FakeLanguageServers(listOf(spec), dir, dispatch = Platform::runLater) { Server() }
         servers.awaitRunning(spec)
         val prompts = InstallPrompts(ProjectDataStore(dir.resolve("p"), dir.resolve("shared.json"), emptyList()))
         intelligence = fx { CodeIntelligence(servers.servers, prompts) { false } }
-        file.writeText(text)
+        file.writeText(if (json) "{\"a\": {\"b\": 1}}" else text)
+        fx {
+            intelligence.addKeyPathSource({ it.toString().endsWith(".json") }, "JSON") { _, _, _ ->
+                object : KeyPathLookup {
+                    override fun at(offset: Int): KeyPathPlace? = null
+
+                    override fun find(
+                        query: String,
+                        near: Int,
+                    ): KeyPathTarget = KeyPathTarget.NotFound("Not found: $query")
+                }
+            }
+        }
         var editor: ExtensibleCodeEditor? = null
         val services =
             WindowServices().apply {
@@ -297,6 +318,7 @@ internal class NavigateMenuUiTest {
                 "Find Usages",
                 "File Structure",
                 "Go to Symbol…",
+                "Go to JSON/YAML Path…",
                 null,
                 "Next Problem",
                 "Previous Problem",
@@ -451,8 +473,8 @@ internal class NavigateMenuUiTest {
         val items = listOf("Next Problem", "Previous Problem").map { name -> menu().items.single { it.text == name } }
         assertEquals(listOf(NEXT_PROBLEM_KEYS, PREVIOUS_PROBLEM_KEYS), items.map { it.accelerator })
         val symbol = menu().items.indexOfFirst { it.text == "Go to Symbol…" }
-        assertEquals(listOf(items[0], items[1]), menu().items.subList(symbol + 2, symbol + 4))
-        assertTrue(menu().items[symbol + 1] is SeparatorMenuItem, "after a separator")
+        assertEquals(listOf(items[0], items[1]), menu().items.subList(symbol + 3, symbol + 5))
+        assertTrue(menu().items[symbol + 2] is SeparatorMenuItem, "after a separator")
 
         robot.interact {
             elsewhere.requestFocus()
@@ -528,5 +550,57 @@ internal class NavigateMenuUiTest {
         find.blocker = null
         robot.interact { menu().onShowing.handle(null) }
         assertFalse(item.isDisable)
+    }
+
+    /** The Go to Path field's text field while its popup shows. */
+    private fun pathField(): TextField? =
+        fx {
+            Window
+                .getWindows()
+                .filterIsInstance<Popup>()
+                .filter { it.isShowing }
+                .firstNotNullOfOrNull { it.scene.lookup(".go-to-key-path-field") as? TextField }
+        }
+
+    @Test
+    fun `Go to JSON-YAML Path follows Go to Symbol, is enabled by a focused key path editor, and opens its field`(
+        robot: FxRobot,
+    ) {
+        setUp(robot, json = true)
+        val item = menu().items.single { it.text == "Go to JSON/YAML Path…" }
+        assertEquals(GO_TO_KEY_PATH_KEYS, item.accelerator)
+        val symbol = menu().items.indexOfFirst { it.text == "Go to Symbol…" }
+        assertEquals(symbol + 1, menu().items.indexOf(item))
+        assertTrue(menu().items[symbol + 2] is SeparatorMenuItem, "before the problems group")
+
+        robot.interact {
+            elsewhere.requestFocus()
+            menu().onShowing.handle(null)
+        }
+        assertTrue(item.isDisable, "no editor focused")
+
+        robot.interact {
+            area().requestFocus()
+            menu().onShowing.handle(null)
+        }
+        assertFalse(item.isDisable)
+        robot.interact { item.fire() }
+        awaitField()
+
+        robot.interact {
+            elsewhere.requestFocus()
+            menu().onShowing.handle(null)
+        }
+        assertTrue(item.isDisable)
+        robot.interact { menu().onHidden.handle(null) }
+        assertFalse(item.isDisable, "enabled again so that the accelerator always acts")
+    }
+
+    private fun awaitField() {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (pathField() == null) {
+            check(System.nanoTime() < deadline) { "timed out waiting for the Go to Path field" }
+            WaitForAsyncUtils.waitForFxEvents()
+        }
     }
 }
