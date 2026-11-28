@@ -25,8 +25,12 @@ internal class YamlSortKeys(
         val tracker = CaretTracker(caret.coerceIn(0, text.length))
         val offsets = YamlOffsets(text)
         val model = YamlSortModel(text, offsets, selection, tracker)
+        val input = YamlCanonical()
         try {
-            for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) if (!model.accept(event)) break
+            for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) {
+                input.accept(event)
+                if (!model.accept(event)) break
+            }
         } catch (e: YAMLException) {
             return FormatRefusals.syntaxError(text, yamlProblem(e, offsets, text.length).offset)
         }
@@ -46,6 +50,10 @@ internal class YamlSortKeys(
         val builder = FormatBuilder(maxLength)
         SortPlan.write(SortPlan.region(start, end, nested), text, builder, cancelled)
         val built = builder.toString()
+        if (!(built.length == end - start && text.regionMatches(start, built, 0, built.length))) {
+            val output = YamlCanonical.of(text.substring(0, start) + built + text.substring(end))
+            if (output != null) aliasBeforeAnchor(input, output)?.let { return it }
+        }
         return FormatFinish.finish(
             "Sort Keys",
             text,
@@ -59,5 +67,28 @@ internal class YamlSortKeys(
                     ?: CaretAnchor(FormatCaret.nonWhitespace(text, start, at))
             },
         )
+    }
+
+    /**
+     * A refusal when the output has an alias without an earlier anchor that the input did not already have: the new
+     * order put `*name` before `&name`. Aliases that were undefined in the input stay as they were.
+     */
+    private fun aliasBeforeAnchor(
+        input: YamlCanonical,
+        output: YamlCanonical,
+    ): FormatOutcome.Refused? {
+        val before = HashMap<String, Int>()
+        for (name in input.undefinedAliases) before.merge(name, 1, Int::plus)
+        for (name in output.undefinedAliases) {
+            val left = before[name] ?: 0
+            if (left >
+                0
+            ) {
+                before[name] = left - 1
+            } else {
+                return FormatOutcome.Refused("Sorting would put *$name before &$name.")
+            }
+        }
+        return null
     }
 }
