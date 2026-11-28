@@ -97,6 +97,7 @@ internal class PreviewFileView(
 
     val source: CodeEditor = CodeEditors.open(file, highlighter, comment.line, comment.block, content)
     val webView = WebView().apply { isContextMenuEnabled = false }
+    private val previewMenu = PreviewContextMenu(webView) { target -> source.previewMenuItems(target) }
     val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
 
     /** Whether the page's own scripts run, if the preview [offers that][Preview.offersScripts]. */
@@ -191,9 +192,12 @@ internal class PreviewFileView(
      * weak reference.
      */
     private val bridge =
-        PageBridge(::openLink, { id -> host?.let { preview.openNode(id, it) } }) { scale, fitted ->
-            zoom.zoomed(scale, fitted)
-        }
+        PageBridge(
+            ::openLink,
+            { id -> host?.let { preview.openNode(id, it) } },
+            { scale, fitted -> zoom.zoomed(scale, fitted) },
+            previewMenu::show,
+        )
 
     private var renderedText: String? = null
     private var dark = false

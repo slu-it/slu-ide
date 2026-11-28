@@ -324,6 +324,15 @@
         }
     };
 
+    // A right-click on a node that records its source line (data-line) asks the view for a menu there; the view shows
+    // it at the viewport point (client coordinates). Elsewhere nothing happens.
+    document.addEventListener('contextmenu', function (event) {
+        var node = event.target.closest ? event.target.closest('[data-line]') : null;
+        if (!node || !window.sluideBridge || !window.sluideBridge.contextMenu) return;
+        event.preventDefault();
+        window.sluideBridge.contextMenu(parseInt(node.getAttribute('data-line'), 10), event.clientX, event.clientY);
+    });
+
     document.addEventListener('click', function (event) {
         // A linked node of a diagram (markLinkedNodes) opens what it stands for, without zooming.
         var node = event.target.closest ? event.target.closest('[data-node-link]') : null;
