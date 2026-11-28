@@ -64,8 +64,7 @@ internal object YamlFlowSpacing {
 
                     else -> {
                         var q = p
-                        while (q < to && !text[q].isWhitespace() && text[q] !in ",[]{}") q++
-                        if (q == p) q++
+                        while (q < to && !text[q].isWhitespace()) q++
                         word(p, q)
                         p = q
                     }

@@ -98,6 +98,31 @@ internal class YamlReformatScopeAndCaretTest {
                     y("¦a:    1\n¦---\n¦# c\n¦b: 2"),
                 ),
                 MarkedRow(
+                    "a scalar at the end of its line formats that line only",
+                    y("¦a:     «1»\n¦b:    2"),
+                    y("¦a: 1\n¦b:    2"),
+                ),
+                MarkedRow(
+                    "a selection in the comment before the first marker formats the first document",
+                    y("¦«#» c\n¦---\n¦a:    1\n¦---\n¦b:    2"),
+                    y("¦# c\n¦---\n¦a: 1\n¦---\n¦b:    2"),
+                ),
+                MarkedRow(
+                    "a selection on a document marker formats that document",
+                    y("¦a:    1\n¦«---»\n¦b:    2"),
+                    y("¦a:    1\n¦---\n¦b: 2"),
+                ),
+                MarkedRow(
+                    "a selection that ends where the next document starts stays in its document",
+                    y("¦a:  «  1\n¦»---\n¦b:    2"),
+                    y("¦a: 1\n¦---\n¦b:    2"),
+                ),
+                MarkedRow(
+                    "blank lines inside a block scalar move with the scope",
+                    y("¦x:\n¦      «k: |\n¦          a\n¦      ·····\n¦          b\n¦      m: 1»"),
+                    y("¦x:\n¦      k: |\n¦          a\n¦      ·····\n¦          b\n¦      m: 1"),
+                ),
+                MarkedRow(
                     "offsets count characters outside the basic plane",
                     y("¦a:   \"😀😀\"\n¦b:    «2»"),
                     y("¦a:   \"😀😀\"\n¦b: 2"),

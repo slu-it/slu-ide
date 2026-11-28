@@ -33,9 +33,6 @@ internal object YamlEv {
 
     /** A literal or folded scalar. */
     const val BLOCK_SCALAR = 2
-
-    /** A `---` document start. */
-    const val EXPLICIT = 4
 }
 
 /**
@@ -169,8 +166,7 @@ internal object YamlScanner {
                 scan.fingerprint.add(event, start, end)
                 when (event) {
                     is DocumentStartEvent -> {
-                        frames.clear()
-                        scan.add(YamlEv.DOC_START, start, end, start, if (event.explicit) YamlEv.EXPLICIT else 0)
+                        scan.add(YamlEv.DOC_START, start, end, start, 0)
                     }
 
                     is DocumentEndEvent -> {

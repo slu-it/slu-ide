@@ -98,7 +98,11 @@ internal class YamlReformatGuardsTest {
         assertNull(YamlFormat.reformat("a:    1", indent, null, 0) { true })
         val text = (0 until 2000).joinToString("\n") { "k$it:   $it" }
         var asked = 0
-        assertNull(YamlFormat.reformat(text, indent, null, 0) { asked++ >= 1 })
+        // only the scan's own question says yes: the first is the entry's, the second one is in the scan
+        assertNull(YamlFormat.reformat(text, indent, null, 0) { asked++ == 1 })
+        asked = 0
+        // the scan asks 3 times for 4000 events: the 5th question is the re-check's
+        assertNull(YamlFormat.reformat(text, indent, null, 0) { asked++ >= 4 })
     }
 
     @Test
@@ -129,6 +133,13 @@ internal class YamlReformatGuardsTest {
                 Triple("an anchor name", "a:    &x 1\nb: *x") { it.replace("&x", "&y") },
                 Triple("a document marker", "a:    1") { "---\n$it" },
                 Triple("a lost line", "a:    1\nb: 2") { it.substringBefore("\n") },
+                Triple("an alias to another anchor", "a:    &x 1\nb: &y 2\nc: *x") { it.replace("*x", "*y") },
+                Triple("a document end marker", "a:    1\n...") { it.removeSuffix("\n...") },
+                Triple("a tag directive", "%TAG !e! tag:x:\n---\na:    1") { it.replace("tag:x:", "tag:y:") },
+                Triple("a version directive", "%YAML 1.1\n---\na:    1") { it.replace("1.1", "1.0") },
+                Triple("a tag on a collection", "a:    !t [1, 2]") { it.replace("!t ", "") },
+                Triple("an anchor on a collection", "a:    &x [1]") { it.replace("&x", "&y") },
+                Triple("a sequence into a mapping", "a:    [1]") { it.replace("[1]", "{1}") },
             )
     }
 }

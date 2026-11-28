@@ -9,15 +9,16 @@ import org.yaml.snakeyaml.events.DocumentEndEvent
 import org.yaml.snakeyaml.events.DocumentStartEvent
 import org.yaml.snakeyaml.events.Event
 import org.yaml.snakeyaml.events.MappingEndEvent
+import org.yaml.snakeyaml.events.MappingStartEvent
 import org.yaml.snakeyaml.events.ScalarEvent
-import org.yaml.snakeyaml.events.StreamEndEvent
-import org.yaml.snakeyaml.events.StreamStartEvent
 import java.io.StringReader
+import java.security.MessageDigest
+import java.util.HexFormat
 
-/** What a YAML text means, as two hashes: its events without marks, and its comments with the node each precedes. */
+/** What a YAML text means, as two digests: its events without marks, and its comments with the node each precedes. */
 internal data class YamlMeaning(
-    val events: Long,
-    val comments: Long,
+    val events: String,
+    val comments: String,
 )
 
 /**
@@ -29,7 +30,7 @@ internal data class YamlMeaning(
 internal class YamlFingerprint(
     private val text: String,
 ) {
-    private var events = SEED
+    private val events = MessageDigest.getInstance("SHA-256")
     private val nodeStarts = YamlInts()
     private val leafStarts = YamlInts()
     private val leafEnds = YamlInts()
@@ -39,8 +40,8 @@ internal class YamlFingerprint(
         start: Int,
         end: Int,
     ) {
-        if (event is StreamStartEvent || event is StreamEndEvent) return
-        events = mix(events, hash(event))
+        val description = describe(event) ?: return
+        events.update(description.toByteArray())
         if (event is ScalarEvent || event is AliasEvent || event is CollectionStartEvent) nodeStarts.add(start)
         if ((event is ScalarEvent || event is AliasEvent) && end > start) {
             leafStarts.add(start)
@@ -49,7 +50,7 @@ internal class YamlFingerprint(
     }
 
     fun meaning(): YamlMeaning {
-        var comments = SEED
+        val comments = MessageDigest.getInstance("SHA-256")
         var position = 0
         for (k in 0..leafStarts.size) {
             val until = if (k < leafStarts.size) leafStarts[k] else text.length
@@ -60,8 +61,8 @@ internal class YamlFingerprint(
                     while (lineEnd < text.length && text[lineEnd] != '\n' && text[lineEnd] != '\r') lineEnd++
                     var trimmed = lineEnd
                     while (text[trimmed - 1].isWhitespace()) trimmed--
-                    comments = mix(comments, text(p, trimmed))
-                    comments = mix(comments, (nodeStarts.lastBelow(p + 1) + 1).toLong())
+                    val attached = nodeStarts.lastBelow(p + 1) + 1
+                    comments.update("${text.substring(p, trimmed)}\u0000$attached\u0000".toByteArray())
                     p = lineEnd
                 } else {
                     p++
@@ -69,90 +70,47 @@ internal class YamlFingerprint(
             }
             if (k < leafStarts.size) position = leafEnds[k]
         }
-        return YamlMeaning(events, comments)
-    }
-
-    private fun text(
-        from: Int,
-        to: Int,
-    ): Long {
-        var h = SEED
-        for (i in from until to) h = (h xor text[i].code.toLong()) * PRIME
-        return h
+        val hex = HexFormat.of()
+        return YamlMeaning(hex.formatHex(events.digest()), hex.formatHex(comments.digest()))
     }
 
     companion object {
-        private const val SEED = 1469598103934665603L
-        private const val PRIME = 1099511628211L
         private const val CANCEL_INTERVAL = 1024
 
-        private fun mix(
-            h: Long,
-            x: Long,
-        ): Long {
-            var z = (h xor x) * -0x61c8864680b583ebL
-            z = z xor (z ushr 31)
-            return z * PRIME + 0x2545F4914F6CDD1DL
-        }
-
-        private fun str(
-            h: Long,
-            s: String?,
-        ): Long {
-            if (s == null) return mix(h, -1L)
-            var v = SEED
-            for (c in s) v = (v xor c.code.toLong()) * PRIME
-            return mix(mix(h, v), s.length.toLong())
-        }
-
-        private fun hash(event: Event): Long =
+        /** The marks-free description of [event]; null for the events of the stream itself. */
+        private fun describe(event: Event): String? =
             when (event) {
                 is ScalarEvent -> {
-                    var h = str(str(mix(SEED, 1), event.anchor), event.tag)
-                    h =
-                        mix(
-                            h,
-                            (if (event.implicit.canOmitTagInPlainScalar()) 1L else 0L) +
-                                2 * (if (event.implicit.canOmitTagInNonPlainScalar()) 1L else 0L),
-                        )
-                    str(str(h, event.scalarStyle.name), event.value)
+                    val implicit = event.implicit
+                    "S\u0000${event.anchor}\u0000${event.tag}\u0000${implicit.canOmitTagInPlainScalar()}" +
+                        "\u0000${implicit.canOmitTagInNonPlainScalar()}\u0000${event.scalarStyle.name}" +
+                        "\u0000${event.value}\u0000"
                 }
 
                 is AliasEvent -> {
-                    str(mix(SEED, 2), event.anchor)
+                    "A\u0000${event.anchor}\u0000"
                 }
 
                 is CollectionStartEvent -> {
-                    val h =
-                        str(
-                            str(
-                                mix(SEED, if (event is org.yaml.snakeyaml.events.MappingStartEvent) 3 else 4),
-                                event.anchor,
-                            ),
-                            event.tag,
-                        )
-                    mix(
-                        mix(h, if (event.implicit) 1L else 0L),
-                        event.flowStyle.name
-                            .hashCode()
-                            .toLong(),
-                    )
+                    val kind = if (event is MappingStartEvent) "M" else "Q"
+                    "$kind\u0000${event.anchor}\u0000${event.tag}\u0000${event.implicit}\u0000" +
+                        "${event.flowStyle.name}\u0000"
                 }
 
                 is CollectionEndEvent -> {
-                    mix(SEED, if (event is MappingEndEvent) 5 else 6)
+                    if (event is MappingEndEvent) "m\u0000" else "q\u0000"
                 }
 
                 is DocumentStartEvent -> {
-                    str(str(mix(SEED, if (event.explicit) 7 else 8), event.version?.name), event.tags?.toString())
+                    "D\u0000${event.explicit}\u0000${event.version}\u0000${event.tags}\u0000"
                 }
 
                 is DocumentEndEvent -> {
-                    mix(SEED, if (event.explicit) 9 else 10)
+                    "d\u0000${event.explicit}\u0000"
                 }
 
                 else -> {
-                    0L
+                    null
                 }
             }
 
