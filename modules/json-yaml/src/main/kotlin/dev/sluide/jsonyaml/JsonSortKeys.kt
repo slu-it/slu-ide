@@ -14,6 +14,14 @@ internal class JsonSortKeys(
         scope: FormatScope?,
         caret: Int,
         cancelled: () -> Boolean,
+    ): FormatOutcome? = FormatFinish.guarded { build(text, dialect, scope, caret, cancelled) }
+
+    private fun build(
+        text: String,
+        dialect: JsonDialect,
+        scope: FormatScope?,
+        caret: Int,
+        cancelled: () -> Boolean,
     ): FormatOutcome? {
         val selection = scope.effective(text.length)
         val tracker = CaretTracker(caret.coerceIn(0, text.length))

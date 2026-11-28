@@ -100,4 +100,28 @@ class JsonSortKeysGuardsTest {
         assertTrue("Sort Keys" in message, message)
         assertTrue("\"b\"" !in message && "9" !in message, message)
     }
+
+    @Test
+    fun `the size guard refuses a result past the limit and allows one at the limit`() {
+        val text = """{"b": 1, "a": 2}"""
+        val tooLarge = FormatOutcome.Refused("The result would be larger than 64 MiB.")
+        assertEquals(
+            FormatOutcome.Changed(0, text.length, """{"a": 2, "b": 1}""", 0),
+            JsonSortKeys(maxLength = text.length).sort(text, JsonDialect.JSONC, null, 0) { false },
+        )
+        assertEquals(
+            tooLarge,
+            JsonSortKeys(maxLength = text.length - 1).sort(text, JsonDialect.JSONC, null, 0) { false },
+        )
+    }
+
+    @Test
+    fun `the size guard also covers JSON Lines and a selection`() {
+        val tooLarge = FormatOutcome.Refused("The result would be larger than 64 MiB.")
+        val lines = "{\"b\":1,\"a\":2}\n{\"d\":1,\"c\":2}"
+        assertEquals(tooLarge, JsonSortKeys(maxLength = 5).sort(lines, JsonDialect.LINES, null, 0) { false })
+        val text = """{"b": {"y": 1, "x": 2}, "a": 0}"""
+        val scope = FormatScope(text.indexOf("\"y\""), text.indexOf("\"x\"") + 3)
+        assertEquals(tooLarge, JsonSortKeys(maxLength = 5).sort(text, JsonDialect.JSONC, scope, 0) { false })
+    }
 }
