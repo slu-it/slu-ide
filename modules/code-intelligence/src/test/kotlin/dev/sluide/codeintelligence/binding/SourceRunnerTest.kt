@@ -36,11 +36,30 @@ class SourceRunnerTest {
     /** The results told to the runner's `arrived`, in order. */
     private val arrived = mutableListOf<Int?>()
 
+    /** What happened in order: `changed` (with the version it saw) and the starts of runs. */
+    private val events = mutableListOf<String>()
+
+    private lateinit var current: SourceRunner<Int>
+
     private fun runner(on: FakeCodeEditor = editor) =
-        SourceRunner<Int>(on, "JSON test", tasks::addLast, results::addLast, ::schedule, { path, text, cancelled ->
-            asked += Triple(path, text, cancelled)
-            answer(text)
-        }) { arrived += it }
+        SourceRunner<Int>(
+            on,
+            "JSON test",
+            {
+                events += "start"
+                tasks.addLast(it)
+            },
+            results::addLast,
+            ::schedule,
+            { path, text, cancelled ->
+                asked += Triple(path, text, cancelled)
+                answer(text)
+            },
+            { events += "changed ${current.version}" },
+        ) { arrived += it }.also { current = it }
+
+    /** The results [SourceRunner.runNow] handed over, in order. */
+    private val handed = mutableListOf<Int?>()
 
     private fun schedule(
         delay: Duration,
@@ -298,5 +317,168 @@ class SourceRunnerTest {
         runner.close()
 
         assertEquals(0, delays.size)
+    }
+
+    @Test
+    fun `changed is told after each change and each rename, before the rename's run starts`() {
+        runner()
+        finishRun()
+
+        editor.edit(0, 0, "a")
+        current.fileChanged()
+
+        assertEquals(listOf("start", "changed 1", "changed 2", "start"), events)
+    }
+
+    @Test
+    fun `run now on a fresh result hands it over at once without a run`() {
+        val runner = runner()
+        finishRun()
+
+        runner.runNow { handed += it }
+
+        assertEquals(listOf<Int?>(10), handed)
+        assertEquals(0, tasks.size)
+    }
+
+    @Test
+    fun `run now after a change starts a run at once instead of the delay and hands over its result`() {
+        val runner = runner()
+        finishRun()
+        editor.edit(0, 0, "a")
+
+        runner.runNow { handed += it }
+
+        assertEquals(0, delays.size, "the delay is not needed any more")
+        assertEquals(1, tasks.size)
+        assertEquals(emptyList(), handed)
+        finishRun()
+        assertEquals(listOf<Int?>(11), handed)
+        assertEquals(listOf<Int?>(10, 11), arrived, "the result is the runner's too")
+
+        editor.edit(0, 0, "b")
+        endDelay()
+        finishRun()
+        assertEquals(listOf<Int?>(11), handed, "handed over once")
+    }
+
+    @Test
+    fun `run now waits for the run out for the same text instead of starting another`() {
+        val runner = runner()
+
+        runner.runNow { handed += it }
+        runner.runNow { handed += it }
+
+        assertEquals(1, tasks.size)
+        finishRun()
+        assertEquals(listOf<Int?>(10, 10), handed)
+        assertEquals(0, tasks.size)
+    }
+
+    @Test
+    fun `run now while a run for an older text is out starts the run for this text when that one ends`() {
+        val runner = runner()
+        compute()
+        editor.edit(0, 0, "a")
+
+        runner.runNow { handed += it }
+
+        assertEquals(0, tasks.size, "never beside the run out")
+        assertEquals(0, delays.size, "the delay is not needed any more")
+        deliver()
+        assertEquals(emptyList(), handed, "the result for the older text is not handed over")
+        assertEquals(1, tasks.size)
+        finishRun()
+        assertEquals(listOf<Int?>(11), handed)
+    }
+
+    @Test
+    fun `run now hands over nothing when the text changes before the result, at the change`() {
+        val runner = runner()
+        finishRun()
+        editor.edit(0, 0, "a")
+        runner.runNow { handed += it }
+        compute()
+
+        editor.edit(0, 0, "b")
+        assertEquals(listOf<Int?>(null), handed)
+
+        deliver()
+        endDelay()
+        finishRun()
+        assertEquals(listOf<Int?>(null), handed, "once")
+    }
+
+    @Test
+    fun `run now hands over nothing when a rename comes before the result`() {
+        val runner = runner()
+        runner.runNow { handed += it }
+
+        runner.fileChanged()
+
+        assertEquals(listOf<Int?>(null), handed)
+    }
+
+    @Test
+    fun `run now hands over nothing when the run fails`() {
+        val runner = runner()
+        answer = { error("broken") }
+
+        runner.runNow { handed += it }
+        LogCapture(SourceRunner::class.java.name).use { finishRun() }
+
+        assertEquals(listOf<Int?>(null), handed)
+    }
+
+    @Test
+    fun `run now hands over nothing after closing`() {
+        val runner = runner()
+        runner.runNow { handed += it }
+
+        runner.close()
+        editor.edit(0, 0, "a")
+        finishRun()
+
+        assertEquals(emptyList(), handed)
+    }
+
+    @Test
+    fun `run now while the run for the changed text is out waits for it instead of starting another`() {
+        val runner = runner()
+        finishRun()
+        editor.edit(0, 0, "a")
+        endDelay()
+
+        runner.runNow { handed += it }
+        finishRun()
+
+        assertEquals(listOf<Int?>(11), handed)
+        assertEquals(0, tasks.size, "no second run for the same text")
+    }
+
+    @Test
+    fun `run now after a rename during a run hands over the result of the run for the new name`() {
+        val runner = runner()
+        compute()
+        runner.fileChanged()
+
+        runner.runNow { handed += it }
+        deliver()
+        assertEquals(emptyList(), handed, "the run for the old name does not count")
+        finishRun()
+
+        assertEquals(listOf<Int?>(10), handed)
+        assertEquals(0, tasks.size + delays.size)
+    }
+
+    @Test
+    fun `run now after closing hands over nothing, even a fresh result`() {
+        val runner = runner()
+        finishRun()
+
+        runner.close()
+        runner.runNow { handed += it }
+
+        assertEquals(emptyList(), handed)
     }
 }

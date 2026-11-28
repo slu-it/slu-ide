@@ -29,6 +29,7 @@ internal fun sourceDelay(length: Int): Duration = maxOf(MIN_SOURCE_DELAY, (lengt
  * @param label names the source in the log, e.g. `JSON diagnostics`.
  * @param compute the source's work on the editor's file and a snapshot of its text, off the FX thread; returns early
  *   (any result) once its `cancelled()` is true.
+ * @param changed told after each raise of [version] (a change of the text, [fileChanged]): [result] is stale now.
  * @param arrived told with each result for the current version (`null` after a failure), once it is [result].
  */
 internal class SourceRunner<T : Any>(
@@ -38,6 +39,7 @@ internal class SourceRunner<T : Any>(
     private val dispatch: (Runnable) -> Unit,
     private val schedule: (Duration, () -> Unit) -> AutoCloseable,
     private val compute: (Path, String, () -> Boolean) -> T?,
+    private val changed: () -> Unit = {},
     private val arrived: (T?) -> Unit,
 ) : AutoCloseable {
     /** The version of the editor's text: one more with each change, and with each [fileChanged], since the start. */
@@ -68,6 +70,9 @@ internal class SourceRunner<T : Any>(
     private var length = editor.text.length
     private var closed = false
 
+    /** What [runNow] hands the result for the current version to. */
+    private val waiting = mutableListOf<(T?) -> Unit>()
+
     /** One run over the text at [version]; [cancelled] is read on the run's thread. */
     private class Run(
         val version: Int,
@@ -77,16 +82,15 @@ internal class SourceRunner<T : Any>(
         var cancelled = false
     }
 
-    private val changes = editor.onTextChange(::changed)
+    private val changes = editor.onTextChange(::textChanged)
 
     init {
         start()
     }
 
-    private fun changed(change: TextChange) {
-        version++
+    private fun textChanged(change: TextChange) {
         length += change.inserted.length - change.removed.length
-        running?.cancelled = true
+        raiseVersion()
         due = false
         timer?.close()
         timer =
@@ -101,11 +105,39 @@ internal class SourceRunner<T : Any>(
      * is raised (a result out now is dropped) and the source runs again at once, or as soon as the run out has ended.
      */
     fun fileChanged() {
-        version++
-        running?.cancelled = true
+        raiseVersion()
         timer?.close()
         timer = null
         if (running == null) start() else due = true
+    }
+
+    /** The text is another one now: the run out is cancelled, [runNow]'s callers get nothing, [changed] is told. */
+    private fun raiseVersion() {
+        version++
+        running?.cancelled = true
+        val dropped = waiting.toList()
+        waiting.clear()
+        changed()
+        dropped.forEach { it(null) }
+    }
+
+    /**
+     * Calls [then] with the result for the text as it is now: at once while [fresh], else when the run for this text
+     * has ended, started now unless one for it is out (a run out for an older text ends first, never beside it).
+     * `then(null)` when the text changes before that (at the change) or the run fails; never after [close].
+     */
+    fun runNow(then: (T?) -> Unit) {
+        if (closed) return
+        if (fresh) {
+            then(result)
+            return
+        }
+        waiting += then
+        val out = running
+        if (out?.version == version) return
+        timer?.close()
+        timer = null
+        if (out == null) start() else due = true
     }
 
     private fun start() {
@@ -131,6 +163,9 @@ internal class SourceRunner<T : Any>(
             result = outcome.getOrNull()
             resultVersion = run.version
             arrived(result)
+            val ready = waiting.toList()
+            waiting.clear()
+            ready.forEach { it(result) }
         }
         if (due) {
             due = false
