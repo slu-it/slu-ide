@@ -44,4 +44,50 @@ class HoverFeatureTest {
 
         assertFalse(EditorDiagnostics.showHoverAt(editor, 3))
     }
+
+    private val editor = FakeCodeEditor(Path.of("a.json"), "abcdef")
+
+    @Test
+    fun `opening the hover by key hides the other overlays of the editor, as long as a provider asks`() {
+        var hidden = 0
+        val other = CaretOverlays.register(editor) { hidden++ }
+        val handle = HoverFeature().attach(editor) { listOf(HoverProvider { _, _ -> AutoCloseable {} }) }
+
+        assertTrue(EditorDiagnostics.showHoverAt(editor, 3))
+
+        assertEquals(1, hidden)
+        handle.close()
+        other.close()
+    }
+
+    @Test
+    fun `a hover without providers leaves the other overlays`() {
+        var hidden = 0
+        val other = CaretOverlays.register(editor) { hidden++ }
+        val handle = HoverFeature().attach(editor) { emptyList() }
+
+        assertFalse(EditorDiagnostics.showHoverAt(editor, 3))
+
+        assertEquals(0, hidden)
+        handle.close()
+        other.close()
+    }
+
+    @Test
+    fun `another overlay showing closes the hover's question that has no answer yet`() {
+        var closed = 0
+        val handle =
+            HoverFeature().attach(editor) {
+                listOf(HoverProvider { _, _ -> AutoCloseable { closed++ } })
+            }
+        val other = CaretOverlays.register(editor) {}
+        EditorDiagnostics.showHoverAt(editor, 3)
+        assertEquals(0, closed)
+
+        other.shown()
+
+        assertEquals(1, closed)
+        handle.close()
+        other.close()
+    }
 }

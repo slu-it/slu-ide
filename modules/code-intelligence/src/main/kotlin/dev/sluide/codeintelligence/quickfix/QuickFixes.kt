@@ -5,6 +5,7 @@ import dev.sluide.codeintelligence.diagnostics.PlacedDiagnostic
 import dev.sluide.codeintelligence.diagnostics.diagnosticsFor
 import dev.sluide.codeintelligence.diagnostics.withRange
 import dev.sluide.codeintelligence.edits.WorkspaceEdits
+import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.codeintelligence.ui.CaretPopup
 import dev.sluide.codeintelligence.ui.PopupCell
 import dev.sluide.languageservers.LanguageServerNotRunningException
@@ -58,6 +59,13 @@ internal class QuickFixes(
     private var requestedVersion = -1
     private var closed = false
 
+    // The list and the notice hide when a hover or a note shows, and each other: one overlay per editor.
+    private val overlay =
+        CaretOverlays.register(editor, { popup?.isShowing == true || notice?.isShowing == true }) {
+            popup?.hide()
+            notice?.hide()
+        }
+
     init {
         handles += editor.addKeyBinding(QUICK_FIX_KEYS) { show() }
         handles += binding.addContextMenuItems { listOf(menuItem()) }
@@ -80,6 +88,8 @@ internal class QuickFixes(
         if (closed || blocker() != null) return false
         val selection = editor.selection
         val shown = popup ?: newPopup().also { popup = it }
+        overlay.shown()
+        // The overlay hides the others; the notice is this controller's own.
         notice?.hide()
         shown.placeholder = "Searching…"
         shown.setItems(emptyList())
@@ -201,6 +211,8 @@ internal class QuickFixes(
     private fun showNotice(message: String) {
         if (closed) return
         val shown = notice ?: CaretPopup<String>(editor, { PopupCell(it) }, {}, acceptTab = false).also { notice = it }
+        overlay.shown()
+        popup?.hide()
         shown.placeholder = message
         shown.show(editor.caretOffset)
     }
@@ -212,6 +224,7 @@ internal class QuickFixes(
         handles.clear()
         popup?.close()
         notice?.close()
+        overlay.close()
     }
 }
 

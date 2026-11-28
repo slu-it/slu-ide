@@ -70,12 +70,14 @@ internal class HoverQuery(
  * FX thread.
  *
  * @param schedule runs the action after the delay unless the handle is closed first.
+ * @param blocked whether a rest asks nothing now (another caret overlay shows); F1 does not ask it.
  */
 internal class HoverModel(
     private val providers: () -> List<HoverProvider>,
     private val view: HoverView,
     private val restDelay: Duration,
     private val schedule: (Duration, () -> Unit) -> AutoCloseable,
+    private val blocked: () -> Boolean,
 ) {
     private var pendingOffset: Int? = null
     private var timer: AutoCloseable? = null
@@ -109,7 +111,7 @@ internal class HoverModel(
             schedule(restDelay) {
                 timer = null
                 pendingOffset = null
-                ask(offset)
+                if (!blocked()) ask(offset)
             }
     }
 

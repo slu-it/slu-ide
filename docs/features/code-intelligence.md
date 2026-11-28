@@ -248,7 +248,9 @@ focus back. While it shows, the window's shortcuts (Shortcut+S, Shortcut+W…) d
 ## Hover
 Resting the mouse on a character of a Python editor for half a second, or **F1** at the caret, shows a popup below it
 (above when there is no room) with what the features know about that place, stacked; nothing shows while none of them
-knows anything. The sections, top to bottom:
+knows anything. The hover, the quick-fix list and the notes at the caret (such as "No problems shown in this file", "No quick fixes",
+the rename and File Structure notes) replace each other: showing one closes the others of that editor, and a hover
+opened by resting the mouse does not open while one of the others shows. The sections, top to bottom:
 - **Diagnostics** at the place, each with its message, its source and code (e.g. "ty · unresolved-reference") and its
   documentation link as text.
 - **The server's hover:** type and docs of the name as formatted text: code blocks in monospace, bold, italics, lists;

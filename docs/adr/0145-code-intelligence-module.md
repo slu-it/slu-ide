@@ -78,8 +78,9 @@ attachment point must let each add its feature without editing the others' code.
   taken while it shows, a click selects and a double-click takes. `HoverPopup` stacks the sections of the binding's
   `HoverProvider`s (`fun hover(offset, done: (List<Node>?) -> Unit): AutoCloseable`, asynchronous, shown as they
   arrive in the providers' order) after the mouse rests on a character for 500 ms (`HoverModel`), and at the caret on
-  F1; another character (except on the way to the popup), typing, scrolling, a click and Escape hide it. Both hide on a
-  click outside, when the editor loses the focus or scrolls (a wheel turn, another first line shown), and when the
+  F1 (the rest opens nothing while a quick-fix list or caret note shows); another character (except on the way to
+  the popup), typing, scrolling, a click, Escape and a quick-fix list or caret note showing hide it (ADR 0196). Both
+  hide on a click outside, when the editor loses the focus or scrolls (a wheel turn, another first line shown), and when the
   window moves, is minimized or loses the focus; an edit of a shown line places them again at their anchor
   (`EditorPopupWindow`). Their stylesheet is added to the popup's content, as popups do not inherit the editor's; it
   uses only looked-up colours.

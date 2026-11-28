@@ -87,8 +87,9 @@ internal class HoverPopup(
 
 /**
  * The hover popup of a binding (ADR 0145): asks [DocumentBinding.hovers] when the mouse rests on a character for
- * [restDelay], or at the caret on F1 (only while there are providers), and hides on another character, typing,
- * scrolling, a click and Escape. The same without a binding for an editor a diagnostics source serves, with the
+ * [restDelay] (not while a quick-fix list or a caret note shows), or at the caret on F1 (only while there are
+ * providers), and hides on another character, typing, scrolling, a click, Escape and a quick-fix list or caret note
+ * showing (ADR 0196). The same without a binding for an editor a diagnostics source serves, with the
  * providers given ([attach] with an editor, ADR 0196). It is the editor's hover in [EditorDiagnostics], which opens it
  * at an offset as F1 does at the caret.
  */
@@ -104,8 +105,13 @@ internal class HoverFeature(
         providers: () -> List<HoverProvider>,
     ): AutoCloseable {
         lateinit var model: HoverModel
+        // Opened by key (F1, F2): hides the editor's other caret overlays, as soon as it asks (before the providers
+        // answer, so a late answer cannot land on a list that opened since: that one dismisses the question). The
+        // mouse's rest hides none and shows nothing while another shows, so a list stays when the pointer rests.
+        val overlay = CaretOverlays.register(editor) { model.dismiss() }
+        val showAt = { offset: Int -> model.showAt(offset).also { if (it) overlay.shown() } }
         val popup = HoverPopup(editor) { model.hiddenByView() }
-        model = HoverModel(providers, popup, restDelay, schedule)
+        model = HoverModel(providers, popup, restDelay, schedule) { overlay.othersShowing() }
         val handles =
             listOf(
                 popup,
@@ -126,8 +132,9 @@ internal class HoverFeature(
                         false
                     }
                 },
-                editor.addKeyBinding(KeyCodeCombination(KeyCode.F1)) { model.showAt(editor.caretOffset) },
-                EditorDiagnostics.hover(editor, model::showAt),
+                editor.addKeyBinding(KeyCodeCombination(KeyCode.F1)) { showAt(editor.caretOffset) },
+                EditorDiagnostics.hover(editor, showAt),
+                overlay,
             )
         return AutoCloseable { handles.asReversed().forEach { it.close() } }
     }

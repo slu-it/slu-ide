@@ -73,7 +73,8 @@ class HoverModelTest {
     private val first = TestProvider()
     private val second = TestProvider()
     private val view = RecordingView()
-    private val model = HoverModel({ listOf(first, second) }, view, 500.milliseconds, ::schedule)
+    private var blocked = false
+    private val model = HoverModel({ listOf(first, second) }, view, 500.milliseconds, ::schedule) { blocked }
 
     @Test
     fun `a rest on a character asks every provider and shows their sections in the providers' order as they arrive`() {
@@ -91,6 +92,29 @@ class HoverModelTest {
         first.answer(problem)
         assertEquals(7 to listOf<Node>(problem, type), view.shown)
         assertTrue(model.isShowing)
+    }
+
+    @Test
+    fun `a rest while blocked asks nothing, and the next rest after it asks again`() {
+        blocked = true
+        model.mouseMoved(7, keeps = false)
+        rest()
+        assertEquals(emptyList(), first.asked)
+        assertEquals(false, model.isShowing)
+
+        blocked = false
+        model.mouseMoved(8, keeps = false)
+        rest()
+        assertEquals(listOf(8), first.asked)
+    }
+
+    @Test
+    fun `F1 asks even while blocked`() {
+        blocked = true
+
+        assertTrue(model.showAt(4))
+
+        assertEquals(listOf(4), first.asked)
     }
 
     @Test
@@ -158,7 +182,7 @@ class HoverModelTest {
         assertEquals(listOf(12), first.asked)
         assertTrue(timers.isEmpty())
 
-        val none = HoverModel({ emptyList() }, view, 500.milliseconds, ::schedule)
+        val none = HoverModel({ emptyList() }, view, 500.milliseconds, ::schedule) { false }
         assertFalse(none.showAt(12))
     }
 

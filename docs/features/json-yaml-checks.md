@@ -59,7 +59,8 @@ where every line is parsed on its own and gets its own error.
 - **Quick fixes:** **Alt+Enter** (or Show Quick Fixes in the context menu) at a finding lists its fixes, **Quote
   value** (wraps the plain value in double quotes) and **Remove trailing comma**; Enter applies one as one undo step.
   A fix is offered only while the text is unchanged since the check; otherwise a message at the caret says "The text
-  changed. Ask for the quick fixes again."
+  changed. Ask for the quick fixes again."; before the first check of a newly opened file it says "The file is still
+  being checked. Try again in a moment."
 - **Next / Previous Problem:** F2 and Shift+F2 move between the problems of the file
   ([code-intelligence.md](code-intelligence.md#diagnostics-quick-fixes-and-semantic-highlighting));
   without any, the message reads "No problems shown in this file".

@@ -10,6 +10,7 @@ import dev.sluide.codeintelligence.SourceSeverity
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.completion.CompletionFeature
+import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.codeintelligence.ui.HoverFeature
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.OffsetEdit
@@ -43,9 +44,12 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -159,26 +163,58 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
     }
 
     @Test
+    fun `Alt+Enter after the server's text changed message lists the fixes in its place, and one Escape closes them`(
+        robot: FxRobot,
+    ) {
+        val editor = setUp(robot)
+        server.codeActions =
+            listOf(
+                Either.forRight(
+                    CodeAction("import pathlib.Path").apply {
+                        edit =
+                            WorkspaceEdit(
+                                mapOf(LspUris.of(file) to listOf(TextEdit(Range(Position(0, 0), Position(0, 0)), "x"))),
+                            )
+                    },
+                ),
+            )
+        robot.interact { editor.moveCaret(6) }
+        // The list and the message are the quick fixes' own: each hides what else of the editor shows. No toolkit in
+        // the unit tests, so only here do they open.
+        val otherHid = AtomicBoolean()
+        val other = fx { CaretOverlays.register(editor) { otherHid.set(true) } }
+        try {
+            altEnter(robot)
+            awaitTrue("the fix listed") { fixTitles() == listOf("import pathlib.Path") }
+            assertEquals(true, otherHid.get(), "the list hid the other overlay")
+            otherHid.set(false)
+            robot.interact { editor.applyEdits(listOf(OffsetEdit(0, 0, "#"))) }
+            press(robot, KeyCode.ENTER)
+            awaitTrue("the message") { popupTexts() == listOf("The text changed. Ask for the quick fixes again.") }
+            assertEquals(true, otherHid.get(), "the message hid the other overlay")
+
+            altEnter(robot)
+
+            awaitTrue("the list in its place") { fixTitles() == listOf("import pathlib.Path") }
+            assertEquals(1, popups("caret-popup").size, "the message is gone")
+            press(robot, KeyCode.ESCAPE)
+            assertEquals(true, noCaretPopup(), "one Escape closes the list")
+        } finally {
+            fx { other.close() }
+        }
+    }
+
+    @Test
     fun `a source's diagnostic shows underlined, in the gutter and in the hover on F1, and is checked after a change`(
         robot: FxRobot,
     ) {
-        servers = FakeLanguageServers(listOf(PySpec()), dir, dispatch = Platform::runLater)
-        intelligence =
-            fx {
-                CodeIntelligence(
-                    servers.servers,
-                    FXCollections.observableSet(),
-                    CompletionFeature(),
-                    SourceDiagnosticsFeature(),
-                ) { emptyList() }
-            }
         val analyses = AtomicInteger()
         val duplicate =
             DiagnosticsSource { _, _, _ ->
                 analyses.incrementAndGet()
                 listOf(SourceDiagnostic(9, 12, SourceSeverity.WARNING, "Duplicate key \"a\"", "duplicate-key"))
             }
-        fx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", duplicate) }
+        jsonIntelligence(duplicate)
         val editor = open(robot, dir.resolve("a.json"), "{\"a\": 1, \"a\": 2}\n", listOf(intelligence))
 
         awaitTrue("underlined") { styled(".diagnostic-warning").isNotEmpty() }
@@ -209,21 +245,6 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
 
     /** A JSON editor whose source finds one duplicate key at 9..12 with the fix "Rename the key", caret inside it. */
     private fun openSourceFixes(robot: FxRobot): ExtensibleCodeEditor {
-        servers = FakeLanguageServers(listOf(PySpec()), dir, dispatch = Platform::runLater)
-        intelligence =
-            fx {
-                CodeIntelligence(
-                    servers.servers,
-                    FXCollections.observableSet(),
-                    CompletionFeature(),
-                    SourceDiagnosticsFeature(
-                        schedule = { _, action ->
-                            delays += action
-                            AutoCloseable { delays -= action }
-                        },
-                    ),
-                ) { emptyList() }
-            }
         val rename =
             DiagnosticsSource { _, _, _ ->
                 listOf(
@@ -237,7 +258,11 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
                     ),
                 )
             }
-        sourceHandle = fx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", rename) }
+        sourceHandle =
+            jsonIntelligence(rename) { _, action ->
+                delays += action
+                AutoCloseable { delays -= action }
+            }
         val editor = open(robot, dir.resolve("a.json"), sourceOriginal, listOf(intelligence))
         awaitTrue("underlined") { styled(".diagnostic-warning").isNotEmpty() }
         robot.interact { editor.moveCaret(10) }
@@ -337,8 +362,14 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
         awaitTrue("no popup left") { noCaretPopup() }
     }
 
-    /** Code intelligence whose `.json` editors get the diagnostics of [source] (named JSON). */
-    private fun jsonIntelligence(source: DiagnosticsSource) {
+    /**
+     * Code intelligence whose `.json` editors get the diagnostics of [source] (named JSON), its runner's delays
+     * kept by [schedule] if given; the handle detaches the source.
+     */
+    private fun jsonIntelligence(
+        source: DiagnosticsSource,
+        schedule: ((Duration, () -> Unit) -> AutoCloseable)? = null,
+    ): AutoCloseable {
         servers = FakeLanguageServers(listOf(PySpec()), dir, dispatch = Platform::runLater)
         intelligence =
             fx {
@@ -346,10 +377,10 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
                     servers.servers,
                     FXCollections.observableSet(),
                     CompletionFeature(),
-                    SourceDiagnosticsFeature(),
+                    if (schedule == null) SourceDiagnosticsFeature() else SourceDiagnosticsFeature(schedule = schedule),
                 ) { emptyList() }
             }
-        fx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", source) }
+        return fx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", source) }
     }
 
     private fun pressShiftF2(robot: FxRobot) {
@@ -403,6 +434,7 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
     fun `F2 in an editor without problems notes it at the caret until the editor closes, and focus decides the blocker`(
         robot: FxRobot,
     ) {
+        val overlaysBefore = fx { CaretOverlays.editorCount }
         jsonIntelligence(DiagnosticsSource { _, _, _ -> emptyList() })
         open(robot, dir.resolve("a.json"), "{}\n", listOf(intelligence))
         val elsewhere = TextField()
@@ -422,6 +454,146 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
 
         robot.interact { view?.dispose() }
         assertEquals(emptyList(), caretNotes(), "the note went with the editor")
+        assertEquals(overlaysBefore, fx { CaretOverlays.editorCount }, "and its registry entries")
+    }
+
+    private fun hoverShows() = popups("hover-popup").isNotEmpty()
+
+    @Test
+    fun `F2 then Alt+Enter leaves only the quick fix list, and one Escape closes it`(robot: FxRobot) {
+        val editor = openSourceFixes(robot)
+
+        press(robot, KeyCode.F2)
+        awaitTrue("the hover") { hoverShows() }
+        altEnter(robot)
+
+        awaitTrue("the fix listed") { fixTitles() == listOf("Rename the key") }
+        assertEquals(false, hoverShows(), "the hover went when the list opened")
+        assertEquals(1, popups("caret-popup").size)
+
+        press(robot, KeyCode.ESCAPE)
+
+        assertEquals(true, noCaretPopup(), "one Escape closes the list")
+        assertEquals(false, hoverShows())
+        assertEquals(9, fx { editor.caretOffset })
+    }
+
+    @Test
+    fun `the mouse rest opens a hover while no list shows, and none while the source's quick fix list shows`(
+        robot: FxRobot,
+    ) {
+        val editor = openSourceFixes(robot)
+        // Characters of the problem (the caret is on 10): there the hover has something to show.
+        val before = bounds(editor, 9, 10)
+        mouseMove(robot, before.centerX, before.centerY)
+        awaitTrue("the hover of the rest") { hoverShows() }
+
+        altEnter(robot)
+        awaitTrue("the fix listed") { fixTitles() == listOf("Rename the key") }
+        assertEquals(false, hoverShows(), "the list hid the hover")
+        val beside = bounds(editor, 11, 12)
+        mouseMove(robot, beside.centerX, beside.centerY)
+
+        // A rest that opens nothing has no signal; the hover's rest delay is 500 ms, so a hover would show well within.
+        Thread.sleep(1200)
+        assertEquals(false, hoverShows(), "no hover beside the list")
+        assertEquals(listOf("Rename the key"), fixTitles(), "the list stays")
+    }
+
+    @Test
+    fun `with the server's list or message showing a mouse rest opens no hover and F1 replaces them with the hover`(
+        robot: FxRobot,
+    ) {
+        val editor = setUp(robot)
+        server.codeActions =
+            listOf(
+                Either.forRight(
+                    CodeAction("import pathlib.Path").apply {
+                        edit =
+                            WorkspaceEdit(
+                                mapOf(LspUris.of(file) to listOf(TextEdit(Range(Position(0, 0), Position(0, 0)), "x"))),
+                            )
+                    },
+                ),
+            )
+        robot.interact { editor.moveCaret(6) }
+        altEnter(robot)
+        awaitTrue("the fix listed") { fixTitles() == listOf("import pathlib.Path") }
+        val first = bounds(editor, 2, 3)
+        mouseMove(robot, first.centerX, first.centerY)
+        // A rest that opens nothing has no signal; the rest delay is 50 ms, so a hover would show well within this.
+        Thread.sleep(400)
+        assertEquals(false, hoverShows(), "no hover beside the list")
+
+        press(robot, KeyCode.F1)
+        awaitTrue("the hover") { hoverShows() }
+        assertEquals(true, noCaretPopup(), "F1 closed the list")
+
+        altEnter(robot)
+        awaitTrue("the fix listed again") { fixTitles() == listOf("import pathlib.Path") }
+        robot.interact { editor.applyEdits(listOf(OffsetEdit(0, 0, "#"))) }
+        press(robot, KeyCode.ENTER)
+        awaitTrue("the message") { popupTexts() == listOf("The text changed. Ask for the quick fixes again.") }
+        val second = bounds(editor, 3, 4)
+        mouseMove(robot, second.centerX, second.centerY)
+        // As above: no signal for a rest that opens nothing.
+        Thread.sleep(400)
+        assertEquals(false, hoverShows(), "no hover beside the message")
+
+        press(robot, KeyCode.F1)
+        awaitTrue("the hover again") { hoverShows() }
+        assertEquals(true, noCaretPopup(), "F1 closed the message")
+    }
+
+    @Test
+    fun `F2 without problems then Alt+Enter leaves only the no quick fixes message`(robot: FxRobot) {
+        jsonIntelligence(DiagnosticsSource { _, _, _ -> emptyList() })
+        open(robot, dir.resolve("a.json"), "{}\n", listOf(intelligence))
+        awaitTrue("checked") { fx { intelligence.problemBlocker() } == null }
+
+        press(robot, KeyCode.F2)
+        assertEquals(listOf("No problems shown in this file"), caretNotes())
+        altEnter(robot)
+
+        awaitTrue("the placeholder") { popupTexts() == listOf("No quick fixes") }
+        assertEquals(1, popups("caret-popup").size, "the note went")
+    }
+
+    @Test
+    fun `F2 with the quick fix list open closes it and opens the hover at the new caret`(robot: FxRobot) {
+        val editor = openSourceFixes(robot)
+        altEnter(robot)
+        awaitTrue("the fix listed") { fixTitles() == listOf("Rename the key") }
+
+        press(robot, KeyCode.F2)
+
+        awaitTrue("the hover") { hoverShows() }
+        assertEquals(true, noCaretPopup(), "the list went")
+        assertEquals(9, fx { editor.caretOffset })
+    }
+
+    @Test
+    fun `Alt+Enter right after opening says the file is still being checked, not that the text changed`(
+        robot: FxRobot,
+    ) {
+        val gate = CountDownLatch(1)
+        jsonIntelligence(
+            DiagnosticsSource { _, _, _ ->
+                gate.await()
+                emptyList()
+            },
+        )
+        try {
+            open(robot, dir.resolve("a.json"), "{}\n", listOf(intelligence))
+
+            altEnter(robot)
+
+            awaitTrue("the message") {
+                popupTexts() == listOf("The file is still being checked. Try again in a moment.")
+            }
+        } finally {
+            gate.countDown()
+        }
     }
 
     private fun fixTitles(): List<String> =

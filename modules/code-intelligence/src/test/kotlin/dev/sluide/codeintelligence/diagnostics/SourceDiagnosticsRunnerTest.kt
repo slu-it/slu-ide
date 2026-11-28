@@ -319,7 +319,9 @@ class SourceDiagnosticsRunnerTest {
         }
         val runner = runner()
         assertNull(runner.fixesAt(3, 3), "nothing found yet")
+        assertFalse(runner.checked, "not checked yet")
         finishRun()
+        assertTrue(runner.checked)
 
         assertEquals(listOf(quote), runner.fixesAt(3, 3))
         assertEquals(listOf(quote, other), runner.fixesAt(4, 4), "a caret at both ends")
@@ -328,6 +330,7 @@ class SourceDiagnosticsRunnerTest {
 
         editor.edit(9, 9, "x")
         assertNull(runner.fixesAt(3, 3), "the text changed since")
+        assertTrue(runner.checked, "changed since is not unchecked")
         endDelay()
         finishRun()
         assertEquals(listOf(quote), runner.fixesAt(3, 3))

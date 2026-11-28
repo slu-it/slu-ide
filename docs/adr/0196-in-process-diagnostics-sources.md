@@ -64,11 +64,20 @@ server and without `code-intelligence` knowing JSON or YAML.
 - **Quick fixes** (`quickfix/SourceQuickFixes`, decided here): a source-attached editor gets Alt+Enter and "Show
   Quick Fixes" (shown always, accelerator text only) from the runner's `fixesAt` at the selection, listed in a
   `CaretPopup` of the `SourceFix`es themselves (`QuickFix` is bound to an lsp4j code action), an identical fix of two
-  findings once. `null` (text changed) shows "The text changed. Ask for the quick fixes again."; choosing checks the
+  findings once. `null` (text changed) shows "The text changed. Ask for the quick fixes again.", before the first result
+  (`runner.checked` false) "The file is still being checked. Try again in a moment."; choosing checks the
   version again, then `applyEdits` as one undo step, "The fix could not be applied." if it refuses. The controller
   is made and closed with the source's attachment, its menu item reaches the editor's one provider through
   `AttachedDiagnostics.menuItems`. Edits that do not fit the text (a source's bug) show the "could not be applied"
   message, as a refusal does.
+- **One caret overlay per editor** (`ui/CaretOverlays`, internal, FX thread): the hover popup, the quick-fix lists
+  (LSP and source) and the caret notes (problem navigation, source quick fixes, rename, File Structure) replace each
+  other. Each registers per editor whether it shows and a `hide`, and calls `shown()` first when it shows
+  (`CaretNote.show`, `QuickFixes.show` and its notice, `SourceQuickFixes`' list, and the hover's key paths F1/F2 in
+  `HoverFeature`, as soon as they ask), which hides the others; closing the handle unregisters. The mouse's rest hides
+  none, but opens no hover while another overlay shows (`CaretOverlay.othersShowing`, asked by `HoverModel` when the
+  rest ends), so a list stays when the pointer rests on text. So F2 then Alt+Enter leaves the list alone and one Escape
+  closes it. Completion and signature help are not part of it.
 - **Next/Previous Problem** (`diagnostics/ProblemNavigation`, `ProblemNavigations`): F2 / Shift+F2 are key bindings of
   every editor `CodeIntelligence.extend` extends, bound or not, and Navigate items. The pure rule `nextProblem` takes
   the sorted distinct starts of the errors and warnings of the editor's `DiagnosticsOwner` (no severity counts as

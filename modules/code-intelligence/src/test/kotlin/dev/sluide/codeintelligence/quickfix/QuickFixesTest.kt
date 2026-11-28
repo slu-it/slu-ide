@@ -9,6 +9,7 @@ import dev.sluide.codeintelligence.diagnostics.DocumentDiagnostics
 import dev.sluide.codeintelligence.diagnostics.LspTestServer
 import dev.sluide.codeintelligence.edits.BindingEditTarget
 import dev.sluide.codeintelligence.edits.WorkspaceEdits
+import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.fileviewers.OffsetEdit
 import dev.sluide.languageservers.LspUris
 import org.eclipse.lsp4j.CodeAction
@@ -92,6 +93,16 @@ class QuickFixesTest {
     }
 
     private fun choose(fix: QuickFix) = harness.onFx { quickFixes?.choose(fix) }
+
+    @Test
+    fun `closing the quick fixes unregisters their caret overlay`() {
+        bind("p = Path()\n")
+        val registered = harness.onFx { CaretOverlays.editorCount }
+
+        harness.onFx { quickFixes?.close() }
+
+        assertEquals(registered - 1, harness.onFx { CaretOverlays.editorCount })
+    }
 
     @Test
     fun `a quick fix is asked with the diagnostics where they are now and its edit applied as one undo step`() {

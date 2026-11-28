@@ -3,12 +3,14 @@ package dev.sluide.codeintelligence.quickfix
 import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsRunner
 import dev.sluide.codeintelligence.ui.CaretNote
+import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.codeintelligence.ui.CaretPopup
 import dev.sluide.codeintelligence.ui.PopupCell
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import javafx.scene.control.MenuItem
 
 internal const val STALE_FIXES_MESSAGE = "The text changed. Ask for the quick fixes again."
+internal const val PENDING_FIXES_MESSAGE = "The file is still being checked. Try again in a moment."
 internal const val FIX_NOT_APPLIED_MESSAGE = "The fix could not be applied."
 
 /**
@@ -48,6 +50,9 @@ internal class SourceQuickFixes(
     private var shownVersion = -1
     private var closed = false
 
+    // The popup hides when a hover or a note shows (and the note when the popup shows): one overlay per editor.
+    private val overlay = CaretOverlays.register(editor, { popup?.isShowing == true }) { popup?.hide() }
+
     init {
         // Always acts in an attached editor (the popup or the message), so it always takes the key.
         handles += editor.addKeyBinding(QUICK_FIX_KEYS) { show().let { true } }
@@ -68,11 +73,13 @@ internal class SourceQuickFixes(
     /** Shows the fixes at the caret or selection, or the message why not. */
     fun show() {
         if (closed) return
+        if (!runner.checked) {
+            tell(PENDING_FIXES_MESSAGE)
+            return
+        }
         val selection = editor.selection
         val fixes = listedSourceFixes(runner.fixesAt(selection.start, selection.end))
-        notice?.hide()
         if (fixes == null) {
-            popup?.hide()
             tell(STALE_FIXES_MESSAGE)
             return
         }
@@ -85,6 +92,7 @@ internal class SourceQuickFixes(
 
     private fun showPopup(fixes: List<SourceFix>) {
         val shown = popup ?: newPopup().also { popup = it }
+        overlay.shown()
         shown.placeholder = "No quick fixes"
         shown.setItems(fixes)
         shown.show(editor.caretOffset)
@@ -119,5 +127,6 @@ internal class SourceQuickFixes(
         handles.clear()
         popup?.close()
         notice?.close()
+        overlay.close()
     }
 }

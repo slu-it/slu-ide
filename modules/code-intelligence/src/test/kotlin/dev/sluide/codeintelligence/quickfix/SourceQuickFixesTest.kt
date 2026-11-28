@@ -7,9 +7,11 @@ import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.SourceSeverity
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsRunner
+import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.fileviewers.OffsetEdit
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -130,6 +132,29 @@ class SourceQuickFixesTest {
     }
 
     @Test
+    fun `closing the controller unregisters its caret overlay`() {
+        val before = CaretOverlays.editorCount
+        val fixes = attached()
+        assertEquals(before + 1, CaretOverlays.editorCount)
+
+        fixes.close()
+
+        assertEquals(before, CaretOverlays.editorCount)
+    }
+
+    @Test
+    fun `another overlay showing leaves a controller whose popup never opened alone`() {
+        val fixes = attached()
+        val other = CaretOverlays.register(editor) {}
+
+        assertDoesNotThrow { other.shown() }
+
+        assertEquals(false, other.othersShowing(), "the controller's popup never opened")
+        other.close()
+        fixes.close()
+    }
+
+    @Test
     fun `a closed controller shows and applies nothing`() {
         val fixes = attached()
         editor.selected = IndexRange(1, 1)
@@ -153,6 +178,20 @@ class SourceQuickFixesTest {
         fixes.show()
 
         assertEquals(listOf(STALE_FIXES_MESSAGE), told)
+        assertEquals(emptyList(), listed)
+    }
+
+    @Test
+    fun `showing before the first result tells the file is still being checked and lists nothing`() {
+        val fixes =
+            SourceQuickFixes(editor, runner()).apply {
+                tell = { told += it }
+                list = { listed += it }
+            }
+
+        fixes.show()
+
+        assertEquals(listOf(PENDING_FIXES_MESSAGE), told)
         assertEquals(emptyList(), listed)
     }
 

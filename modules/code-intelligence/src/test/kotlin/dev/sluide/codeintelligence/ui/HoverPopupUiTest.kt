@@ -27,6 +27,7 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -94,6 +95,28 @@ internal class HoverPopupUiTest : EditorUiFixture() {
 
         robot.interact { editor.applyEdits(listOf(OffsetEdit(0, 0, "x"))) }
         assertEquals(emptyList(), popups("hover-popup"))
+    }
+
+    @Test
+    fun `the mouse resting while another overlay of the editor shows opens no hover`(robot: FxRobot) {
+        val editor = setUp(robot)
+        val otherShows = AtomicBoolean(true)
+        val other = fx { CaretOverlays.register(editor, { otherShows.get() }) {} }
+        try {
+            val blockedRest = bounds(editor, 2, 3)
+            mouseMove(robot, blockedRest.centerX, blockedRest.centerY)
+            // A rest that opens nothing has no signal: the delay is 50 ms, so a hover would show well within this.
+            Thread.sleep(400)
+            assertEquals(emptyList(), popups("hover-popup"))
+
+            otherShows.set(false)
+            val freeRest = bounds(editor, 5, 6)
+            mouseMove(robot, freeRest.centerX, freeRest.centerY)
+            awaitTrue("hover shown") { shownText() != null }
+            assertEquals("doc 5", shownText())
+        } finally {
+            fx { other.close() }
+        }
     }
 
     @Test

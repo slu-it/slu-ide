@@ -41,6 +41,9 @@ internal class SourceDiagnosticsRunner(
     var analysedVersion: Int? = null
         private set
 
+    /** Whether a result has come in yet; `false` right after opening, when the quick fixes cannot know. */
+    val checked: Boolean get() = analysedVersion != null
+
     private var placed: List<PlacedDiagnostic> = emptyList()
 
     /** The overlay ranges last set, followed through the edits as the editor follows them. */

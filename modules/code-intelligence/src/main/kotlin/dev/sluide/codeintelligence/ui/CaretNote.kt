@@ -15,6 +15,7 @@ internal class CaretNote(
     private val popup =
         CaretPopup<String>(editor, { PopupCell(it) }, {}, acceptTab = false).apply { onHidden = { stopWatching() } }
     private var keyWatch: Subscription? = null
+    private val overlay = CaretOverlays.register(editor, { popup.isShowing }) { popup.hide() }
 
     val isShowing: Boolean get() = popup.isShowing
 
@@ -27,6 +28,7 @@ internal class CaretNote(
         text: String,
     ) {
         stopWatching()
+        overlay.shown()
         popup.placeholder = text
         popup.setItems(emptyList())
         if (!popup.show(offset)) return
@@ -43,6 +45,7 @@ internal class CaretNote(
     override fun close() {
         stopWatching()
         popup.close()
+        overlay.close()
     }
 
     private fun stopWatching() {
