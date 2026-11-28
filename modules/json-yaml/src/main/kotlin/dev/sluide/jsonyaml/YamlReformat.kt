@@ -64,6 +64,18 @@ internal class YamlLinePlan(
     /** Blank lines inside a scalar: content, never collapsed. */
     val keepBlank = BooleanArray(lines.count)
 
+    /** Moves lines `[first, last]` by [shift] columns. */
+    fun moveLines(
+        first: Int,
+        last: Int,
+        shift: Int,
+    ) {
+        for (line in first..last) {
+            lead[line] = maxOf(0, lead[line] + shift)
+            delta[line] += shift
+        }
+    }
+
     companion object {
         /** A line that starts with its new indentation and the text after its first character. */
         const val NORMAL: Byte = 0

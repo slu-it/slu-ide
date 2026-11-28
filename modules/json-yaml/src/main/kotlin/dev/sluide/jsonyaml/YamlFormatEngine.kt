@@ -23,19 +23,41 @@ internal class YamlFormatEngine(
                 is YamlScanResult.Ok -> result.scan
             }
         val plan = YamlReformat(scan, indent.size.coerceAtLeast(1)).run()
+        val lines = scan.lines
+        val range = scope.effective(text.length)?.let { YamlScope.find(scan, it) }
+        val first = range?.first ?: 0
+        val last = range?.last ?: (lines.count - 1)
+        if (range?.keepIndent == true) plan.moveLines(first, last, lines.indent(first) - plan.lead[first])
+        val start = if (range == null) 0 else lines.start(first)
+        val end = if (range == null) text.length else lines.end(last)
         return FormatFinish.guarded {
             val builder = FormatBuilder(maxLength)
-            YamlLineWriter(text, plan, builder).write(0, scan.lines.count - 1, true)
+            YamlLineWriter(text, plan, builder).write(first, last, range == null)
             FormatFinish.finish(
                 "Reformat",
                 text,
-                0,
-                text.length,
+                start,
+                end,
                 tamper(builder.toString()),
                 caret,
                 keepsData = { true },
-                anchor = { CaretAnchor(FormatCaret.nonWhitespace(text, 0, it)) },
+                anchor = { anchorOf(text, start, it) },
             )
         }
+    }
+
+    /**
+     * The caret counted in significant characters from [start]; right after a character it stays right after it
+     * (not on the next token, which is on another line when the whitespace in between goes).
+     */
+    private fun anchorOf(
+        text: String,
+        start: Int,
+        caret: Int,
+    ): CaretAnchor {
+        val count = FormatCaret.nonWhitespace(text, start, caret)
+        val afterCharacter =
+            caret > start && !text[caret - 1].isWhitespace() && (caret == text.length || text[caret].isWhitespace())
+        return if (afterCharacter) CaretAnchor(count - 1, 1) else CaretAnchor(count)
     }
 }
