@@ -24,15 +24,19 @@ internal class JsonSortKeys(
         val span = region as Region.Span
         val builder = FormatBuilder(maxLength)
         SortPlan.write(SortPlan.region(span.start, span.end, walk.roots), text, builder, cancelled)
+        val built = builder.toString()
         return FormatFinish.finish(
             "Sort Keys",
             text,
             span.start,
             span.end,
-            builder.toString(),
+            built,
             caret,
             keepsData = { true },
-            anchor = { CaretAnchor(0) },
+            anchor = { at ->
+                tracker.member?.let { ContainerPlan.anchor(it, built, at, commas = true) }
+                    ?: CaretAnchor(FormatCaret.nonWhitespace(text, span.start, at))
+            },
         )
     }
 
