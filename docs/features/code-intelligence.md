@@ -130,6 +130,10 @@ while the document is served. `ConfigProblemsModel`, `ConfigProblemsBanner`; ADR
 - When the server cannot answer, the keys show why at the caret ("Go to Definition is not available (server
   starting)"), the context menu items say it in their label, and the Navigate menu shows them disabled, as it does
   when no Python editor has the focus.
+- **Key paths in JSON and YAML:** the context menu of such an editor has **Copy JSON / YAML Path** and
+  **Go to JSON / YAML Path…**. Shortcut+Alt+Shift+C copies the jq / yq path, and Shortcut+Alt+Shift+G or
+  **Navigate → Go to JSON/YAML Path…** opens the field that jumps to a typed path
+  ([ADR 0197](../adr/0197-key-paths-at-the-caret.md)).
 
 ## Completion and documentation
 Decision in [ADR 0147](../adr/0147-completion-signature-help-and-docs.md).

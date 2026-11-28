@@ -63,9 +63,34 @@ format, built in the background like the checks, and shown without a language se
   index's place, `null` while stale), `jump(crumb)` and `onStatusMenu`; `AttachedSource.menuItems()` of the key path
   handle for the context menu; the keys `COPY_KEY_PATH_KEYS` (Shortcut+Alt+Shift+C) and `GO_TO_KEY_PATH_KEYS`
   (Shortcut+Alt+Shift+G) declared beside the other key constants, bound by the copy and Go to package.
-- **Later in round 2:** the JSON and YAML index (`json-yaml`), Copy Path, Shortcut+Alt+Shift+C, Go to Path, the status
-  right-click menu and the Navigate item, the preview's copy menu, and the wiring in `ide` come in their own packages;
-  they amend this ADR where they decide more.
+- **Copy** (`keypath/KeyPathActions`, with the decisions as data in `KeyPathCopyModel`): the context menu has a
+  submenu `Copy JSON Path` / `Copy YAML Path` (named after the source) with one item per `KeyPathPlace.copies` entry of
+  the place at the caret, `<label>   <text>`, disabled with ` (<reason>)` appended when the copy has a reason; the first
+  item shows `COPY_KEY_PATH_KEYS`. A stale index or no place gives one disabled item, `(checking…)` or
+  `(no value at the caret)`. Copying puts the text on the clipboard (a constructor seam of `KeyPathFeature`, a fake in
+  tests) and shows the `CaretNote` "Copied <text>" at the caret. Shortcut+Alt+Shift+C is an editor key binding, consumed
+  whenever a source is attached, and copies the first copy: no place says "No value at the caret", a disabled first copy
+  its reason capitalised ("At the root"). The stale rule: with a stale index the key and the status item's right-click
+  menu (a `ContextMenu` with the same copy items at the screen point, shown through a seam of `KeyPathActions`) run
+  the index at once (`runNow`) and act on arrival for the caret as of the key press or the click (read before the run
+  starts); a text that changed meanwhile, or a failed run, says "The text changed. Try again." The context menu's
+  submenu does not wait: it shows `(checking…)`.
+- **Go to** (`keypath/KeyPathGoTo`, FX-free over the small `GoToView`; `GoToKeyPathField` is the view): a field popup
+  built like `RenameField` at the top centre of the editor's text (`editorAnchor`, `searchPopupPosition`), titled "Go
+  to JSON Path" / "Go to YAML Path", prompt `.spec.containers[0].image, $.a, /a/0, a.b`, with a problem line below. It
+  takes the focus and its keys, Escape, a click outside, a lost focus or a moved window close it and the text area
+  gets the focus back; it is a caret overlay, so it replaces a hover, a quick-fix list or a note and they replace it.
+  Enter (an empty query does nothing): a stale index runs first; then `find(query, near = caret)`: `Found` closes the
+  field and moves the caret as a crumb's jump does (`KeyPathEditor.moveTo`: recorded in the window's Back/Forward
+  history, the focus left alone, the line scrolled into view); `NotFound` shows its message under the field, which
+  stays. An answer is ignored when the field was closed meanwhile, or opened again, or another query was sent since.
+  Opened by Shortcut+Alt+Shift+G (editor key binding), the context menu item `Go to JSON Path…` (accelerator shown
+  only) and `CodeIntelligence.goToKeyPath()` for Navigate → "Go to JSON/YAML Path…", which acts on the focused editor
+  among those its own window's `KeyPathFeature` attached (`KeyPathNavigations`, one per window like
+  `ProblemNavigations`, so another window's editor, whose focus owner survives the window's deactivation, is never
+  found) and is disabled while none is focused (`goToKeyPathBlocker()`: "no editor with key paths focused").
+- **Later in round 2:** the JSON and YAML index (`json-yaml`), the preview's copy menu and the wiring in `ide` come in
+  their own packages; they amend this ADR where they decide more.
 
 Rejected:
 - **Re-adding the status item on each caret move:** it would flicker and change places with other items; the node

@@ -31,11 +31,12 @@ Accelerators of the menu bar ([open-folder.md](open-folder.md), [settings.md](se
 | Alt+1 (Cmd+1 on macOS) | View → Explorer (expand or collapse the explorer column; not while a terminal has the focus on Linux and Windows) |
 | Alt+9 (Cmd+9 on macOS) | View → Git Log (expand or collapse) |
 | Alt+6 (Cmd+6 on macOS) | View → TODOs (expand or collapse the TODO panel; not while a terminal has the focus on Linux and Windows) |
-| Shortcut+Alt+Left (Cmd+Option+Left on macOS) | Navigate → Back (to where the last recorded jump started: go to definition, usages, Go to Symbol, Find in Files; [code-intelligence.md](code-intelligence.md); not while a terminal has the focus on Linux and Windows) |
+| Shortcut+Alt+Left (Cmd+Option+Left on macOS) | Navigate → Back (to where the last recorded jump started: go to definition, usages, Go to Symbol, Go to JSON/YAML Path, a click on a key path crumb, Find in Files; [code-intelligence.md](code-intelligence.md); not while a terminal has the focus on Linux and Windows) |
 | Shortcut+Alt+Right (Cmd+Option+Right on macOS) | Navigate → Forward (not while a terminal has the focus on Linux and Windows) |
 | Shortcut+B / Alt+F7 | Navigate → Go to Definition / Find Usages, at the caret of the focused editor with code intelligence (the editor's own bindings, see [Code intelligence](#code-intelligence)) |
 | Shortcut+F12 (Cmd+F12 on macOS, which may need Fn when the F keys control the Mac) | Navigate → File Structure of the focused editor with code intelligence (the editor's own binding, see [Code intelligence](#code-intelligence)) |
 | Shortcut+Alt+Shift+O (Cmd+Option+Shift+O on macOS) | Navigate → Go to Symbol… (searches the project's symbols in the search popup, window-wide; [code-intelligence.md](code-intelligence.md); not while a terminal has the focus on Linux and Windows) |
+| Shortcut+Alt+Shift+G (Cmd+Option+Shift+G on macOS) | Navigate → Go to JSON/YAML Path… (the field of the focused JSON or YAML editor, disabled without one; see [Code intelligence](#code-intelligence)) |
 | F2 / Shift+F2 (F2 may need Fn on a Mac whose F keys control the Mac) | Navigate → Next Problem / Previous Problem in the focused code editor that shows diagnostics ([code-intelligence.md](code-intelligence.md); the editors' own bindings take the key first; F2 keeps its meaning in the explorer, the branch tree, the games and tables, which consume it before the accelerator; a focused terminal gives F2 to the shell) |
 | Shortcut+Shift+F | Navigate → Find in Files… (the popup over the files of the window; scoped to the folder selected in the focused explorer tree, searches the selection of a focused editor; also in a focused terminal; [find-in-files.md](find-in-files.md), see [Find in Files](#find-in-files)) |
 | Shortcut+K | Git → Commit… |
@@ -102,6 +103,8 @@ taken only while it shows, before the editor's own; otherwise they do what the t
 | Shift+F6 | Rename the name at the caret: a field at the name takes the focus (also Rename… in the context menu) |
 | Shortcut+F12 | File structure of the file in the search popup (Navigate → File Structure shows it; the editor's binding takes the key first) |
 | F2 / Shift+F2 | Next / previous problem (error or warning) of the file, wrapping around: the caret moves to its start and the hover opens there; "No problems shown in this file" at the caret when there is none (Navigate → Next Problem / Previous Problem show it; the editor's binding takes the key first). Not taken in an editor without diagnostics |
+| Shortcut+Alt+Shift+C (Cmd+Option+Shift+C on macOS) | In JSON and YAML editors: copy the key path at the caret in the jq / yq notation, with a "Copied …" note at the caret (the Copy JSON / YAML Path submenu of the context menu offers the other notations) |
+| Shortcut+Alt+Shift+G (Cmd+Option+Shift+G on macOS) | In JSON and YAML editors: Go to JSON / YAML Path…, a field at the top of the editor (Enter jumps, Escape closes; Navigate → Go to JSON/YAML Path… shows it) |
 | Shortcut+Alt+Shift+O | Go to Symbol… (Menus table above; search popup over the project's symbols) |
 | Escape (hover popup shown) | Hide the hover popup |
 | Escape (signature help shown) | Close the signature help (first, when the completion shows too) |
