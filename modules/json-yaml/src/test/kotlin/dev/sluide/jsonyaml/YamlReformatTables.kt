@@ -260,4 +260,28 @@ internal object YamlReformatTables {
                 y("¦a: [\n¦  \"x··\n¦\n¦  y\",\n¦  z\n¦]"),
             ),
         )
+
+    val explicitKeys =
+        listOf(
+            YamlRow(
+                "an explicit key entry shifts rigidly with its mapping",
+                y("¦x:\n¦    ? complex\n¦        key\n¦    :   value\n¦    other:   1"),
+                y("¦x:\n¦  ? complex\n¦      key\n¦  :   value\n¦  other: 1"),
+            ),
+            YamlRow(
+                "a sequence as an explicit key",
+                y("¦  ? - a\n¦    - b\n¦  : c"),
+                y("¦? - a\n¦  - b\n¦: c"),
+            ),
+            YamlRow(
+                "an explicit key in a mapping under a dash",
+                y("¦-     ? a\n¦      : b\n¦      c:  d"),
+                y("¦- ? a\n¦  : b\n¦  c: d"),
+            ),
+            YamlRow(
+                "a block scalar and a comment inside an explicit entry",
+                y("¦x:\n¦    ? a\n¦    # inside\n¦    : |\n¦        text\n¦    y: 1"),
+                y("¦x:\n¦  ? a\n¦  # inside\n¦  : |\n¦      text\n¦  y: 1"),
+            ),
+        )
 }

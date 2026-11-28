@@ -20,7 +20,16 @@ internal class YamlReformatTest {
         assertEquals(row.expected, row.reformatted())
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("explicitKeys")
+    fun `keeps explicit key entries as written`(row: YamlRow) {
+        assertEquals(row.expected, row.reformatted())
+    }
+
     companion object {
+        @JvmStatic
+        fun explicitKeys() = YamlReformatTables.explicitKeys
+
         @JvmStatic
         fun rows() = YamlReformatTables.layout
     }

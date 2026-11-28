@@ -127,7 +127,9 @@ internal class YamlReformat(
             YamlEv.DOC_END -> {}
 
             else -> {
-                return node(i, nextRole())
+                val role = nextRole()
+                val question = if (role == Role.KEY) explicitQuestion(i) else -1
+                return if (question >= 0) explicitEntry(i, question) else node(i, role)
             }
         }
         return i + 1
@@ -175,6 +177,64 @@ internal class YamlReformat(
             layoutFlow(i, next, nodeEnd)
         }
         if (role == Role.KEY) keyColon(start, nodeEnd)
+        return next
+    }
+
+    /** The offset of the `?` that starts the entry whose key is event [i], or -1 for a key without one. */
+    private fun explicitQuestion(i: Int): Int {
+        val index = scan.questions.lastBelow(scan.start[i])
+        if (index < 0) return -1
+        val question = scan.questions[index]
+        var p = question + 1
+        while (p < scan.start[i]) {
+            when {
+                text[p] == '#' && text[p - 1].isWhitespace() -> while (p < scan.start[i] && text[p] != '\n') p++
+                text[p].isWhitespace() -> p++
+                else -> return -1
+            }
+        }
+        return question
+    }
+
+    /**
+     * An entry with a `?` key: its lines are kept as written and move together with their mapping. Returns the index
+     * of the event after the entry's value.
+     */
+    private fun explicitEntry(
+        keyEvent: Int,
+        question: Int,
+    ): Int {
+        val frame = frames.last()
+        val delta = frame.newCol - frame.oldCol
+        setLead(question, frame.newCol)
+        var end = question + 1
+        var next = keyEvent
+        repeat(2) {
+            var depth = 0
+            do {
+                when (scan.kind[next]) {
+                    YamlEv.MAP, YamlEv.SEQ -> depth++
+                    YamlEv.END -> depth--
+                }
+                if (scan.kind[next] == YamlEv.SCALAR) {
+                    protectScalar(next)
+                    if (scan.flags[next] and YamlEv.BLOCK_SCALAR != 0 && scan.end[next] > scan.content[next]) {
+                        val from = lines.lineOf(scan.content[next])
+                        for (line in from + 1..lines.lineOf(scan.end[next] - 1)) shiftLine(line, delta, 0, true)
+                    }
+                }
+                val leaf = scan.kind[next] != YamlEv.MAP && scan.kind[next] != YamlEv.SEQ
+                if (leaf && (scan.kind[next] != YamlEv.END || scan.flags[next] and YamlEv.FLOW != 0)) {
+                    end = maxOf(end, scan.end[next])
+                }
+                next++
+            } while (depth > 0)
+        }
+        frame.expectKey = true
+        val first = lines.lineOf(question)
+        for (line in first + 1..lines.lineOf(end - 1)) {
+            if (plan.lead[line] < 0 && plan.mode[line] == YamlLinePlan.NORMAL) shiftLine(line, delta, 0, false)
+        }
         return next
     }
 
