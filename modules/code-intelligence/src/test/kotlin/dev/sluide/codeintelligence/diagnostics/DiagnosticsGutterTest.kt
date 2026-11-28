@@ -35,7 +35,7 @@ class DiagnosticsGutterTest {
 
     @Test
     fun `the rows are created again only when a shown line's marker changes`() {
-        gutter.show { diagnostics to editor.text }
+        gutter.show { diagnostics to { offset: Int -> editor.positionOf(offset).line } }
         assertEquals(1, editor.columns, "one column")
         assertEquals(0, editor.refreshes, "nothing to show yet")
 
@@ -61,6 +61,23 @@ class DiagnosticsGutterTest {
 
         gutter.show(null)
         assertEquals(3, editor.refreshes, "unbound: the marker goes")
+    }
+
+    @Test
+    fun `the markers are worked out once after a change, not again for every row`() {
+        var lookups = 0
+        diagnostics = listOf(on(1, DiagnosticSeverity.Error))
+        gutter.show {
+            diagnostics to { offset: Int ->
+                lookups++
+                offset / 2
+            }
+        }
+        assertEquals(1, lookups)
+
+        editor.column(0)
+        editor.column(2)
+        assertEquals(1, lookups, "rows without a marker ask the markers worked out")
     }
 
     @Test
@@ -98,7 +115,11 @@ class DiagnosticsGutterTest {
             column: (paragraph: Int) -> Node?,
         ) {
             columns++
+            this.column = column
         }
+
+        /** The last column added: the node of a row. */
+        var column: (Int) -> Node? = { null }
 
         override fun refreshGutter() {
             refreshes++

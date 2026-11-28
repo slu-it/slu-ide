@@ -1,6 +1,5 @@
 package dev.sluide.codeintelligence.diagnostics
 
-import dev.sluide.codeintelligence.binding.LineIndex
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import javafx.scene.Node
 import javafx.scene.control.Tooltip
@@ -15,9 +14,10 @@ private const val COLUMN_WIDTH = 12.0
 /**
  * The gutter column of one editor's diagnostics (ADR 0148): per line the icon of its worst diagnostic (hints have
  * none), with the messages as tooltip. An editor's gutter columns cannot be removed, so there is one per editor for its
- * life ([gutterOf] keeps it), showing the diagnostics of its current binding ([source]). The markers are
- * worked out when a row asks after a change; [changed] creates the shown rows again only if a shown line's marker
- * changed. FX thread.
+ * life ([gutterOf] keeps it), showing the diagnostics of its current owner ([source]): a language server's while the
+ * editor is bound, a diagnostics source's while one serves it (ADR 0196). The markers are worked out when a row asks
+ * after a change, through the owner's line lookup, never from the whole text; [changed] creates the shown rows again
+ * only if a shown line's marker changed. FX thread.
  */
 internal class DiagnosticsGutter(
     editor: ExtensibleCodeEditor,
@@ -25,8 +25,8 @@ internal class DiagnosticsGutter(
     // Weak: gutterOf keeps the gutters in a WeakHashMap by editor, whose values must not hold their keys.
     private val editorRef = WeakReference(editor)
 
-    /** The diagnostics shown and the text they are placed in, `null` while the editor is not bound. */
-    private var source: (() -> Pair<List<PlacedDiagnostic>, CharSequence>)? = null
+    /** The diagnostics shown and the line of an offset in the text they are placed in, `null` while none show. */
+    private var source: (() -> Pair<List<PlacedDiagnostic>, (Int) -> Int>)? = null
 
     /** The markers by line, `null` after a change until a row asks. */
     private var markers: Map<Int, LineMarker>? = null
@@ -39,7 +39,7 @@ internal class DiagnosticsGutter(
     }
 
     /** Shows the diagnostics [source] gives from now on, `null` for none. */
-    fun show(source: (() -> Pair<List<PlacedDiagnostic>, CharSequence>)?) {
+    fun show(source: (() -> Pair<List<PlacedDiagnostic>, (Int) -> Int>)?) {
         this.source = source
         changed()
     }
@@ -55,9 +55,9 @@ internal class DiagnosticsGutter(
 
     private fun currentMarkers(): Map<Int, LineMarker> =
         markers ?: run {
-            val (diagnostics, text) = source?.invoke() ?: (emptyList<PlacedDiagnostic>() to "")
-            val lines = if (diagnostics.isEmpty()) null else LineIndex(text)
-            lineMarkers(diagnostics) { offset -> lines?.lineOf(offset) ?: 0 }
+            val shown = source ?: return@run emptyMap()
+            val (diagnostics, lineOf) = shown()
+            lineMarkers(diagnostics, lineOf)
         }.also {
             markers = it
             lastMarkers = it

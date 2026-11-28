@@ -2,6 +2,7 @@ package dev.sluide.codeintelligence.diagnostics
 
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
+import dev.sluide.codeintelligence.binding.LineIndex
 import dev.sluide.codeintelligence.edits.BindingEditTarget
 import dev.sluide.codeintelligence.edits.WorkspaceEdits
 import dev.sluide.codeintelligence.quickfix.QuickFixes
@@ -35,7 +36,11 @@ internal class DiagnosticsFeature(
         val gutter = gutterOf(editor)
         val stylesheet = editor.addStylesheet(DIAGNOSTICS_CSS)
         val diagnostics = DocumentDiagnostics(binding, pullDelay, schedule) { gutter.changed() }
-        gutter.show { diagnostics.all to binding.document.text }
+        gutter.show {
+            // One line index per marker update, made only if a diagnostic asks for its line.
+            val lines = lazy(LazyThreadSafetyMode.NONE) { LineIndex(binding.document.text) }
+            diagnostics.all to { offset: Int -> lines.value.lineOf(offset) }
+        }
         val owner = EditorDiagnostics.own(editor) { diagnostics.all }
         val hover = binding.hovers.add(diagnosticHover({ diagnostics.all }, DIAGNOSTICS_CSS))
         val quickFixes = QuickFixes(binding, { diagnostics.all }, workspaceEdits(binding))
