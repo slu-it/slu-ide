@@ -1,0 +1,19 @@
+package dev.sluide.jsonyaml
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
+
+/** Comments and scalars of every kind. */
+internal class YamlReformatCommentsAndScalarsTest {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("comments")
+    fun `lays out comments`(row: YamlRow) {
+        assertEquals(row.expected, row.reformatted())
+    }
+
+    companion object {
+        @JvmStatic
+        fun comments() = YamlReformatTables.comments
+    }
+}

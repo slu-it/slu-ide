@@ -122,4 +122,49 @@ internal object YamlReformatTables {
             ),
             YamlRow("content after the marker has one space", y("¦---     value"), y("¦--- value")),
         )
+
+    val comments =
+        listOf(
+            YamlRow(
+                "an own-line comment takes the indentation of the next line",
+                y("¦a:\n¦    # about b\n¦    b: 1"),
+                y("¦a:\n¦  # about b\n¦  b: 1"),
+            ),
+            YamlRow(
+                "a comment at the end of a block stays with the block",
+                y("¦a:\n¦    b: 1\n¦    # end of a\n¦c: 2"),
+                y("¦a:\n¦  b: 1\n¦  # end of a\n¦c: 2"),
+            ),
+            YamlRow(
+                "a comment at column 0 before a document marker stays there",
+                y("¦a:\n¦    b: 1\n¦# next\n¦---\n¦c: 2"),
+                y("¦a:\n¦  b: 1\n¦# next\n¦---\n¦c: 2"),
+            ),
+            YamlRow(
+                "a trailing comment keeps its spacing",
+                y("¦a: 1   # c\n¦b:   2 #c2\n¦c:     # c3\n¦  d: 3"),
+                y("¦a: 1   # c\n¦b: 2 #c2\n¦c:     # c3\n¦  d: 3"),
+            ),
+            YamlRow(
+                "a comment between a key and its value line",
+                y("¦key:\n¦      # c\n¦      value"),
+                y("¦key:\n¦  # c\n¦  value"),
+            ),
+            YamlRow("an indented comment at the top goes to column 0", y("¦    # top\n¦a: 1"), y("¦# top\n¦a: 1")),
+            YamlRow(
+                "a comment at the end of the file stays with the last block",
+                y("¦a:\n¦    b: 1\n¦    # the end"),
+                y("¦a:\n¦  b: 1\n¦  # the end"),
+            ),
+            YamlRow(
+                "a comment in a mapping under a dash",
+                y("¦-   a: 1\n¦    # about b\n¦    b: 2"),
+                y("¦- a: 1\n¦  # about b\n¦  b: 2"),
+            ),
+            YamlRow(
+                "a shallower comment at the end of a nested block goes with the next line",
+                y("¦a:\n¦    b:\n¦        c: 1\n¦      # between\n¦    d: 2"),
+                y("¦a:\n¦  b:\n¦    c: 1\n¦  # between\n¦  d: 2"),
+            ),
+        )
 }

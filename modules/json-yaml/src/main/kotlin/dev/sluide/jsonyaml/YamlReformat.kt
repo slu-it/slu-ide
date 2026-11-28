@@ -250,10 +250,42 @@ internal class YamlReformat(
         }
     }
 
-    /** Lines no element decided keep their indentation. */
+    /** Lines no element decided keep their indentation, own-line comments follow their neighbours. */
     private fun finish() {
-        for (line in 0 until lines.count) {
-            if (plan.lead[line] < 0) plan.lead[line] = lines.indent(line)
+        val count = lines.count
+        val comments = BooleanArray(count)
+        for (line in 0 until count) {
+            if (plan.lead[line] >= 0 || lines.isBlank(line)) continue
+            if (text[lines.firstContent(line)] == '#') comments[line] = true else plan.lead[line] = lines.indent(line)
         }
+        val next = IntArray(count)
+        var following = -1
+        for (line in count - 1 downTo 0) {
+            next[line] = following
+            if (!comments[line] && !lines.isBlank(line)) following = line
+        }
+        var previous = -1
+        for (line in 0 until count) {
+            if (comments[line]) {
+                plan.lead[line] = commentLead(line, previous, next[line])
+            } else if (!lines.isBlank(line)) {
+                previous = line
+            }
+        }
+    }
+
+    /**
+     * The indentation of the own-line comment [line] between the content lines [previous] and [next] (-1: none): the
+     * next line's, except at the end of a block, where the comment is no deeper than the block's last line.
+     */
+    private fun commentLead(
+        line: Int,
+        previous: Int,
+        next: Int,
+    ): Int {
+        val depth = lines.indent(line)
+        val nextDepth = if (next >= 0) lines.indent(next) else 0
+        if (nextDepth < depth && previous >= 0 && depth >= lines.indent(previous)) return plan.lead[previous]
+        return if (next >= 0) plan.lead[next] else 0
     }
 }
