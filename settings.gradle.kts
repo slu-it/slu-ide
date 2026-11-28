@@ -74,6 +74,7 @@ include("modules:code-intelligence")
 include("modules:code-review")
 include("modules:find-in-files")
 include("modules:plantuml")
+include("modules:json-yaml")
 include("ide")
 // Build tools that are not capability modules (docs/architecture.md, "Build tools").
 include("tools:pitest-kotlin")
