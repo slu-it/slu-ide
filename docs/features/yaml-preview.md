@@ -29,6 +29,8 @@ YAML files show their highlighted source with a formatted, foldable view beside 
 - **Folds are kept** when the file is saved or changes on disk, by the node's path (`/0/spec/containers/1`: the
   document's index, then keys and item indices); a new or moved node opens. An invalid, empty or cut-off save in
   between does not lose the folds; a node missing from a valid save is forgotten.
+- **Right-click a node:** Copy YAML Path ▸ for that node ([json-yaml-paths.md](json-yaml-paths.md)); while the editor
+  has unsaved changes the items are disabled, as the preview shows the saved file.
 - **Copy Formatted:** the button after the fold buttons (while the preview shows) puts the formatted text, as the view
   shows it, on the clipboard: block style, indented with 2 spaces, flow collections expanded, scalars as written,
   comments dropped, `---` between documents, a trailing newline (a block scalar that ended the file without one gets

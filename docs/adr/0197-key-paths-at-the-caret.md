@@ -89,6 +89,16 @@ format, built in the background like the checks, and shown without a language se
   among those its own window's `KeyPathFeature` attached (`KeyPathNavigations`, one per window like
   `ProblemNavigations`, so another window's editor, whose focus owner survives the window's deactivation, is never
   found) and is disabled while none is focused (`goToKeyPathBlocker()`: "no editor with key paths focused").
+- **Preview menu** (`keypath/PreviewKeyPathMenu`): the editor hook `ExtensibleCodeEditor.addPreviewMenuItems(items):
+  AutoCloseable` (file-viewers, default no-op; the code view keeps the providers, removable by the handle) with the
+  public accessor `CodeEditor.previewMenuItems(EditorMenuTarget)` that a preview asks. The previews page script's
+  `contextmenu` listener finds the nearest `data-line` node, prevents the page's own menu and calls
+  `sluideBridge.contextMenu(line, x, y)` (viewport point; `PreviewContextMenu` maps it with `localToScreen` and the
+  page zoom and shows a JavaFX `ContextMenu` when the source answers items; no node, no menu). `KeyPathEditors.register`
+  attaches the provider to the editor and closes it with the entry. The provider maps the line to its first non-blank
+  character and asks `placeAt`; while the editor is dirty the submenu `Copy JSON Path` holds one disabled note
+  `(save first: the preview shows the saved file)`, as `data-line` is a line of the saved text; a stale index gives
+  `(checking…)`; no place, no items. `keyPathCopyItems` builds the copy items (`label   text`, disabled with the reason).
 - **Later in round 2:** the JSON and YAML index (`json-yaml`), the preview's copy menu and the wiring in `ide` come in
   their own packages; they amend this ADR where they decide more.
 

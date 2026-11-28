@@ -282,6 +282,9 @@ the Bicep graph and `BicepParamFileViewer`.
     - `addBanner(node)` shows a banner above the text, below the find bar and the view's own banners, until closed.
     - `addStatusItem(node)` shows an item in a bar below the text (`.code-status-bar`, after the items added before it,
       hidden while empty) until closed; embedded editors show it too.
+    - `addPreviewMenuItems(items)` adds items for a place in the rendered view of the editor's text (a preview): `items`
+      is asked when the user right-clicks a node there, with the node's source line, column 0 and no selection;
+      closing the handle removes it. A preview asks `CodeEditor.previewMenuItems(target)`.
     - `lock()` makes the text read-only until every lock is closed (closing one twice is harmless): typing, pasting,
       `replaceText` and the find bar's Replace and Replace All change nothing and `canReplaceText` is false, while
       caret, selection, copy, find and scrolling work. Saving still works, and a change on disk still reloads the text.

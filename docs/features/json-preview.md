@@ -24,6 +24,8 @@ JSON files show their highlighted source with a formatted, foldable view beside 
   every node that was closed stays closed (nodes are identified by their JSON Pointer, so duplicate keys fold
   together; a node that is new or moved opens). An invalid, empty or cut-off save in between does not lose the folds
   either; they come back when the text is valid again, but a node missing from a valid save is forgotten.
+- **Right-click a node:** Copy JSON Path ▸ for that node ([json-yaml-paths.md](json-yaml-paths.md)); while the editor
+  has unsaved changes the items are disabled, as the preview shows the saved file.
 - **Copy Formatted:** the button after the fold buttons (while the preview shows) puts the formatted text, as the view
   shows it, on the clipboard: indented with 2 spaces, comments dropped, numbers as written, a trailing newline. It is
   the saved text, so unsaved edits are not included, and there is no value limit. If the saved file is invalid or
