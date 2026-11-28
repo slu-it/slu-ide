@@ -49,7 +49,11 @@ internal class YamlSortModel(
     }
 
     private val frames = ArrayList<Frame>()
-    private val tokenize: (Int, Int, GapTokens) -> Unit = { from, to, tokens -> gapTokens(from, to, tokens) }
+    private val tokenize: (
+        Int,
+        Int,
+        GapTokens,
+    ) -> Unit = { from, to, tokens -> YamlSortText.gapTokens(text, from, to, tokens) }
 
     /** True once a collection would nest deeper than the limit; the walk must stop. */
     var tooDeep = false
@@ -105,18 +109,7 @@ internal class YamlSortModel(
         val start = offsets.offset(event.startMark)
         val end = offsets.offset(event.endMark)
         val block = event.scalarStyle == ScalarStyle.LITERAL || event.scalarStyle == ScalarStyle.FOLDED
-        leaf(position, start, if (block) trimBlockScalar(start, end) else end, event)
-    }
-
-    /** A block scalar's end mark lies behind its trailing blank lines; the content ends on the last non-blank line. */
-    private fun trimBlockScalar(
-        start: Int,
-        end: Int,
-    ): Int {
-        var q = end
-        while (q > start && text[q - 1].isWhitespace()) q--
-        while (q < end && text[q] != '\n' && text[q] != '\r') q++
-        return q
+        leaf(position, start, if (block) YamlSortText.trimBlockScalar(text, start, end) else end, event)
     }
 
     private fun leaf(
@@ -167,7 +160,9 @@ internal class YamlSortModel(
         valueEnd: Int,
     ) {
         val rank = if (parent.merge) 0 else 1
-        parent.members.add(SortMember(parent.key, rank, contentStart(parent.keyStart), valueEnd, parent.nested))
+        parent.members.add(
+            SortMember(parent.key, rank, YamlSortText.explicitStart(text, parent.keyStart), valueEnd, parent.nested),
+        )
         parent.nested = ArrayList()
         parent.lastEnd = valueEnd
         parent.key = ""
@@ -243,89 +238,15 @@ internal class YamlSortModel(
             ContainerPlan.resolve(text, members, tokenize, frame.openEnd, closeStart, -1)
             return mutableListOf(ContainerPlan.planCommas(text, members, order, frame.openEnd, closeStart, tracker))
         }
-        val lineEnd = lineEnd(members.last().valueEnd, text.length)
-        ContainerPlan.resolve(text, members, tokenize, -1, lineEnd, attachedAbove(members[0].keyStart))
+        val lineEnd = YamlSortText.lineEnd(text, members.last().valueEnd, text.length)
+        ContainerPlan.resolve(
+            text,
+            members,
+            tokenize,
+            -1,
+            lineEnd,
+            YamlSortText.attachedAbove(text, members[0].keyStart),
+        )
         return mutableListOf(ContainerPlan.planBlock(members, order, tracker))
-    }
-
-    /** The start of an explicit key's `?` indicator before [keyStart], else [keyStart]. */
-    private fun contentStart(keyStart: Int): Int {
-        var p = keyStart - 1
-        while (p >= 0 && text[p].isWhitespace()) p--
-        if (p < 0 || p + 1 >= keyStart || text[p] != '?') return keyStart
-        var before = p - 1
-        while (before >= 0 && (text[before] == ' ' || text[before] == '\t')) before--
-        val flowStart = before >= 0 && (text[before] == '{' || text[before] == ',')
-        return if (flowStart || onlyDashesBefore(p)) p else keyStart
-    }
-
-    /** Whether only blanks and block sequence dashes stand before [p] on its line. */
-    private fun onlyDashesBefore(p: Int): Boolean {
-        var i = p - 1
-        while (i >= 0 && text[i] != '\n' && text[i] != '\r') {
-            if (text[i] != ' ' && text[i] != '\t' && text[i] != '-') return false
-            i--
-        }
-        return true
-    }
-
-    /** The start of the own-line comments directly above the key at [keyStart] (no blank line between), else it. */
-    private fun attachedAbove(keyStart: Int): Int {
-        var lineStart = text.lastIndexOf('\n', keyStart - 1) + 1
-        for (i in lineStart until keyStart) if (text[i] != ' ' && text[i] != '\t') return keyStart
-        var attach = keyStart
-        while (lineStart > 0) {
-            var previousEnd = lineStart - 1
-            if (previousEnd > 0 && text[previousEnd - 1] == '\r') previousEnd--
-            val previousStart = text.lastIndexOf('\n', previousEnd - 1) + 1
-            var q = previousStart
-            while (q < previousEnd && (text[q] == ' ' || text[q] == '\t')) q++
-            if (q >= previousEnd || text[q] != '#') break
-            attach = q
-            lineStart = previousStart
-        }
-        return attach
-    }
-
-    private fun lineEnd(
-        from: Int,
-        to: Int,
-    ): Int {
-        var p = from
-        while (p < to && text[p] != '\n' && text[p] != '\r') p++
-        return p
-    }
-
-    /** The comments and commas in a gap between members; anything else ends the list. */
-    private fun gapTokens(
-        from: Int,
-        to: Int,
-        into: GapTokens,
-    ) {
-        into.clear()
-        var p = from
-        while (p < to) {
-            val c = text[p]
-            when {
-                c == ',' -> {
-                    into.add(p, p + 1, GapTokens.COMMA)
-                    p++
-                }
-
-                c == '#' -> {
-                    val end = lineEnd(p, to)
-                    into.add(p, end, GapTokens.LINE)
-                    p = end
-                }
-
-                c.isWhitespace() -> {
-                    p++
-                }
-
-                else -> {
-                    return
-                }
-            }
-        }
     }
 }
