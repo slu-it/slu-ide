@@ -28,6 +28,16 @@ class JsonSortKeysTest {
         assertEquals(expected, sortedJson(input, JsonDialect.LINES))
     }
 
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("unchanged")
+    fun `is unchanged when nothing has to move`(
+        name: String,
+        input: String,
+        dialect: JsonDialect,
+    ) {
+        assertEquals(FormatOutcome.Unchanged, SortKeys.json(input, dialect, null, 0))
+    }
+
     companion object {
         fun sortedJson(
             text: String,
@@ -145,6 +155,19 @@ class JsonSortKeysTest {
                     "{\"b\":1,\"a\":2}\n\n[{\"y\":1,\"x\":2}]",
                     "{\"a\":2,\"b\":1}\n\n[{\"x\":2,\"y\":1}]",
                 ),
+            )
+
+        @JvmStatic
+        fun unchanged(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("sorted", """{"a": 1, "B": 2, "c": {"x": 1, "y": 2}}""", JsonDialect.JSONC),
+                Arguments.of("empty text", "", JsonDialect.JSONC),
+                Arguments.of("blank text", " \n\t", JsonDialect.STRICT),
+                Arguments.of("empty containers", "{}", JsonDialect.STRICT),
+                Arguments.of("no objects", "[3, 1, 2]", JsonDialect.STRICT),
+                Arguments.of("a scalar", "\"b\"", JsonDialect.STRICT),
+                Arguments.of("a comma on its own line", "{\"a\": 1 // c\n, \"b\": 2}", JsonDialect.JSONC),
+                Arguments.of("sorted lines", "{\"a\":1}\n\n{\"a\":1,\"b\":2}\n", JsonDialect.LINES),
             )
     }
 }

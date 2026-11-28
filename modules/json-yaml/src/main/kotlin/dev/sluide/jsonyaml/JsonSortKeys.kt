@@ -24,6 +24,15 @@ internal class JsonSortKeys(
         val builder = FormatBuilder(maxLength)
         SortPlan.write(SortPlan.region(0, text.length, walk.roots), text, builder, cancelled)
         val built = builder.toString()
-        return FormatOutcome.Changed(0, text.length, built, 0)
+        return FormatFinish.finish(
+            "Sort Keys",
+            text,
+            0,
+            text.length,
+            built,
+            caret,
+            keepsData = { true },
+            anchor = { CaretAnchor(0) },
+        )
     }
 }
