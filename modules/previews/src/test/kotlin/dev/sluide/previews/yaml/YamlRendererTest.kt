@@ -29,6 +29,60 @@ class YamlRendererTest {
 
     private fun error(doc: Document): String? = doc.selectFirst("p.fold-error")?.text()
 
+    /** The source text each element with a `data-offset` points at, its first [length] characters. */
+    private fun pointedAt(
+        text: String,
+        doc: Document,
+        length: Int,
+    ) = doc.select("[data-offset]").map { text.substring(it.attr("data-offset").toInt()).take(length) }
+
+    @Test
+    fun `a sequence item that is a mapping points at its first key, not at the dash`() {
+        val text = "- name: app\n  image: x\n"
+
+        assertEquals(listOf("name", "imag"), pointedAt(text, page(text), 4))
+    }
+
+    @Test
+    fun `members point at their key and items at their value, also inside flow collections`() {
+        val text = "a: {b: 1, c: [x, y]}\n"
+
+        assertEquals(listOf("a", "b", "c", "x", "y"), pointedAt(text, page(text), 1))
+    }
+
+    @Test
+    fun `the lines of a multi-line scalar point at the node they belong to`() {
+        val text = "a: |\n  one\n  two\nb: 1\n"
+
+        assertEquals(
+            listOf("0", "0", "0", "" + text.indexOf("b:")),
+            page(text).select("div[data-offset]").map {
+                it.attr("data-offset")
+            },
+        )
+    }
+
+    @Test
+    fun `offsets count UTF-16 units past non-BMP characters`() {
+        val text = "\uD83D\uDE00: 1\nb: 2\n"
+
+        assertEquals(
+            text.indexOf("b:"),
+            page(text)
+                .select("div[data-offset]")
+                .last()
+                ?.attr("data-offset")
+                ?.toInt(),
+        )
+    }
+
+    @Test
+    fun `offsets stay in the text given when it starts with a byte order mark`() {
+        val text = "\uFEFFa: 1\n"
+
+        assertEquals(listOf("a:"), pointedAt(text, page(text), 2))
+    }
+
     @Test
     fun `nested structure with paths and source lines`() {
         val doc = page(YamlFixtures.kubernetes)

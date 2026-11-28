@@ -8,8 +8,9 @@ import java.util.Locale
  * Renders JSON as a formatted page for the preview (ADR 0017): one line per member or element, every non-empty object
  * and array a `<details>` that can be folded, with its JSON Pointer (`data-path`, for `collapsed` and the page's
  * `sluide.folds.collapsed()`) and the source line it starts on (`data-line`, 0-based like the other previews, for scroll
- * sync). A page that is not complete (empty, with an error, or cut off at [MAX_VALUES]) also keeps the `collapsed` it
- * was given in a hidden `#fold-state` element, which `collapsed()` reports for containers the page lacks, so folds
+ * sync) and the offset in the text where it starts (`data-offset`, UTF-16 units: its key for a member, else its value).
+ * A page that is not complete (empty, with an error, or cut off at [MAX_VALUES]) also keeps the `collapsed` it was
+ * given in a hidden `#fold-state` element, which `collapsed()` reports for containers the page lacks, so folds
  * survive an invalid save in between; a complete page reports only what it shows closed. At most [MAX_VALUES] values
  * are shown. Comments and trailing commas are accepted and dropped; key order, duplicate keys and the spelling of
  * numbers are kept (duplicate keys share a JSON Pointer, so they fold together).
@@ -38,7 +39,7 @@ internal object JsonRenderer {
     ): String {
         // Editors may save a byte order mark.
         val source = text.removePrefix("\uFEFF")
-        val parsed = if (source.isBlank()) null else JsonTree.parse(source, maxValues)
+        val parsed = if (source.isBlank()) null else JsonTree.parse(source, maxValues, text.length - source.length)
         return HtmlPage.render(
             dark,
             listOf(stylesheet, treeStylesheet),
@@ -80,7 +81,11 @@ internal object JsonRenderer {
             writeContainer(node, path, collapsed, separator)
             return
         }
-        append("<div data-line=\"").append(node.line).append("\">")
+        append("<div data-line=\"")
+            .append(node.line)
+            .append("\" data-offset=\"")
+            .append(node.offset)
+            .append("\">")
         writeKey(node)
         when (node.kind) {
             JsonKind.OBJECT -> {
@@ -124,6 +129,8 @@ internal object JsonRenderer {
             .append(HtmlPage.escape(path))
             .append("\" data-line=\"")
             .append(node.line)
+            .append("\" data-offset=\"")
+            .append(node.offset)
             .append("\">")
         append("<summary>")
         writeKey(node)

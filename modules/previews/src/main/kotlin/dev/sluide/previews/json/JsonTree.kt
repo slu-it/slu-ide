@@ -16,12 +16,16 @@ internal enum class JsonKind(
     KEYWORD,
 }
 
-/** A JSON value; [text] is empty for containers, the spelling of the value otherwise; [line] is 0-based. */
+/**
+ * A JSON value; [text] is empty for containers, the spelling of the value otherwise; [line] is 0-based. [offset] is the
+ * UTF-16 offset in the parsed text where its member starts (the key), else the value.
+ */
 internal class JsonValue(
     val kind: JsonKind,
     val key: String?,
     val text: String,
     val line: Int,
+    val offset: Int,
 ) {
     val children = ArrayList<JsonValue>()
 }
@@ -46,10 +50,13 @@ internal object JsonTree {
 
     /**
      * The values of [text] as a tree: all that precedes the first error (reported as such), or the first [maxValues].
+     * Offsets are Jackson's char offsets in [text] (UTF-16 units for a string) plus [shift], for text that was cut off
+     * at the front.
      */
     fun parse(
         text: String,
         maxValues: Int,
+        shift: Int = 0,
     ): ParsedJson {
         var root: JsonValue? = null
         var error: String? = null
@@ -59,12 +66,14 @@ internal object JsonTree {
             mapper.createParser(text).use { parser ->
                 var key: String? = null
                 var keyLine = 0
+                var keyOffset = 0
                 var count = 0
                 while (true) {
                     val token = parser.nextToken() ?: break
                     if (token == JsonToken.PROPERTY_NAME) {
                         key = parser.currentName()
                         keyLine = parser.currentTokenLocation().lineNr - 1
+                        keyOffset = parser.currentTokenLocation().charOffset.toInt() + shift
                         continue
                     }
                     if (token == JsonToken.END_OBJECT || token == JsonToken.END_ARRAY) {
@@ -90,7 +99,15 @@ internal object JsonTree {
                         }
                     // A member starts at its key, an element or the root at its value.
                     val line = if (key != null) keyLine else parser.currentTokenLocation().lineNr - 1
-                    val node = JsonValue(kind, key, if (kind.container) "" else parser.text, line)
+                    val offset =
+                        if (key !=
+                            null
+                        ) {
+                            keyOffset
+                        } else {
+                            parser.currentTokenLocation().charOffset.toInt() + shift
+                        }
+                    val node = JsonValue(kind, key, if (kind.container) "" else parser.text, line, offset)
                     key = null
                     if (stack.isEmpty()) root = node else stack.last().children += node
                     if (kind.container) stack += node

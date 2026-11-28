@@ -38,6 +38,7 @@ internal object YamlText {
         override fun line(
             parts: List<YamlPart>,
             line: Int?,
+            offset: Int?,
             end: String,
         ) {
             if (parts.isNotEmpty()) {
@@ -50,11 +51,12 @@ internal object YamlText {
         override fun open(
             parts: List<YamlPart>,
             line: Int,
+            offset: Int,
             path: String?,
             size: String,
             end: String,
         ) {
-            line(parts, line, end)
+            line(parts, line, offset, end)
             depth++
         }
 

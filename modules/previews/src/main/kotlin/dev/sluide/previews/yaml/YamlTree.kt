@@ -19,11 +19,13 @@ import java.util.Locale
 
 /**
  * A node of the YAML a preview shows. [properties] are its anchor and tag as written (`&base`, `!!str`, `!Ref`), in
- * source order; [line] is the 0-based source line it starts on (at its first property, if any).
+ * source order; [line] is the 0-based source line and [offset] the UTF-16 offset it starts at (at its first property,
+ * if any).
  */
 internal sealed class YamlNode(
     val properties: List<String>,
     val line: Int,
+    val offset: Int,
 )
 
 /**
@@ -35,23 +37,26 @@ internal sealed class YamlNode(
 internal class YamlScalar(
     properties: List<String>,
     line: Int,
+    offset: Int,
     val style: ScalarStyle,
     val value: String,
     val lines: List<String>,
     val breaks: List<String>,
     val valueLine: Int,
-) : YamlNode(properties, line)
+) : YamlNode(properties, line, offset)
 
 /** An alias (`*name`), never expanded. */
 internal class YamlAlias(
     val name: String,
     line: Int,
-) : YamlNode(emptyList(), line)
+    offset: Int,
+) : YamlNode(emptyList(), line, offset)
 
 internal class YamlMapping(
     properties: List<String>,
     line: Int,
-) : YamlNode(properties, line) {
+    offset: Int,
+) : YamlNode(properties, line, offset) {
     /** In source order, duplicate keys kept. */
     val entries = ArrayList<YamlEntry>()
 }
@@ -59,7 +64,8 @@ internal class YamlMapping(
 internal class YamlSequence(
     properties: List<String>,
     line: Int,
-) : YamlNode(properties, line) {
+    offset: Int,
+) : YamlNode(properties, line, offset) {
     val items = ArrayList<YamlNode>()
 }
 
@@ -110,9 +116,11 @@ internal object YamlParser {
             codePointLimit = Int.MAX_VALUE
         }
 
+    /** [shift] is added to the nodes' offsets, for [text] that was cut off at the front (a byte order mark). */
     fun parse(
         text: String,
         maxNodes: Int,
+        shift: Int = 0,
     ): ParsedYaml {
         val source = YamlSource(text)
         val documents = ArrayList<YamlDocument>()
@@ -144,7 +152,7 @@ internal object YamlParser {
                             break
                         }
                         count++
-                        val node = node(event, source)
+                        val node = node(event, source, shift)
                         attach(node, stack.lastOrNull(), documents.lastOrNull() ?: break)
                         if (isCollection) stack += node
                     }
@@ -161,28 +169,38 @@ internal object YamlParser {
     private fun node(
         event: NodeEvent,
         source: YamlSource,
+        shift: Int,
     ): YamlNode {
         val start = source.offset(event.startMark)
         val end = source.offset(event.endMark)
         val line = source.line(start)
         return when (event) {
             is AliasEvent -> {
-                YamlAlias(event.anchor, line)
+                YamlAlias(event.anchor, line, start + shift)
             }
 
             is ScalarEvent -> {
                 val written = source.properties(start, end, event.anchor, event.tag)
                 val text = source.scalarLines(written.valueStart, end, event.scalarStyle, event.value)
                 val valueLine = source.line(minOf(written.valueStart, end))
-                YamlScalar(written.properties, line, event.scalarStyle, event.value, text.lines, text.breaks, valueLine)
+                YamlScalar(
+                    written.properties,
+                    line,
+                    start + shift,
+                    event.scalarStyle,
+                    event.value,
+                    text.lines,
+                    text.breaks,
+                    valueLine,
+                )
             }
 
             is MappingStartEvent -> {
-                YamlMapping(source.properties(start, end, event.anchor, event.tag).properties, line)
+                YamlMapping(source.properties(start, end, event.anchor, event.tag).properties, line, start + shift)
             }
 
             is SequenceStartEvent -> {
-                YamlSequence(source.properties(start, end, event.anchor, event.tag).properties, line)
+                YamlSequence(source.properties(start, end, event.anchor, event.tag).properties, line, start + shift)
             }
 
             else -> {

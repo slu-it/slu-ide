@@ -14,12 +14,15 @@ internal class YamlPart(
  */
 internal interface YamlSink {
     /**
-     * A line; [line] is the 0-based source line it shows, if it has one. An empty [parts] is an empty line. [end] is the
-     * line break that ends it in the text: `\n`, or a line or paragraph separator (LS, PS) a scalar holds as written.
+     * A line; [line] is the 0-based source line it shows, if it has one, and [offset] the UTF-16 offset in the source
+     * text of the node it shows (its key for a member, else its value; a continuation line of a scalar its node's). An
+     * empty [parts] is an empty line. [end] is the line break that ends it in the text: `\n`, or a line or paragraph
+     * separator (LS, PS) a scalar holds as written.
      */
     fun line(
         parts: List<YamlPart>,
         line: Int?,
+        offset: Int?,
         end: String = "\n",
     )
 
@@ -30,6 +33,7 @@ internal interface YamlSink {
     fun open(
         parts: List<YamlPart>,
         line: Int,
+        offset: Int,
         path: String?,
         size: String,
         end: String = "\n",
@@ -51,8 +55,8 @@ internal class YamlLayout(
     fun write(documents: List<YamlDocument>) {
         documents.forEachIndexed { index, document ->
             // Directives belong to the next document only after an explicit end of the one before.
-            if (index > 0 && document.directives.isNotEmpty()) sink.line(Line().word("...", KEYWORD), null)
-            document.directives.forEach { sink.line(Line().word(it, ANNOTATION), null) }
+            if (index > 0 && document.directives.isNotEmpty()) sink.line(Line().word("...", KEYWORD), null, null)
+            document.directives.forEach { sink.line(Line().word(it, ANNOTATION), null, null) }
             val root = document.root
             val rootProperties = root.isFilledCollection() && root?.properties?.isNotEmpty() == true
             // Without content, only the marker makes it a document.
@@ -60,7 +64,7 @@ internal class YamlLayout(
             if (index > 0 || document.directives.isNotEmpty() || rootProperties || empty) {
                 val marker = Line().word("---", KEYWORD)
                 if (rootProperties && root != null) marker.properties(root)
-                sink.line(marker, document.line.takeIf { document.explicit })
+                sink.line(marker, document.line.takeIf { document.explicit }, null)
             }
             if (root != null && !empty) root(root, "/$index")
         }
@@ -73,7 +77,7 @@ internal class YamlLayout(
         when {
             node is YamlMapping && node.entries.isNotEmpty() -> entries(node, path, 0)
             node is YamlSequence && node.items.isNotEmpty() -> items(node, path)
-            else -> value(Line(), node, path, node.line)
+            else -> value(Line(), node, path, node.line, node.offset)
         }
     }
 
@@ -93,7 +97,7 @@ internal class YamlLayout(
                 }
             val entryPath = path?.let { "$it/$segment" }
             if (isSimpleKey(key)) {
-                value(Line().key(key), entry.value, entryPath, key.line)
+                value(Line().key(key), entry.value, entryPath, key.line, key.offset)
             } else {
                 // A key that is no fold of its own: its folds would need paths of their own.
                 item("?", key, null)
@@ -119,12 +123,12 @@ internal class YamlLayout(
         val first = (node as? YamlMapping)?.entries?.firstOrNull()
         if (first != null && node.properties.isEmpty() && isSimpleKey(first.key) && !first.value.isFilledCollection()) {
             inline(head.key(first.key), first.value)
-            sink.open(head, node.line, path, size(node), head.end)
-            (first.value as? YamlScalar)?.let(::continuation)
+            sink.open(head, node.line, node.offset, path, size(node), head.end)
+            (first.value as? YamlScalar)?.let { continuation(it, first.key.offset) }
             entries(node as YamlMapping, path, 1)
             sink.close()
         } else {
-            value(head, node, path, node.line)
+            value(head, node, path, node.line, node.offset)
         }
     }
 
@@ -134,14 +138,15 @@ internal class YamlLayout(
         node: YamlNode?,
         path: String?,
         line: Int,
+        offset: Int,
     ) {
         if (inline(head, node)) {
-            sink.line(head, line, head.end)
-            (node as? YamlScalar)?.let(::continuation)
+            sink.line(head, line, offset, head.end)
+            (node as? YamlScalar)?.let { continuation(it, offset) }
             return
         }
         head.properties(checkNotNull(node))
-        sink.open(head, line, path, size(node))
+        sink.open(head, line, offset, path, size(node))
         when (node) {
             is YamlMapping -> entries(node, path, 0)
             is YamlSequence -> items(node, path)
@@ -184,16 +189,19 @@ internal class YamlLayout(
 
     /**
      * The lines of [scalar] after its first, 2 columns in from the line it starts on, each with the source line it is
-     * on (NEL, LS and PS end no line in the editor).
+     * on (NEL, LS and PS end no line in the editor) and the [offset] of the node they belong to.
      */
-    private fun continuation(scalar: YamlScalar) {
+    private fun continuation(
+        scalar: YamlScalar,
+        offset: Int,
+    ) {
         val style = scalarStyle(scalar)
         var line = scalar.valueLine
         for (index in 1 until scalar.lines.size) {
             if (scalar.breaks[index - 1] in editorBreaks) line++
             val text = scalar.lines[index]
             val parts = if (text.isEmpty()) emptyList() else listOf(YamlPart("  ", null), YamlPart(text, style))
-            sink.line(parts, line, end(scalar, index))
+            sink.line(parts, line, offset, end(scalar, index))
         }
     }
 

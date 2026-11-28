@@ -16,6 +16,44 @@ class JsonRendererTest {
         collapsed: Set<String> = emptySet(),
     ): Document = Jsoup.parse(JsonRenderer.render(text, false, collapsed))
 
+    /** The source text each element with a `data-offset` points at, its first [length] characters. */
+    private fun pointedAt(
+        text: String,
+        doc: Document,
+        length: Int,
+    ) = doc.select("[data-offset]").map { text.substring(it.attr("data-offset").toInt()).take(length) }
+
+    @Test
+    fun `every node carries the offset of its key, else its value, in the source text`() {
+        val text = "{\"a\":{\"b\":1},\"c\":[true,\"x\"]}"
+
+        assertEquals(
+            listOf("{\"a", "\"a\"", "\"b\"", "\"c\"", "tru", "\"x\""),
+            pointedAt(text, page(text), 3),
+        )
+    }
+
+    @Test
+    fun `offsets count UTF-16 units past non-BMP characters`() {
+        val text = "{\"\uD83D\uDE00\":1,\"b\":2}"
+
+        assertEquals(
+            text.indexOf("\"b\""),
+            page(text)
+                .select("div[data-offset]")
+                .last()
+                ?.attr("data-offset")
+                ?.toInt(),
+        )
+    }
+
+    @Test
+    fun `offsets stay in the text given when it starts with a byte order mark`() {
+        val text = "\uFEFF{\"a\":1}"
+
+        assertEquals(listOf("{\"a", "\"a\""), pointedAt(text, page(text), 3))
+    }
+
     @Test
     fun `nested structure with paths and source lines`() {
         val doc = page("{\n  \"a\": [1, {\"b\": null}],\n  \"c\": true\n}")

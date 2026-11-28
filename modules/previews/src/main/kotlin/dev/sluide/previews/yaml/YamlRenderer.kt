@@ -37,7 +37,7 @@ internal object YamlRenderer {
     ): String {
         // Editors may save a byte order mark.
         val source = text.removePrefix("\uFEFF")
-        val parsed = if (source.isBlank()) null else YamlParser.parse(source, maxNodes)
+        val parsed = if (source.isBlank()) null else YamlParser.parse(source, maxNodes, text.length - source.length)
         return HtmlPage.render(
             dark,
             listOf(stylesheet, treeStylesheet),
@@ -76,10 +76,12 @@ internal object YamlRenderer {
         override fun line(
             parts: List<YamlPart>,
             line: Int?,
+            offset: Int?,
             end: String,
         ) {
             out.append("<div")
             if (line != null) out.append(" data-line=\"").append(line).append('"')
+            if (offset != null) out.append(" data-offset=\"").append(offset).append('"')
             out.append('>')
             // An empty div would take no height.
             if (parts.isEmpty()) out.append("<br>") else write(parts)
@@ -89,13 +91,14 @@ internal object YamlRenderer {
         override fun open(
             parts: List<YamlPart>,
             line: Int,
+            offset: Int,
             path: String?,
             size: String,
             end: String,
         ) {
             folds += path != null
             if (path == null) {
-                line(parts, line)
+                line(parts, line, offset)
                 out.append("<div class=\"children\">")
                 return
             }
@@ -106,6 +109,8 @@ internal object YamlRenderer {
                 .append(HtmlPage.escape(path))
                 .append("\" data-line=\"")
                 .append(line)
+                .append("\" data-offset=\"")
+                .append(offset)
                 .append("\"><summary>")
             write(parts)
             out.append("<span class=\"tail\"> … ").append(size).append("</span></summary><div class=\"children\">")
