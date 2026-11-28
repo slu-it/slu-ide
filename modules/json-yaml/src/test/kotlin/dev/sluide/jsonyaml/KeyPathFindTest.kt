@@ -281,4 +281,10 @@ class KeyPathFindTest {
         val index = checkNotNull(KeyPaths.json(text, JsonDialect.STRICT))
         assertEquals(KeyPathFind.Found(2), index.find(".a", 0))
     }
+
+    @Test
+    fun `a blank text says the document has no value`() {
+        val index = checkNotNull(KeyPaths.json(" ", JsonDialect.STRICT))
+        assertEquals(KeyPathFind.NotFound("Not found: the document at the caret has no value"), index.find(".a", 0))
+    }
 }

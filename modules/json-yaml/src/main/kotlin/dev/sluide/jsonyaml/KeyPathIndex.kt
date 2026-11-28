@@ -69,7 +69,7 @@ class KeyPathIndex internal constructor(
             }
         val document = docs.nearest(near)
         val root = if (document < 0) -1 else docs.root(document)
-        if (root < 0) return KeyPathFind.NotFound("Not found: no value here")
+        if (root < 0) return KeyPathFind.NotFound("Not found: the document at the caret has no value")
         var node = root
         for (step in path) node = child(node, step) ?: return KeyPathFind.NotFound("Not found: ${step.label}")
         return KeyPathFind.Found(table.start(node))
