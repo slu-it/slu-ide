@@ -22,23 +22,23 @@ internal class SortGroup(
     var outStart = -1
 }
 
-/** The plan is inconsistent (overlapping spans): a bug, not the user's text. The transform refuses. */
-internal class SortAbort : RuntimeException(null, null, false, false)
-
 /** Builds and writes the pieces of a Sort Keys result. */
 internal object SortPlan {
     private const val CANCEL_INTERVAL = 1024
 
-    /** The span `[from, to)` with the [nested] groups (in text order, inside the span) and the text between them. */
+    /**
+     * The span `[from, to)` with the [nested] groups (in text order, inside the span, which the walks guarantee) and
+     * the text between them.
+     */
     fun region(
         from: Int,
         to: Int,
         nested: List<SortGroup>,
     ): SortGroup {
-        val parts = ArrayList<SortPart>(nested.size * 2 + 1)
+        val parts = ArrayList<SortPart>()
         var pos = from
         for (group in nested) {
-            if (group.start < pos || group.end > to) throw SortAbort()
+            check(group.start >= pos && group.end <= to) { "The nested groups overlap or leave their span" }
             if (group.start > pos) parts.add(SortCopy(pos, group.start))
             parts.add(group)
             pos = group.end

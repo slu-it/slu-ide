@@ -174,6 +174,66 @@ class JsonSortKeysTest {
                     "[{\"b\": 1, // c\n \"a\": 2}, 3]",
                     "[{\"a\": 2,\n \"b\": 1 // c\n}, 3]",
                 ),
+                Arguments.of(
+                    "a block comment before the next key leads that key",
+                    "{\"b\": 1, /* x */ \"a\": 2}",
+                    "{/* x */ \"a\": 2, \"b\": 1}",
+                ),
+                Arguments.of(
+                    "a block comment at the end of the line trails its member",
+                    "{\"b\": 1, /* x */\n \"a\": 2}",
+                    "{\"a\": 2,\n \"b\": 1 /* x */}",
+                ),
+                Arguments.of(
+                    "a comma on the next line is rebuilt behind the member",
+                    "{\"b\": 1 // c\n , \"a\": 2}",
+                    "{\"a\": 2,\n  \"b\": 1 // c\n}",
+                ),
+                Arguments.of(
+                    "only the comments with no blank line above the key move with it",
+                    "{\n  // a1\n  // a2\n  \"b\": 1,\n  // x1\n\n  // x2\n  \"a\": 2\n}",
+                    "{\n  // x2\n  \"a\": 2,\n  // x1\n\n  // a1\n  // a2\n  \"b\": 1\n}",
+                ),
+                Arguments.of(
+                    "a comment below the one on the brace line leads the first key",
+                    "{ // n1\n // n2\n \"b\": 1, \"a\": 2}",
+                    "{ // n1\n \"a\": 2, // n2\n \"b\": 1}",
+                ),
+                Arguments.of(
+                    "CRLF line breaks stay",
+                    "{\r\n  \"b\": 1,\r\n  \"a\": 2\r\n}",
+                    "{\r\n  \"a\": 2,\r\n  \"b\": 1\r\n}",
+                ),
+                Arguments.of(
+                    "a block comment before the closing bracket trails the last member",
+                    "{\"b\": 1, \"a\": 2 /* e */}",
+                    "{\"a\": 2, /* e */ \"b\": 1}",
+                ),
+                Arguments.of(
+                    "a comment after a trailing comma stays at the end",
+                    "{\"b\": 1, \"a\": 2,\n // end\n}",
+                    "{\"a\": 2, \"b\": 1,\n // end\n}",
+                ),
+                Arguments.of(
+                    "a byte order mark stays",
+                    "\uFEFF{\"b\": 1, \"a\": 2}",
+                    "\uFEFF{\"a\": 2, \"b\": 1}",
+                ),
+                Arguments.of(
+                    "values of every kind inside arrays of an object",
+                    "{\"b\": [1, \"x\", true, null, [2, {\"z\": 1, \"y\": 2}]], \"a\": {\"d\": [{\"q\": 1, \"p\": 2}], \"c\": \"s\"}}",
+                    "{\"a\": {\"c\": \"s\", \"d\": [{\"p\": 2, \"q\": 1}]}, \"b\": [1, \"x\", true, null, [2, {\"y\": 2, \"z\": 1}]]}",
+                ),
+                Arguments.of(
+                    "a string array before the next key is not a key",
+                    "{\"c\": [\"b\", \"a\"], \"b\": 1, \"a\": [[\"y\"], \"x\"]}",
+                    "{\"a\": [[\"y\"], \"x\"], \"b\": 1, \"c\": [\"b\", \"a\"]}",
+                ),
+                Arguments.of(
+                    "an object as the last value after an array",
+                    "{\"b\": [1], \"a\": {\"y\": 1, \"x\": [2]}}",
+                    "{\"a\": {\"x\": [2], \"y\": 1}, \"b\": [1]}",
+                ),
                 Arguments.of("already sorted", """{"a": 1, "b": 2}""", """{"a": 1, "b": 2}"""),
             )
 
@@ -185,6 +245,17 @@ class JsonSortKeysTest {
                     "{\"b\":1,\"a\":2}\n{\"d\":1,\"c\":2}\n",
                     "{\"a\":2,\"b\":1}\n{\"c\":2,\"d\":1}\n",
                 ),
+                Arguments.of(
+                    "CRLF lines",
+                    "{\"b\":1,\"a\":2}\r\n{\"d\":1,\"c\":2}\r\n",
+                    "{\"a\":2,\"b\":1}\r\n{\"c\":2,\"d\":1}\r\n",
+                ),
+                Arguments.of(
+                    "a whitespace-only line stays",
+                    "{\"b\":1,\"a\":2}\n  \n[{\"y\":1,\"x\":2}]",
+                    "{\"a\":2,\"b\":1}\n  \n[{\"x\":2,\"y\":1}]",
+                ),
+                Arguments.of("a byte order mark stays", "\uFEFF{\"b\":1,\"a\":2}\n", "\uFEFF{\"a\":2,\"b\":1}\n"),
                 Arguments.of(
                     "blank lines stay",
                     "{\"b\":1,\"a\":2}\n\n[{\"y\":1,\"x\":2}]",

@@ -30,6 +30,17 @@ class KeyOrderTest {
         "x1y2,x1y10",
         "file9.txt,file10.txt",
         "a99999999999999999999,a100000000000000000000",
+        "a90,a100",
+        "a109,a110",
+        "a0,a00",
+        "a15,a16",
+        "a1234,a1235",
+        "a/,a0",
+        "a9,a:",
+        "a0,a1",
+        "a8,a9",
+        "a9b,a10",
+        "0,00",
     )
     fun `the first key sorts before the second`(
         first: String,
@@ -37,6 +48,25 @@ class KeyOrderTest {
     ) {
         assertEquals(-1, sign(KeyOrder.compare(first, second)), "$first vs $second")
         assertEquals(1, sign(KeyOrder.compare(second, first)), "$second vs $first")
+    }
+
+    @ParameterizedTest(name = "[{index}] {0} > {1}")
+    @CsvSource(
+        "a02,a1",
+        "a0010,a9",
+        "a:,a9",
+        "a0,a/",
+        "a10,a9",
+        "a25,a15",
+        "a099,a98",
+        "a1b,a1a",
+    )
+    fun `the first key sorts after the second`(
+        first: String,
+        second: String,
+    ) {
+        assertEquals(1, sign(KeyOrder.compare(first, second)), "$first vs $second")
+        assertEquals(-1, sign(KeyOrder.compare(second, first)), "$second vs $first")
     }
 
     @Test

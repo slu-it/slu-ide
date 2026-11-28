@@ -25,7 +25,7 @@ internal class YamlCanonical {
     val undefinedAliases = ArrayList<String>()
 
     /** The fingerprint of everything read so far. */
-    fun result() = hash.result()
+    fun result(): Long = hash.result()
 
     fun accept(event: Event) {
         when (event) {

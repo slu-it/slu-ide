@@ -163,7 +163,7 @@ internal object ContainerPlan {
             SortPlan.copyWithout(member.valueEnd, member.end, member.commaAt, parts)
             val following = members[slot]
             val followingEnd = if (slot < last) members[slot + 1].start else suffixEnd
-            if (member.endsWithLine && !startsWithBreak(text, following.end, followingEnd, following.commaAt)) {
+            if (member.endsWithLine && !startsWithBreak(text, following.end, followingEnd)) {
                 parts.add(SortLiteral("\n"))
             }
             if (slot < last) SortPlan.copyWithout(following.end, followingEnd, following.commaAt, parts)
@@ -173,17 +173,15 @@ internal object ContainerPlan {
         return SortGroup(prefixStart, suffixEnd, parts)
     }
 
-    /** Whether `text[from, to)` without the character at [skip] starts with a line break. */
+    /**
+     * Whether `text[from, to)` starts with a line break. A comma that stays in a gap always follows one (a comma on its
+     * member's line is part of the member's slice), so it never stands first.
+     */
     private fun startsWithBreak(
         text: String,
         from: Int,
         to: Int,
-        skip: Int,
-    ): Boolean {
-        var i = from
-        if (i == skip) i++
-        return i < to && (text[i] == '\n' || text[i] == '\r')
-    }
+    ) = from < to && (text[from] == '\n' || text[from] == '\r')
 
     /** The caret anchor for [member], which moved: the characters before its new start and the offset inside it. */
     fun anchor(

@@ -175,6 +175,46 @@ class SortKeysScopeAndCaretTest {
         assertEquals(expected.indexOf('|'), outcome.caret)
     }
 
+    private val threeLines = "{\"b\":1,\"a\":2}\n{\"d\":1,\"c\":2}\n{\"f\":1,\"e\":2}\n"
+
+    private fun linesResult(scope: FormatScope) = JsonSortKeysTest.sortedJson(threeLines, JsonDialect.LINES, scope)
+
+    @Test
+    fun `JSON Lines sorts only the line a selection is inside`() {
+        val inner = scopeOf(threeLines, "\"d\":1")
+        assertEquals("{\"b\":1,\"a\":2}\n{\"c\":2,\"d\":1}\n{\"f\":1,\"e\":2}\n", linesResult(inner))
+    }
+
+    @Test
+    fun `JSON Lines sorts every line a selection spans and no other`() {
+        val scope = scopeOf(threeLines, "\"a\"", "\"d\"")
+        assertEquals("{\"a\":2,\"b\":1}\n{\"c\":2,\"d\":1}\n{\"f\":1,\"e\":2}\n", linesResult(scope))
+    }
+
+    @Test
+    fun `JSON Lines leaves the line a selection ends in front of`() {
+        val scope = FormatScope(threeLines.indexOf("{\"d\""), threeLines.indexOf("{\"f\""))
+        assertEquals("{\"b\":1,\"a\":2}\n{\"c\":2,\"d\":1}\n{\"f\":1,\"e\":2}\n", linesResult(scope))
+    }
+
+    @Test
+    fun `JSON Lines counts a line a selection starts at the end of`() {
+        val scope = FormatScope(threeLines.indexOf('\n'), threeLines.indexOf("\"c\""))
+        assertEquals("{\"a\":2,\"b\":1}\n{\"c\":2,\"d\":1}\n{\"f\":1,\"e\":2}\n", linesResult(scope))
+    }
+
+    @Test
+    fun `JSON Lines selection on a blank line changes nothing`() {
+        val text = "{\"b\":1,\"a\":2}\n\n{\"d\":1,\"c\":2}"
+        val blank = text.indexOf("\n\n") + 1
+        assertEquals(FormatOutcome.Unchanged, SortKeys.json(text, JsonDialect.LINES, FormatScope(blank, blank + 1), 0))
+    }
+
+    @Test
+    fun `a selection in a text that has no line changes nothing`() {
+        assertEquals(FormatOutcome.Unchanged, SortKeys.json("\uFEFF", JsonDialect.LINES, FormatScope(0, 1), 0))
+    }
+
     companion object {
         @JvmStatic
         fun syntaxErrors(): Stream<Arguments> =
