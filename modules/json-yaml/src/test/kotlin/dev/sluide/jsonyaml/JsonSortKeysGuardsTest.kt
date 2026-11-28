@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import java.util.Collections
 import java.util.logging.Handler
 import java.util.logging.Level
@@ -130,6 +132,32 @@ class JsonSortKeysGuardsTest {
     fun `cancelling answers null`() {
         for (dialect in JsonDialect.entries) {
             assertNull(SortKeys.json("""{"b": 1, "a": 2}""", dialect, null, 0) { true }, "$dialect")
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(JsonDialect::class)
+    fun `every poll of a big text can cancel`(dialect: JsonDialect) {
+        val record = """{"b":1,"a":2}"""
+        val text =
+            if (dialect == JsonDialect.LINES) {
+                List(3000) { record }.joinToString("\n")
+            } else {
+                List(1500) { record }.joinToString(",", "[", "]")
+            }
+        var polls = 0
+        SortKeys.json(text, dialect, null, 0) {
+            polls++
+            false
+        }
+        val total = polls
+        assertTrue(total > 4, "$dialect polled $total times")
+        for (cancelAt in 1..total) {
+            var n = 0
+            assertNull(
+                SortKeys.json(text, dialect, null, 0) { ++n == cancelAt },
+                "$dialect cancelled at poll $cancelAt of $total",
+            )
         }
     }
 }

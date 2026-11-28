@@ -37,6 +37,7 @@ internal class JsonSortWalk(
         val stack = ArrayList<Frame>()
         while (true) {
             scanner.next()
+            if (++tokenCount % CANCEL_INTERVAL == 0 && cancelled()) return false
             val frame = stack.lastOrNull()
             when (scanner.kind) {
                 JsonTokenKind.END -> {

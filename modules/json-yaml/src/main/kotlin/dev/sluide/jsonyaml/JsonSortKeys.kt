@@ -29,14 +29,14 @@ internal class JsonSortKeys(
         val walk = JsonSortWalk(text, tracker, cancelled)
         val region =
             if (dialect == JsonDialect.LINES) {
-                linesRegion(text, selection, walk)
+                linesRegion(text, selection, walk, cancelled)
             } else {
-                documentRegion(text, dialect == JsonDialect.STRICT, selection, walk)
+                documentRegion(text, dialect == JsonDialect.STRICT, selection, walk, cancelled)
             }
         if (region is Region.Failed) return region.outcome
         val span = region as Region.Span
         val builder = FormatBuilder(maxLength)
-        SortPlan.write(SortPlan.region(span.start, span.end, walk.roots), text, builder, cancelled)
+        if (!SortPlan.write(SortPlan.region(span.start, span.end, walk.roots), text, builder, cancelled)) return null
         val built = tamper(builder.toString())
         return FormatFinish.finish(
             "Sort Keys",
@@ -79,9 +79,10 @@ internal class JsonSortKeys(
         strict: Boolean,
         selection: FormatScope?,
         walk: JsonSortWalk,
+        cancelled: () -> Boolean,
     ): Region {
         val bom = JsonLines.bomLength(text)
-        val scan = JsonScope.analyze(text, strict, bom, text.length, selection) { false }
+        val scan = JsonScope.analyze(text, strict, bom, text.length, selection, cancelled)
         val span =
             when (scan) {
                 JsonScope.Result.Cancelled -> return Region.Failed(null)
@@ -91,7 +92,7 @@ internal class JsonSortKeys(
             }
         val start = span?.start ?: 0
         val end = span?.end ?: text.length
-        walk.scan(span?.start ?: bom, end)
+        if (!walk.scan(span?.start ?: bom, end)) return Region.Failed(null)
         return Region.Span(start, end)
     }
 
@@ -100,29 +101,49 @@ internal class JsonSortKeys(
         text: String,
         selection: FormatScope?,
         walk: JsonSortWalk,
+        cancelled: () -> Boolean,
     ): Region {
-        var failure: FormatOutcome? = null
+        var failed: Region.Failed? = null
         var firstFrom = -1
         var lastTo = 0
-        JsonLines.forEach(text) { from, to, _ ->
+        JsonLines.forEach(text) { from, to, line ->
+            if (line % CANCEL_INTERVAL == CANCEL_INTERVAL - 1 && cancelled()) {
+                failed = Region.Failed(null)
+                return@forEach false
+            }
             val blank = (from until to).all { text[it].isWhitespace() }
             if (!blank) {
-                val scan = JsonScope.analyze(text, true, from, to, null) { false }
-                if (scan is JsonScope.Result.SyntaxError) {
-                    failure = FormatRefusals.syntaxError(text, scan.offset)
-                    return@forEach false
+                when (val scan = JsonScope.analyze(text, true, from, to, null, cancelled)) {
+                    JsonScope.Result.Cancelled -> {
+                        failed = Region.Failed(null)
+                    }
+
+                    is JsonScope.Result.SyntaxError -> {
+                        failed =
+                            Region.Failed(FormatRefusals.syntaxError(text, scan.offset))
+                    }
+
+                    else -> {}
                 }
+                if (failed != null) return@forEach false
             }
             if (selection == null || (to >= selection.start && from < selection.end)) {
                 if (firstFrom < 0) firstFrom = from
                 lastTo = to
-                if (!blank) walk.scan(from, to)
+                if (!blank && !walk.scan(from, to)) {
+                    failed = Region.Failed(null)
+                    return@forEach false
+                }
             }
             true
         }
-        failure?.let { return Region.Failed(it) }
+        failed?.let { return it }
         if (selection == null) return Region.Span(0, text.length)
         if (firstFrom < 0) return Region.Failed(FormatOutcome.Unchanged)
         return Region.Span(firstFrom, lastTo)
+    }
+
+    private companion object {
+        const val CANCEL_INTERVAL = 1024
     }
 }
