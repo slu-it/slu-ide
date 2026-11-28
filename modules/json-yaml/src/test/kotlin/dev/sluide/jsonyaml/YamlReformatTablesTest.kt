@@ -24,6 +24,9 @@ internal class YamlReformatTablesTest {
     companion object {
         @JvmStatic
         fun rows(): List<YamlRow> =
-            with(YamlReformatTables) { layout + whitespace + comments + blockScalars + multiLine + flow + explicitKeys }
+            with(YamlReformatTables) {
+                layout + kubernetes + whitespace + comments + blockScalars + multiLine + flow +
+                    explicitKeys
+            }
     }
 }

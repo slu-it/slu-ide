@@ -26,7 +26,16 @@ internal class YamlReformatTest {
         assertEquals(row.expected, row.reformatted())
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("kubernetes")
+    fun `reformats real-world files`(row: YamlRow) {
+        assertEquals(row.expected, row.reformatted())
+    }
+
     companion object {
+        @JvmStatic
+        fun kubernetes() = YamlReformatTables.kubernetes
+
         @JvmStatic
         fun explicitKeys() = YamlReformatTables.explicitKeys
 

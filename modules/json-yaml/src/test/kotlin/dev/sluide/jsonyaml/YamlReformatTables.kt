@@ -95,6 +95,43 @@ internal object YamlReformatTables {
             ),
         )
 
+    val kubernetes =
+        listOf(
+            YamlRow(
+                "a Kubernetes-like multi-document file with compact dashes and comments",
+                y(
+                    "¦---\n¦apiVersion: apps/v1\n¦kind: Deployment\n¦metadata:\n¦    name: web\n" +
+                        "¦spec:\n¦    template:\n" +
+                        "¦        spec:\n¦            containers:\n¦            - name: web   # main\n" +
+                        "¦              image: \"nginx:1\"\n¦              args: [ \"-g\",   \"daemon off;\" ]\n" +
+                        "¦              env:\n¦              -   name: A\n¦                  value: \"1\"\n¦\n" +
+                        "¦            # sidecar\n¦            - name: side\n¦---\n¦kind: Service",
+                ),
+                y(
+                    "¦---\n¦apiVersion: apps/v1\n¦kind: Deployment\n¦metadata:\n¦  name: web\n¦spec:\n¦  template:\n" +
+                        "¦    spec:\n¦      containers:\n¦      - name: web   # main\n" +
+                        "¦        image: \"nginx:1\"\n¦        args: [\"-g\", \"daemon off;\"]\n" +
+                        "¦        env:\n¦        - name: A\n¦          value: \"1\"\n¦\n" +
+                        "¦      # sidecar\n¦      - name: side\n¦---\n¦kind: Service",
+                ),
+            ),
+            YamlRow(
+                "anchors and merge keys",
+                y("¦base: &b\n¦    x: 1\n¦use:\n¦    <<: *b\n¦    y:    2"),
+                y("¦base: &b\n¦  x: 1\n¦use:\n¦  <<: *b\n¦  y: 2"),
+            ),
+            YamlRow(
+                "empty values and empty items",
+                y("¦a:\n¦b:···\n¦c:\n¦    -·\n¦    -   x"),
+                y("¦a:\n¦b:\n¦c:\n¦  -\n¦  - x"),
+            ),
+            YamlRow(
+                "non-BMP characters in scalars",
+                y("¦a: \"😀\"\n¦b:\n¦    c:    😀"),
+                y("¦a: \"😀\"\n¦b:\n¦  c: 😀"),
+            ),
+        )
+
     val whitespace =
         listOf(
             YamlRow("trailing whitespace is removed", y("¦a: 1··\n¦b:·\n¦  c: 2···"), y("¦a: 1\n¦b:\n¦  c: 2")),
