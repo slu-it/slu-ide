@@ -220,4 +220,44 @@ internal object YamlReformatTables {
                 y("¦a:\n¦  b:\n¦    first\n¦   second"),
             ),
         )
+
+    val flow =
+        listOf(
+            YamlRow(
+                "one-line flow collections get normalized spacing",
+                y("¦a: [ x,y ,  z ]\n¦b: { x: 1,y:  2 }\n¦c: [ ]\n¦d: {   }"),
+                y("¦a: [x, y, z]\n¦b: {x: 1, y: 2}\n¦c: []\n¦d: {}"),
+            ),
+            YamlRow(
+                "nested and JSON-style flow collections",
+                y("¦a: [[1,2],{b: c}]\n¦b: {\"k\":1,\"l\":[1,2]}"),
+                y("¦a: [[1, 2], {b: c}]\n¦b: {\"k\": 1, \"l\": [1, 2]}"),
+            ),
+            YamlRow(
+                "anchors, tags and aliases inside a flow collection",
+                y("¦a: [ &x one ,!t  two, *x ,&y [ 3 ] ]"),
+                y("¦a: [&x one, !t two, *x, &y [3]]"),
+            ),
+            YamlRow("a trailing comma stays", y("¦a: [ 1,2,  ]"), y("¦a: [1, 2,]")),
+            YamlRow(
+                "a flow collection as a root and as an item",
+                y("¦- [ a,b ]\n¦-   { c: d }"),
+                y("¦- [a, b]\n¦- {c: d}"),
+            ),
+            YamlRow(
+                "a multi-line flow collection shifts with its line",
+                y("¦a:\n¦    b: [\n¦        1,\n¦        2\n¦    ]"),
+                y("¦a:\n¦  b: [\n¦      1,\n¦      2\n¦  ]"),
+            ),
+            YamlRow(
+                "a flow collection with a comment inside is kept as written",
+                y("¦a:\n¦    b: [ 1,  # one\n¦        2 ,3 ]"),
+                y("¦a:\n¦  b: [ 1,  # one\n¦      2 ,3 ]"),
+            ),
+            YamlRow(
+                "blank lines and trailing spaces inside a multi-line flow collection",
+                y("¦a: [\n¦  \"x··\n¦\n¦  y\",\n¦  z\n¦]"),
+                y("¦a: [\n¦  \"x··\n¦\n¦  y\",\n¦  z\n¦]"),
+            ),
+        )
 }

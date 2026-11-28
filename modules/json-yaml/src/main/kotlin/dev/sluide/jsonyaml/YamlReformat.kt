@@ -172,6 +172,7 @@ internal class YamlReformat(
             val skipped = skipFlow(i)
             next = skipped.first
             nodeEnd = skipped.second
+            layoutFlow(i, next, nodeEnd)
         }
         if (role == Role.KEY) keyColon(start, nodeEnd)
         return next
@@ -244,7 +245,10 @@ internal class YamlReformat(
         }
     }
 
-    /** The index after the flow collection that starts with event [i], and the end offset of its closing bracket. */
+    /**
+     * The index after the flow collection that starts with event [i], and the end offset of its closing bracket;
+     * scalars inside that span lines keep their trailing whitespace and blank lines.
+     */
     private fun skipFlow(i: Int): Pair<Int, Int> {
         var depth = 0
         var j = i
@@ -253,11 +257,39 @@ internal class YamlReformat(
             when (scan.kind[j]) {
                 YamlEv.MAP, YamlEv.SEQ -> depth++
                 YamlEv.END -> depth--
+                YamlEv.SCALAR -> protectScalar(j)
             }
             end = scan.end[j]
             j++
         } while (depth > 0)
         return j to end
+    }
+
+    private fun protectScalar(event: Int) {
+        if (scan.end[event] <= scan.content[event]) return
+        val from = lines.lineOf(scan.content[event])
+        val to = lines.lineOf(scan.end[event] - 1)
+        for (line in from until to) plan.keepEol[line] = true
+        for (line in from + 1..to) plan.keepBlank[line] = true
+    }
+
+    /** A flow collection on one line gets normalized spacing; one over several lines moves with its first line. */
+    private fun layoutFlow(
+        first: Int,
+        after: Int,
+        end: Int,
+    ) {
+        val open = scan.content[first]
+        val from = lines.lineOf(open)
+        val to = lines.lineOf(end - 1)
+        if (from == to) {
+            val spaced = YamlFlowSpacing.rewrite(scan, first, after)
+            if (text.regionMatches(open, spaced, 0, spaced.length) && spaced.length == end - open) return
+            plan.edits.add(open, end, spaced)
+            return
+        }
+        val delta = if (plan.lead[from] >= 0) plan.lead[from] - lines.indent(from) else 0
+        for (line in from + 1..to) shiftLine(line, delta, 0, false)
     }
 
     /** The dash that belongs to the item starting at [start]. */

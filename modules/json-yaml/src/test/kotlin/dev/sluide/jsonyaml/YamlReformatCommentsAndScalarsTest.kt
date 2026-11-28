@@ -24,7 +24,16 @@ internal class YamlReformatCommentsAndScalarsTest {
         assertEquals(row.expected, row.reformatted())
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("flow")
+    fun `spaces flow collections`(row: YamlRow) {
+        assertEquals(row.expected, row.reformatted())
+    }
+
     companion object {
+        @JvmStatic
+        fun flow() = YamlReformatTables.flow
+
         @JvmStatic
         fun comments() = YamlReformatTables.comments
 
