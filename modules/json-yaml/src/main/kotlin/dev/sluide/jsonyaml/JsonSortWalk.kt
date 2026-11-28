@@ -12,14 +12,12 @@ internal class JsonSortWalk(
 ) {
     val roots = ArrayList<SortGroup>()
 
-    private enum class State { GAP, KEY_SEEN, VALUE }
-
     private class Frame(
         val openEnd: Int,
     ) {
         val members = ArrayList<SortMember>()
         var nested: MutableList<SortGroup> = ArrayList()
-        var state = State.GAP
+        var expectKey = true
         var arrayDepth = 0
         var key = ""
         var keyStart = 0
@@ -56,40 +54,32 @@ internal class JsonSortWalk(
                         roots.addAll(groups)
                     } else {
                         adopt(parent, groups)
-                        if (parent.state == State.VALUE && parent.arrayDepth == 0) valueDone(parent, scanner.end)
+                        if (parent.arrayDepth == 0) valueDone(parent, scanner.end)
                     }
                 }
 
                 JsonTokenKind.BEGIN_ARRAY -> {
-                    if (frame != null && frame.state == State.VALUE) frame.arrayDepth++
+                    if (frame != null) frame.arrayDepth++
                 }
 
                 JsonTokenKind.END_ARRAY -> {
-                    if (frame != null && frame.state == State.VALUE && --frame.arrayDepth == 0) {
-                        valueDone(frame, scanner.end)
-                    }
-                }
-
-                JsonTokenKind.COLON -> {
-                    if (frame != null && frame.state == State.KEY_SEEN) frame.state = State.VALUE
+                    if (frame != null && --frame.arrayDepth == 0) valueDone(frame, scanner.end)
                 }
 
                 JsonTokenKind.STRING -> {
                     if (frame != null && frame.arrayDepth == 0) {
-                        if (frame.state == State.GAP) {
+                        if (frame.expectKey) {
                             frame.keyStart = scanner.start
                             frame.key = JsonStrings.decode(text, scanner.start, scanner.end)
-                            frame.state = State.KEY_SEEN
-                        } else if (frame.state == State.VALUE) {
+                            frame.expectKey = false
+                        } else {
                             valueDone(frame, scanner.end)
                         }
                     }
                 }
 
                 JsonTokenKind.NUMBER, JsonTokenKind.TRUE, JsonTokenKind.FALSE, JsonTokenKind.NULL -> {
-                    if (frame != null && frame.state == State.VALUE && frame.arrayDepth == 0) {
-                        valueDone(frame, scanner.end)
-                    }
+                    if (frame != null && frame.arrayDepth == 0) valueDone(frame, scanner.end)
                 }
 
                 else -> {}
@@ -110,7 +100,7 @@ internal class JsonSortWalk(
     ) {
         frame.members.add(SortMember(frame.key, 1, frame.keyStart, end, frame.nested))
         frame.nested = ArrayList()
-        frame.state = State.GAP
+        frame.expectKey = true
     }
 
     /** The groups an object leaves behind: its own planned group, or those of its members when it stays as it is. */

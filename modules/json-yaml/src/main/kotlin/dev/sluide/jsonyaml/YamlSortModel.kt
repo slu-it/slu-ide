@@ -62,10 +62,6 @@ internal class YamlSortModel(
     /** Takes the next event in order; false when the walk must stop (the depth limit). */
     fun accept(event: Event): Boolean {
         when (event) {
-            is DocumentStartEvent -> {
-                frames.clear()
-            }
-
             is ScalarEvent -> {
                 scalar(event)
             }
@@ -108,8 +104,7 @@ internal class YamlSortModel(
         val position = next()
         val start = offsets.offset(event.startMark)
         val end = offsets.offset(event.endMark)
-        val block = event.scalarStyle == ScalarStyle.LITERAL || event.scalarStyle == ScalarStyle.FOLDED
-        leaf(position, start, if (block) YamlSortText.trimBlockScalar(text, start, end) else end, event)
+        leaf(position, start, YamlSortText.trimTrailingBlanks(text, start, end), event)
     }
 
     private fun leaf(
@@ -165,18 +160,11 @@ internal class YamlSortModel(
         )
         parent.nested = ArrayList()
         parent.lastEnd = valueEnd
-        parent.key = ""
-        parent.merge = false
     }
 
     private fun close(event: CollectionEndEvent) {
         val frame = frames.removeAt(frames.size - 1)
-        val end =
-            when {
-                frame.flow -> offsets.offset(event.endMark)
-                frame.lastEnd >= 0 -> frame.lastEnd
-                else -> frame.start
-            }
+        val end = if (frame.flow) offsets.offset(event.endMark) else frame.lastEnd
         val groups = if (frame.map) planMap(frame, offsets.offset(event.startMark)) else frame.nested
         childDone(frame, end, groups)
     }
@@ -192,15 +180,13 @@ internal class YamlSortModel(
             roots.addAll(groups)
             return
         }
-        if (parent.nested.isEmpty()) parent.nested = groups else parent.nested.addAll(groups)
+        parent.nested.addAll(groups)
         when (frame.position) {
             Position.ITEM -> {
                 parent.lastEnd = end
             }
 
             Position.KEY -> {
-                parent.keyStart = frame.start
-                parent.keyEnd = end
                 parent.scalarKeys = false
             }
 
@@ -232,7 +218,7 @@ internal class YamlSortModel(
         closeStart: Int,
     ): MutableList<SortGroup> {
         val members = frame.members
-        if (!frame.scalarKeys || members.size < 2) return ContainerPlan.flatten(members)
+        if (!frame.scalarKeys) return ContainerPlan.flatten(members)
         val order = ContainerPlan.order(members) ?: return ContainerPlan.flatten(members)
         if (frame.flow) {
             ContainerPlan.resolve(text, members, tokenize, frame.openEnd, closeStart, -1)

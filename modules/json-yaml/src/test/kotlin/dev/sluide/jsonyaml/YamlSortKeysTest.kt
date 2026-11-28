@@ -280,6 +280,26 @@ class YamlSortKeysTest {
                     "a:\n  - {x: 2, y: 1}\nb:\n  - {c: 2, d: 1}\n",
                 ),
                 row(
+                    "an explicit key without a value before a blank line",
+                    "? b\n\n? a\n",
+                    "? a\n\n? b\n",
+                ),
+                row(
+                    "an explicit key without a value and a trailing comment",
+                    "? b # c\n\n? a\n",
+                    "? a\n\n? b # c\n",
+                ),
+                row(
+                    "an empty value before the comment of the next key",
+                    "b:\n# own\na:\n",
+                    "# own\na:\nb:\n",
+                ),
+                row(
+                    "a tagged << is an ordinary key",
+                    "m:\n  b: 1\n  !!str <<: 2\n  0: 3\n",
+                    "m:\n  0: 3\n  !!str <<: 2\n  b: 1\n",
+                ),
+                row(
                     "directives and document markers stay",
                     "%YAML 1.2\n---\nb: 1\na: 2\n...\n",
                     "%YAML 1.2\n---\na: 2\nb: 1\n...\n",

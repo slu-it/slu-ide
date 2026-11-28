@@ -2,8 +2,11 @@ package dev.sluide.jsonyaml
 
 /** What YAML Sort Keys reads off the text around SnakeYAML's marks: indicators, comments and line ends. */
 internal object YamlSortText {
-    /** A block scalar's end mark lies behind its trailing blank lines; the content ends on the last non-blank line. */
-    fun trimBlockScalar(
+    /**
+     * A block scalar's end mark lies behind its trailing blank lines; the content ends on the last non-blank line, with
+     * that line's own trailing spaces. Other scalars and the empty range have no blanks at their end and stay as they are.
+     */
+    fun trimTrailingBlanks(
         text: String,
         start: Int,
         end: Int,

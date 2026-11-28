@@ -88,7 +88,7 @@ internal class JsonSortKeys(
                 JsonScope.Result.Cancelled -> return Region.Failed(null)
                 is JsonScope.Result.SyntaxError -> return Region.Failed(FormatRefusals.syntaxError(text, scan.offset))
                 is JsonScope.Result.Span -> scan
-                JsonScope.Result.Whole -> null
+                else -> null
             }
         val start = span?.start ?: 0
         val end = span?.end ?: text.length
@@ -111,26 +111,22 @@ internal class JsonSortKeys(
                 failed = Region.Failed(null)
                 return@forEach false
             }
-            val blank = (from until to).all { text[it].isWhitespace() }
-            if (!blank) {
-                when (val scan = JsonScope.analyze(text, true, from, to, null, cancelled)) {
-                    JsonScope.Result.Cancelled -> {
-                        failed = Region.Failed(null)
-                    }
-
-                    is JsonScope.Result.SyntaxError -> {
-                        failed =
-                            Region.Failed(FormatRefusals.syntaxError(text, scan.offset))
-                    }
-
-                    else -> {}
+            when (val scan = JsonScope.analyze(text, true, from, to, null, cancelled)) {
+                JsonScope.Result.Cancelled -> {
+                    failed = Region.Failed(null)
                 }
-                if (failed != null) return@forEach false
+
+                is JsonScope.Result.SyntaxError -> {
+                    failed = Region.Failed(FormatRefusals.syntaxError(text, scan.offset))
+                }
+
+                else -> {}
             }
+            if (failed != null) return@forEach false
             if (selection == null || (to >= selection.start && from < selection.end)) {
                 if (firstFrom < 0) firstFrom = from
                 lastTo = to
-                if (!blank && !walk.scan(from, to)) {
+                if (!walk.scan(from, to)) {
                     failed = Region.Failed(null)
                     return@forEach false
                 }

@@ -73,7 +73,6 @@ internal object ContainerPlan {
     fun flatten(members: List<SortMember>): MutableList<SortGroup> {
         var result: MutableList<SortGroup>? = null
         for (member in members) {
-            if (member.nested.isEmpty()) continue
             val list = result
             if (list == null) result = member.nested else list.addAll(member.nested)
         }

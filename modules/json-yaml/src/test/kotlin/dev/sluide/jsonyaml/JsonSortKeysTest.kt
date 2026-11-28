@@ -239,6 +239,26 @@ class JsonSortKeysTest {
                     "{\"a\": {\"y\": 1, \"x\": 2}, \"b\": {\"d\": 1, \"c\": 2}}",
                     "{\"a\": {\"x\": 2, \"y\": 1}, \"b\": {\"c\": 2, \"d\": 1}}",
                 ),
+                Arguments.of(
+                    "a line comment before CRLF does not get another line break",
+                    "{\"b\": 1, // c\r\n \"a\": 2\r\n}",
+                    "{\"a\": 2,\r\n \"b\": 1 // c\r\n}",
+                ),
+                Arguments.of(
+                    "a trailing comma on its own line is rebuilt behind the member",
+                    "{\"b\": 1, \"a\": 2\n ,\n}",
+                    "{\"a\": 2, \"b\": 1,\n \n}",
+                ),
+                Arguments.of(
+                    "a member without comments after one with a line comment",
+                    "{\"a\": 1, // x\n \"c\": 2\n , \"b\": 3}",
+                    "{\"a\": 1, // x\n \"b\": 3,\n  \"c\": 2}",
+                ),
+                Arguments.of(
+                    "a line comment on a member in the middle",
+                    "{\"c\": 1, // k\n \"b\": 2, // x\n \"a\": 3}",
+                    "{\"a\": 3,\n \"b\": 2, // x\n \"c\": 1 // k\n}",
+                ),
                 Arguments.of("already sorted", """{"a": 1, "b": 2}""", """{"a": 1, "b": 2}"""),
             )
 

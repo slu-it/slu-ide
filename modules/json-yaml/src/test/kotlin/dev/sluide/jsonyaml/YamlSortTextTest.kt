@@ -22,7 +22,7 @@ class YamlSortTextTest {
         val start = text.indexOf('|')
         val end = raw - (if (marked.indexOf('§') in 0 until raw) 1 else 0)
         val expectedAt = expected.indexOf('§') - (if (expected.indexOf('¦') in 0 until expected.indexOf('§')) 1 else 0)
-        assertEquals(expectedAt, YamlSortText.trimBlockScalar(text, start, end))
+        assertEquals(expectedAt, YamlSortText.trimTrailingBlanks(text, start, end))
     }
 
     @ParameterizedTest(name = "[{index}] {0}")

@@ -215,6 +215,70 @@ class SortKeysScopeAndCaretTest {
         assertEquals(FormatOutcome.Unchanged, SortKeys.json("\uFEFF", JsonDialect.LINES, FormatScope(0, 1), 0))
     }
 
+    @Test
+    fun `JSON Lines reports the first of several bad lines`() {
+        val text = "{\"a\":1}\n{\"b\":}\n{\"c\":}\n"
+        assertEquals(
+            FormatOutcome.Refused("Line 2 has a syntax error."),
+            SortKeys.json(text, JsonDialect.LINES, null, 0),
+        )
+    }
+
+    @Test
+    fun `JSON Lines without a selection replaces the whole text`() {
+        val text = "\uFEFF{\"b\":1,\"a\":2}\n\n{\"d\":1,\"c\":2}\n"
+        val outcome = SortKeys.json(text, JsonDialect.LINES, null, 0) as FormatOutcome.Changed
+        assertEquals(0, outcome.start)
+        assertEquals(text.length, outcome.end)
+    }
+
+    @Test
+    fun `a JSON document without a selection replaces the whole text`() {
+        val text = "\uFEFF{\"b\":1,\"a\":2}\n"
+        val outcome = SortKeys.json(text, JsonDialect.JSONC, null, 0) as FormatOutcome.Changed
+        assertEquals(0, outcome.start)
+        assertEquals(text.length, outcome.end)
+    }
+
+    @Test
+    fun `asks for a cancel at the start and then every 1024 tokens, lines or pieces`() {
+        fun polls(run: (() -> Boolean) -> Unit): Int {
+            var count = 0
+            run {
+                count++
+                false
+            }
+            return count
+        }
+        val array = (1..3000).joinToString(",", "[", "]")
+        val lines = (1..3000).joinToString("\n")
+        val yaml = "- 1\n".repeat(3000)
+        // 6002 tokens, END included: the start, then the check and the walk ask 5 times each
+        assertEquals(11, polls { SortKeys.json(array, JsonDialect.JSONC, null, 0, it) })
+        // 3000 lines: the start, the line loop at lines 1024 and 2048, the walk over 6000 tokens in all
+        assertEquals(8, polls { SortKeys.json(lines, JsonDialect.LINES, null, 0, it) })
+        // 3006 events: the start, then every 1024 events
+        assertEquals(3, polls { SortKeys.yaml(yaml, null, 0, it) })
+    }
+
+    @Test
+    fun `YAML does not take a collection key for the value that covers the selection`() {
+        val text = "? {y: 1, x: 2}\n: {d: 1, c: 2}\nz: 1\n"
+        assertEquals(
+            "? {x: 2, y: 1}\n: {c: 2, d: 1}\nz: 1\n",
+            YamlSortKeysTest.sortedYaml(text, scopeOf(text, "y: 1", "x: 2")),
+        )
+    }
+
+    @Test
+    fun `YAML replaces up to the trailing comment of the last member of the mapping`() {
+        val text = "m:\n  q: 1\n  p: 2 # last\nz: 0\n"
+        val outcome = SortKeys.yaml(text, scopeOf(text, "q: 1", "p: 2"), 0) as FormatOutcome.Changed
+        assertEquals(text.indexOf("q: 1"), outcome.start)
+        assertEquals(text.indexOf("\nz: 0"), outcome.end)
+        assertEquals("p: 2 # last\n  q: 1", outcome.text)
+    }
+
     companion object {
         @JvmStatic
         fun syntaxErrors(): Stream<Arguments> =
@@ -237,6 +301,21 @@ class SortKeysScopeAndCaretTest {
                     "in a trailing comment after the comma",
                     "{\"b\": 1, // c|d\n \"a\": 2}",
                     "{\"a\": 2,\n \"b\": 1 // c|d\n}",
+                ),
+                Arguments.of(
+                    "in a comment of a member in the middle",
+                    "{\"c\": 1, // k\n \"b\": 2, // x|y\n \"a\": 3}",
+                    "{\"a\": 3,\n \"b\": 2, // x|y\n \"c\": 1 // k\n}",
+                ),
+                Arguments.of(
+                    "right after a trailing comma",
+                    """{"b": 1, "a": 2,|}""",
+                    """{"a": 2,| "b": 1,}""",
+                ),
+                Arguments.of(
+                    "right after the comma of a member that moves to the end",
+                    """{"b": 1,| "a": 2}""",
+                    """{"a": 2, "b": 1|}""",
                 ),
                 Arguments.of(
                     "in a member inside a moved member",
