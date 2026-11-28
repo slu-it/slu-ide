@@ -16,17 +16,13 @@ object JsonChecks {
     ): List<Finding> {
         val collector = Collector(text, strict = dialect != JsonDialect.JSONC)
         val parser = JsonParser(text, collector) { cancelled() || collector.findings.size >= MAX_FINDINGS }
-        val bom = if (text.startsWith('\uFEFF')) 1 else 0
         if (dialect == JsonDialect.LINES) {
-            var from = bom
-            while (from <= text.length && collector.findings.size < MAX_FINDINGS && !parser.stopped) {
-                val newline = text.indexOf('\n', from).let { if (it < 0) text.length else it }
-                val lineEnd = if (newline > from && text[newline - 1] == '\r') newline - 1 else newline
-                collector.parse(parser, from, lineEnd)
-                from = newline + 1
+            JsonLines.forEach(text) { from, to, _ ->
+                collector.parse(parser, from, to)
+                collector.findings.size < MAX_FINDINGS && !parser.stopped
             }
         } else {
-            collector.parse(parser, bom, text.length)
+            collector.parse(parser, JsonLines.bomLength(text), text.length)
         }
         return collector.findings.sortedBy { it.start }.take(MAX_FINDINGS)
     }

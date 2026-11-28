@@ -27,6 +27,16 @@ internal interface JsonHandler {
         start: Int,
         end: Int,
     ) {}
+
+    fun beginArray(start: Int) {}
+
+    fun endArray(end: Int) {}
+
+    /** A string, number, `true`, `false` or `null` as a value (an object key is [key]); numbers come after [number]. */
+    fun value(
+        start: Int,
+        end: Int,
+    ) {}
 }
 
 /** The first syntax error: where and what. */
@@ -121,20 +131,19 @@ internal class JsonParser(
                         }
 
                         JsonTokenKind.BEGIN_ARRAY -> {
+                            handler.beginArray(start)
                             stack.add(Frame(false, start))
                             state = State.ARRAY_VALUE_OR_END
                         }
 
-                        JsonTokenKind.STRING -> {
+                        JsonTokenKind.STRING, JsonTokenKind.TRUE, JsonTokenKind.FALSE, JsonTokenKind.NULL -> {
+                            handler.value(start, end)
                             state = after(stack)
                         }
 
                         JsonTokenKind.NUMBER -> {
                             handler.number(start, end)
-                            state = after(stack)
-                        }
-
-                        JsonTokenKind.TRUE, JsonTokenKind.FALSE, JsonTokenKind.NULL -> {
+                            handler.value(start, end)
                             state = after(stack)
                         }
 
@@ -142,6 +151,7 @@ internal class JsonParser(
                             if (state == State.ARRAY_VALUE_OR_END || state == State.ARRAY_VALUE) {
                                 if (state == State.ARRAY_VALUE) handler.trailingComma(commaStart, commaEnd)
                                 stack.removeAt(stack.lastIndex)
+                                handler.endArray(end)
                                 state = after(stack)
                             } else {
                                 return unexpectedValue(start, end)
@@ -234,6 +244,7 @@ internal class JsonParser(
 
                         JsonTokenKind.END_ARRAY -> {
                             stack.removeAt(stack.lastIndex)
+                            handler.endArray(end)
                             state = after(stack)
                         }
 
