@@ -2,22 +2,10 @@
 
 The JSON and YAML editors show highlighted source beside a foldable preview that updates on save
 ([json-preview.md](../features/json-preview.md), [yaml-preview.md](../features/yaml-preview.md)), with Copy Formatted
-and a parse error in the preview after a save. They have none of the code intelligence the Python, TypeScript, Java
-and `.http` editors have ([code-intelligence.md](../features/code-intelligence.md)). This page lists the ideas to
-close that gap. It is the tracker for the rounds that build them one after the other: each round becomes a feature
+and a parse error in the preview after a save. Round 1 added live errors and warnings with quick fixes and F2
+([json-yaml-checks.md](../features/json-yaml-checks.md), [ADR 0196](../adr/0196-in-process-diagnostics-sources.md)).
+This page lists the ideas still open. It is the tracker for the rounds that build them one after the other: each round becomes a feature
 and is removed from this page when it is done.
-
-## 1. Errors and warnings while typing
-
-- Parse errors underlined in the source while typing, on the diagnostics of code intelligence (squiggle, gutter,
-  hover), instead of only in the preview after a save.
-- Warnings for text that parses but probably is a mistake:
-  - both: duplicate keys;
-  - JSON: integers beyond 2^53 (precision lost in JavaScript), trailing commas in strict `.json` (not `.jsonc`);
-  - YAML: the 1.1 traps, `no`/`yes`/`on`/`off` read as booleans, `0755` as octal, `3.10` as the float 3.1 (a
-    version that silently changes), `1:30` as a base-60 number; unquoted values starting with `*`, `@` or a backtick.
-- Open questions: debounce, which YAML version counts (1.1 or 1.2, per tool), quick fixes (quote the value), a way
-  to silence a warning.
 
 ## 2. Path at the caret and Copy Path
 
@@ -73,3 +61,17 @@ and is removed from this page when it is done.
   values that look like a JWT or Base64.
 - Semantic compare: a JSON/YAML diff that ignores key order and formatting, beside git's compare.
 - Spring Boot `application.yml`: completion and hovers from `spring-configuration-metadata.json`.
+
+## Left out of round 1 (live checks)
+
+- **Silencing a warning:** a setting per warning kind (Settings → Editor → JSON & YAML) or an inline
+  `# thoreau: ignore` comment in YAML. Parse errors are never silenced.
+- **JSON5 checks:** `.json5` has no checks; it needs a scanner of its own (unquoted keys, single quotes, hex, `NaN`).
+- **Several parse errors at once:** the parser stops at the first error (except per line in JSON Lines); error
+  recovery would show the next ones too.
+- **More YAML 1.1 readings:** `0_755` (octal 493), `0b101` (5), `1_000` (1000) and `+0x1F` (31) are numbers in 1.1
+  and strings in 1.2; only the four traps of round 1 are flagged.
+- **YAML key identity by resolved value:** `!!int 1` and a plain `1`, or `true` and `True`, are one key for YAML but
+  are not reported as duplicates; a quoted key with a non-string tag (`!!int "1"`) counts as a string.
+- **The YAML preview on `json-yaml`:** `YamlProblem` copies the preview's error wording (`YamlTree.describe`); the
+  preview could read through `json-yaml` instead.
