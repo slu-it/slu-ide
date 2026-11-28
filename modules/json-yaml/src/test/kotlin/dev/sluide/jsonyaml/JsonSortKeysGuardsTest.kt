@@ -1,0 +1,103 @@
+package dev.sluide.jsonyaml
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.util.Collections
+import java.util.logging.Handler
+import java.util.logging.Level
+import java.util.logging.LogRecord
+import java.util.logging.Logger
+import java.util.logging.SimpleFormatter
+
+/** The safety re-check, the size guard and cancelling of JSON Sort Keys. */
+class JsonSortKeysGuardsTest {
+    private val refused = FormatOutcome.Refused("Sort Keys would change the data; nothing was changed.")
+
+    private fun sort(
+        text: String,
+        tamper: (String) -> String,
+        dialect: JsonDialect = JsonDialect.JSONC,
+        scope: FormatScope? = null,
+    ) = JsonSortKeys(tamper = tamper).sort(text, dialect, scope, 0) { false }
+
+    @Test
+    fun `refuses when a step changes a value`() {
+        assertEquals(refused, sort("""{"b": 1, "a": 2}""", { it.replace("1", "9") }))
+    }
+
+    @Test
+    fun `refuses when a step swaps two values between the keys`() {
+        assertEquals(refused, sort("""{"b": 1, "a": 2}""", { """{"a": 1, "b": 2}""" }))
+    }
+
+    @Test
+    fun `refuses when a step turns a number into a string`() {
+        assertEquals(refused, sort("""{"b": 1, "a": 2}""", { it.replace("1", "\"1\"") }))
+    }
+
+    @Test
+    fun `refuses when a step drops a member`() {
+        assertEquals(refused, sort("""{"b": 1, "a": 2, "c": [1]}""", { it.replace(", \"c\": [1]", "") }))
+    }
+
+    @Test
+    fun `refuses when a step ends the text early`() {
+        assertEquals(refused, sort("""{"b": 1, "a": 2}""", { it.dropLast(1) }))
+    }
+
+    @Test
+    fun `refuses when a step moves a member into another container`() {
+        assertEquals(refused, sort("""[{"d": 1, "c": 2}, {"a": 2}]""", { """[{"c": 2}, {"d": 1, "a": 2}]""" }))
+    }
+
+    @Test
+    fun `refuses in JSON Lines when a step changes a record`() {
+        assertEquals(refused, sort("{\"b\":1,\"a\":2}\n{\"d\":1,\"c\":2}", { it.replace("2", "3") }, JsonDialect.LINES))
+    }
+
+    @Test
+    fun `refuses in JSON Lines when a step joins two records`() {
+        assertEquals(refused, sort("{\"b\":1,\"a\":2}\n[1]", { it.replace("}\n[", "}[") }, JsonDialect.LINES))
+    }
+
+    @Test
+    fun `refuses a sorted selection when a step changes it`() {
+        val text = """{"b": {"y": 1, "x": 2}, "a": 0}"""
+        val scope = FormatScope(text.indexOf("\"y\""), text.indexOf("\"x\"") + 3)
+        assertEquals(refused, sort(text, { it.replace("2", "7") }, scope = scope))
+    }
+
+    @Test
+    fun `accepts a step that only reorders keys`() {
+        val outcome = sort("""{"b": 1, "c": 3, "a": 2}""", { """{"c": 3, "b": 1, "a": 2}""" })
+        assertEquals(FormatOutcome.Changed(0, 24, """{"c": 3, "b": 1, "a": 2}""", 0), outcome)
+    }
+
+    @Test
+    fun `a re-check mismatch logs one error without the text`() {
+        val logger = Logger.getLogger("dev.sluide.jsonyaml.FormatFinish")
+        val records = Collections.synchronizedList(mutableListOf<LogRecord>())
+        val handler =
+            object : Handler() {
+                override fun publish(record: LogRecord) {
+                    records += record
+                }
+
+                override fun flush() {}
+
+                override fun close() {}
+            }
+        logger.addHandler(handler)
+        try {
+            sort("""{"b": 1, "a": 2}""", { it.replace("1", "9") })
+        } finally {
+            logger.removeHandler(handler)
+        }
+        val record = records.single()
+        val message = SimpleFormatter().formatMessage(record)
+        assertEquals(Level.SEVERE, record.level)
+        assertTrue("Sort Keys" in message, message)
+        assertTrue("\"b\"" !in message && "9" !in message, message)
+    }
+}

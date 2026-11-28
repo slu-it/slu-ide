@@ -1,6 +1,7 @@
 package dev.sluide.jsonyaml
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -16,6 +17,30 @@ class JsonSortKeysTest {
         expected: String,
     ) {
         assertEquals(expected, sortedJson(input))
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("sorts")
+    fun `every expected output holds the data of its input`(
+        name: String,
+        input: String,
+        expected: String,
+    ) {
+        val data = JsonSortCanonical.of(input, JsonDialect.JSONC)
+        assertNotNull(data)
+        assertEquals(data, JsonSortCanonical.of(expected, JsonDialect.JSONC))
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("lines")
+    fun `every expected line output holds the data of its input`(
+        name: String,
+        input: String,
+        expected: String,
+    ) {
+        val data = JsonSortCanonical.of(input, JsonDialect.LINES)
+        assertNotNull(data)
+        assertEquals(data, JsonSortCanonical.of(expected, JsonDialect.LINES))
     }
 
     @ParameterizedTest(name = "[{index}] {0}")

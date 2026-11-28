@@ -1,8 +1,12 @@
 package dev.sluide.jsonyaml
 
-/** The work behind [SortKeys.json]: check the text, widen the scope, plan the moved members, write the result. */
+/**
+ * The work behind [SortKeys.json]: check the text, widen the scope, plan the moved members, write the result.
+ * [maxLength] is the size guard's limit and [tamper] a seam for tests, applied to the built text before the re-check.
+ */
 internal class JsonSortKeys(
     private val maxLength: Int = FormatBuilder.MAX_LENGTH,
+    private val tamper: (String) -> String = { it },
 ) {
     fun sort(
         text: String,
@@ -24,7 +28,7 @@ internal class JsonSortKeys(
         val span = region as Region.Span
         val builder = FormatBuilder(maxLength)
         SortPlan.write(SortPlan.region(span.start, span.end, walk.roots), text, builder, cancelled)
-        val built = builder.toString()
+        val built = tamper(builder.toString())
         return FormatFinish.finish(
             "Sort Keys",
             text,
@@ -32,12 +36,22 @@ internal class JsonSortKeys(
             span.end,
             built,
             caret,
-            keepsData = { true },
+            keepsData = { sameData(text.substring(span.start, span.end), it, dialect) },
             anchor = { at ->
                 tracker.member?.let { ContainerPlan.anchor(it, built, at, commas = true) }
                     ?: CaretAnchor(FormatCaret.nonWhitespace(text, span.start, at))
             },
         )
+    }
+
+    /** The re-check: [result] holds the data of [input], comments and the order of keys apart. */
+    private fun sameData(
+        input: String,
+        result: String,
+        dialect: JsonDialect,
+    ): Boolean {
+        val expected = JsonSortCanonical.of(input, dialect) ?: return false
+        return expected == JsonSortCanonical.of(result, dialect)
     }
 
     private sealed interface Region {
