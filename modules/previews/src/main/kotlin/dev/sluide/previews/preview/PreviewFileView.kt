@@ -97,7 +97,11 @@ internal class PreviewFileView(
 
     val source: CodeEditor = CodeEditors.open(file, highlighter, comment.line, comment.block, content)
     val webView = WebView().apply { isContextMenuEnabled = false }
-    private val previewMenu = PreviewContextMenu(webView) { offset -> source.previewMenuItems(offset) }
+
+    init {
+        PreviewContextMenu(webView) { offset -> source.previewMenuItems(offset) }
+    }
+
     val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
 
     /** Whether the page's own scripts run, if the preview [offers that][Preview.offersScripts]. */
@@ -187,17 +191,11 @@ internal class PreviewFileView(
     /** The folder whose files the page may use ([Preview.root]). */
     private val root: Path get() = preview.root(file, host?.projectFolder?.toAbsolutePath()?.normalize())
 
-    /**
-     * Receives the page's link and diagram node clicks and zoom changes; held here because the WebView only keeps a
-     * weak reference.
-     */
+    /** Receives the page's link and node clicks and zoom changes; held here, the WebView keeps it only weakly. */
     private val bridge =
-        PageBridge(
-            ::openLink,
-            { id -> host?.let { preview.openNode(id, it) } },
-            { scale, fitted -> zoom.zoomed(scale, fitted) },
-            previewMenu::show,
-        )
+        PageBridge(::openLink, { id -> host?.let { preview.openNode(id, it) } }) { scale, fitted ->
+            zoom.zoomed(scale, fitted)
+        }
 
     private var renderedText: String? = null
     private var dark = false

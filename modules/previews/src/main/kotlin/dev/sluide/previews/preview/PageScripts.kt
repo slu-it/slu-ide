@@ -8,15 +8,13 @@ import java.nio.file.Path
 
 /**
  * Called by the page's script: `sluideBridge.open(href)` when a link is clicked, `sluideBridge.openNode(id)` when a
- * linked node of a diagram is clicked (`data-node-links`), `sluideBridge.zoomed` when the zoom changed,
- * `sluideBridge.contextMenu(offset, x, y)` when a node with a `data-offset` is right-clicked (x and y: the viewport
- * point in CSS pixels). Public members only, as the page's script reaches them by reflection.
+ * linked node of a diagram is clicked (`data-node-links`), `sluideBridge.zoomed` when the zoom changed. Public members
+ * only, as the page's script reaches them by reflection.
  */
 internal class PageBridge(
     private val openLink: (String) -> Unit,
     private val nodeClicked: (String) -> Unit,
     private val zoomChanged: (Double, Boolean) -> Unit,
-    private val contextMenuAsked: (Int, Double, Double) -> Unit,
 ) {
     fun open(href: String) = openLink(href)
 
@@ -26,12 +24,6 @@ internal class PageBridge(
         scale: Double,
         fitted: Boolean,
     ) = zoomChanged(scale, fitted)
-
-    fun contextMenu(
-        offset: Int,
-        x: Double,
-        y: Double,
-    ) = contextMenuAsked(offset, x, y)
 }
 
 /** Asks, owned by [owner], whether to run the scripts of [file], which can read the files in [root]; blocks. */

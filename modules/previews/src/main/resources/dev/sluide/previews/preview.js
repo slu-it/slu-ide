@@ -211,6 +211,13 @@
     }
 
     window.sluide = {
+        // The source offset (data-offset) of the node under the viewport point (x, y) in CSS pixels, -1 for none. The view
+        // asks it for a right-click: a WebView with its own menu disabled gets no contextmenu event from the page.
+        nodeOffsetAt: function (x, y) {
+            var element = document.elementFromPoint(x, y);
+            var node = element ? element.closest('[data-offset]') : null;
+            return node ? parseInt(node.getAttribute('data-offset'), 10) : -1;
+        },
         // Scrolls so that source line `line` (0-based) is at the top, interpolating between the blocks around it.
         scrollToLine: function (line) {
             // The nearest blocks before and after the line, wherever they are on the page (a sorted table reorders them).
@@ -323,15 +330,6 @@
             }
         }
     };
-
-    // A right-click on a node that records its offset in the source text (data-offset) asks the view for a menu there;
-    // the view shows it at the viewport point (client coordinates). Elsewhere nothing happens.
-    document.addEventListener('contextmenu', function (event) {
-        var node = event.target.closest ? event.target.closest('[data-offset]') : null;
-        if (!node || !window.sluideBridge || !window.sluideBridge.contextMenu) return;
-        event.preventDefault();
-        window.sluideBridge.contextMenu(parseInt(node.getAttribute('data-offset'), 10), event.clientX, event.clientY);
-    });
 
     document.addEventListener('click', function (event) {
         // A linked node of a diagram (markLinkedNodes) opens what it stands for, without zooming.

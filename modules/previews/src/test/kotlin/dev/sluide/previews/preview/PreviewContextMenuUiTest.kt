@@ -6,10 +6,12 @@ import dev.sluide.fileviewers.WindowServices
 import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.yaml.YamlFileViewer
 import javafx.concurrent.Worker
+import javafx.event.Event
 import javafx.geometry.Point2D
 import javafx.scene.Scene
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.MenuItem
+import javafx.scene.input.ContextMenuEvent
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -28,15 +30,12 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
  * Right-clicking a node of a fold-tree preview (JSON stands for them): the menu of the source editor's preview items,
- * asked with the offset in the text that the nearest node element carries (`data-offset`). The click is a
- * `contextmenu` event dispatched through the page: a real right-click into a WebView is synthetic OS input, and what
- * the test needs is the page's listener and the bridge, which see the same event.
+ * asked with the offset in the text that the node under the pointer carries (`data-offset`).
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -117,32 +116,50 @@ class PreviewContextMenuUiTest {
         (script("document.querySelector('$selector').closest('[data-offset]').getAttribute('data-offset')") as String)
             .toInt()
 
-    /** What a dispatched `contextmenu` reports: whether the page left it unprevented, and the client point it used. */
+    /** What a fired request reports: the screen point it was at. */
     private class Click(
-        val notPrevented: Boolean,
-        val x: Double,
-        val y: Double,
+        val screen: Point2D,
     )
 
-    /** Dispatches a `contextmenu` event at the centre of the element [selector] matches (the page's `html` for null). */
+    /**
+     * Fires a JavaFX `ContextMenuEvent` (what the platform's popup trigger sends) at the WebView, at the centre of the
+     * element [selector] matches, or at the bottom right corner of the view, below the page's nodes, for null. A real
+     * right-click is OS input; the event is what it turns into, and the point comes from the page's own layout.
+     */
     private fun PreviewFileView.rightClick(selector: String?): Click {
-        val result =
-            script(
-                """
-                (function () {
-                  var el = ${selector?.let { "document.querySelector('$it')" } ?: "document.documentElement"};
-                  var r = el.getBoundingClientRect();
-                  var x = ${if (selector == null) "1" else "r.left + r.width / 2"};
-                  var y = ${if (selector == null) "1" else "r.top + r.height / 2"};
-                  var ok = el.dispatchEvent(
-                    new MouseEvent('contextmenu', {bubbles: true, cancelable: true, clientX: x, clientY: y}));
-                  return ok + ',' + x + ',' + y;
-                })()
-                """.trimIndent(),
-            ) as String
-        WaitForAsyncUtils.waitForFxEvents()
-        val (ok, x, y) = result.split(',')
-        return Click(ok.toBoolean(), x.toDouble(), y.toDouble())
+        val zoom = webView.zoom
+        val (x, y) =
+            if (selector == null) {
+                WaitForAsyncUtils
+                    .asyncFx<Pair<Double, Double>> {
+                        (webView.width - 2) / zoom to
+                            (webView.height - 2) / zoom
+                    }.get()
+            } else {
+                val centre =
+                    script(
+                        "(function () { var r = document.querySelector('$selector').getBoundingClientRect();" +
+                            " return (r.left + r.width / 2) + ',' + (r.top + r.height / 2); })()",
+                    ) as String
+                centre.split(',').let { it[0].toDouble() to it[1].toDouble() }
+            }
+        return WaitForAsyncUtils
+            .asyncFx<Click> {
+                val local = Point2D(x * zoom, y * zoom)
+                val screen = assertNotNull(webView.localToScreen(local))
+                val event =
+                    ContextMenuEvent(
+                        ContextMenuEvent.CONTEXT_MENU_REQUESTED,
+                        local.x,
+                        local.y,
+                        screen.x,
+                        screen.y,
+                        false,
+                        null,
+                    )
+                Event.fireEvent(webView, event)
+                Click(screen)
+            }.get()
     }
 
     private fun showingMenus() = Window.getWindows().filterIsInstance<ContextMenu>().filter { it.isShowing }
@@ -165,7 +182,8 @@ class PreviewContextMenuUiTest {
 
         assertEquals(listOf("Item for $offset"), menu().items.map { it.text })
         assertEquals(listOf(offset), asked.toList())
-        assertFalse(click.notPrevented, "the page's own menu is prevented")
+        val anchor = menu().let { it.anchorX to it.anchorY }
+        assertEquals(click.screen.x to click.screen.y, anchor, "the menu is at the pointer")
     }
 
     @Test
@@ -212,19 +230,19 @@ class PreviewContextMenuUiTest {
     }
 
     @Test
-    fun `the menu opens at the click point, scaled by the page zoom`(robot: FxRobot) {
+    fun `with the page zoomed the node under the pointer is asked for, and the menu opens at the pointer`(
+        robot: FxRobot,
+    ) {
         val page = show(robot)
         robot.interact { page.webView.zoom = 2.0 }
+        val row = pretty.indexOf("\"b\"")
 
-        val click = page.rightClick(".fold-tree div[data-offset]")
+        val click = page.rightClick("details[data-offset=\"$row\"] > summary")
 
+        assertEquals(listOf(row), asked.toList())
         val menu = menu()
-        val expected =
-            assertNotNull(
-                WaitForAsyncUtils.asyncFx<Point2D?> { page.webView.localToScreen(click.x * 2, click.y * 2) }.get(),
-            )
-        assertEquals(expected.x, menu.anchorX, 0.5)
-        assertEquals(expected.y, menu.anchorY, 0.5)
+        assertEquals(click.screen.x, menu.anchorX, 0.5)
+        assertEquals(click.screen.y, menu.anchorY, 0.5)
     }
 
     @Test
@@ -244,11 +262,9 @@ class PreviewContextMenuUiTest {
     fun `right-clicking where no node is shows no menu and asks nobody`(robot: FxRobot) {
         val page = show(robot)
 
-        val click = page.rightClick(null)
+        page.rightClick(null)
 
-        // Documents the spec: this passes without the listener too, so it cannot catch a missing guard. The absence of
-        // a menu has no signal to wait for; rightClick returned after the page's event and the FX queue were done.
-        assertTrue(click.notPrevented, "the page keeps its default")
+        // The event is handled synchronously, so there is no signal to wait for before checking that no menu showed.
         assertTrue(asked.isEmpty())
         assertEquals(emptyList(), menusShowing())
     }
