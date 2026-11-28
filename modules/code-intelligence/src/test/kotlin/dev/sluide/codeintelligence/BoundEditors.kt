@@ -46,11 +46,6 @@ internal class OverlayEditor(
     text: String,
     host: FileViewHost = NoServicesHost,
 ) : FakeCodeEditor(file, text, host) {
-    /** `false`: the editor refuses edits as a read-only one does ([canApplyEdits], [applyEdits]). */
-    var editable = true
-
-    override val canApplyEdits: Boolean get() = editable
-
     val layers = mutableMapOf<String, List<StyledRange>>()
     val appliedBatches = mutableListOf<List<OffsetEdit>>()
 

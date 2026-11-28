@@ -4,8 +4,8 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 
-// The keys of navigation, rename and key paths (ADR 0146, ADR 0149, ADR 0197), for the editors' bindings and the
-// Navigate menu.
+// The keys of navigation, rename, key paths and formatting (ADR 0146, ADR 0149, ADR 0197, ADR 0198), for the editors'
+// bindings and the menu bar.
 
 /** Go to Definition at the caret: Shortcut+B, a key binding of bound editors. */
 val GO_TO_DEFINITION_KEYS = KeyCodeCombination(KeyCode.B, KeyCombination.SHORTCUT_DOWN)
@@ -45,3 +45,9 @@ val COPY_KEY_PATH_KEYS =
 /** Go to a key path: Shortcut+Alt+Shift+G, a key binding of editors with a key path source (ADR 0197). */
 val GO_TO_KEY_PATH_KEYS =
     KeyCodeCombination(KeyCode.G, KeyCombination.SHORTCUT_DOWN, KeyCombination.ALT_DOWN, KeyCombination.SHIFT_DOWN)
+
+/**
+ * Reformat: Shortcut+Alt+L, a key binding of editors whose format source offers it, also the Code menu's accelerator
+ * (ADR 0198).
+ */
+val REFORMAT_KEYS = KeyCodeCombination(KeyCode.L, KeyCombination.SHORTCUT_DOWN, KeyCombination.ALT_DOWN)

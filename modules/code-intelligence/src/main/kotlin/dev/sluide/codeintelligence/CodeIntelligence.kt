@@ -9,6 +9,8 @@ import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
 import dev.sluide.codeintelligence.diagnostics.ProblemNavigations
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
+import dev.sluide.codeintelligence.format.FormatFeature
+import dev.sluide.codeintelligence.format.FormatNavigations
 import dev.sluide.codeintelligence.keypath.KeyPathFeature
 import dev.sluide.codeintelligence.keypath.KeyPathNavigations
 import dev.sluide.codeintelligence.navigation.BindingNavigation
@@ -75,6 +77,8 @@ class CodeIntelligence internal constructor(
     private val sourceDiagnostics: SourceDiagnosticsFeature = SourceDiagnosticsFeature(),
     /** The key paths of the editors a [KeyPathSource] serves. */
     private val keyPaths: KeyPathFeature = KeyPathFeature(),
+    /** Reformat, Minify and Sort Keys in the editors a [FormatSource] serves. */
+    private val formats: FormatFeature = FormatFeature(),
     featuresOf: CodeIntelligence.(ObservableSet<String>) -> List<BindingFeature>,
 ) : CodeEditorExtension,
     AutoCloseable {
@@ -97,6 +101,7 @@ class CodeIntelligence internal constructor(
         CompletionFeature(),
         SourceDiagnosticsFeature(),
         KeyPathFeature(),
+        FormatFeature(),
         { notNow ->
             builtInFeatures(
                 notNow,
@@ -192,6 +197,8 @@ class CodeIntelligence internal constructor(
                 { target, entry -> sourceDiagnostics.attach(target, entry.name, entry.source) },
                 keyPathSources::sourceFor,
                 { target, entry -> keyPaths.attach(target, entry.name, entry.source, history::record) },
+                formatSources::sourceFor,
+                { target, entry -> formats.attach(target, entry.source) },
             ) {
                 attachments -= attachment
                 keys.close()
@@ -252,6 +259,30 @@ class CodeIntelligence internal constructor(
 
     /** Why Go to Path cannot act now ("no editor with key paths focused"), `null` if it can; for the Navigate menu. */
     fun goToKeyPathBlocker(): String? = keyPathNavigations.blocker()
+
+    private val formatSources = FormatSources { attachments.toList().forEach { it.sourcesChanged() } }
+
+    /**
+     * Gives editors whose file [appliesTo] (and that no language server serves) the actions of [source] (ADR 0198):
+     * context menu items and Shortcut+Alt+L for Reformat, until the handle is closed. The first registered that
+     * applies wins. FX thread.
+     */
+    fun addFormatSource(
+        appliesTo: (Path) -> Boolean,
+        source: FormatSource,
+    ): AutoCloseable = formatSources.add(appliesTo, source)
+
+    /** The Code menu's items: the editors with a format source and the focused one. */
+    internal val formatNavigations: FormatNavigations get() = formats.navigations
+
+    /** Runs [action] in the focused editor of this window (ADR 0198); `false` without one whose source offers it. */
+    fun format(action: FormatAction): Boolean = formatNavigations.format(action)
+
+    /** Why [action] cannot run now ("The file is read-only"), `null` if it can; for the Code menu. */
+    fun formatBlocker(action: FormatAction): String? = formatNavigations.blocker(action)
+
+    /** The label of [action] for the focused editor ("Reformat Selection" with a selection), else the "File" form. */
+    fun formatLabel(action: FormatAction): String = formatNavigations.label(action)
 
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source

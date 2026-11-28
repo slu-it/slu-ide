@@ -4,6 +4,10 @@ import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
 import dev.sluide.codeintelligence.FakeCodeEditor
+import dev.sluide.codeintelligence.FormatAction
+import dev.sluide.codeintelligence.FormatRequest
+import dev.sluide.codeintelligence.FormatSource
+import dev.sluide.codeintelligence.FormatSourceEntry
 import dev.sluide.codeintelligence.FxServers
 import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.codeintelligence.PySpec
@@ -60,11 +64,19 @@ class EditorAttachmentTest {
     /** The items a key path source's handle gives the editor's context menu. */
     private var keyPathItems = emptyList<MenuItem>()
 
+    /** The format sources attached now, and how often one was told that the file was renamed. */
+    private val formatting = mutableListOf<FormatSourceEntry>()
+    private var formatRenamesTold = 0
+
+    /** The items a format source's handle gives the editor's context menu. */
+    private var formatItems = emptyList<MenuItem>()
+
     private fun attachment(
         editor: FakeCodeEditor,
         sourceFor: (Path) -> CompletionSource? = { null },
         diagnosticsFor: (Path) -> DiagnosticsSourceEntry? = { null },
         keyPathsFor: (Path) -> KeyPathSourceEntry? = { null },
+        formatsFor: (Path) -> FormatSourceEntry? = { null },
         closed: () -> Unit,
     ) = EditorAttachment(editor, fx.servers, emptyList(), { null }, { emptyList() }, sourceFor, { _, source ->
         attached += source
@@ -96,6 +108,19 @@ class EditorAttachmentTest {
 
             override fun close() {
                 keyPathing -= entry.name
+            }
+        }
+    }, formatsFor, { _, entry ->
+        formatting += entry
+        object : AttachedSource {
+            override fun fileChanged() {
+                formatRenamesTold++
+            }
+
+            override fun menuItems() = formatItems
+
+            override fun close() {
+                formatting -= entry
             }
         }
     }, closed)
@@ -193,6 +218,8 @@ class EditorAttachmentTest {
                     { target, entry -> feature.attach(target, entry.name, entry.source) },
                     { null },
                     { _, _ -> error("no key path source applies") },
+                    { null },
+                    { _, _ -> error("no format source applies") },
                     {},
                 )
             }
@@ -273,6 +300,61 @@ class EditorAttachmentTest {
         fx.onFx { attachment.sourcesChanged() }
 
         assertEquals(emptyList(), fx.onFx { editor.menuItems().map { it.text } })
+    }
+
+    private val format =
+        FormatSourceEntry(
+            { it.toString().endsWith(".yaml") },
+            object : FormatSource {
+                override val actions = listOf(FormatAction.REFORMAT)
+
+                override fun format(
+                    file: Path,
+                    action: FormatAction,
+                    request: FormatRequest,
+                    cancelled: () -> Boolean,
+                ) = null
+            },
+        )
+
+    @Test
+    fun `a format source attaches while the file applies and no server serves it, told of renames it stays for`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
+        val attachment =
+            fx.onFx { attachment(editor, formatsFor = { path -> format.takeIf { format.appliesTo(path) } }) {} }
+        assertEquals(listOf(format), formatting)
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.py")) }
+        assertEquals(emptyList(), formatting, "a served file has none")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.yaml")) }
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.yaml")) }
+        assertEquals(listOf(format), formatting, "the same source stays")
+        assertEquals(1, formatRenamesTold, "and is told the new name")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.txt")) }
+        assertEquals(emptyList(), formatting, "no source applies")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("c.yaml")) }
+        fx.onFx { attachment.close() }
+        assertEquals(emptyList(), formatting, "closing takes it away")
+    }
+
+    @Test
+    fun `the editor's one menu provider adds the format items after the key path items while attached`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
+        formatItems = listOf(MenuItem("Reformat File"))
+        keyPathItems = listOf(MenuItem("Copy YAML Path"))
+        var formats: FormatSourceEntry? = format
+        val attachment = fx.onFx { attachment(editor, keyPathsFor = { yaml }, formatsFor = { formats }) {} }
+        assertEquals(listOf("Copy YAML Path", "Reformat File"), fx.onFx { editor.menuItems().map { it.text } })
+
+        formats = null
+        fx.onFx { attachment.sourcesChanged() }
+
+        assertEquals(listOf("Copy YAML Path"), fx.onFx { editor.menuItems().map { it.text } })
     }
 
     @Test

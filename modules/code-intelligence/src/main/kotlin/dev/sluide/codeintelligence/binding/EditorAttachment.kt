@@ -3,6 +3,7 @@ package dev.sluide.codeintelligence.binding
 import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
+import dev.sluide.codeintelligence.FormatSourceEntry
 import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.LanguageServers
@@ -14,7 +15,8 @@ import java.nio.file.Path
  * within its language), and the one context menu provider that shows the binding's items. While no server serves the
  * file, the completion of the [CompletionSource] that applies to it, if any (ADR 0145 amendment), the diagnostics of
  * the diagnostics source that applies to it, if any (ADR 0196), and the key paths of the key path source that applies
- * to it, if any (ADR 0197), the last two told of renames they stay for. [closed] is told once on [close]. FX thread.
+ * to it, if any (ADR 0197), and the format actions of the format source that applies to it, if any (ADR 0198), the
+ * last three told of renames they stay for. [closed] is told once on [close]. FX thread.
  */
 internal class EditorAttachment(
     private val editor: ExtensibleCodeEditor,
@@ -36,6 +38,10 @@ internal class EditorAttachment(
     keyPathSourceFor: (Path) -> KeyPathSourceEntry?,
     /** Gives [editor] the key paths of a source until the handle is closed. */
     attachKeyPathSource: (ExtensibleCodeEditor, KeyPathSourceEntry) -> AttachedSource,
+    /** The window's format source of a file, for an editor no server serves. */
+    formatSourceFor: (Path) -> FormatSourceEntry?,
+    /** Gives [editor] the format actions of a source until the handle is closed. */
+    attachFormatSource: (ExtensibleCodeEditor, FormatSourceEntry) -> AttachedSource,
     private val closed: () -> Unit,
 ) : AutoCloseable {
     /** The binding while the editor's file is served. */
@@ -54,12 +60,15 @@ internal class EditorAttachment(
     /** The key path source whose paths the editor shows. */
     private val keyPaths = FollowedSource(keyPathSourceFor) { attachKeyPathSource(editor, it) }
 
+    /** The format source whose actions the editor has. */
+    private val formats = FollowedSource(formatSourceFor) { attachFormatSource(editor, it) }
+
     // A provider per editor, not per binding: the editor's menu items cannot be removed, and a file renamed back and
     // forth binds again.
     init {
         editor.addContextMenuItems { target ->
             binding?.menuItems(target).orEmpty() + diagnostics.attached?.menuItems().orEmpty() +
-                keyPaths.attached?.menuItems().orEmpty()
+                keyPaths.attached?.menuItems().orEmpty() + formats.attached?.menuItems().orEmpty()
         }
     }
 
@@ -82,7 +91,10 @@ internal class EditorAttachment(
         }
     }
 
-    /** The window's sources changed: the editor gets the completion, diagnostics and key paths of those that apply now. */
+    /**
+     * The window's sources changed: the editor gets the completion, diagnostics, key paths and format actions of those
+     * that apply now.
+     */
     fun sourcesChanged() {
         if (isClosed) return
         if (binding == null) followSources(editor.file.value)
@@ -93,6 +105,7 @@ internal class EditorAttachment(
         followSource(file)
         diagnostics.follow(file)
         keyPaths.follow(file)
+        formats.follow(file)
     }
 
     /** Gives the editor the completion of the source that applies to [file] (none for `null`), if not already. */
@@ -113,6 +126,7 @@ internal class EditorAttachment(
         sourceCompletion?.close()
         diagnostics.close()
         keyPaths.close()
+        formats.close()
         binding?.close()
         binding = null
         closed()
@@ -151,7 +165,9 @@ private class FollowedSource<E : Any>(
         if (wanted != null) attached = attach(wanted)
     }
 
+    /** Detaches for good: the menu provider, still asked by a disposed editor's menu, gets no items any more. */
     override fun close() {
         attached?.close()
+        attached = null
     }
 }

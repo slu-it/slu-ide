@@ -5,6 +5,7 @@ import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.OffsetEdit
 import dev.sluide.fileviewers.TextChange
+import dev.sluide.textediting.IndentStyle
 import javafx.beans.property.ReadOnlyIntegerProperty
 import javafx.beans.property.ReadOnlyIntegerWrapper
 import javafx.beans.property.SimpleObjectProperty
@@ -95,13 +96,20 @@ internal open class FakeCodeEditor(
         batch(listOf(Triple(at, at, typed)), caretAfter = at + typed.length)
     }
 
-    override val canApplyEdits: Boolean get() = true
+    /** Whether [applyEdits] changes the text; `false` makes the editor read-only. */
+    var editable = true
+
+    override val canApplyEdits: Boolean get() = editable
+
+    /** The indent style [indentStyle] reports. */
+    override var indentStyle: IndentStyle = IndentStyle.DEFAULT
 
     /**
      * Applies [edits] as one batch, from the last, as the real editor does: the caret moves with the text (after an
-     * edit ending at or before it, behind the new text of one containing it).
+     * edit ending at or before it, behind the new text of one containing it); refused while not [editable].
      */
     override fun applyEdits(edits: List<OffsetEdit>): Boolean {
+        if (!editable) return false
         appliedEdits += edits
         var newCaret = caretOffset
         for (edit in edits) {

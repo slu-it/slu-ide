@@ -14,6 +14,9 @@ dependencies {
     // Deliberate module API dependency, in the editor family: CodeIntelligence is a CodeEditorExtension, and its
     // features work through ExtensibleCodeEditor (ADR 0108, ADR 0141, ADR 0145).
     api(project(":modules:file-viewers"))
+    // Deliberate module API dependency on a foundation module: a FormatRequest carries the editor's IndentStyle, and a
+    // format result is shrunk to the part that differs with TextReplacement (ADR 0198).
+    api(project(":modules:text-editing"))
     // Deliberate module API dependency: CodeIntelligence takes the window's LanguageServers, and the features use
     // lsp4j's protocol types through the sessions (ADR 0142, ADR 0145).
     api(project(":modules:language-servers"))
