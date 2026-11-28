@@ -82,8 +82,29 @@ server and without `code-intelligence` knowing JSON or YAML.
   entry selected) the accelerator finds no focused editor with an owner and does nothing. The Navigate items are
   disabled while the menu shows without such an editor (`CodeIntelligence.problemBlocker()`) and enabled again when it
   hides.
-- **Later in this round:** the JSON and YAML checks (module `json-yaml`, registered in `ide`) come in a later
-  package.
+
+### JSON and YAML checks (module `json-yaml`)
+- **Module:** `json-yaml` is a foundation library without Spring beans (package `dev.sluide.jsonyaml`), so later
+  editing features (path at the caret, anchors, structure) can use it; `previews` is untouched. `code-intelligence`
+  and `json-yaml` do not depend on each other; `ide` maps `Finding` (`start`, `end`, `FindingSeverity`, `message`,
+  `code`, `FindingFix` with `TextEdit`s) to `SourceDiagnostic` in `JsonYamlDiagnostics.kt` and registers a JSON source
+  (`jsonDialectOf(path) != null`) and a YAML source (`isYamlFile`) in `CodeIntelligenceWiring`, as for `.http` (ADR
+  0195). The JSON source takes the dialect (`STRICT`, `JSONC`, `LINES`) from the path at each run, because a rename
+  within the source runs it again.
+- **JSON:** an own JSON(C) scanner and an iterative parser (no recursion, so 100 000 `[` cannot overflow the stack)
+  with an offset on every token, `cancelled()` asked every 1024 tokens, and no dependency
+  (the module's JSON needs none).
+- **YAML:** SnakeYAML's events only: no composition and aliases are never expanded, so an alias bomb costs nothing;
+  marks are converted from code points to UTF-16; the depth limit is 200.
+- **Findings:** the first parse error (never silenced), `duplicate-key` (JSON warning, YAML error),
+  `big-integer`, `comment`, `trailing-comma` with a fix, the YAML 1.1 traps `yaml11-boolean`, `yaml11-octal`,
+  `yaml11-base60` and `version-float` with a Quote value fix, and `undefined-alias`; the list and messages are in
+  [json-yaml-checks.md](../features/json-yaml-checks.md). At most 1000 findings per file.
+- **`%YAML 1.2`:** a document that starts with this directive has no `yaml11-*` warnings. The rule is textual: the
+  directive lines between the marks of the document start event are read, because SnakeYAML reports version 1.1 for
+  both versions. `version-float` stays.
+- **Not decided here:** silencing warnings, JSON5 and several parse errors at once stay on
+  [the ideas page](../ideas/json-yaml-editing.md).
 
 Rejected:
 - **A fake language server per format:** a protocol translation for one notification, and a server spec would bring
@@ -102,4 +123,6 @@ Rejected:
   per run on the FX thread.
 - A source's hover has only the diagnostics' section; nothing else attaches to such an editor (no banners, no menu
   items).
+- `ide` depends on `json-yaml` (a foundation module); the feature is described in
+  [json-yaml-checks.md](../features/json-yaml-checks.md).
 - Listed in [../index.md](../index.md).

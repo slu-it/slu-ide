@@ -84,8 +84,9 @@ Delete (word delete) stay, and the macOS rows do not exist.
 
 ## Code intelligence
 In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (Alt+Enter, F2,
-Shift+F2), of files with in-process checks such as JSON and YAML ([code-intelligence.md](code-intelligence.md)). The
-keys of a popup are taken only while it shows, before the editor's own; otherwise they do what the table above says.
+Shift+F2), of files with in-process checks such as JSON and YAML
+([code-intelligence.md](code-intelligence.md), [json-yaml-checks.md](json-yaml-checks.md)). The keys of a popup are
+taken only while it shows, before the editor's own; otherwise they do what the table above says.
 
 | Keys | Action |
 |---|---|
@@ -97,7 +98,7 @@ keys of a popup are taken only while it shows, before the editor's own; otherwis
 | Alt+F7 (Option+F7 on macOS) | Find usages of the name at the caret (Navigate → Find Usages shows it) |
 | Ctrl+Space (Ctrl on macOS too) | Completion at the caret (also opens by itself after a typed `.` or while typing a name; in `.http` files also after `{{`, `$`, `-`, `/`) |
 | Shortcut+P | Signature help at the caret (also opens by itself after a typed `(` or `,` in a call) |
-| Alt+Enter (Option+Enter on macOS) | Show the quick fixes at the caret or selection (also Show Quick Fixes in the context menu); also for diagnostics sources |
+| Alt+Enter (Option+Enter on macOS) | Show the quick fixes at the caret or selection (also Show Quick Fixes in the context menu); also in JSON and YAML editors (live checks) |
 | Shift+F6 | Rename the name at the caret: a field at the name takes the focus (also Rename… in the context menu) |
 | Shortcut+F12 | File structure of the file in the search popup (Navigate → File Structure shows it; the editor's binding takes the key first) |
 | F2 / Shift+F2 | Next / previous problem (error or warning) of the file, wrapping around: the caret moves to its start and the hover opens there; "No problems shown in this file" at the caret when there is none (Navigate → Next Problem / Previous Problem show it; the editor's binding takes the key first). Not taken in an editor without diagnostics |
