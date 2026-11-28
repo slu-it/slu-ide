@@ -170,6 +170,116 @@ class YamlSortKeysTest {
                     "a: 2\nb: 1\n---\nc: 2\nd: 1\n",
                 ),
                 row(
+                    "explicit keys",
+                    "? b\n: 1\n? a\n: 2\n",
+                    "? a\n: 2\n? b\n: 1\n",
+                ),
+                row(
+                    "explicit keys in a sequence item",
+                    "- ? b\n  : 1\n  ? a\n  : 2\n",
+                    "- ? a\n  : 2\n  ? b\n  : 1\n",
+                ),
+                row(
+                    "a plain scalar ending in a question mark is not an explicit key",
+                    "q: why ?\nb: 1\na: 2\n",
+                    "a: 2\nb: 1\nq: why ?\n",
+                ),
+                row(
+                    "explicit keys in a flow mapping",
+                    "{? b: 1, ? a: 2}\n",
+                    "{? a: 2, ? b: 1}\n",
+                ),
+                row(
+                    "explicit keys without a value",
+                    "? b\n? a\n",
+                    "? a\n? b\n",
+                ),
+                row(
+                    "comments above the first nested member with CRLF",
+                    "x:\r\n  # c\r\n  q: 1\r\n  p: 2\r\n",
+                    "x:\r\n  p: 2\r\n  # c\r\n  q: 1\r\n",
+                ),
+                row(
+                    "two comments above the first nested member",
+                    "x:\n  # c1\n  # c2\n  q: 1\n  p: 2\n",
+                    "x:\n  p: 2\n  # c1\n  # c2\n  q: 1\n",
+                ),
+                row(
+                    "a comment behind a blank line above the first nested member stays",
+                    "x:\n  # c\n\n  q: 1\n  p: 2\n",
+                    "x:\n  # c\n\n  p: 2\n  q: 1\n",
+                ),
+                row(
+                    "a comment above a sequence dash is not above its first member",
+                    "# top\n- q: 1\n  p: 2\n",
+                    "# top\n- p: 2\n  q: 1\n",
+                ),
+                row(
+                    "a comment on the line of the document marker stays",
+                    "--- # doc\nb: 1\na: 2\n",
+                    "--- # doc\na: 2\nb: 1\n",
+                ),
+                row(
+                    "a flow mapping over several lines with comments",
+                    "{\n  b: 1, # one\n  # about a\n  a: 2\n}\n",
+                    "{\n  # about a\n  a: 2,\n  b: 1 # one\n}\n",
+                ),
+                row(
+                    "a flow line comment that moves to the end does not swallow the brace",
+                    "{b: 1, # c\n a: 2}\n",
+                    "{a: 2,\n b: 1 # c\n}\n",
+                ),
+                row(
+                    "trailing spaces of a block scalar line stay",
+                    "b: |\n  text  \n\na: 1\n",
+                    "a: 1\n\nb: |\n  text  \n",
+                ),
+                row(
+                    "a folded block scalar",
+                    "b: >-\n  fold\n  more\na: 1\n",
+                    "a: 1\nb: >-\n  fold\n  more\n",
+                ),
+                row(
+                    "an empty block scalar",
+                    "b: |\n\na: 1\n",
+                    "a: 1\n\nb: |\n",
+                ),
+                row(
+                    "empty values",
+                    "b:\na:\n",
+                    "a:\nb:\n",
+                ),
+                row(
+                    "an empty value with a comment",
+                    "b: # note\na:\n",
+                    "a:\nb: # note\n",
+                ),
+                row(
+                    "an empty value in a flow mapping",
+                    "{b: , a: 1}\n",
+                    "{a: 1, b: }\n",
+                ),
+                row(
+                    "a multi-line quoted scalar moves whole",
+                    "b: \"one\n  two\"\na: 1\n",
+                    "a: 1\nb: \"one\n  two\"\n",
+                ),
+                row(
+                    "several nested groups in one value",
+                    "b:\n  - {y: 1, x: 2}\n  - {d: 1, c: 2}\na: 1\n",
+                    "a: 1\nb:\n  - {x: 2, y: 1}\n  - {c: 2, d: 1}\n",
+                ),
+                row(
+                    "groups in a collection key and its value",
+                    "? {y: 1, x: 2}\n: {d: 1, c: 2}\nz: 1\n",
+                    "? {x: 2, y: 1}\n: {c: 2, d: 1}\nz: 1\n",
+                ),
+                row(
+                    "an ordered mapping with sorted groups in two members",
+                    "a:\n  - {y: 1, x: 2}\nb:\n  - {d: 1, c: 2}\n",
+                    "a:\n  - {x: 2, y: 1}\nb:\n  - {c: 2, d: 1}\n",
+                ),
+                row(
                     "directives and document markers stay",
                     "%YAML 1.2\n---\nb: 1\na: 2\n...\n",
                     "%YAML 1.2\n---\na: 2\nb: 1\n...\n",
