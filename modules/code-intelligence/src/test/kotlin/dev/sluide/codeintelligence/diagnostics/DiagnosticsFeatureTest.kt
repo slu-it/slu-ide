@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -96,6 +97,19 @@ class DiagnosticsFeatureTest {
         awaitClientHandled(harness.server.client) { harness.onFx(it) }
 
         assertEquals(0, harness.onFx { editor.layers[DIAGNOSTICS_LAYER] }?.size)
+    }
+
+    @Test
+    fun `while attached the feature owns the editor's diagnostics and gives those shown, placed in the text`() {
+        bind("a\nbc\n")
+        push(error(1, 1, 2))
+        awaitTrue("shown") { harness.onFx { editor.layers[DIAGNOSTICS_LAYER] }?.size == 1 }
+
+        val placed = harness.onFx { EditorDiagnostics.ownerOf(editor)?.diagnostics()?.map { it.start to it.end } }
+        assertEquals(listOf(3 to 4), placed)
+
+        detach()
+        assertNull(harness.onFx { EditorDiagnostics.ownerOf(editor) })
     }
 
     @Test

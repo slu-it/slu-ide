@@ -15,8 +15,9 @@ internal val DIAGNOSTICS_CSS: String =
 
 /**
  * Diagnostics and quick fixes of a bound editor (ADR 0148): the diagnostics ([DocumentDiagnostics]) underlined in the
- * text, as icons in the gutter ([gutterOf], one column per editor for its life) and first in the hover; Alt+Enter
- * and "Show Quick Fixes" ([QuickFixes]) apply the server's fixes through [WorkspaceEdits]. FX thread.
+ * text, as icons in the gutter ([gutterOf], one column per editor for its life) and first in the hover, and through
+ * [EditorDiagnostics] for the features that act on them; Alt+Enter and "Show Quick Fixes" ([QuickFixes]) apply the
+ * server's fixes through [WorkspaceEdits]. FX thread.
  *
  * @param pullDelay how long after the last change the diagnostics are pulled again.
  * @param workspaceEdits how a binding's workspace edits are applied.
@@ -35,11 +36,13 @@ internal class DiagnosticsFeature(
         val stylesheet = editor.addStylesheet(DIAGNOSTICS_CSS)
         val diagnostics = DocumentDiagnostics(binding, pullDelay, schedule) { gutter.changed() }
         gutter.show { diagnostics.all to binding.document.text }
+        val owner = EditorDiagnostics.own(editor) { diagnostics.all }
         val hover = binding.hovers.add(diagnosticHover({ diagnostics.all }, DIAGNOSTICS_CSS))
         val quickFixes = QuickFixes(binding, { diagnostics.all }, workspaceEdits(binding))
         return AutoCloseable {
             quickFixes.close()
             hover.close()
+            owner.close()
             diagnostics.close()
             gutter.show(null)
             stylesheet.close()
