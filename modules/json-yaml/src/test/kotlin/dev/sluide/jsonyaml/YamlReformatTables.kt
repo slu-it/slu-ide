@@ -94,4 +94,32 @@ internal object YamlReformatTables {
                 y("¦-\n¦  - a\n¦  - b"),
             ),
         )
+
+    val whitespace =
+        listOf(
+            YamlRow("trailing whitespace is removed", y("¦a: 1··\n¦b:·\n¦  c: 2···"), y("¦a: 1\n¦b:\n¦  c: 2")),
+            YamlRow("a run of blank lines becomes one", y("¦a: 1\n¦\n¦\n¦\n¦b: 2"), y("¦a: 1\n¦\n¦b: 2")),
+            YamlRow("lines of spaces count as blank", y("¦a: 1\n¦···\n¦···\n¦b: 2"), y("¦a: 1\n¦\n¦b: 2")),
+            YamlRow("no blank line at the start", y("¦\n¦  \n¦a: 1"), y("¦a: 1")),
+            YamlRow("blank lines at the end go, the final line break stays", y("¦a: 1\n¦\n¦\n"), y("¦a: 1")),
+            YamlRow("no final line break stays without one", yNoEol("¦a:    1··"), yNoEol("¦a: 1")),
+            YamlRow(
+                "CRLF line breaks stay",
+                y("¦a:\n¦    b: 1\n¦\n¦\n¦c: 2").replace("\n", "\r\n"),
+                y("¦a:\n¦  b: 1\n¦\n¦c: 2").replace("\n", "\r\n"),
+            ),
+            YamlRow("a byte order mark stays in front", "\uFEFF" + y("¦a:\n¦    b: 1"), "\uFEFF" + y("¦a:\n¦  b: 1")),
+            YamlRow("the byte order mark stays before dropped blank lines", "\uFEFF\n\na: 1\n", "\uFEFFa: 1\n"),
+            YamlRow(
+                "documents keep their markers at column 0",
+                y("¦---\n¦a:\n¦    b: 1\n¦---\n¦c:   2\n¦..."),
+                y("¦---\n¦a:\n¦  b: 1\n¦---\n¦c: 2\n¦..."),
+            ),
+            YamlRow(
+                "a directive and a tag after the marker",
+                y("¦%YAML 1.2\n¦--- !t\n¦x:  1"),
+                y("¦%YAML 1.2\n¦--- !t\n¦x: 1"),
+            ),
+            YamlRow("content after the marker has one space", y("¦---     value"), y("¦--- value")),
+        )
 }

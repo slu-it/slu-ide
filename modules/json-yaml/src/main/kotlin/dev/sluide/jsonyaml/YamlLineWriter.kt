@@ -9,23 +9,40 @@ internal class YamlLineWriter(
     private val lines = plan.lines
     private var edit = 0
 
-    /** Writes lines `[first, last]`, each followed by its own line break except the last one when [lastBreak] is false. */
+    /**
+     * Writes lines `[first, last]` with their own line breaks between them: blank lines come as one (none at the start
+     * or the end), and the last line keeps its break when [lastBreak] is true.
+     */
     fun write(
         first: Int,
         last: Int,
         lastBreak: Boolean,
     ) {
+        if (first == 0 && lines.indentStart(0) > 0) builder.append(text, 0, lines.indentStart(0))
+        var written = false
+        var pendingBreak = ""
+        var blankBreak: String? = null
         for (line in first..last) {
+            if (lines.isBlank(line)) {
+                if (written && blankBreak == null) blankBreak = lines.terminator(line)
+                continue
+            }
+            if (written) {
+                builder.append(pendingBreak)
+                blankBreak?.let(builder::append)
+            }
+            blankBreak = null
             writeLine(line)
-            if (line < last || lastBreak) builder.append(lines.terminator(line))
+            pendingBreak = lines.terminator(line)
+            written = true
         }
+        if (lastBreak) builder.append(pendingBreak)
     }
 
     private fun writeLine(line: Int) {
-        if (line == 0 && lines.indentStart(0) > 0) builder.append(text, 0, lines.indentStart(0))
         val from = lines.firstContent(line)
-        val end = lines.end(line)
-        if (from == end) return
+        var end = lines.end(line)
+        while (text[end - 1] == ' ' || text[end - 1] == '\t') end--
         builder.appendRepeated(" ", plan.lead[line])
         val edits = plan.edits
         var pos = from
