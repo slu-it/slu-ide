@@ -4,9 +4,13 @@ import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.error.YAMLException
 import java.io.StringReader
 
-/** The work behind [SortKeys.yaml]: read the events, plan the moved members, write the result. */
+/**
+ * The work behind [SortKeys.yaml]: read the events, plan the moved members, write the result. [maxLength] is the size
+ * guard's limit and [tamper] a seam for tests, applied to the built text before the re-checks.
+ */
 internal class YamlSortKeys(
     private val maxLength: Int = FormatBuilder.MAX_LENGTH,
+    private val tamper: (String) -> String = { it },
 ) {
     fun sort(
         text: String,
@@ -49,11 +53,10 @@ internal class YamlSortKeys(
         }
         val builder = FormatBuilder(maxLength)
         SortPlan.write(SortPlan.region(start, end, nested), text, builder, cancelled)
-        val built = builder.toString()
-        if (!(built.length == end - start && text.regionMatches(start, built, 0, built.length))) {
-            val output = YamlCanonical.of(text.substring(0, start) + built + text.substring(end))
-            if (output != null) aliasBeforeAnchor(input, output)?.let { return it }
-        }
+        val built = tamper(builder.toString())
+        val unchanged = built.length == end - start && text.regionMatches(start, built, 0, built.length)
+        val output = if (unchanged) null else YamlCanonical.of(text.substring(0, start) + built + text.substring(end))
+        if (output != null) aliasBeforeAnchor(input, output)?.let { return it }
         return FormatFinish.finish(
             "Sort Keys",
             text,
@@ -61,7 +64,7 @@ internal class YamlSortKeys(
             end,
             built,
             caret,
-            keepsData = { true },
+            keepsData = { output != null && output.result() == input.result() },
             anchor = { at ->
                 tracker.member?.let { ContainerPlan.anchor(it, built, at) }
                     ?: CaretAnchor(FormatCaret.nonWhitespace(text, start, at))

@@ -1,10 +1,17 @@
 package dev.sluide.jsonyaml
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.util.Collections
+import java.util.logging.Handler
+import java.util.logging.Level
+import java.util.logging.LogRecord
+import java.util.logging.Logger
+import java.util.logging.SimpleFormatter
 import java.util.stream.Stream
 
 /** What YAML Sort Keys refuses, the safety re-check, the size guard and cancelling. */
@@ -68,7 +75,81 @@ class YamlSortKeysGuardsTest {
         assertEquals(FormatOutcome.Refused("Sorting would put *y before &y."), SortKeys.yaml(text, null, 0))
     }
 
+    private val refused = FormatOutcome.Refused("Sort Keys would change the data; nothing was changed.")
+
+    private fun sort(
+        text: String,
+        tamper: (String) -> String,
+        scope: FormatScope? = null,
+    ) = YamlSortKeys(tamper = tamper).sort(text, scope, 0) { false }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("tampers")
+    fun `refuses when a step changes the data`(
+        name: String,
+        text: String,
+        broken: String,
+    ) {
+        assertEquals(refused, sort(text, { broken }))
+    }
+
+    @Test
+    fun `refuses a sorted selection when a step changes it`() {
+        val text = "m:\n  b: {y: 1, x: 2}\nz: 0\n"
+        val scope = FormatScope(text.indexOf("{y"), text.indexOf("x: 2") + 4)
+        assertEquals(refused, sort(text, { it.replace("2", "7") }, scope))
+    }
+
+    @Test
+    fun `accepts a step that only reorders keys`() {
+        val outcome = sort("b: 1\nc: 3\na: 2\n", { "c: 3\nb: 1\na: 2\n" })
+        assertEquals(FormatOutcome.Changed(0, 15, "c: 3\nb: 1\na: 2\n", 5), outcome)
+    }
+
+    @Test
+    fun `a re-check mismatch logs one error without the text`() {
+        val logger = Logger.getLogger("dev.sluide.jsonyaml.FormatFinish")
+        val records = Collections.synchronizedList(mutableListOf<LogRecord>())
+        val handler =
+            object : Handler() {
+                override fun publish(record: LogRecord) {
+                    records += record
+                }
+
+                override fun flush() {}
+
+                override fun close() {}
+            }
+        logger.addHandler(handler)
+        try {
+            sort("secret: 1\na: 2\n", { it.replace("1", "9") })
+        } finally {
+            logger.removeHandler(handler)
+        }
+        val record = records.single()
+        val message = SimpleFormatter().formatMessage(record)
+        assertEquals(Level.SEVERE, record.level)
+        assertTrue("Sort Keys" in message, message)
+        assertTrue("secret" !in message && "9" !in message, message)
+    }
+
     companion object {
+        @JvmStatic
+        fun tampers(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("a value", "b: 1\na: 2\n", "a: 2\nb: 9\n"),
+                Arguments.of("values swapped between keys", "b: 1\na: 2\n", "a: 1\nb: 2\n"),
+                Arguments.of("a dropped member", "b: 1\na: 2\n", "a: 2\n"),
+                Arguments.of("a scalar style", "b: 1\na: 2\n", "a: \"2\"\nb: 1\n"),
+                Arguments.of("a tag", "b: 1\na: 2\n", "a: !!str 2\nb: 1\n"),
+                Arguments.of("an anchor name", "b: &p 1\nc: *p\na: 2\n", "a: 2\nb: &q 1\nc: *q\n"),
+                Arguments.of("a flow style", "b: [1]\na: 2\n", "a: 2\nb:\n  - 1\n"),
+                Arguments.of("a member moved into a nested mapping", "b: 1\na:\n  c: 2\n", "a:\n  c: 2\n  b: 1\n"),
+                Arguments.of("invalid text", "b: 1\na: 2\n", "a: [2\nb: 1\n"),
+                Arguments.of("an extra document", "b: 1\na: 2\n", "a: 2\nb: 1\n---\nx: 1\n"),
+                Arguments.of("a key that became a value", "b: 1\na: 2\n", "a: 2\nb: 1\nc: 3\n"),
+            )
+
         @JvmStatic
         fun anchorRefusals(): Stream<Arguments> =
             Stream.of(

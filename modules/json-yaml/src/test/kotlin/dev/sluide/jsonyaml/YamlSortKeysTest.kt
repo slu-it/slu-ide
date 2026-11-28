@@ -1,6 +1,7 @@
 package dev.sluide.jsonyaml
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -16,6 +17,18 @@ class YamlSortKeysTest {
         expected: String,
     ) {
         assertEquals(expected, sortedYaml(input))
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("sorts")
+    fun `every expected output holds the data of its input`(
+        name: String,
+        input: String,
+        expected: String,
+    ) {
+        val data = YamlCanonical.of(input)?.result()
+        assertNotNull(data)
+        assertEquals(data, YamlCanonical.of(expected)?.result())
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
