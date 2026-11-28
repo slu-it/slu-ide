@@ -83,8 +83,8 @@ and in read-only code views. On other platforms RichTextFX's Shortcut+Left / Rig
 Delete (word delete) stay, and the macOS rows do not exist.
 
 ## Code intelligence
-In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (Alt+Enter, F2,
-Shift+F2), of files with in-process checks such as JSON and YAML
+In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (F1 and Escape of the
+hover, Alt+Enter, F2, Shift+F2), of files with in-process checks such as JSON and YAML
 ([code-intelligence.md](code-intelligence.md), [json-yaml-checks.md](json-yaml-checks.md)). The keys of a popup are
 taken only while it shows, before the editor's own; otherwise they do what the table above says.
 

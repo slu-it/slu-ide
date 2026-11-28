@@ -121,8 +121,8 @@ Rejected:
   formats it shows them for.
 - A source's diagnostics on a big file arrive later (2 s after the last change at 10 MiB), and the text is copied once
   per run on the FX thread.
-- A source's hover has only the diagnostics' section; nothing else attaches to such an editor (no banners, no menu
-  items).
+- A source's hover has only the diagnostics' section. Besides the diagnostics, such an editor gets only the source's
+  quick fixes (Alt+Enter, Show Quick Fixes in the context menu) and, like every editor, F2 / Shift+F2; no banners.
 - `ide` depends on `json-yaml` (a foundation module); the feature is described in
   [json-yaml-checks.md](../features/json-yaml-checks.md).
 - Listed in [../index.md](../index.md).
