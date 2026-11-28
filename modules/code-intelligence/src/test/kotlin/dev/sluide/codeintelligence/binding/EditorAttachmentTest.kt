@@ -1,6 +1,8 @@
 package dev.sluide.codeintelligence.binding
 
+import dev.sluide.codeintelligence.AttachedDiagnostics
 import dev.sluide.codeintelligence.CompletionSource
+import dev.sluide.codeintelligence.DiagnosticsSourceEntry
 import dev.sluide.codeintelligence.FakeCodeEditor
 import dev.sluide.codeintelligence.FxServers
 import dev.sluide.codeintelligence.PySpec
@@ -38,14 +40,34 @@ class EditorAttachmentTest {
     /** How often a source's completion was attached. */
     private var attaches = 0
 
+    /** The diagnostics sources shown now, by name; a closed handle removes its source. */
+    private val diagnosing = mutableListOf<String>()
+
+    /** How often a diagnostics source was attached, and told that the file was renamed. */
+    private var diagnosticsAttaches = 0
+    private var renamesTold = 0
+
     private fun attachment(
         editor: FakeCodeEditor,
         sourceFor: (Path) -> CompletionSource? = { null },
+        diagnosticsFor: (Path) -> DiagnosticsSourceEntry? = { null },
         closed: () -> Unit,
     ) = EditorAttachment(editor, fx.servers, emptyList(), { null }, { emptyList() }, sourceFor, { _, source ->
         attached += source
         attaches++
         AutoCloseable { attached -= source }
+    }, diagnosticsFor, { _, entry ->
+        diagnosing += entry.name
+        diagnosticsAttaches++
+        object : AttachedDiagnostics {
+            override fun fileChanged() {
+                renamesTold++
+            }
+
+            override fun close() {
+                diagnosing -= entry.name
+            }
+        }
     }, closed)
 
     @Test
@@ -87,6 +109,62 @@ class EditorAttachmentTest {
 
         assertEquals(emptyList(), attached)
         assertEquals(1, attaches)
+    }
+
+    private val json = DiagnosticsSourceEntry({ it.toString().endsWith(".json") }, "JSON") { _, _, _ -> emptyList() }
+
+    @Test
+    fun `a diagnostics source shows while the file applies and no server serves it, told of renames it stays for`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.json"), "{}")
+        val attachment =
+            fx.onFx {
+                attachment(editor, diagnosticsFor = { path ->
+                    json.takeIf { json.appliesTo(path) }
+                }) {}
+            }
+        assertEquals(listOf("JSON"), diagnosing)
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.py")) }
+        assertEquals(emptyList(), diagnosing, "a served file asks its server")
+        assertNotNull(fx.onFx { attachment.binding })
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.json")) }
+        assertEquals(listOf("JSON"), diagnosing)
+        assertEquals(0, renamesTold, "attached anew, nothing to tell")
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.json")) }
+        assertEquals(listOf("JSON"), diagnosing, "the same source stays")
+        assertEquals(2, diagnosticsAttaches, "attached again only after the served file")
+        assertEquals(1, renamesTold, "and is told the new name")
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(1, renamesTold, "the sources changing renames nothing")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.txt")) }
+        assertEquals(emptyList(), diagnosing, "no source applies")
+    }
+
+    @Test
+    fun `a diagnostics source registered or removed later is shown or taken away, and closing takes it away`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.json"), "{}")
+        var registered: DiagnosticsSourceEntry? = null
+        val attachment = fx.onFx { attachment(editor, diagnosticsFor = { registered }) {} }
+        assertEquals(emptyList(), diagnosing)
+
+        registered = json
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(listOf("JSON"), diagnosing)
+
+        registered = null
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(emptyList(), diagnosing)
+
+        registered = json
+        fx.onFx {
+            attachment.sourcesChanged()
+            attachment.close()
+        }
+        assertEquals(emptyList(), diagnosing)
     }
 
     @Test

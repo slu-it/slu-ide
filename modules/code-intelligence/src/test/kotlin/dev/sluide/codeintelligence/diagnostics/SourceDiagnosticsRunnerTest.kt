@@ -126,6 +126,47 @@ class SourceDiagnosticsRunnerTest {
     }
 
     @Test
+    fun `a rename analyses again at once with the new name, and what showed goes`() {
+        answer = { listOf(warning(2, 4)) }
+        val runner = runner()
+        finishRun()
+        editor.edit(0, 0, "a")
+        val renamed = Path.of("/p/a.jsonc")
+
+        editor.fileProperty.set(renamed)
+        runner.fileChanged()
+
+        assertEquals(emptyList(), underlines)
+        assertEquals(emptyList(), runner.placed())
+        assertEquals(0, delays.size, "the change's delay is not needed any more")
+        assertEquals(2, runner.version)
+        analyze()
+        assertEquals(renamed to "a0123456789", asked.last().first to asked.last().second)
+        deliver()
+        assertEquals(listOf(StyledRange(2, 4, "diagnostic-warning")), underlines)
+        assertEquals(2, runner.analysedVersion)
+    }
+
+    @Test
+    fun `a rename during a run cancels it, drops its result and analyses the new name when it ends`() {
+        answer = { listOf(warning(2, 4)) }
+        val runner = runner()
+        analyze()
+        val renamed = Path.of("/p/a.jsonc")
+
+        editor.fileProperty.set(renamed)
+        runner.fileChanged()
+
+        assertTrue(asked.single().third())
+        assertEquals(0, tasks.size, "no second run while the first one is out")
+        deliver()
+        assertNull(underlines, "the result for the old name is dropped")
+        analyze()
+        assertEquals(renamed, asked.last().first)
+        assertEquals(1, runner.version)
+    }
+
+    @Test
     fun `a change during a run cancels it, and the follow-up starts when it ends if the delay ended meanwhile`() {
         answer = { listOf(warning(2, 4)) }
         runner()

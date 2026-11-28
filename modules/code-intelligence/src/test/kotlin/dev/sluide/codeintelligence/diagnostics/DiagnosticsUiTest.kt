@@ -1,12 +1,17 @@
 package dev.sluide.codeintelligence.diagnostics
 
 import dev.sluide.codeintelligence.CodeIntelligence
+import dev.sluide.codeintelligence.DiagnosticsSource
 import dev.sluide.codeintelligence.EditorUiFixture
 import dev.sluide.codeintelligence.PySpec
+import dev.sluide.codeintelligence.SourceDiagnostic
+import dev.sluide.codeintelligence.SourceSeverity
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.BindingFeature
+import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.ui.HoverFeature
 import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.fileviewers.OffsetEdit
 import dev.sluide.languageservers.FakeLanguageServers
 import dev.sluide.languageservers.LspUris
 import javafx.application.Platform
@@ -36,13 +41,15 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The diagnostics in a real code view: a pushed diagnostic underlines its text and marks its line in the gutter,
- * Alt+Enter lists the quick fixes at the caret and Enter applies one, the hover shows the diagnostic first. What is
+ * Alt+Enter lists the quick fixes at the caret and Enter applies one, the hover shows the diagnostic first; a
+ * diagnostics source's finding shows the same in an editor no server serves. What is
  * shown and asked is `DocumentDiagnosticsTest`'s and `PlacedDiagnosticsTest`'s. Needs a display: the overlay classes on
  * the text, the gutter rows, the key routing and the popups exist only in a shown code view.
  */
@@ -147,6 +154,50 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
 
         press(robot, KeyCode.ENTER)
         assertEquals("from pathlib import Path\np = Path()\n", fx { editor.text })
+    }
+
+    @Test
+    fun `a source's diagnostic shows underlined, in the gutter and in the hover on F1, and is checked after a change`(
+        robot: FxRobot,
+    ) {
+        servers = FakeLanguageServers(listOf(PySpec()), dir, dispatch = Platform::runLater)
+        intelligence =
+            fx {
+                CodeIntelligence(
+                    servers.servers,
+                    FXCollections.observableSet(),
+                    CompletionFeature(),
+                    SourceDiagnosticsFeature(),
+                ) { emptyList() }
+            }
+        val analyses = AtomicInteger()
+        val duplicate =
+            DiagnosticsSource { _, _, _ ->
+                analyses.incrementAndGet()
+                listOf(SourceDiagnostic(9, 12, SourceSeverity.WARNING, "Duplicate key \"a\"", "duplicate-key"))
+            }
+        fx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", duplicate) }
+        val editor = open(robot, dir.resolve("a.json"), "{\"a\": 1, \"a\": 2}\n", listOf(intelligence))
+
+        awaitTrue("underlined") { styled(".diagnostic-warning").isNotEmpty() }
+        awaitTrue("gutter icon") { styled(".diagnostic-warning-icon").size == 1 }
+        robot.interact { editor.moveCaret(10) }
+        press(robot, KeyCode.F1)
+
+        val section =
+            fx {
+                popups("hover-popup")
+                    .single()
+                    .content
+                    .single()
+                    .lookup(".diagnostic-hover") as Parent
+            }
+        val texts = fx { section.lookupAll(".label").map { (it as Label).text } }
+        assertEquals(listOf("Duplicate key \"a\"", "JSON · duplicate-key"), texts)
+
+        // The real delay after a change (300 ms here) runs the source again.
+        robot.interact { editor.applyEdits(listOf(OffsetEdit(16, 16, " "))) }
+        awaitTrue("checked again after the change") { analyses.get() == 2 }
     }
 
     private fun fixTitles(): List<String> =

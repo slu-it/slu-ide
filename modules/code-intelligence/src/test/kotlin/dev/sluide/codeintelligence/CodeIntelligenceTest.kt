@@ -1,6 +1,10 @@
 package dev.sluide.codeintelligence
 
+import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.completion.CompletionFeature
+import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
+import dev.sluide.codeintelligence.diagnostics.EditorDiagnostics
+import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.ServerAvailability
 import dev.sluide.languageservers.ServerState
@@ -13,6 +17,7 @@ import java.util.Collections
 import java.util.concurrent.CompletableFuture
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration
 
 /**
  * The window's code intelligence and the installers: a changed command restarts a server that was started, an
@@ -64,6 +69,32 @@ class CodeIntelligenceTest {
     ) = FakeCodeEditor(folder.resolve(name), text).apply { moveCaret(text.length) }
 
     private fun state(spec: PySpec) = fx.onFx { fx.servers.state(spec).value }
+
+    /** A schedule whose delays never end, for features whose delays a test does not need. */
+    private val delaysNeverRun: (Duration, () -> Unit) -> AutoCloseable = { _, _ -> AutoCloseable {} }
+
+    /** Analyses at once on the FX thread, its result too; its delays never run. */
+    private fun sourceDiagnostics() = SourceDiagnosticsFeature(Runnable::run, Runnable::run, delaysNeverRun)
+
+    /** Code intelligence whose bindings get [features], with diagnostics from sources analysing at once. */
+    private fun diagnosing(
+        spec: PySpec,
+        features: () -> List<BindingFeature> = { emptyList() },
+    ): CodeIntelligence {
+        fx = FxServers(folder, spec)
+        return fx.onFx {
+            CodeIntelligence(fx.servers, FXCollections.observableSet(), CompletionFeature(), sourceDiagnostics()) {
+                features()
+            }
+        }
+    }
+
+    /** A diagnostics source with one error on the first character. */
+    private val firstChar = DiagnosticsSource { _, _, _ -> listOf(SourceDiagnostic(0, 1, SourceSeverity.ERROR, "m")) }
+
+    /** The source names of the diagnostics [editor] shows, `null` while it has no diagnostics owner. */
+    private fun shownBy(editor: ExtensibleCodeEditor): List<String?>? =
+        fx.onFx { EditorDiagnostics.ownerOf(editor)?.diagnostics()?.map { it.diagnostic.source } }
 
     @Test
     fun `a changed command restarts the server only once it was started`() {
@@ -134,6 +165,51 @@ class CodeIntelligenceTest {
         val late = FakeCodeEditor(folder.resolve("b.py"), "")
         assertNull(fx.onFx { intelligence.extend(late) })
         assertEquals(0, late.subscribed)
+    }
+
+    @Test
+    fun `a diagnostics source reaches the editors no server serves, the first registered that applies, live`() {
+        val spec = PySpec()
+        val intelligence = diagnosing(spec)
+        val py = editor("a.py", "x")
+        val json = editor("a.json", "{")
+        val txt = editor("a.txt", "t")
+        fx.onFx { listOf(py, json, txt).forEach { intelligence.extend(it) } }
+
+        val first = fx.onFx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "A", firstChar) }
+        assertEquals(listOf("A"), shownBy(json))
+        assertNull(shownBy(txt))
+
+        val second = fx.onFx { intelligence.addDiagnosticsSource({ true }, "B", firstChar) }
+        assertEquals(listOf("A"), shownBy(json), "the first registered wins")
+        assertEquals(listOf("B"), shownBy(txt))
+        assertNull(shownBy(py), "a served file asks its server only")
+
+        fx.onFx { first.close() }
+        assertEquals(listOf("B"), shownBy(json))
+
+        fx.onFx { second.close() }
+        assertNull(shownBy(json))
+        assertNull(shownBy(txt))
+    }
+
+    @Test
+    fun `an editor renamed from a source's file to a served one and back keeps its one gutter column`() {
+        val spec = PySpec()
+        val intelligence =
+            diagnosing(spec) { listOf(DiagnosticsFeature({ false }, schedule = delaysNeverRun)) }
+        fx.fake.awaitRunning(spec)
+        fx.onFx { intelligence.addDiagnosticsSource({ it.toString().endsWith(".json") }, "JSON", firstChar) }
+        val editor = editor("a.json", "{")
+        fx.onFx { intelligence.extend(editor) }
+        assertEquals(1, fx.onFx { editor.gutterColumns.size })
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.py")) }
+        assertEquals(emptyList(), shownBy(editor), "the server's diagnostics, none yet")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.json")) }
+        assertEquals(listOf("JSON"), shownBy(editor))
+        assertEquals(1, fx.onFx { editor.gutterColumns.size })
     }
 
     @Test

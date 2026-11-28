@@ -110,6 +110,20 @@ internal class SourceDiagnosticsRunner(
             }
     }
 
+    /**
+     * The editor's file was renamed and the source still applies: what shows was found for the old name, so it goes
+     * (a result out now is dropped) and the source analyses again at once, or as soon as the analysis out has ended.
+     */
+    fun fileChanged() {
+        version++
+        running?.cancelled = true
+        timer?.close()
+        timer = null
+        placed = emptyList()
+        show()
+        if (running == null) start() else due = true
+    }
+
     private fun start() {
         val file = editor.file.value
         val run = Run(version, editor.text)

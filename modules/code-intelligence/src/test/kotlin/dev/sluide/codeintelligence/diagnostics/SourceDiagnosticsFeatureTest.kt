@@ -87,6 +87,23 @@ class SourceDiagnosticsFeatureTest {
     }
 
     @Test
+    fun `a rename told to the handle analyses again with the new name`() {
+        val asked = mutableListOf<Path>()
+        val handle =
+            feature.attach(editor, "JSON") { file, _, _ ->
+                asked.add(file)
+                emptyList()
+            }
+        tasks.removeFirstOrNull()?.run()
+
+        editor.fileProperty.set(Path.of("/p/a.jsonc"))
+        handle.fileChanged()
+        tasks.removeFirstOrNull()?.run()
+
+        assertEquals(listOf(Path.of("/p/a.json"), Path.of("/p/a.jsonc")), asked)
+    }
+
+    @Test
     fun `the registry's owner is the runner, which tells the versions`() {
         feature.attach(editor, "JSON", source)
         tasks.removeFirstOrNull()?.run()

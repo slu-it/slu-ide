@@ -7,6 +7,7 @@ import dev.sluide.codeintelligence.binding.ServedFeatures
 import dev.sluide.codeintelligence.binding.SourcePosition
 import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
+import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.navigation.BindingNavigation
 import dev.sluide.codeintelligence.navigation.BoundText
 import dev.sluide.codeintelligence.navigation.DEFINITION
@@ -67,6 +68,8 @@ class CodeIntelligence internal constructor(
     internal val notNow: ObservableSet<String>,
     /** The completion of the editors a [CompletionSource] serves. */
     private val sourceCompletion: CompletionFeature = CompletionFeature(),
+    /** The diagnostics of the editors a [DiagnosticsSource] serves. */
+    private val sourceDiagnostics: SourceDiagnosticsFeature = SourceDiagnosticsFeature(),
     featuresOf: CodeIntelligence.(ObservableSet<String>) -> List<BindingFeature>,
 ) : CodeEditorExtension,
     AutoCloseable {
@@ -87,6 +90,7 @@ class CodeIntelligence internal constructor(
         languageServers,
         FXCollections.observableSet(),
         CompletionFeature(),
+        SourceDiagnosticsFeature(),
         { notNow ->
             builtInFeatures(
                 notNow,
@@ -174,6 +178,8 @@ class CodeIntelligence internal constructor(
                 ::bindings,
                 ::sourceFor,
                 sourceCompletion::attachSource,
+                diagnosticsSources::sourceFor,
+                { target, entry -> sourceDiagnostics.attach(target, entry.name, entry.source) },
             ) { attachments -= attachment }
         attachments += attachment
         return attachment
@@ -195,6 +201,19 @@ class CodeIntelligence internal constructor(
             attachments.toList().forEach { it.sourcesChanged() }
         }
     }
+
+    private val diagnosticsSources = DiagnosticsSources { attachments.toList().forEach { it.sourcesChanged() } }
+
+    /**
+     * Gives editors whose file [appliesTo] (and that no language server serves) the diagnostics of [source], named
+     * [name] in the hover (`JSON`), until the handle is closed (ADR 0196); the first registered that applies wins. FX
+     * thread.
+     */
+    fun addDiagnosticsSource(
+        appliesTo: (Path) -> Boolean,
+        name: String,
+        source: DiagnosticsSource,
+    ): AutoCloseable = diagnosticsSources.add(appliesTo, name, source)
 
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source
