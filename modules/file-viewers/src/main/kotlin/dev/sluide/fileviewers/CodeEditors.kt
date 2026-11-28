@@ -90,6 +90,13 @@ interface CodeEditor :
     fun addContextMenuItems(items: (EditorMenuTarget) -> List<MenuItem>)
 
     /**
+     * The items the window's [CodeEditorExtensions] added for a place in the rendered view of the text
+     * ([ExtensibleCodeEditor.addPreviewMenuItems]) at [target], in the order added; the embedding preview asks them
+     * when the user right-clicks a node and shows them in a menu.
+     */
+    fun previewMenuItems(target: EditorMenuTarget): List<MenuItem>
+
+    /**
      * The toolbar items the window's [CodeEditorExtensions] added ([ExtensibleCodeEditor.addToolbarItems]), read-only,
      * in the order added; an item goes when its handle is closed. The embedding view places them in its own toolbar:
      * this editor shows no toolbar. Likewise, the editor's [activity] (what its extensions add with
@@ -424,6 +431,8 @@ private class CodeViewEditor(
 
     override fun addContextMenuItems(items: (EditorMenuTarget) -> List<MenuItem>) =
         view.extensible.addContextMenuItems(items)
+
+    override fun previewMenuItems(target: EditorMenuTarget): List<MenuItem> = view.extensible.previewMenuItems(target)
 
     override fun wipe() = view.wipe()
 }

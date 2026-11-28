@@ -127,6 +127,14 @@ internal class ExtensibleCodeView(
         menuItems += items
     }
 
+    private val previewItems = PreviewMenuProviders()
+
+    override fun addPreviewMenuItems(items: (EditorMenuTarget) -> List<MenuItem>): AutoCloseable =
+        previewItems.add(items)
+
+    /** The items the extensions added for a place in the preview ([addPreviewMenuItems]) at [target]. */
+    fun previewMenuItems(target: EditorMenuTarget): List<MenuItem> = previewItems.itemsFor(target)
+
     override val text: String get() = area.text
 
     override val caretOffset: Int get() = area.caretPosition

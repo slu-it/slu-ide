@@ -84,6 +84,13 @@ interface ExtensibleCodeEditor : GutterColumns {
      */
     fun addContextMenuItems(items: (EditorMenuTarget) -> List<MenuItem>)
 
+    /**
+     * Adds items for a place in the rendered view of this editor's text (a preview, e.g. a formatted JSON page): [items]
+     * is asked when the user right-clicks a place there, with that place's source line (0-based), column 0 and no
+     * selected text. Without a preview nothing asks. Closing the handle removes the provider.
+     */
+    fun addPreviewMenuItems(items: (EditorMenuTarget) -> List<MenuItem>): AutoCloseable = AutoCloseable {}
+
     /** Whether the editor shows plain text: a file without a language viewer, shown without highlighting. */
     val plainText: Boolean get() = false
 
