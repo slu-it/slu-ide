@@ -56,6 +56,7 @@ internal class YamlScan(
     val dashes = YamlInts()
     val colons = YamlInts()
     val questions = YamlInts()
+    val fingerprint = YamlFingerprint(text)
 
     /** Whether most block sequences under a key have their dash at the key's column. */
     var compactDashes = false
@@ -83,6 +84,8 @@ internal sealed interface YamlScanResult {
     class SyntaxError(
         val offset: Int,
     ) : YamlScanResult
+
+    data object TooDeep : YamlScanResult
 
     data object Cancelled : YamlScanResult
 }
@@ -163,6 +166,7 @@ internal object YamlScanner {
                 if (++events % CANCEL_INTERVAL == 0 && cancelled()) return YamlScanResult.Cancelled
                 val start = offsets.offset(event.startMark)
                 val end = offsets.offset(event.endMark)
+                scan.fingerprint.add(event, start, end)
                 when (event) {
                     is DocumentStartEvent -> {
                         frames.clear()
@@ -188,6 +192,7 @@ internal object YamlScanner {
                     }
 
                     is CollectionStartEvent -> {
+                        if (frames.size >= YamlChecks.MAX_DEPTH) return YamlScanResult.TooDeep
                         val role = advance(frames)
                         val mapping = event is MappingStartEvent
                         val flow = event.isFlow

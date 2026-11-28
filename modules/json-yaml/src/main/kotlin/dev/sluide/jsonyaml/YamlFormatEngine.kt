@@ -16,9 +16,11 @@ internal class YamlFormatEngine(
         cancelled: () -> Boolean,
     ): FormatOutcome? {
         if (cancelled()) return null
+        if (isBlank(text)) return FormatOutcome.Unchanged
         val scan =
             when (val result = YamlScanner.scan(text, cancelled)) {
                 YamlScanResult.Cancelled -> return null
+                YamlScanResult.TooDeep -> return FormatOutcome.Refused(TOO_DEEP)
                 is YamlScanResult.SyntaxError -> return FormatRefusals.syntaxError(text, result.offset)
                 is YamlScanResult.Ok -> result.scan
             }
@@ -30,20 +32,32 @@ internal class YamlFormatEngine(
         if (range?.keepIndent == true) plan.moveLines(first, last, lines.indent(first) - plan.lead[first])
         val start = if (range == null) 0 else lines.start(first)
         val end = if (range == null) text.length else lines.end(last)
-        return FormatFinish.guarded {
-            val builder = FormatBuilder(maxLength)
-            YamlLineWriter(text, plan, builder).write(first, last, range == null)
-            FormatFinish.finish(
-                "Reformat",
-                text,
-                start,
-                end,
-                tamper(builder.toString()),
-                caret,
-                keepsData = { true },
-                anchor = { anchorOf(text, start, it) },
-            )
-        }
+        var stopped = false
+        val outcome =
+            FormatFinish.guarded {
+                val builder = FormatBuilder(maxLength)
+                YamlLineWriter(text, plan, builder).write(first, last, range == null)
+                FormatFinish.finish(
+                    "Reformat",
+                    text,
+                    start,
+                    end,
+                    tamper(builder.toString()),
+                    caret,
+                    keepsData = {
+                        val meaning = YamlFingerprint.of(text.substring(0, start) + it + text.substring(end), cancelled)
+                        stopped = meaning == null && cancelled()
+                        stopped || meaning == scan.fingerprint.meaning()
+                    },
+                    anchor = { anchorOf(text, start, it) },
+                )
+            }
+        return if (stopped) null else outcome
+    }
+
+    private fun isBlank(text: String): Boolean {
+        for (i in JsonLines.bomLength(text) until text.length) if (!text[i].isWhitespace()) return false
+        return true
     }
 
     /**
@@ -59,5 +73,9 @@ internal class YamlFormatEngine(
         val afterCharacter =
             caret > start && !text[caret - 1].isWhitespace() && (caret == text.length || text[caret].isWhitespace())
         return if (afterCharacter) CaretAnchor(count - 1, 1) else CaretAnchor(count)
+    }
+
+    private companion object {
+        const val TOO_DEEP = "The text is nested deeper than 200 levels."
     }
 }
