@@ -1,5 +1,6 @@
 package dev.sluide.jsonyaml
 
+import org.yaml.snakeyaml.DumperOptions.ScalarStyle
 import org.yaml.snakeyaml.events.AliasEvent
 import org.yaml.snakeyaml.events.CollectionEndEvent
 import org.yaml.snakeyaml.events.DocumentStartEvent
@@ -8,6 +9,9 @@ import org.yaml.snakeyaml.events.MappingStartEvent
 import org.yaml.snakeyaml.events.NodeEvent
 import org.yaml.snakeyaml.events.ScalarEvent
 import org.yaml.snakeyaml.events.SequenceStartEvent
+
+/** A line that is a `%YAML 1.2` directive, possibly with a comment after it. */
+private val yaml12Directive = Regex("%YAML[ \\t]+1\\.2(?:[ \\t].*)?")
 
 /** Walks SnakeYAML's events in order and collects [findings]; feeds one event at a time. */
 internal class YamlEventWalk(
@@ -49,6 +53,7 @@ internal class YamlEventWalk(
             is DocumentStartEvent -> {
                 frames.clear()
                 anchors.clear()
+                yaml12 = declaresYaml12(offsets.offset(event.startMark), offsets.offset(event.endMark))
             }
 
             is AliasEvent -> {
@@ -60,7 +65,17 @@ internal class YamlEventWalk(
 
             is ScalarEvent -> {
                 event.anchor?.let(anchors::add)
-                if (advance() == Position.KEY) key(event)
+                when (advance()) {
+                    Position.KEY -> {
+                        key(event)
+                    }
+
+                    Position.VALUE, Position.ITEM -> {
+                        trap(event)
+                    }
+
+                    Position.ROOT -> {}
+                }
             }
 
             is MappingStartEvent, is SequenceStartEvent -> {
@@ -98,6 +113,36 @@ internal class YamlEventWalk(
             event,
             "duplicate-key",
             "Duplicate key ${quotedKey(event.value)}: YAML does not allow it, and kubectl and go-yaml refuse the file.",
+        )
+    }
+
+    /**
+     * Whether the document start `[start, end)` (its directives and `---`) has a `%YAML 1.2` directive. SnakeYAML's
+     * `DocumentStartEvent.getVersion()` cannot tell: it reads 1.2 as 1.1.
+     */
+    private fun declaresYaml12(
+        start: Int,
+        end: Int,
+    ): Boolean = text.substring(start, maxOf(start, end)).lineSequence().any { yaml12Directive.matches(it.trim()) }
+
+    /** A plain, untagged value that 1.1 and 1.2 read differently gets a warning with the quote fix. */
+    private fun trap(event: ScalarEvent) {
+        if (event.scalarStyle != ScalarStyle.PLAIN || event.tag != null) return
+        val trap = YamlTraps.of(event.value) ?: return
+        // %YAML 1.2 settles the 1.1 readings; 3.10 is the float 3.1 in 1.2 too
+        if (yaml12 && trap.code != "version-float") return
+        // An anchor starts the event's range before the text: the plain text of a trap is one line, at the end.
+        val end = offsets.offset(event.endMark)
+        val start = end - event.value.length
+        findings.add(
+            Finding(
+                start,
+                end,
+                FindingSeverity.WARNING,
+                trap.message,
+                trap.code,
+                listOf(FindingFix("Quote value", listOf(TextEdit(start, start, "\""), TextEdit(end, end, "\"")))),
+            ),
         )
     }
 
