@@ -4,7 +4,8 @@
   sources) and [0148](0148-diagnostics-quick-fixes-semantic-highlighting.md) (the gutter column kept by one shared
   accessor, a registry of each editor's diagnostics); amended by [0197](0197-key-paths-at-the-caret.md) (the scheduling
   moved into
-  `SourceRunner`, placing off the FX thread, `AttachedDiagnostics` became `AttachedSource`); see
+  `SourceRunner`, placing off the FX thread, `AttachedDiagnostics` became `AttachedSource`) and
+  [0198](0198-format-sources.md) (a source closed with its editor gives the menu no items); see
   [0195](0195-http-file-completion.md),
   [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-28

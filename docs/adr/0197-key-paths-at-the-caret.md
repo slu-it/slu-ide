@@ -4,7 +4,8 @@
   generic source runner, `AttachedDiagnostics` became `AttachedSource`) and [0145](0145-code-intelligence-module.md)
   (a third kind of in-process source) and [0141](0141-editor-api-for-language-features.md) (the editor API
   `addPreviewMenuItems`), [0146](0146-navigation.md) (the Navigate item Go to JSON/YAML Path…),
-  [0064](0064-json-preview.md) and [0079](0079-yaml-preview.md) (the previews' `data-offset` and right-click menu); see
+  [0064](0064-json-preview.md) and [0079](0079-yaml-preview.md) (the previews' `data-offset` and right-click menu);
+  amended by [0198](0198-format-sources.md) (a source closed with its editor gives the menu no items); see
   [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-28
 
