@@ -9,6 +9,7 @@ import tools.jackson.databind.JsonNode
 /** The path of the key or value at an offset, and the Markdown of a hover. */
 internal object HoverText {
     private const val MAX_ALLOWED = 20
+    private val MARKDOWN = Regex("[\\\\`*_\\[\\]<>]")
 
     /**
      * The path of the innermost member key, member value or item that holds [offset]. An offset on the space or the
@@ -76,7 +77,7 @@ internal object HoverText {
             parts += "Allowed: " + allowed.take(MAX_ALLOWED).joinToString(", ") + more
         }
         if (title == null && parts.isEmpty()) return null
-        val bold = (title ?: key)?.let { "**$it**" }
+        val bold = (title ?: key)?.let { "**${it.replace(MARKDOWN, "\\\\$0")}**" }
         return (listOfNotNull(bold) + parts + "Schema: $schemaName").joinToString("\n\n")
     }
 

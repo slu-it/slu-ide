@@ -15,7 +15,8 @@ object SchemaCompletion {
      *
      * KEY: the properties of the object at the path; when the place is also the scalar item itself (a KEY place whose
      * path ends in an index and that has no keys yet, `on: [pu‸`), the VALUE items of the item's schema follow. VALUE:
-     * the values of the schemas at the path. A missing or unreadable schema gives no items.
+     * the values of the schemas at the path; at an empty YAML list item (`- ‸`, not in a flow sequence) the keys of
+     * the item come first. A missing or unreadable schema gives no items.
      */
     fun items(
         store: SchemaStore,
@@ -28,13 +29,20 @@ object SchemaCompletion {
         val scopes = walker.schemasAt(place.path, doc?.root, place.role == CompletionPlace.Role.VALUE)
         return when (place.role) {
             CompletionPlace.Role.VALUE -> {
-                CompletionItems.values(scopes, yaml)
+                val values = CompletionItems.values(scopes, yaml, place.flow)
+                // an empty list item (`- `) in a block sequence: the keys of the item stand two columns right of its dash
+                val emptyItem = yaml && !place.flow && place.path.lastOrNull() is PathSegment.Index
+                if (emptyItem) {
+                    CompletionItems.keys(walker, scopes, emptySet(), place.indent + "  ", true, false) + values
+                } else {
+                    values
+                }
             }
 
             CompletionPlace.Role.KEY -> {
-                val keys = CompletionItems.keys(walker, scopes, place.presentKeys, place.indent, yaml)
+                val keys = CompletionItems.keys(walker, scopes, place.presentKeys, place.indent, yaml, place.flow)
                 val scalarItem = place.path.lastOrNull() is PathSegment.Index && place.presentKeys.isEmpty()
-                if (scalarItem) keys + CompletionItems.values(scopes, yaml) else keys
+                if (scalarItem) keys + CompletionItems.values(scopes, yaml, place.flow) else keys
             }
         }
     }

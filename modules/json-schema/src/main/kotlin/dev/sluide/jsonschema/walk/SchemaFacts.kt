@@ -11,8 +11,6 @@ internal class AllowedValue(
 
 /** What a set of schema nodes (from [SchemaWalker]) says about the value they describe. */
 internal object SchemaFacts {
-    private val html = Regex("<!--.*?-->|</?[A-Za-z][^>]*>", RegexOption.DOT_MATCHES_ALL)
-
     private fun structural(scopes: List<SchemaScope>) = scopes.filterNot { it.annotationOnly }.map { it.node }
 
     /** The declared types in order; a node without `type` that has properties or items counts as object or array. */
@@ -63,18 +61,21 @@ internal object SchemaFacts {
                 }?.stringValue()
         }
 
-    /** `markdownDescription`, else `description`, of the first node that has one, without HTML tags. */
+    /**
+     * `markdownDescription`, else `description`, of the first node that has one. A `markdownDescription` is Markdown
+     * as given (the viewer drops HTML itself); a `description` is plain text, so its `<` is escaped (`<job_id>` must
+     * not read as a tag).
+     */
     fun description(scopes: List<SchemaScope>): String? {
         for (scope in scopes) {
             for (key in listOf("markdownDescription", "description")) {
-                val text =
+                val raw =
                     scope.node
                         .get(key)
                         ?.takeIf { it.isString }
-                        ?.stringValue()
-                        ?.replace(html, "")
-                        ?.trim()
-                if (!text.isNullOrEmpty()) return text
+                        ?.stringValue() ?: continue
+                val text = (if (key == "description") raw.replace("<", "\\<") else raw).trim()
+                if (text.isNotEmpty()) return text
             }
         }
         return null

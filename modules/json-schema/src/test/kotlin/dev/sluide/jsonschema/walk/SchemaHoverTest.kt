@@ -2,6 +2,7 @@ package dev.sluide.jsonschema.walk
 
 import dev.sluide.jsonschema.SchemaHover
 import dev.sluide.jsonyaml.JsonDialect
+import dev.sluide.jsonyaml.JsonDocument
 import dev.sluide.jsonyaml.JsonTrees
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -30,13 +31,13 @@ class SchemaHoverTest {
 
     @Test
     fun `a key shows title, description, type, default, allowed values and the schema`() {
-        val expected = "**Name**\n\nThe name.\n\nType: enum\n\nDefault: x\n\nAllowed: a, b\n\nSchema: Fake"
+        val expected = "**Name**\n\nThe \\<b>name\\</b>.\n\nType: enum\n\nDefault: x\n\nAllowed: a, b\n\nSchema: Fake"
         assertEquals(expected, hover(full, j("""{'na‸me':'a'}""")))
     }
 
     @Test
     fun `the value of the member gives the same text as its key`() {
-        val expected = "**Name**\n\nThe name.\n\nType: enum\n\nDefault: x\n\nAllowed: a, b\n\nSchema: Fake"
+        val expected = "**Name**\n\nThe \\<b>name\\</b>.\n\nType: enum\n\nDefault: x\n\nAllowed: a, b\n\nSchema: Fake"
         assertEquals(expected, hover(full, j("""{'name':'‸a'}""")))
         assertEquals(expected, hover(full, "name: ‸a", yaml = true))
         assertEquals(expected, hover(full, "na‸me: a", yaml = true))
@@ -48,6 +49,34 @@ class SchemaHoverTest {
         assertEquals(integer, hover(full, j("""{‸'plain':1}""")))
         assertEquals(integer, hover(full, j("""{'plain':‸1}""")))
         assertNull(hover(full, j("""{'plain':1‸,'zzz':2}""")))
+    }
+
+    @Test
+    fun `the bold title and key are escaped and a blank or non-text title falls back to the key`() {
+        val schema =
+            j(
+                """{'properties':{'t':{'title':'a*b_c <d> [e] `f` \\g'},'k_1':{'description':'x'},
+                'blank':{'title':'  ','description':'x'},'num':{'title':5,'description':'x'},
+                'dn':{'type':'integer','default':null}}}""",
+            )
+        assertEquals("**a\\*b\\_c \\<d\\> \\[e\\] \\`f\\` \\\\g**\n\nSchema: Fake", hover(schema, j("""{'‸t':1}""")))
+        assertEquals("**k\\_1**\n\nx\n\nSchema: Fake", hover(schema, j("""{'‸k_1':1}""")))
+        assertEquals("**blank**\n\nx\n\nSchema: Fake", hover(schema, j("""{'‸blank':1}""")))
+        assertEquals("**num**\n\nx\n\nSchema: Fake", hover(schema, j("""{'‸num':1}""")))
+        assertEquals("**dn**\n\nType: integer\n\nSchema: Fake", hover(schema, j("""{'‸dn':1}""")))
+    }
+
+    @Test
+    fun `the first character of a nested key hovers that key`() {
+        val schema = j("""{'properties':{'a':{'description':'A','properties':{'b':{'description':'B'}}}}}""")
+        assertEquals("**b**\n\nB\n\nSchema: Fake", hover(schema, "a:\n  ‸b: 1", yaml = true))
+        assertEquals("**a**\n\nA\n\nType: object\n\nSchema: Fake", hover(schema, "‸a:\n  b: 1", yaml = true))
+    }
+
+    @Test
+    fun `a document without a value has no hover`() {
+        val (store, ref) = FakeSchemas.single(full)
+        assertNull(SchemaHover.at(store, ref, JsonDocument(null, 0, 0), 0))
     }
 
     @Test

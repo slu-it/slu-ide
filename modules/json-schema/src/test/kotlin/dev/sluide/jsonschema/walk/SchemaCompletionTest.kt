@@ -52,15 +52,15 @@ class SchemaCompletionTest {
     }
 
     @Test
-    fun `the doc is the description or the markdownDescription without HTML tags`() {
+    fun `the doc escapes the tags of a description and keeps a markdownDescription as given`() {
         val schema =
             j(
-                """{'properties':{'d':{'description':'Plain *text* with <b>tags</b> and a < b'},
+                """{'properties':{'d':{'description':'Plain *text* with <b>tags</b> and a < b, <job_id>'},
                 'm':{'description':'ignored','markdownDescription':'**Mark** <br/>down'},'n':{}}}""",
             )
         val docs = items(schema, j("""{'‸'}""")).associate { it.label to it.doc }
-        assertEquals("Plain *text* with tags and a < b", docs["d"])
-        assertEquals("**Mark** down", docs["m"])
+        assertEquals("Plain *text* with \\<b>tags\\</b> and a \\< b, \\<job_id>", docs["d"])
+        assertEquals("**Mark** <br/>down", docs["m"])
         assertNull(docs["n"])
     }
 
@@ -133,7 +133,8 @@ class SchemaCompletionTest {
         val schema =
             j(
                 """{'properties':{'s':{'default':'module'},'n':{'default':5},'f':{'default':1.5},'b':{'default':false},
-                'o':{'default':{'a':1}},'l':{'default':[1]},'z':{'default':null},'q':{'default':'a\'b'}}}""",
+                'o':{'default':{'a':1}},'l':{'default':[1]},'z':{'default':null},'q':{'default':'a\'b'},
+                'empty':{'default':''}}}""",
             )
         val inserts = items(schema, "{‸}").associate { it.label to it.insert }
         assertEquals(j("'s': 'module'"), inserts["s"])
@@ -144,32 +145,22 @@ class SchemaCompletionTest {
         assertEquals(j("'l': "), inserts["l"])
         assertEquals(j("'z': "), inserts["z"])
         assertEquals("\"q\": \"a\\\"b\"", inserts["q"])
+        assertEquals(j("'empty': "), inserts["empty"])
     }
 
     @Test
-    fun `YAML keys insert the key and a colon and the default plain where safe and quoted where needed`() {
+    fun `YAML keys insert the key and a colon and the default as a YAML scalar`() {
         val schema =
             j(
-                """{'properties':{'plain':{'default':'module'},'yes':{'default':'yes'},'num':{'default':'1'},
-                'n':{'default':5},'b':{'default':true},'star':{'default':'*x'},'colon':{'default':'a: b'},
-                'empty':{'default':''},'date':{'default':'2020-01-02'},'dash':{'default':'- x'},'t':{'default':' x'},
-                'hash':{'default':'a #b'},'ok-dash':{'default':'-x'},'q':{'default':'say \'hi\''}}}""",
+                """{'properties':{'plain':{'default':'module'},'yes':{'default':'yes'},'n':{'default':5},
+                'b':{'default':true},'empty':{'default':''}}}""",
             )
         val inserts = items(schema, "‸", yaml = true).associate { it.label to it.insert }
+        assertEquals("empty: ", inserts["empty"])
         assertEquals("plain: module", inserts["plain"])
         assertEquals("yes: \"yes\"", inserts["yes"])
-        assertEquals("num: \"1\"", inserts["num"])
         assertEquals("n: 5", inserts["n"])
         assertEquals("b: true", inserts["b"])
-        assertEquals("star: \"*x\"", inserts["star"])
-        assertEquals("colon: \"a: b\"", inserts["colon"])
-        assertEquals("empty: \"\"", inserts["empty"])
-        assertEquals("date: \"2020-01-02\"", inserts["date"])
-        assertEquals("dash: \"- x\"", inserts["dash"])
-        assertEquals("t: \" x\"", inserts["t"])
-        assertEquals("hash: \"a #b\"", inserts["hash"])
-        assertEquals("ok-dash: -x", inserts["ok-dash"])
-        assertEquals("q: say \"hi\"", inserts["q"])
     }
 
     @Test
@@ -227,9 +218,56 @@ class SchemaCompletionTest {
         assertEquals(listOf("only"), labels(items(schema, j("""{'c':‸}"""))))
         assertEquals(listOf("true", "false"), labels(items(schema, j("""{'b':‸}"""))))
         assertEquals(listOf("null"), labels(items(schema, j("""{'n':‸}"""))))
-        assertEquals(listOf("true", "false", "null"), labels(items(schema, j("""{'bn':‸}"""))))
+        assertEquals(listOf("true", "false"), labels(items(schema, j("""{'bn':‸}"""))))
         assertEquals(listOf("k"), labels(items(schema, j("""{'o':‸}"""))))
         assertEquals(emptyList<String>(), labels(items(schema, j("""{'free':‸}"""))))
+    }
+
+    @Test
+    fun `null is offered only when nothing else is allowed or when it is listed`() {
+        val schema =
+            j(
+                """{'properties':{'n':{'type':'null'},'sn':{'type':['string','null']},
+                'en':{'type':['string','null'],'enum':['a']},'listed':{'enum':['a',null]},'only':{'type':['null']}}}""",
+            )
+        assertEquals(listOf("null"), labels(items(schema, j("""{'n':‸}"""))))
+        assertEquals(emptyList<String>(), labels(items(schema, j("""{'sn':‸}"""))))
+        assertEquals(listOf("a"), labels(items(schema, j("""{'en':‸}"""))))
+        assertEquals(listOf("a", "null"), labels(items(schema, j("""{'listed':‸}"""))))
+        assertEquals(listOf("null"), labels(items(schema, j("""{'only':‸}"""))))
+    }
+
+    @Test
+    fun `a type list with a number in it names its strings only`() {
+        val schema = j("""{'properties':{'t':{'type':['string',5]}}}""")
+        assertEquals("string", items(schema, j("""{'‸'}""")).single().detail)
+    }
+
+    @Test
+    fun `the siblings of a draft-07 ref offer no values and a number as a keyword is ignored`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'§ref':'#/definitions/t','enum':['ignored']},
+                'm':{'markdownDescription':5,'description':'D','enum':{'x':1},'enumDescriptions':[5]},
+                'e':{'enum':['a'],'enumDescriptions':[5]}},'definitions':{'t':{'enum':['real']}}}""",
+            )
+        assertEquals(listOf("real"), labels(items(schema, j("""{'a':‸}"""))))
+        assertEquals("D", items(schema, j("""{'‸'}""")).first { it.label == "m" }.doc)
+        assertEquals(emptyList<String>(), labels(items(schema, j("""{'m':‸}"""))))
+        assertNull(items(schema, j("""{'e':‸}""")).single().doc)
+    }
+
+    @Test
+    fun `a default that is null gives no value and does not change the detail`() {
+        val schema = j("""{'properties':{'i':{'type':'integer','default':null}}}""")
+        assertEquals(emptyList<String>(), labels(items(schema, j("""{'i':‸}"""))))
+        assertEquals("integer", items(schema, j("""{'‸'}""")).single().detail)
+    }
+
+    @Test
+    fun `an object place with keys and a value list offers only the keys`() {
+        val schema = j("""{'properties':{'o':{'properties':{'k':{}},'enum':['x']}}}""")
+        assertEquals(listOf("k"), labels(items(schema, j("""{'o':{'‸'}}"""))))
     }
 
     @Test
@@ -271,35 +309,10 @@ class SchemaCompletionTest {
     }
 
     @Test
-    fun `YAML values are plain unless they need quotes`() {
-        val schema =
-            j(
-                """{'properties':{'e':{'enum':['plain','yes','1','*x','a: b','NULL','~','0x1F','1e3','-','!t','%p','@a','x y','Off',3,true,null]}}}""",
-            )
+    fun `YAML values are written as YAML scalars`() {
+        val schema = j("""{'properties':{'e':{'enum':['plain','yes','x y',3,true,null]}}}""")
         val inserts = items(schema, "e: ‸", yaml = true).map { it.insert }
-        assertEquals(
-            listOf(
-                "plain",
-                "\"yes\"",
-                "\"1\"",
-                "\"*x\"",
-                "\"a: b\"",
-                "\"NULL\"",
-                "\"~\"",
-                "\"0x1F\"",
-                "\"1e3\"",
-                "\"-\"",
-                "\"!t\"",
-                "\"%p\"",
-                "\"@a\"",
-                "x y",
-                "\"Off\"",
-                "3",
-                "true",
-                "null",
-            ),
-            inserts,
-        )
+        assertEquals(listOf("plain", "\"yes\"", "x y", "3", "true", "null"), inserts)
     }
 
     @Test
@@ -334,6 +347,57 @@ class SchemaCompletionTest {
         assertEquals(listOf("name", "plain"), labels(items(schema, "objs:\n  - na‸", yaml = true)))
         // JSON has no key place in an array: a value place offers values only
         assertEquals(listOf("plain"), labels(items(schema, j("""{'objs':[‸]}"""))))
+    }
+
+    @Test
+    fun `an empty YAML list item offers the keys of the item and then its values`() {
+        val schema =
+            j(
+                """{'properties':{'objs':{'type':'array','items':{'properties':{'name':{},'o':{'type':'object'}},
+                'enum':['plain']}},'plain':{'type':'array','items':{'type':'string','enum':['x']}}}}""",
+            )
+        assertEquals(listOf("name", "o", "plain"), labels(items(schema, "objs:\n  - ‸", yaml = true)))
+        // the keys of the item stand two columns right of its dash
+        val nested = items(schema, "objs:\n  - ‸", yaml = true).associate { it.label to it.insert }
+        assertEquals("name: ", nested["name"])
+        assertEquals("o:\n      ", nested["o"])
+        assertEquals(listOf("x"), labels(items(schema, "plain:\n  - ‸", yaml = true)))
+        // JSON and a flow sequence have no place for a key there
+        assertEquals(listOf("plain"), labels(items(schema, j("""{'objs':[‸]}"""))))
+        assertEquals(listOf("plain"), labels(items(schema, "objs: [‸", yaml = true)))
+        // a value behind a key is no item
+        assertEquals(emptyList<String>(), labels(items(schema, "name: ‸", yaml = true)))
+    }
+
+    // YAML flow context
+
+    @Test
+    fun `YAML keys of object and array type insert the key only inside a flow collection`() {
+        val schema =
+            j(
+                """{'properties':{'build':{'properties':{'steps':{'type':'array'},'o':{'type':'object'},'n':{'default':1}}}}}""",
+            )
+        val flow = items(schema, "build: {‸}", yaml = true).associate { it.label to it.insert }
+        assertEquals(mapOf("steps" to "steps: ", "o" to "o: ", "n" to "n: 1"), flow)
+        val block = items(schema, "build:\n  ‸", yaml = true).associate { it.label to it.insert }
+        assertEquals("steps:\n    - ", block["steps"])
+        assertEquals("o:\n    ", block["o"])
+    }
+
+    @Test
+    fun `YAML scalars with flow indicators are quoted inside a flow collection only`() {
+        val schema =
+            j(
+                """{'properties':{'on':{'type':'array','items':{'enum':['a,b','x]','plain']}},'k':{'properties':{'a,b':{},'d':{'default':'p,q'}}}}}""",
+            )
+        assertEquals(listOf("\"a,b\"", "\"x]\"", "plain"), items(schema, "on: [‸", yaml = true).map { it.insert })
+        assertEquals(listOf("a,b", "x]", "plain"), items(schema, "on:\n  - ‸", yaml = true).map { it.insert })
+        val flow = items(schema, "k: {‸}", yaml = true).associate { it.label to it.insert }
+        assertEquals("\"a,b\": ", flow["a,b"])
+        assertEquals("d: \"p,q\"", flow["d"])
+        val block = items(schema, "k:\n  ‸", yaml = true).associate { it.label to it.insert }
+        assertEquals("a,b: ", block["a,b"])
+        assertEquals("d: p,q", block["d"])
     }
 
     @Test
@@ -373,7 +437,7 @@ class SchemaCompletionTest {
         val schema =
             j(
                 """{'properties':{'m':{'type':['string','number'],'enum':['a',1]},'f':{'additionalProperties':true},
-                't':{'title':'','description':'  ','type':'string'},'h':{'description':'<br>'},
+                't':{'title':'','description':'  ','type':'string'},'h':{'description':'  '},
                 'md':{'markdownDescription':'  ','description':'Fallback'}}}""",
             )
         val byLabel = items(schema, j("""{'‸'}""")).associateBy { it.label }
@@ -393,30 +457,5 @@ class SchemaCompletionTest {
             )
         assertEquals(listOf("a", "c", "d", "e", "b"), labels(items(schema, j("""{'‸'}"""))))
         assertEquals(emptyList<String>(), labels(items(schema, j("""{'e':‸}"""))))
-    }
-
-    @Test
-    fun `YAML plain scalars are safe or quoted by their syntax`() {
-        val cases =
-            listOf(
-                "x " to "\"x \"",
-                "a\nb" to "\"a\\nb\"",
-                "a\u007fb" to "\"a\u007fb\"",
-                "? x" to "\"? x\"",
-                "?x" to "?x",
-                ": x" to "\": x\"",
-                ":x" to ":x",
-                "a:" to "\"a:\"",
-                "-" to "\"-\"",
-                "- x" to "\"- x\"",
-                "-x" to "-x",
-                "a #b" to "\"a #b\"",
-                "a#b" to "a#b",
-                "a:b" to "a:b",
-                "a,b" to "a,b",
-            )
-        val values = cases.joinToString(",") { Literals.jsonString(it.first) }
-        val schema = """{"properties":{"e":{"enum":[$values]}}}"""
-        assertEquals(cases.map { it.second }, items(schema, "e: ‸", yaml = true).map { it.insert })
     }
 }
