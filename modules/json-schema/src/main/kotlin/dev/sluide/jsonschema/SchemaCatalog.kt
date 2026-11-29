@@ -106,8 +106,11 @@ class SchemaCatalog internal constructor(
         url: String,
         source: SchemaOrigin,
     ): SchemaRef {
-        val path = url.substringAfter("://").substringAfter('/', "").trimEnd('/')
-        val name = path.substringAfterLast('/').ifEmpty { url.substringAfter("://").substringBefore('/') }
+        // The name is shown to the user: neither the query, the fragment nor credentials may get into it.
+        val rest = url.substringAfter("://").substringBefore('#').substringBefore('?')
+        val path = rest.substringAfter('/', "").trimEnd('/')
+        val host = rest.substringBefore('/').substringAfterLast('@')
+        val name = path.substringAfterLast('/').ifEmpty { host }
         return SchemaRef(url, name, url, source)
     }
 }

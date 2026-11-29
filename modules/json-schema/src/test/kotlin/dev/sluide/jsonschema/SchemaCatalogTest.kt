@@ -107,6 +107,24 @@ class SchemaCatalogTest {
         assertEquals("example.com", catalog.refForUrl("https://example.com/").name)
     }
 
+    @ParameterizedTest(name = "the name of {0} is {1}")
+    @CsvSource(
+        "https://h.example/s.json?token=SECRET, s.json",
+        "https://h.example/a/b.json?token=SECRET#frag, b.json",
+        "https://h.example/s.json#/definitions/x, s.json",
+        "https://h.example/dir/?token=SECRET, dir",
+        "https://h.example?token=SECRET, h.example",
+        "https://h.example#frag, h.example",
+        "https://user:pass@h.example/?token=SECRET, h.example",
+        "https://user:pass@h.example, h.example",
+    )
+    fun `the name of a bare ref has neither a query nor a fragment nor credentials`(
+        url: String,
+        name: String,
+    ) {
+        assertEquals(name, catalog.refForUrl(url).name)
+    }
+
     @ParameterizedTest(name = "{0} is {1}")
     @CsvSource(
         "/p/package.json, package.json",
