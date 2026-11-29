@@ -3,6 +3,7 @@ package dev.sluide.ide.codeintelligence
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.codeintelligence.InstallPrompts
+import dev.sluide.codeintelligence.addSymbolSource
 import dev.sluide.editorarea.EditorArea
 import dev.sluide.fileviewers.CodeEditorExtension
 import dev.sluide.fileviewers.FileViewers
@@ -40,7 +41,8 @@ private val log = System.getLogger(CodeIntelligenceWiring::class.java.name)
  * Path ([jsonKeyPathSource], [yamlKeyPathSource], ADR 0197), and Reformat, Minify and Sort Keys
  * ([jsonFormatSource], [yamlFormatSource], ADR 0198). The same editors also get the schema of their file from
  * [JsonSchemas]: warnings merged into the diagnostics, completion, hover and the status item with the download banner
- * (ADR 0200).
+ * (ADR 0200). YAML editors also treat anchors and aliases as symbols and
+ * show them in the hover and the completion ([YamlAnchorSymbols], [YamlHover], [YamlCompletionSource], ADR 0201).
  */
 @Component
 @Scope(WINDOW_SCOPE)
@@ -109,6 +111,7 @@ class CodeIntelligenceWiring(
         // The live checks of JSON and YAML editors, wherever they open (previews' source, Compose, workflows, env files).
         // They also carry the schema warnings (ADR 0200).
         val folder = { projectService.projectFolder.get() }
+        val anchorIndexes = YamlAnchorIndexCache()
         intelligence.addDiagnosticsSource(
             { jsonDialectOf(it) != null },
             "JSON",
@@ -123,10 +126,18 @@ class CodeIntelligenceWiring(
         intelligence.addFormatSource(::isYamlFile, yamlFormatSource)
         // Completion, hover and the status item with its download banner from the schema (ADR 0200).
         val json = { path: Path -> jsonDialectOf(path) != null }
-        intelligence.addCompletionSource(json, JsonYamlSchemaCompletionSource(jsonSchemas, folder, false))
-        intelligence.addCompletionSource(::isYamlFile, JsonYamlSchemaCompletionSource(jsonSchemas, folder, true))
+        intelligence.addCompletionSource(json, JsonYamlSchemaCompletionSource(jsonSchemas, folder))
+        // YAML adds the anchors after `*` in front of the schema's completion (ADR 0201): one source per file.
+        intelligence.addCompletionSource(
+            ::isYamlFile,
+            YamlCompletionSource(
+                anchorIndexes,
+            ) { file, text, caret -> schemaCompletions(jsonSchemas, file, text, caret, folder()) },
+        )
         intelligence.addHoverSource(json, JsonYamlSchemaHover(jsonSchemas, folder))
-        intelligence.addHoverSource(::isYamlFile, JsonYamlSchemaHover(jsonSchemas, folder))
+        intelligence.addHoverSource(::isYamlFile, YamlHover(JsonYamlSchemaHover(jsonSchemas, folder), anchorIndexes))
+        // YAML anchors and aliases: Go to Definition, Find Usages, occurrences and Rename (ADR 0201).
+        intelligence.addSymbolSource(::isYamlFile, YamlAnchorSymbols(anchorIndexes))
         val refresh = { file: Path -> Platform.runLater { intelligence.refreshSources(file) } }
         val opener =
             SchemaOpener(

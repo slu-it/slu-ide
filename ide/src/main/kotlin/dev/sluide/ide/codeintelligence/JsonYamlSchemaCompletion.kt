@@ -12,16 +12,16 @@ import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 
 /**
- * Completion of JSON and YAML editors from the schema of the document at the caret (ADR 0200): keys and enum values.
+ * Completion of JSON editors from the schema of the document at the caret (ADR 0200): keys and enum values. YAML
+ * editors get the same through [schemaCompletions] in [YamlCompletionSource].
  * Reads the text and caret on the FX thread, where it is called; the answer comes from a virtual thread. The future
  * always completes normally, with no items on any failure.
  */
 internal class JsonYamlSchemaCompletionSource(
     private val schemas: JsonSchemas,
     private val projectFolder: () -> Path?,
-    private val yaml: Boolean,
 ) : CompletionSource {
-    override val triggerCharacters: List<String> get() = if (yaml) super.triggerCharacters else listOf("\"")
+    override val triggerCharacters: List<String> get() = listOf("\"")
 
     override fun complete(
         editor: ExtensibleCodeEditor,

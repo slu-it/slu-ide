@@ -91,9 +91,8 @@ class JsonYamlSchemaCompletionTest {
     }
 
     @Test
-    fun `the triggers are the quote for JSON and the default for YAML`() {
-        assertEquals(listOf("\""), JsonYamlSchemaCompletionSource(schemas, { null }, false).triggerCharacters)
-        assertEquals(listOf("."), JsonYamlSchemaCompletionSource(schemas, { null }, true).triggerCharacters)
+    fun `the trigger is the quote`() {
+        assertEquals(listOf("\""), JsonYamlSchemaCompletionSource(schemas, { null }).triggerCharacters)
     }
 
     @Test
@@ -111,7 +110,7 @@ class JsonYamlSchemaCompletionTest {
             ) { _, _ -> DownloadResult(true, "") }
         val editor = Editor(Path.of("package.json"), "{\"na\"}")
 
-        val future = JsonYamlSchemaCompletionSource(broken, { null }, false).complete(editor, 3)
+        val future = JsonYamlSchemaCompletionSource(broken, { null }).complete(editor, 3)
 
         val answer =
             try {
@@ -130,7 +129,6 @@ class JsonYamlSchemaCompletionTest {
             JsonYamlSchemaCompletionSource(
                 schemas,
                 { null },
-                false,
             ).complete(editor, 3).get(10, TimeUnit.SECONDS)
 
         assertTrue(answer.items.any { it.label == "name" })
@@ -212,7 +210,7 @@ class JsonYamlSchemaCompletionTest {
         val text = "{\"${'$'}schema\": \"../s.json\", \"na\": 1}"
 
         val answer =
-            JsonYamlSchemaCompletionSource(schemas, { cache }, false)
+            JsonYamlSchemaCompletionSource(schemas, { cache })
                 .complete(Editor(file, text), text.indexOf("na") + 2)
                 .get(10, TimeUnit.SECONDS)
 
