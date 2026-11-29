@@ -1,17 +1,21 @@
 package dev.sluide.jsonschema
 
+import com.networknt.schema.ExecutionContext
 import dev.sluide.jsonschema.validate.ErrorFilter
 import dev.sluide.jsonschema.validate.FindingMapper
 import dev.sluide.jsonschema.validate.RawError
 import dev.sluide.jsonschema.validate.SchemaCompiler
 import dev.sluide.jsonschema.validate.TreeConverter
+import dev.sluide.jsonschema.validate.ValidationLimits
 import dev.sluide.jsonyaml.JsonDocument
 
 /** Validates a document against a schema (ADR 0200). */
 object SchemaValidation {
     /**
      * The findings of [doc] (a document of [text]) against the schema [ref] of [store], or null when [cancelled]
-     * says so. Empty when the schema is not available or cannot be loaded. Off the FX thread.
+     * says so (asked before the work, after the tree is built and after the check: the library has no hook inside,
+     * its step budget bounds how long one check can run). Empty when the schema is not available, cannot be loaded or
+     * is too much for the limits. Off the FX thread.
      */
     fun validate(
         store: SchemaStore,
@@ -19,25 +23,38 @@ object SchemaValidation {
         doc: JsonDocument,
         text: String,
         cancelled: () -> Boolean,
+    ): List<SchemaFinding>? = validate(store, ref, doc, cancelled, ValidationLimits())
+
+    internal fun validate(
+        store: SchemaStore,
+        ref: SchemaRef,
+        doc: JsonDocument,
+        cancelled: () -> Boolean,
+        limits: ValidationLimits,
     ): List<SchemaFinding>? {
+        if (cancelled()) return null
         val root = doc.root ?: return emptyList()
         val schema = SchemaCompiler.of(store).schema(store, ref) ?: return emptyList()
         val tree = TreeConverter.convert(root)
-        return try {
-            val errors =
-                schema
-                    .validate(
-                        tree.node,
-                    ).map(RawError::of)
-                    .filter { it.loc !in tree.unknown }
-                    .let(ErrorFilter::filter)
-            FindingMapper(root).map(errors).sortedWith(compareBy({ it.start }, { it.end }))
-        } catch (_: RuntimeException) {
-            // The library loads a schema's remote parts on its first use: a part that is not in the bundle or the
-            // cache refuses the whole schema, as does a schema it cannot read.
-            emptyList()
-        } catch (_: StackOverflowError) {
-            emptyList()
-        }
+        if (cancelled()) return null
+        val findings =
+            try {
+                val raw =
+                    schema.validate(tree.node) { context: ExecutionContext ->
+                        context.executionConfig { config ->
+                            config.maxEvaluationDepth(limits.maxDepth).maxEvaluationSteps(limits.maxSteps)
+                        }
+                    }
+                val errors = ErrorFilter.filter(raw.map(RawError::of).filter { it.loc !in tree.unknown })
+                FindingMapper(root).map(errors)
+            } catch (_: RuntimeException) {
+                // A schema part that is neither in the bundle nor in the cache refuses the whole schema (the library
+                // loads parts on first use), and so does a schema that goes past the depth or step budget.
+                emptyList()
+            } catch (_: StackOverflowError) {
+                emptyList()
+            }
+        if (cancelled()) return null
+        return findings.sortedWith(compareBy({ it.start }, { it.end })).take(limits.maxFindings)
     }
 }
