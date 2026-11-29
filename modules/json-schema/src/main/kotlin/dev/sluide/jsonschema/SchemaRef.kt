@@ -1,5 +1,10 @@
 package dev.sluide.jsonschema
 
+import dev.sluide.jsonyaml.JsonDocument
+import dev.sluide.jsonyaml.JsonObject
+import dev.sluide.jsonyaml.JsonScalar
+import dev.sluide.jsonyaml.ScalarKind
+
 /**
  * A schema as the editors name it. [id] is stable: `catalog:<name>` for a SchemaStore entry, `urn:sluide:k8s:<apiVersion>:<kind>`
  * for a Kubernetes kind, `file:<absolute path>` for a file next to the document, else the address with `https`.
@@ -37,7 +42,23 @@ data class DocumentHints(
     val schemaKey: String?,
     val apiVersion: String?,
     val kind: String?,
-)
+) {
+    companion object {
+        /**
+         * The hints of one document: its root object's `$schema`, `apiVersion` and `kind`, each null where the root is
+         * no object, the key is absent or its value is no string (a quoted number is a string, a bare one is not).
+         */
+        fun of(doc: JsonDocument): DocumentHints {
+            val members = (doc.root as? JsonObject)?.members.orEmpty()
+
+            fun text(key: String): String? =
+                (members.lastOrNull { it.key == key }?.value as? JsonScalar)
+                    ?.takeIf { it.kind == ScalarKind.STRING }
+                    ?.text
+            return DocumentHints(text("\$schema"), text("apiVersion"), text("kind"))
+        }
+    }
+}
 
 /** The outcome of a download or an update; [message] is for the user and names the host, never an address. */
 data class DownloadResult(
