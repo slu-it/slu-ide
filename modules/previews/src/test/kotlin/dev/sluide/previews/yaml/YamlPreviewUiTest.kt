@@ -1,5 +1,6 @@
 package dev.sluide.previews.yaml
 
+import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
 import dev.sluide.previews.preview.sourceArea
@@ -183,7 +184,7 @@ class YamlPreviewUiTest {
     private fun PreviewFileView.copiedRows() = script("document.querySelectorAll('.copied').length")
 
     @Test
-    fun `the Resolved toggle shows with the preview, keeps the focus and is off on open`(robot: FxRobot) {
+    fun `the Resolved toggle is off on open, follows Copy Formatted and shows only with the preview`(robot: FxRobot) {
         val (_, view) = show(robot)
         val toggle = robot.lookup(".preview-toggle").queryAs(ToggleButton::class.java)
         robot.interact { view.focus() }
@@ -192,8 +193,11 @@ class YamlPreviewUiTest {
         assertEquals("Show aliases and << merges expanded", toggle.tooltip.text)
         assertEquals(false, toggle.isSelected)
         assertEquals(false, toggle.isFocusTraversable)
+        val leading = robot.lookup(".preview-toolbar").queryAs(WrappingToolbar::class.java).leading
+        assertEquals(leading.indexOf(checkNotNull(view.copyFormatted).node) + 1, leading.indexOf(toggle))
         assertTrue(WaitForAsyncUtils.asyncFx<Boolean> { toggle.isVisible }.get())
         robot.interact { toggle.fire() }
+        // A fired toggle moves no focus itself; what keeps a click from taking it is that it is not focus traversable.
         assertSame(view.sourceArea, WaitForAsyncUtils.asyncFx<Any?> { container.scene.focusOwner }.get())
         robot.interact { view.mode.set(PreviewMode.SOURCE) }
         assertEquals(false, WaitForAsyncUtils.asyncFx<Boolean> { toggle.isVisible }.get())

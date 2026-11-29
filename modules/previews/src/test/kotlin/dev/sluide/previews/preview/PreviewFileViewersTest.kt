@@ -108,6 +108,10 @@ class PreviewFileViewersTest {
         assertFalse(viewer.canOpen(binary("broken.yaml")))
         assertEquals(PreviewMode.SPLIT, YamlPreview().defaultMode)
         assertTrue(YamlPreview().let { it.folds && it.copiesFormatted && it.syncsScroll })
+        val toggle = YamlPreview().toggles.single()
+        assertEquals("Resolved", toggle.label)
+        assertEquals("Show aliases and << merges expanded", toggle.tooltip)
+        assertFalse(toggle.selected.get())
         assertEquals(CommentSyntax.HASH, viewer.comment)
     }
 
