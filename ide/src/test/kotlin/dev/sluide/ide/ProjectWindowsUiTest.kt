@@ -74,6 +74,7 @@ import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
+import dev.sluide.ide.codeintelligence.JsonSchemas
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
@@ -83,6 +84,7 @@ import dev.sluide.ide.translation.NoTranslationEngine
 import dev.sluide.ide.translation.noModelInstaller
 import dev.sluide.java.JavaProjectSettings
 import dev.sluide.java.OutputIgnoreChecks
+import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.PlaybackCoordinator
 import dev.sluide.projectdata.ProjectDataStore
@@ -246,6 +248,7 @@ class ProjectWindowsUiTest {
                 registerBean(SoftWrap::class.java, Supplier { SoftWrap(projectData) })
                 // No language specs: no window starts a language server.
                 registerBean(InstallPrompts::class.java, Supplier { InstallPrompts(projectData) })
+                registerBean(JsonSchemas::class.java, Supplier { JsonSchemas(SchemaStore(dir.resolve("schemas"))) })
                 registerBean(
                     ModelInstaller::class.java,
                     Supplier { ModelInstaller(ModelStore(dir.resolve("models"))) },

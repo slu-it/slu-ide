@@ -78,6 +78,7 @@ import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
+import dev.sluide.ide.codeintelligence.JsonSchemas
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.jshell.JShellWiring
 import dev.sluide.ide.speech.NoSpeechEngine
@@ -91,6 +92,7 @@ import dev.sluide.jshell.AgentProcess
 import dev.sluide.jshell.JShellFileViewer
 import dev.sluide.jshell.JShellSession
 import dev.sluide.jshell.SessionEvent
+import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.PlaybackCoordinator
 import dev.sluide.projectdata.ProjectDataStore
@@ -273,6 +275,9 @@ abstract class MainWindowUiFixture {
 
     /** The code intelligence of the windows a test created, without language specs; closed after it. */
     internal val codeIntelligences = mutableListOf<CodeIntelligenceWiring>()
+
+    /** The JSON schemas of the window, in a temp cache; a test overrides it to fake the download. */
+    internal open val jsonSchemas: JsonSchemas by lazy { JsonSchemas(SchemaStore(settingsDir.resolve("schemas"))) }
 
     /** The project's JDK setting the windows' JShell wirings listen to; it writes into the test's project data. */
     internal val javaProjectSettings by lazy { JavaProjectSettings(projectData) }
@@ -492,6 +497,7 @@ abstract class MainWindowUiFixture {
                 fileViewers,
                 fontSettings,
                 editorArea,
+                jsonSchemas,
             ).also(codeIntelligences::add)
         return MainWindow(
             projectService,

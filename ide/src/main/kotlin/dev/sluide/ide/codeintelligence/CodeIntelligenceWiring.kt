@@ -20,8 +20,10 @@ import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec
+import javafx.application.Platform
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
+import java.nio.file.Path
 
 /**
  * The language servers and the editors' code intelligence of one window (ADR 0142, ADR 0145): one server per language
@@ -32,7 +34,9 @@ import org.springframework.stereotype.Component
  * ([HttpCompletionSource], ADR 0195). JSON and YAML editors show the live checks of json-yaml as diagnostics
  * ([jsonDiagnosticsSource], [yamlDiagnosticsSource], ADR 0196) and the key path at the caret with Copy Path and Go to
  * Path ([jsonKeyPathSource], [yamlKeyPathSource], ADR 0197), and Reformat, Minify and Sort Keys
- * ([jsonFormatSource], [yamlFormatSource], ADR 0198).
+ * ([jsonFormatSource], [yamlFormatSource], ADR 0198). The same editors also get the schema of their file from
+ * [JsonSchemas]: warnings merged into the diagnostics, completion, hover and the status item with the download banner
+ * (ADR 0200).
  */
 @Component
 @Scope(WINDOW_SCOPE)
@@ -46,6 +50,7 @@ class CodeIntelligenceWiring(
     fileViewers: FileViewers,
     fontSettings: FontSettings,
     editorArea: EditorArea,
+    jsonSchemas: JsonSchemas,
 ) : AutoCloseable {
     /** The window's servers; servers trust-gate on the window's project trust (ADR 0053). */
     val languageServers =
@@ -72,14 +77,29 @@ class CodeIntelligenceWiring(
         // The completion of `.http` and `.rest` editors, from http-client's engine and the project's environment files.
         intelligence.addCompletionSource(::isHttpFile, HttpCompletionSource { projectService.projectFolder.get() })
         // The live checks of JSON and YAML editors, wherever they open (previews' source, Compose, workflows, env files).
-        intelligence.addDiagnosticsSource({ jsonDialectOf(it) != null }, "JSON", jsonDiagnosticsSource)
-        intelligence.addDiagnosticsSource(::isYamlFile, "YAML", yamlDiagnosticsSource)
+        // They also carry the schema warnings (ADR 0200).
+        val folder = { projectService.projectFolder.get() }
+        intelligence.addDiagnosticsSource(
+            { jsonDialectOf(it) != null },
+            "JSON",
+            jsonDiagnosticsSource.withSchemas(jsonSchemas, folder),
+        )
+        intelligence.addDiagnosticsSource(::isYamlFile, "YAML", yamlDiagnosticsSource.withSchemas(jsonSchemas, folder))
         // The key paths of the same editors: status crumbs, Copy Path, Go to Path.
         intelligence.addKeyPathSource({ jsonDialectOf(it) != null }, "JSON", jsonKeyPathSource)
         intelligence.addKeyPathSource(::isYamlFile, "YAML", yamlKeyPathSource)
         // Reformat, Minify and Sort Keys of the same editors: context menu, Shortcut+Alt+L, Code menu.
         intelligence.addFormatSource({ jsonDialectOf(it) != null }, jsonFormatSource)
         intelligence.addFormatSource(::isYamlFile, yamlFormatSource)
+        // Completion, hover and the status item with its download banner from the schema (ADR 0200).
+        val json = { path: Path -> jsonDialectOf(path) != null }
+        intelligence.addCompletionSource(json, JsonYamlSchemaCompletionSource(jsonSchemas, folder, false))
+        intelligence.addCompletionSource(::isYamlFile, JsonYamlSchemaCompletionSource(jsonSchemas, folder, true))
+        intelligence.addHoverSource(json, JsonYamlSchemaHover(jsonSchemas, folder))
+        intelligence.addHoverSource(::isYamlFile, JsonYamlSchemaHover(jsonSchemas, folder))
+        val refresh = { file: Path -> Platform.runLater { intelligence.refreshSources(file) } }
+        intelligence.addStatusSource(json, JsonYamlSchemaStatus(jsonSchemas, folder, refresh))
+        intelligence.addStatusSource(::isYamlFile, JsonYamlSchemaStatus(jsonSchemas, folder, refresh))
     }
 
     /** The extension that binds the window's code editors to the servers. */

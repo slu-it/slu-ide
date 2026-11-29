@@ -91,6 +91,7 @@ import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
+import dev.sluide.ide.codeintelligence.JsonSchemas
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
@@ -195,6 +196,7 @@ class SpringWiringTest {
                         PythonFileViewer::class.java,
                         MarkdownFileViewer::class.java,
                         FileWatcher::class.java,
+                        JsonSchemas::class.java,
                         Terminals::class.java,
                         FontSettings::class.java,
                         SettingsStore::class.java,
