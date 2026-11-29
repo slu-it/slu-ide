@@ -33,12 +33,12 @@ class YamlAliasPlaceTest {
 
     @Test
     fun `the anchors of an incomplete index are the parsed ones plus the tokens above the caret`() {
-        val marked = "x: [1\ny: &z 2 }\nw: *|"
+        val marked = "a: &p 1\nx: [1\ny: &z 2 }\nw: *|"
         val text = marked.replace("|", "")
         val index = checkNotNull(YamlAnchors.index(text) { false })
         assertFalse(index.complete)
-        assertEquals(emptyList(), index.anchors.filter { it.name == "z" })
-        assertEquals("|${text.length}-${text.length}|z@${text.indexOf("&z") + 1}", place(marked))
+        assertEquals(listOf("p"), index.anchors.map { it.name })
+        assertEquals("|28-28|p@4,z@18", place(marked))
     }
 
     private fun anchorsOf(text: String): List<YamlAnchor> {
@@ -130,6 +130,14 @@ class YamlAliasPlaceTest {
                 Arguments.of("- &abc 1\n- {k: *|}", "|16-16|abc@3"),
                 Arguments.of("*|", "|1-1|"),
                 Arguments.of("abc|", null),
+                // an alias key at a line start in a block mapping
+                Arguments.of("a: &x 1\n*|", "|9-9|x@4"),
+                Arguments.of("a:\n  b: &x 1\n  *|", "|16-16|x@9"),
+                Arguments.of("a: &x 1\n*| : v\n", "|9-9|x@4"),
+                // the name ends where the scanner ends an alias name
+                Arguments.of("{&ab k: 1, *a|: x}", "a|12-13|ab@2"),
+                Arguments.of("- &ab 1\n- {*a|: x}", "a|12-13|ab@3"),
+                Arguments.of("- &a 1\n- *a.b|", null),
                 Arguments.of("a: [1, ab|", null),
                 Arguments.of("|", null),
                 Arguments.of("a: &x 1\nb: ab|", null),

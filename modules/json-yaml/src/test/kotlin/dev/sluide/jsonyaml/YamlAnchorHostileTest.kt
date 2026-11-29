@@ -16,7 +16,7 @@ class YamlAnchorHostileTest {
 
     @Test
     fun `5 MiB with 100000 anchors and aliases is indexed in under 2 seconds`() {
-        val text = big
+        val text = big()
         assertTrue(text.length >= 5 * 1024 * 1024)
         val index = timed(Duration.ofSeconds(2)) { checkNotNull(YamlAnchors.index(text) { false }) }
         assertEquals(100_000, index.anchors.size)
@@ -28,7 +28,7 @@ class YamlAnchorHostileTest {
 
     @Test
     fun `5 MiB with 100000 anchors and aliases is checked in under 2 seconds`() {
-        val text = big
+        val text = big()
         val findings = timed(Duration.ofSeconds(2)) { YamlChecks.check(text) }
         assertEquals(0, findings.size)
     }
@@ -43,7 +43,7 @@ class YamlAnchorHostileTest {
 
     @Test
     fun `lookups on 100000 aliases are fast`() {
-        val text = big
+        val text = big()
         val index = checkNotNull(YamlAnchors.index(text) { false })
         timed(Duration.ofSeconds(2)) {
             for (i in 0 until 100_000) {
@@ -95,13 +95,11 @@ class YamlAnchorHostileTest {
         assertEquals(2_000_000, place?.prefix?.length)
     }
 
-    private companion object {
-        /** Built once: the text is large. */
-        val big: String =
-            buildString {
-                for (i in 0 until 100_000) {
-                    append("a$i: &x$i v\nb$i: *x$i\n#").append("-".repeat(30)).append('\n')
-                }
+    /** Built per test, so no test class keeps the large text alive. */
+    private fun big(): String =
+        buildString {
+            for (i in 0 until 100_000) {
+                append("a$i: &x$i v\nb$i: *x$i\n#").append("-".repeat(30)).append('\n')
             }
-    }
+        }
 }

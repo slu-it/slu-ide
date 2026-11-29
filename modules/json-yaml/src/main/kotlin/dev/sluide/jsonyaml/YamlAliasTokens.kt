@@ -29,8 +29,15 @@ internal object YamlAliasTokens {
         text: String,
         star: Int,
     ): List<TokenAnchor>? {
-        // the alias token wants a name after the star, the caret may have none yet
-        val head = text.substring(0, star) + "*x"
+        // the alias token wants a name after the star, the caret may have none yet. At a line start in a block
+        // mapping the alias is a required simple key and the scanner fails without a `:` behind it: then ` :` is added.
+        return scan(text.substring(0, star) + "*x", star) ?: scan(text.substring(0, star) + "*x :", star)
+    }
+
+    private fun scan(
+        head: String,
+        star: Int,
+    ): List<TokenAnchor>? {
         val offsets = YamlOffsets(head)
         val scanner = ScannerImpl(StreamReader(StringReader(head)), YamlChecks.options())
         val found = ArrayList<TokenAnchor>()

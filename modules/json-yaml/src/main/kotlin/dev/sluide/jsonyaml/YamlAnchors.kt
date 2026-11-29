@@ -1,6 +1,7 @@
 package dev.sluide.jsonyaml
 
 import org.yaml.snakeyaml.error.YAMLException
+import org.yaml.snakeyaml.reader.StreamReader
 
 /** An anchor definition `&name`; [nameStart] to [nameEnd] is the name without the `&`, [document] counts from 0. */
 data class YamlAnchor(
@@ -76,6 +77,10 @@ data class AliasPlace(
 object YamlAnchors {
     private const val CANCEL_INTERVAL = 1024
 
+    /**
+     * The anchors and aliases of [text] in one event pass; null when [cancelled] says so, and `complete = false` with
+     * what the parse reached before a syntax error.
+     */
     fun index(
         text: String,
         cancelled: () -> Boolean,
@@ -106,19 +111,41 @@ object YamlAnchors {
     /** Characters SnakeYAML's scanner refuses in an anchor or alias name (besides white space and flow indicators). */
     private const val REFUSED = "/.*&:"
 
-    private fun isBlank(c: Char) = c.isWhitespace() || c == '\u0085'
+    /** SnakeYAML's blanks and line breaks (its `NULL_BL_T_LINEBR` without the NUL, which is unprintable). */
+    private fun isBlank(c: Char) =
+        c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\u0085' ||
+            c == '\u2028' || c == '\u2029'
 
     /** Why [name] cannot be an anchor name (and the alias's), or null when SnakeYAML takes it. */
     fun nameError(name: String): String? =
         when {
-            name.isEmpty() -> "The name is empty."
-            name.any(::isBlank) -> "An anchor name cannot contain white space."
-            name.any { it in FLOW_INDICATORS } -> "An anchor name cannot contain [ ] { } or a comma."
-            name.any { it in REFUSED } -> "An anchor name cannot contain / . * & or a colon."
-            else -> null
+            name.isEmpty() -> {
+                "The name is empty."
+            }
+
+            name.any(::isBlank) -> {
+                "An anchor name cannot contain white space."
+            }
+
+            name.any { it in FLOW_INDICATORS } -> {
+                "An anchor name cannot contain [ ] { } or a comma."
+            }
+
+            name.any { it in REFUSED } -> {
+                "An anchor name cannot contain / . * & or a colon."
+            }
+
+            !name.codePoints().allMatch(StreamReader::isPrintable) -> {
+                "An anchor name cannot contain control or unprintable characters."
+            }
+
+            else -> {
+                null
+            }
         }
 
-    private fun isNameChar(c: Char) = !isBlank(c) && c !in FLOW_INDICATORS
+    /** The characters of an alias name as the scanner reads it: it ends at a blank or break and at `:,[]{}/.*&`. */
+    private fun isNameChar(c: Char) = c != '\u0000' && !isBlank(c) && c !in FLOW_INDICATORS && c !in REFUSED
 
     /**
      * The `*` of the alias name that [caret] is in or right after. Whether an alias can start there (after `: `, `- `,
@@ -133,13 +160,15 @@ object YamlAnchors {
         return if (i > 0 && text[i - 1] == '*') i - 1 else null
     }
 
+    private fun isLineBreak(c: Char) = c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029'
+
     /** An anchor the index did not reach: its node is taken to end with its line. */
     private fun unparsed(
         text: String,
         token: TokenAnchor,
     ): YamlAnchor {
         var end = token.nameEnd
-        while (end < text.length && text[end] != '\n' && text[end] != '\r') end++
+        while (end < text.length && !isLineBreak(text[end])) end++
         return YamlAnchor(token.name, token.nameStart, token.nameEnd, token.nameStart - 1, end, token.document)
     }
 
