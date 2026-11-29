@@ -118,9 +118,50 @@ object YamlAnchors {
             else -> null
         }
 
+    private fun isNameChar(c: Char) = !isBlank(c) && c !in FLOW_INDICATORS
+
+    /**
+     * The `*` of the alias name that [caret] is in or right after. Whether an alias can start there (after `: `, `- `,
+     * `[`, `{`, `,`, white space or at a line start, and not in a comment or a scalar) is for the scanner to say.
+     */
+    private fun starBefore(
+        text: String,
+        caret: Int,
+    ): Int? {
+        var i = caret
+        while (i > 0 && isNameChar(text[i - 1]) && text[i - 1] != '*') i--
+        return if (i > 0 && text[i - 1] == '*') i - 1 else null
+    }
+
+    /** An anchor the index did not reach: its node is taken to end with its line. */
+    private fun unparsed(
+        text: String,
+        token: TokenAnchor,
+    ): YamlAnchor {
+        var end = token.nameEnd
+        while (end < text.length && text[end] != '\n' && text[end] != '\r') end++
+        return YamlAnchor(token.name, token.nameStart, token.nameEnd, token.nameStart - 1, end, token.document)
+    }
+
+    /**
+     * The place of a started alias at [caret] (after `*` and the name typed so far): the name part to replace and the
+     * anchors above it in its document, the nearest definition of each name, in text order.
+     */
     fun aliasPlace(
         text: String,
         caret: Int,
         index: YamlAnchorIndex,
-    ): AliasPlace? = null
+    ): AliasPlace? {
+        if (caret > text.length) return null
+        val star = starBefore(text, caret) ?: return null
+        var end = caret
+        while (end < text.length && isNameChar(text[end])) end++
+        val tokens = YamlAliasTokens.anchorsAbove(text, star) ?: return null
+        val nearest = HashMap<String, YamlAnchor>()
+        for (token in tokens) {
+            val known = index.anchors.binarySearchBy(token.nameStart) { it.nameStart }
+            nearest[token.name] = if (known >= 0) index.anchors[known] else unparsed(text, token)
+        }
+        return AliasPlace(star + 1, end, text.substring(star + 1, caret), nearest.values.sortedBy { it.nameStart })
+    }
 }
