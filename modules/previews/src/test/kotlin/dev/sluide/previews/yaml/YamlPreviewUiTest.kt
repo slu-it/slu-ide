@@ -299,6 +299,22 @@ class YamlPreviewUiTest {
     }
 
     @Test
+    fun `a right-click in the gap of a copied fold offers the written fold around it, never the copy`(robot: FxRobot) {
+        val (_, view) = show(robot, content = anchors)
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+
+        // The left padding of the children of the copied fold under `c:`, where no row is.
+        val offset =
+            view.script(
+                "(function(){var gap=document.querySelector('details[data-path=\"/0/c/~2k\"] > div.children');" +
+                    "var r=gap.getBoundingClientRect();return sluide.nodeOffsetAt(r.left + 2, r.top + r.height / 2);})()",
+            )
+
+        assertEquals(anchors.indexOf("c:"), offset)
+    }
+
+    @Test
     fun `a written entry under a merged first entry of its item still has its node, the merged row has none`(
         robot: FxRobot,
     ) {
