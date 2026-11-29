@@ -1,5 +1,6 @@
 package dev.sluide.previews.yaml
 
+import org.yaml.snakeyaml.Yaml
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -185,10 +186,31 @@ class YamlResolveTest {
     }
 
     @Test
-    fun `a quoted key does not match a plain one`() {
-        val text = "b: &b {\"x\": q, x: p}\nd:\n  <<: *b\n  x: local\n"
+    fun `keys are the same where SnakeYAML's composer makes them the same`() {
+        // Each: the text, how many keys d has. The count is the oracle's (SnakeYAML loads the same text).
+        val cases =
+            listOf(
+                "b: &b {\"x\": q, y: 1}\nd:\n  <<: *b\n  x: local\n" to 2,
+                "b: &b {\"on\": q}\nd:\n  <<: *b\n  on: local\n" to 2,
+                "b: &b {on: q}\nd:\n  <<: *b\n  on: local\n" to 1,
+                "b: &b {\"1\": q}\nd:\n  <<: *b\n  1: local\n" to 2,
+                "b: &b {!!str on: q}\nd:\n  <<: *b\n  \"on\": local\n" to 1,
+                "b: &b {x: q}\nd:\n  <<: *b\n  !!str x: local\n" to 1,
+                "b: &b {x: q}\nd:\n  <<: *b\n  !<tag:yaml.org,2002:str> x: local\n" to 1,
+            )
 
-        assertEquals("{x: q, x: local}", dump(value(text, 1)))
+        for ((text, keys) in cases) {
+            val oracle = (Yaml().load<Map<String, Any>>(text)["d"] as Map<*, *>).size
+            assertEquals(keys, oracle, "SnakeYAML on $text")
+            assertEquals(keys, (value(text, 1) as YamlMapping).entries.size, text)
+        }
+    }
+
+    @Test
+    fun `a quoted key that a local plain key overrides is left out`() {
+        val text = "b: &b {\"x\": q, y: 1}\nd:\n  <<: *b\n  x: local\n"
+
+        assertEquals("{y<b: 1, x: local}", dump(value(text, 1), marks = true))
     }
 
     @Test
@@ -206,11 +228,22 @@ class YamlResolveTest {
     }
 
     @Test
-    fun `a merge sequence with an item that is no alias of a mapping stays as written`() {
+    fun `a merge sequence with an item that is no alias of a mapping stays as written, aliases in it too`() {
         val merge = value("m: &m {x: 1}\nd:\n  <<: [*m, 5]\n", 1) as YamlMapping
 
-        assertEquals("<<", (merge.entries.single().key as YamlScalar).value)
+        assertEquals("{<<: [*m, 5]}", dump(merge))
         assertFalse(merge.entries.single().copied)
+        assertFalse(
+            merge.entries
+                .single()
+                .value!!
+                .copied,
+        )
+    }
+
+    @Test
+    fun `a merge value that is another shape stays as written, aliases in it too`() {
+        assertEquals("{a: 1, d: {<<: {x: *a}}}", root("a: &a 1\nd:\n  <<: {x: *a}\n"))
     }
 
     @Test

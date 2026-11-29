@@ -236,12 +236,12 @@ class YamlPreviewUiTest {
         val (_, view) = show(robot, content = anchors)
         robot.toggleResolved()
         view.awaitScript("document.querySelectorAll('.copied').length > 0")
-        view.close("/0/b/~k")
+        view.close("/0/b/~2k")
 
         view.save(anchors + "d: 1\n", robot)
 
-        assertEquals(false, view.isOpen("/0/b/~k"))
-        assertEquals(true, view.isOpen("/0/c/~k"))
+        assertEquals(false, view.isOpen("/0/b/~2k"))
+        assertEquals(true, view.isOpen("/0/c/~2k"))
         assertTrue(view.copiedRows() as Int > 0, "still resolved")
     }
 
@@ -252,7 +252,7 @@ class YamlPreviewUiTest {
         robot.toggleResolved()
         view.awaitScript("document.querySelectorAll('.copied').length > 0")
         assertEquals(true, view.isOpen("/0/a"), "the resolved page starts with its own folds")
-        view.close("/0/b/~k")
+        view.close("/0/b/~2k")
 
         robot.toggleResolved()
         view.awaitScript("document.querySelectorAll('.copied').length == 0")
@@ -260,7 +260,7 @@ class YamlPreviewUiTest {
         robot.toggleResolved()
         view.awaitScript("document.querySelectorAll('.copied').length > 0")
 
-        assertEquals(false, view.isOpen("/0/b/~k"))
+        assertEquals(false, view.isOpen("/0/b/~2k"))
         assertEquals(true, view.isOpen("/0/a"))
     }
 

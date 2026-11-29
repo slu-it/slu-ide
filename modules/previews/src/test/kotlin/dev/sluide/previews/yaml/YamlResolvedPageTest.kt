@@ -111,15 +111,24 @@ class YamlResolvedPageTest {
         val doc = page("a: &a\n  k:\n    j: 1\nb: *a\nc:\n  <<: *a\n")
         val paths = doc.select("details[data-path]").map { it.attr("data-path") }
 
-        assertEquals(listOf("/0/a", "/0/a/k", "/0/b", "/0/b/~k", "/0/c", "/0/c/~k"), paths)
+        assertEquals(listOf("/0/a", "/0/a/k", "/0/b", "/0/b/~2k", "/0/c", "/0/c/~2k"), paths)
+        assertEquals(paths.size, paths.toSet().size)
+    }
+
+    @Test
+    fun `a copied path never equals a written one, also where a written key starts with a tilde`() {
+        val doc = page("b: &b {0k: [1]}\nm: {\"~k\": [2], <<: *b}\n")
+        val paths = doc.select("details[data-path]").map { it.attr("data-path") }
+
+        assertEquals(listOf("/0/b", "/0/b/0k", "/0/m", "/0/m/~0k", "/0/m/~20k"), paths)
         assertEquals(paths.size, paths.toSet().size)
     }
 
     @Test
     fun `a copy starts closed when its path is in the folds of the resolved view`() {
-        val doc = page("a: &a\n  k:\n    j: 1\nb: *a\n", setOf("/0/b/~k"))
+        val doc = page("a: &a\n  k:\n    j: 1\nb: *a\n", setOf("/0/b/~2k"))
 
-        assertEquals(listOf("/0/b/~k"), doc.select("details[data-path]:not([open])").map { it.attr("data-path") })
+        assertEquals(listOf("/0/b/~2k"), doc.select("details[data-path]:not([open])").map { it.attr("data-path") })
     }
 
     @Test
@@ -171,7 +180,7 @@ class YamlResolvedPageTest {
         val paths = doc.select("details[data-path]").map { it.attr("data-path") }
 
         assertEquals(
-            listOf("/0/a", "/0/a/0", "/0/s", "/0/s/~0", "/0/s/~0/~0", "/0/s/~1", "/0/s/~1/~0"),
+            listOf("/0/a", "/0/a/0", "/0/s", "/0/s/~20", "/0/s/~20/~20", "/0/s/~21", "/0/s/~21/~20"),
             paths,
         )
     }

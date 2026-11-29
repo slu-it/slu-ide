@@ -1,5 +1,9 @@
 package dev.sluide.previews.yaml
 
+import org.yaml.snakeyaml.DumperOptions.ScalarStyle
+import org.yaml.snakeyaml.nodes.NodeId
+import org.yaml.snakeyaml.nodes.Tag
+import org.yaml.snakeyaml.resolver.Resolver
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -73,7 +77,12 @@ internal object YamlResolve {
         var error: String? = null
         val stopped get() = truncated || error != null
 
+        private val resolver = Resolver()
+
         private val tooDeep = "Resolved view nested deeper than ${YamlParser.MAX_DEPTH} levels"
+
+        /** Whether the value being copied stays as written: no alias in it is replaced. */
+        private var literal = false
 
         private var bindings = IdentityHashMap<YamlAlias, YamlNode>()
 
@@ -223,7 +232,7 @@ internal object YamlResolve {
             depth: Int,
         ): YamlNode? {
             val target = bindings[source]
-            if (target == null || target in active) return keep(source, pos)
+            if (literal || target == null || target in active) return keep(source, pos)
             if (!chars(source.name.length + NOTE)) return null
             val copy = node(target, pos ?: Pos(source), depth) ?: return null
             copy.origin = source.name
@@ -288,21 +297,16 @@ internal object YamlResolve {
             val out = YamlEntry(key)
             out.copied = pos != null
             out.origin = origin
-            val value = source.value
-            // A `<<` whose value is no merge keeps an alias as written.
-            out.value =
-                if (isMergeKey(source.key) &&
-                    value is YamlAlias
-                ) {
-                    keep(value, pos)
-                } else {
-                    value?.let { node(it, pos, depth) }
-                }
+            // A `<<` that reached here is no merge: its value stays as written, aliases in it too.
+            val wasLiteral = literal
+            if (isMergeKey(source.key)) literal = true
+            out.value = source.value?.let { node(it, pos, depth) }
+            literal = wasLiteral
             return out
         }
 
         private fun isMergeKey(key: YamlNode) =
-            key is YamlScalar && key.style == org.yaml.snakeyaml.DumperOptions.ScalarStyle.PLAIN && key.value == "<<" &&
+            key is YamlScalar && key.style == ScalarStyle.PLAIN && key.value == "<<" &&
                 key.properties.none { it.startsWith("!") }
 
         /**
@@ -328,19 +332,29 @@ internal object YamlResolve {
             return sources.filter { it.second !in active }
         }
 
-        /** What a key counts as for overriding: a plain scalar by its text, a quoted one apart; no other key. */
-        private fun keyId(entry: YamlEntry): String? =
-            (entry.key as? YamlScalar)?.let {
-                (
-                    if (it.style ==
-                        org.yaml.snakeyaml.DumperOptions.ScalarStyle.PLAIN
-                    ) {
-                        "p:"
+        /**
+         * What a key counts as for overriding, as in SnakeYAML's composer: its tag (as written, or the one its plain
+         * text resolves to, or `str` if quoted) and its text; no other key than a scalar has one. A written value is not
+         * canonicalised: `0x1F` and `31` are different keys.
+         */
+        private fun keyId(entry: YamlEntry): String? {
+            val key = entry.key as? YamlScalar ?: return null
+            val tag =
+                key.properties.firstOrNull { it.startsWith("!") }?.let(::tagName)
+                    ?: if (key.style == ScalarStyle.PLAIN) {
+                        resolver.resolve(NodeId.scalar, key.value, true).value
                     } else {
-                        "q:"
+                        Tag.STR.value
                     }
-                ) +
-                    it.value
+            return tag + " " + key.value
+        }
+
+        /** The full name of a tag as written: `!!str`, `!<tag:yaml.org,2002:str>` and `!local`. */
+        private fun tagName(written: String): String =
+            when {
+                written.startsWith("!!") -> Tag.PREFIX + written.removePrefix("!!")
+                written.startsWith("!<") && written.endsWith(">") -> written.substring(2, written.length - 1)
+                else -> written
             }
     }
 }

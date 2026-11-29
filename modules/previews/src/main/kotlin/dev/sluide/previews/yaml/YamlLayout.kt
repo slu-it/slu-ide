@@ -103,8 +103,8 @@ internal class YamlLayout(
                     is YamlAlias -> pointer("*" + key.name)
                     else -> "?$index"
                 }
-            // A copy's paths get a `~` that no pointer segment starts with, so they never meet a written path.
-            val entryPath = path?.let { "$it/${if (entry.copied) "~" else ""}$segment" }
+            // A copy's segments start with `~2`: a pointer escapes every `~` of a key as `~0`, so none starts so.
+            val entryPath = path?.let { "$it/${if (entry.copied) "~2" else ""}$segment" }
             val note = entry.origin ?: entry.value?.origin
             if (isSimpleKey(key)) {
                 value(Line().key(key), entry.value, entryPath, key.line, key.offset, entry.copied, note)
@@ -121,7 +121,7 @@ internal class YamlLayout(
         path: String?,
     ) {
         sequence.items.forEachIndexed { index, item ->
-            item("-", item, path?.let { "$it/${if (item.copied) "~" else ""}$index" }, item.origin)
+            item("-", item, path?.let { "$it/${if (item.copied) "~2" else ""}$index" }, item.origin)
         }
     }
 
