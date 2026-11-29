@@ -44,6 +44,12 @@ the preview shows. It puts the formatted plain text of the saved file on the cli
 shows instead. What the text contains: [json-preview.md](json-preview.md), [xml-preview.md](xml-preview.md),
 [yaml-preview.md](yaml-preview.md).
 
+## Toggles (`Preview.toggles`)
+A preview can add non-focusable toggle buttons (`PreviewToggle`: label, tooltip, a `BooleanProperty`) to the left of the
+toolbar, after the fold buttons and Copy Formatted and before the editor extensions' items, only while the preview shows.
+The preview observes the property and renders again (`attach`'s rerender) when it changes; a toggle belongs to the view,
+so the preview is created per view. The YAML preview's **Resolved** is the first ([yaml-preview.md](yaml-preview.md)).
+
 ## Zooming (`ZoomControls`)
 Every preview zooms. Images, SVG files, Mermaid files, PlantUML files (all their diagrams as one), Bicep resource
 graphs and workflow graphs zoom the image or diagram in the page, and can fit it; every other preview (Markdown,

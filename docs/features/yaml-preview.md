@@ -18,7 +18,7 @@ YAML files show their highlighted source with a formatted, foldable view beside 
   highlighting: keys, quoted and block scalars, booleans and null, numbers, anchors, aliases, tags and directives.
   Flow collections (`{a: 1}`, `[x, y]`) are shown expanded; empty ones stay `{}` and `[]`. Scalars show as written
   (quotes, escapes, `0x1F`); multi-line scalars and block scalars (`|`, `>`) are indented under their key. Anchors and
-  aliases show as written and are never expanded (`<<: *base`). Duplicate keys are kept. Comments are left out.
+  aliases show as written and the written view never expands them (`<<: *base`; **Resolved** below does). Duplicate keys are kept. Comments are left out.
 - **Collections:** a non-empty mapping or sequence is a node with a triangle; closed, it shows `… 3 keys` (`1 key`) or
   `… 2 items` (`1 item`). A list item that is a mapping starting with a plain entry shows compactly
   (`- name: web … 3 keys`). Keys that span lines or are collections show as `? key` / `: value`.
@@ -46,9 +46,27 @@ YAML files show their highlighted source with a formatted, foldable view beside 
 - **Updates on save**, not while typing. A byte order mark is ignored.
 - **Errors:** invalid YAML shows `Line N, column M: …` (with the line the unclosed or misindented part started on)
   above what could be read before it. Tabs used for indentation are errors, as in YAML.
-- **Safe by design:** tags never create objects and aliases are never expanded, so YAML bombs and type gadgets do
-  nothing.
-- **Large files:** at most 100 000 nodes are shown, and nesting deeper than 200 levels is an error; a note or notice
+- **Resolved:** the **Resolved** toggle (tooltip "Show aliases and << merges expanded", after Copy Formatted, while the
+  preview shows; it does not take the focus) shows the saved text with aliases and merges expanded. It belongs to the
+  tab, is off when the tab opens and is not remembered; toggling renders the saved text again in the other mode.
+  - An alias is replaced by a copy of its anchored node; it binds to the nearest definition of its name before it in
+    the same document (anchors never cross `---`); one without a definition stays `*name`.
+  - A `<<` key (plain, untagged) with an alias of a mapping, or a sequence of such aliases, is replaced by those
+    mappings' entries, at its place: local keys win, in a sequence earlier mappings win over later ones, overridden
+    keys are left out, and merges inside a merged mapping apply too. Any other `<<` entry stays as written.
+  - An alias inside the node it refers to, directly or through other aliases, stays `*name` and shows "(recursive)".
+  - Alias keys (`*a : v`) stay as written. Anchors stay where they are defined; copies do not repeat them (tags stay).
+  - Copied content is dimmer and the first line of each copied entry or item (or of a key whose value is an alias)
+    has a small `from *base` note. Copies sit at the line of their alias for scroll sync, and have no Copy YAML Path
+    menu. The folds of the written and the resolved view are kept apart (copied nodes' paths have a `~` segment,
+    `/0/server/~ports`), so toggling back finds each as it was.
+  - The cap below counts the expansion: every copied node counts, so a YAML bomb ends at 100 000 nodes with the note
+    "Showing the first 100 000 nodes." (a billion-laughs file in milliseconds). Entries a merge looks at and leaves out
+    count as well, and merging counts as nesting, so a chain of merges deeper than 200 is an error.
+  - **Copy Formatted always copies the file as written**, never the resolved form.
+- **Safe by design:** tags never create objects, and aliases are only expanded in the Resolved view, within the node
+  cap, so YAML bombs and type gadgets do nothing.
+- **Large files:** at most 100 000 nodes are shown (in the Resolved view the expanded ones too), and nesting deeper than 200 levels is an error; a note or notice
   says so. The source always shows everything.
 
 YAML content that is not on disk (`ContentFileViewer`, e.g. a decrypted file) is shown by the same preview; its path is virtual and never read.

@@ -67,6 +67,15 @@ and "Not copied: <reason>" shows. A unit test guards that the formatted text rea
 stream equals the original's (types, anchors, tags, implicit flags, scalar values and styles; marks, flow style and
 document markers ignored).
 
+## Amendment: Resolved view (round 5)
+The written view still never expands aliases. A per-tab **Resolved** toggle (`Preview.toggles`, `PreviewToggle`; the
+preview is per view through `newPreview()`) renders the same parse with `YamlResolve` applied: aliases replaced by
+copies of their anchored nodes, `<<` merges applied, recursive aliases kept. The expansion is built top-down against the
+parser's 100 000-node cap and depth 200, charging every node and every merge entry it looks at, so a bomb ends at the
+cap before its expansion exists (no full expansion is ever built). Copies carry their origin for the layout (a dimmer
+row class, a `from *name` note); folds are kept per mode, copied paths use a `~` segment, and Copy Formatted and the
+formatted text stay the written file's.
+
 ## Consequences
 - YAML opens in Split with the source focused, like JSON and XML; workflows keep their graph viewer.
 - JSON, XML and YAML share the fold script, stylesheet and state.

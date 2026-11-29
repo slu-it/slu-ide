@@ -28,7 +28,7 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   trailing group leaves its last row's free space to the leading controls. Docker logs keep their `ToolBar` with the »
   overflow.
 - Order from left to right: Soft Wrap (`CodeEditor.softWrapButton`, ADR 0130) in a view that embeds a code editor,
-  the view's own left controls (Run, TOC, folds, Copy Formatted, Scripts or image zoom), the
+  the view's own left controls (Run, TOC, folds, Copy Formatted, a preview's toggles such as YAML's Resolved, Scripts or image zoom), the
   items code editor extensions contribute (`CodeEditor.toolbarItems`, e.g. Read Aloud; previews place them, in every
   mode; other views that embed a code editor don't yet); then, trailing, the preview's own dropdowns (`choices`,
   e.g. the PlantUML theme) and `actions` (e.g. the workflow's Fetch), Export (hidden in Source), document zoom
