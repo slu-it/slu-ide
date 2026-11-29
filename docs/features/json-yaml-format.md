@@ -17,7 +17,8 @@ and YAML previews, the Compose and workflow views' source, the HTTP client's env
 
 ## Entry points
 - **The editor's context menu:** **Reformat File**, **Minify File** (JSON only), **Sort Keys**. With a selection they
-  read **Reformat Selection**, **Minify Selection**, **Sort Keys in Selection**. In a read-only editor they are disabled and show " (read-only)" after the label.
+  read **Reformat Selection**, **Minify Selection**, **Sort Keys in Selection**. In a read-only editor they are
+  disabled and show " (read-only)" after the label.
 - **Shortcut+Alt+L** (Cmd+Option+L on macOS) runs Reformat in the focused editor.
 - **Code menu**, after Navigate: Reformat File (Shortcut+Alt+L), Minify File, Sort Keys. The labels follow the focused
   editor ("Reformat Selection" with a selection) and an item is disabled while the menu shows when no focused editor
@@ -56,7 +57,7 @@ spaces: a tab style gets as many spaces as a tab is wide.
 ## Notes
 At the caret, one of: "Already formatted", "Already minified", "Keys already sorted", the transform's refusal
 ("Line 3 has a syntax error."), "The text changed. Try again." (an edit while it worked), "The file is read-only.",
-"Reformat failed.".
+"Reformat failed." (or "Minify failed.", "Sort Keys failed.").
 
 ## Safety
 - **Re-check:** each transform checks its own output before answering. Reformat and Minify keep the significant JSON
@@ -68,9 +69,9 @@ At the caret, one of: "Already formatted", "Already minified", "Keys already sor
 
 ## Caret and undo
 The edit replaces only the part of the text that differs, as one undo step (Shortcut+Z) that marks the file dirty;
-change markers stay, and the view scrolls only as far as needed to show the caret. Reformat and Minify keep the caret on the same character, counted by the
-non-whitespace characters before it; Sort Keys moves it with its member. The work runs in the background on a snapshot;
-a text that changed meanwhile drops the result with a note.
+change markers stay, and the view scrolls only as far as needed to show the caret. Reformat and Minify keep the caret
+on the same character, counted by the non-whitespace characters before it; Sort Keys moves it with its member. The
+work runs in the background on a snapshot; a text that changed meanwhile drops the result with a note.
 
 ## Known limits
 - Reformat keeps the trailing blank lines after a `|` block scalar and the trailing spaces on the lines of multi-line

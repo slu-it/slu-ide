@@ -235,7 +235,8 @@ The JSON and YAML sources: [json-yaml-format.md](json-yaml-format.md).
   part that differs, one undo step that marks the file dirty, and the caret goes where the source puts it, scrolled
   into view only as far as needed; the focus stays in the text. A note at the caret says what did not apply: "Already
   formatted" / "Already minified" / "Keys already sorted", the source's refusal ("Line 3 has a syntax error."), "The
-  text changed. Try again." (an edit or a rename while it worked), "The file is read-only." or "Reformat failed.".
+  text changed. Try again." (an edit or a rename while it worked), "The file is read-only." or "<Action> failed."
+  ("Reformat failed.").
 
 ## Rename
 Decision in [ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md).
