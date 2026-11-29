@@ -34,7 +34,7 @@ internal class FindingMapper(
         for ((loc, names) in required) {
             val place = resolve(loc) ?: continue
             val noun = if (names.size == 1) "key" else "keys"
-            val text = "Missing required $noun: ${names.joinToString()}"
+            val text = "Missing required $noun: ${names.joinToString { Messages.quote(it) }}."
             val start = place.value.start
             findings += SchemaFinding(start, start + 1, text, "required", place.path, names.toList())
         }

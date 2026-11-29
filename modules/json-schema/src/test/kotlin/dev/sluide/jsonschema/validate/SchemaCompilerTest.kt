@@ -79,8 +79,8 @@ class SchemaCompilerTest {
         val first = fakeStore(cache, mapOf("s0.json" to """{"type":"string"}"""))
         val second = fakeStore(cache, mapOf("s0.json" to """{"type":"object"}"""))
 
-        assertEquals("Expected a string, found an integer", validate(first, 0).single().message)
-        assertEquals("Expected an object, found an integer", validate(second, 0).single().message)
+        assertEquals("Expected a string, found an integer.", validate(first, 0).single().message)
+        assertEquals("Expected an object, found an integer.", validate(second, 0).single().message)
     }
 
     @Test

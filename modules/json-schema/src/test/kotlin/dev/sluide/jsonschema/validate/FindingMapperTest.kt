@@ -104,7 +104,7 @@ class FindingMapperTest {
 
         val found = map(text, err(emptyList(), "required", library = "no name"))
 
-        assertEquals(listOf("no name"), found.map { it.message })
+        assertEquals(listOf("No name."), found.map { it.message })
         assertEquals(listOf(text), underlined(text, found))
         assertEquals(listOf(null), found.map { it.missing })
     }
@@ -122,7 +122,7 @@ class FindingMapperTest {
             )
 
         assertEquals(listOf(listOf("z", "b")), found.map { it.missing })
-        assertEquals(listOf("Missing required keys: z, b"), found.map { it.message })
+        assertEquals(listOf("Missing required keys: \"z\", \"b\"."), found.map { it.message })
     }
 
     @Test
@@ -141,9 +141,15 @@ class FindingMapperTest {
     }
 
     @Test
-    fun `a library message of exactly 200 characters stays, one more is cut with an ellipsis`() {
-        assertEquals("x".repeat(200), Messages.of(err(emptyList(), "multipleOf", library = "x".repeat(200))))
-        assertEquals("x".repeat(199) + "…", Messages.of(err(emptyList(), "multipleOf", library = "x".repeat(201))))
+    fun `a library message gets a capital and a period, and is cut with an ellipsis to fit 200 characters`() {
+        assertEquals(
+            "X" + "x".repeat(198) + ".",
+            Messages.of(err(emptyList(), "multipleOf", library = "x".repeat(199))),
+        )
+        assertEquals(
+            "X" + "x".repeat(197) + "…",
+            Messages.of(err(emptyList(), "multipleOf", library = "x".repeat(200))),
+        )
     }
 
     @Test
@@ -151,8 +157,8 @@ class FindingMapperTest {
         fun pattern(length: Int) =
             RawError(emptyList(), emptyList(), "pattern", null, { "" }, factory.stringNode("p".repeat(length)), null)
 
-        assertEquals("Does not match the pattern " + "p".repeat(100), Messages.of(pattern(100)))
-        assertEquals("Does not match the pattern " + "p".repeat(100) + "…", Messages.of(pattern(101)))
+        assertEquals("Does not match the pattern \"" + "p".repeat(100) + "\".", Messages.of(pattern(100)))
+        assertEquals("Does not match the pattern \"" + "p".repeat(100) + "…\".", Messages.of(pattern(101)))
     }
 
     @Test
@@ -163,18 +169,21 @@ class FindingMapperTest {
         val noFound = RawError(emptyList(), emptyList(), "type", null, { "lib" }, factory.stringNode("string"), null)
         val noSchema = RawError(emptyList(), emptyList(), "minimum", null, { "lib" }, null, null)
 
-        assertEquals(listOf("lib", "lib", "lib", "lib"), listOf(notText, noNames, noFound, noSchema).map(Messages::of))
+        assertEquals(
+            listOf("Lib.", "Lib.", "Lib.", "Lib."),
+            listOf(notText, noNames, noFound, noSchema).map(Messages::of),
+        )
     }
 
     @Test
     fun `an unknown-key error without a key uses the library's message`() {
-        assertEquals("library says", Messages.of(err(emptyList(), "additionalProperties")))
+        assertEquals("Library says.", Messages.of(err(emptyList(), "additionalProperties")))
     }
 
     @Test
     fun `a summary reads the same whatever its keyword`() {
         assertEquals(
-            "Does not match any of the allowed forms",
+            "Does not match any of the allowed forms.",
             Messages.of(RawError.summaryOf(emptyList(), listOf("oneOf"))),
         )
     }
@@ -188,13 +197,13 @@ class FindingMapperTest {
             RawError(emptyList(), emptyList(), "type", null, { "" }, factory.stringNode(expected), found),
         )
 
-        assertEquals("Expected a string, found an object", type("string", factory.objectNode()))
-        assertEquals("Expected a number, found an array", type("number", factory.arrayNode()))
-        assertEquals("Expected an integer, found a string", type("integer", factory.stringNode("s")))
-        assertEquals("Expected a boolean, found a boolean", type("boolean", factory.booleanNode(true)))
-        assertEquals("Expected an object, found null", type("object", factory.nullNode()))
-        assertEquals("Expected an array, found an integer", type("array", factory.numberNode(1)))
-        assertEquals("Expected null, found a number", type("null", factory.numberNode(1.5)))
-        assertTrue(type("string", factory.stringNode("s")).startsWith("Expected a string, found a string"))
+        assertEquals("Expected a string, found an object.", type("string", factory.objectNode()))
+        assertEquals("Expected a number, found an array.", type("number", factory.arrayNode()))
+        assertEquals("Expected an integer, found a string.", type("integer", factory.stringNode("s")))
+        assertEquals("Expected a boolean, found a boolean.", type("boolean", factory.booleanNode(true)))
+        assertEquals("Expected an object, found null.", type("object", factory.nullNode()))
+        assertEquals("Expected an array, found an integer.", type("array", factory.numberNode(1)))
+        assertEquals("Expected null, found a number.", type("null", factory.numberNode(1.5)))
+        assertTrue(type("string", factory.stringNode("s")).startsWith("Expected a string, found a string."))
     }
 }

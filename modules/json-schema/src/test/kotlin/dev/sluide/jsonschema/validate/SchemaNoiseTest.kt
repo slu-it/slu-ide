@@ -55,9 +55,9 @@ class SchemaNoiseTest {
         assertEquals(listOf("foo", "write-all", "\"ten\""), underlined(found, text))
         assertEquals(
             listOf(
-                "Unknown key 'foo'",
-                "Expected one of: read, write, none",
-                "Does not match any of the allowed forms",
+                "Unknown key \"foo\".",
+                "Expected one of: \"read\", \"write\", \"none\".",
+                "Does not match any of the allowed forms.",
             ),
             found.map { it.message },
         )
@@ -98,7 +98,7 @@ class SchemaNoiseTest {
 
         val found = findings(schema, """{"k": 1, "q": 2}""")
 
-        assertEquals(listOf("Unknown key 'q'"), found.map { it.message })
+        assertEquals(listOf("Unknown key \"q\"."), found.map { it.message })
     }
 
     @Test
@@ -132,7 +132,7 @@ class SchemaNoiseTest {
 
         val found = findings(schema, text)
 
-        assertEquals(listOf("Expected an integer, found a string"), found.map { it.message })
+        assertEquals(listOf("Expected an integer, found a string."), found.map { it.message })
         assertEquals(listOf("\"x\""), underlined(found, text))
     }
 
@@ -144,7 +144,7 @@ class SchemaNoiseTest {
 
         val found = findings(schema, text)
 
-        assertEquals(listOf("Unknown key 'b'"), found.map { it.message })
+        assertEquals(listOf("Unknown key \"b\"."), found.map { it.message })
         assertEquals(listOf("\"b\""), underlined(found, text))
     }
 
@@ -167,7 +167,7 @@ class SchemaNoiseTest {
 
         val found = findings("""{"items":$schema}""", text)
 
-        assertEquals(listOf("Does not match any of the allowed forms"), found.map { it.message })
+        assertEquals(listOf("Does not match any of the allowed forms."), found.map { it.message })
         assertEquals(listOf("oneOf"), found.map { it.keyword })
         assertEquals(listOf("true"), underlined(found, text))
     }
@@ -176,7 +176,7 @@ class SchemaNoiseTest {
     fun `an anyOf with no best branch is summarised the same way`() {
         val found = findings("""{"anyOf":[{"type":"string"},{"type":"integer"}]}""", "true")
 
-        assertEquals(listOf("Does not match any of the allowed forms"), found.map { it.message })
+        assertEquals(listOf("Does not match any of the allowed forms."), found.map { it.message })
         assertEquals(listOf("anyOf"), found.map { it.keyword })
     }
 
@@ -209,7 +209,7 @@ class SchemaNoiseTest {
 
         val found = findings(schema, text)
 
-        assertEquals(listOf("Does not match any of the allowed forms"), found.map { it.message })
+        assertEquals(listOf("Does not match any of the allowed forms."), found.map { it.message })
         assertEquals(listOf("true"), underlined(found, text))
     }
 
@@ -222,7 +222,7 @@ class SchemaNoiseTest {
 
         val found = findings(schema, text)
 
-        assertEquals(listOf("Does not match any of the allowed forms"), found.map { it.message })
+        assertEquals(listOf("Does not match any of the allowed forms."), found.map { it.message })
         assertEquals(listOf("true"), underlined(found, text))
     }
 

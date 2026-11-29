@@ -66,7 +66,7 @@ class SchemaLimitsTest {
 
         val found = within(limit) { findings(schema, text) }
 
-        assertEquals(listOf("Expected an array, found an integer"), found.map { it.message })
+        assertEquals(listOf("Expected an array, found an integer."), found.map { it.message })
         assertEquals("1", text.substring(found.single().start, found.single().end))
     }
 
@@ -77,7 +77,7 @@ class SchemaLimitsTest {
         val found = within(Duration.ofSeconds(10)) { findings("""{"enum":[$values]}""", "\"nope\"") }
 
         val message = found.single().message
-        assertEquals("Expected one of: " + (0 until 10).joinToString(", ") { "value-$it" } + ", …", message)
+        assertEquals("Expected one of: " + (0 until 10).joinToString(", ") { "\"value-$it\"" } + ", ….", message)
     }
 
     @Test
@@ -94,7 +94,7 @@ class SchemaLimitsTest {
                 SchemaValidation.validate(store, fakeRef("s.json"), doc, text) { false }
             }!!
 
-        assertEquals(listOf("Expected an integer, found a string"), found.map { it.message })
+        assertEquals(listOf("Expected an integer, found a string."), found.map { it.message })
         assertTrue(text.length > 5 * 1024 * 1024)
     }
 

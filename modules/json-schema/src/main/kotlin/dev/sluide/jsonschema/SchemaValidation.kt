@@ -10,6 +10,7 @@ import dev.sluide.jsonschema.validate.RawError
 import dev.sluide.jsonschema.validate.TreeConverter
 import dev.sluide.jsonschema.validate.ValidationLimits
 import dev.sluide.jsonyaml.JsonDocument
+import java.util.Locale
 
 /** Validates a document against a schema (ADR 0200). */
 object SchemaValidation {
@@ -39,29 +40,31 @@ object SchemaValidation {
         val schema = store.compiler.schema(store, ref) ?: return emptyList()
         val tree = TreeConverter.convert(root)
         if (cancelled()) return null
-        val findings =
+        val raw =
             try {
-                val raw =
-                    PatternRun.around(PatternRun(cancelled, limits.patternBudgetMillis)) {
-                        schema.validate(tree.node) { context: ExecutionContext ->
-                            context.executionConfig { config ->
-                                config.maxEvaluationDepth(limits.maxDepth).maxEvaluationSteps(limits.maxSteps)
-                            }
+                PatternRun.around(PatternRun(cancelled, limits.patternBudgetMillis)) {
+                    schema.validate(tree.node) { context: ExecutionContext ->
+                        context.executionConfig { config ->
+                            config
+                                .locale(Locale.ENGLISH)
+                                .maxEvaluationDepth(limits.maxDepth)
+                                .maxEvaluationSteps(limits.maxSteps)
                         }
                     }
-                val errors = ErrorFilter.filter(raw.map(RawError::of), Ignored(tree.unknown, tree.merged))
-                FindingMapper(root).map(errors)
+                }
             } catch (_: ValidationLimitExceededException) {
                 // The text is too much for the budget; the schema is fine for the next one.
-                emptyList()
+                return emptyList()
             } catch (_: RuntimeException) {
-                store.compiler.markBroken(store, ref)
                 // A schema part that is neither in the bundle nor in the cache refuses the whole schema (the library
-                // loads parts on first use), and so does a schema that goes past the depth or step budget.
-                emptyList()
+                // loads parts on first use); only the library call is in the try, so our own bugs are not hidden.
+                store.compiler.markBroken(store, ref)
+                return emptyList()
             } catch (_: StackOverflowError) {
-                emptyList()
+                return emptyList()
             }
+        val errors = ErrorFilter.filter(raw.map(RawError::of), Ignored(tree.unknown, tree.merged))
+        val findings = FindingMapper(root).map(errors)
         if (cancelled()) return null
         return findings.sortedWith(compareBy({ it.start }, { it.end })).take(limits.maxFindings)
     }

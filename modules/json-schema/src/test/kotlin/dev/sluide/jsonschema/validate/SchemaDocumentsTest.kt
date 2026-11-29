@@ -47,7 +47,7 @@ class SchemaDocumentsTest {
 
         assertEquals(listOf("1", "5", "\"esm\""), underlined(found, text))
         assertEquals(listOf("type", "type", "enum"), found.map { it.keyword })
-        assertEquals("Expected one of: commonjs, module", found.last().message)
+        assertEquals("Expected one of: \"commonjs\", \"module\".", found.last().message)
     }
 
     @Test
@@ -79,9 +79,9 @@ class SchemaDocumentsTest {
         assertEquals(listOf("enum", "additionalProperties", "type"), found.map { it.keyword })
         assertEquals(
             listOf(
-                "Expected one of: Deployment",
-                "Unknown key 'replicaz'",
-                "Expected an integer, found a string",
+                "Expected one of: \"Deployment\".",
+                "Unknown key \"replicaz\".",
+                "Expected an integer, found a string.",
             ),
             found.map { it.message },
         )
@@ -140,7 +140,7 @@ class SchemaDocumentsTest {
 
         val found = yamlFindings(schema, text).single()
 
-        assertEquals(listOf("Expected a boolean, found a string"), found.map { it.message })
+        assertEquals(listOf("Expected a boolean, found a string."), found.map { it.message })
         assertEquals(listOf("yes"), underlined(found, text))
     }
 
@@ -152,7 +152,7 @@ class SchemaDocumentsTest {
         val found = yamlFindings(schema, text).single()
 
         assertEquals(listOf("1.5"), underlined(found, text))
-        assertEquals("Expected an integer, found a number", found.single().message)
+        assertEquals("Expected an integer, found a number.", found.single().message)
     }
 
     @Test

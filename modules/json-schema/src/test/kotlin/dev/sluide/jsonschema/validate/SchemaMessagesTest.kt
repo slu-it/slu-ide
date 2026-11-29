@@ -41,6 +41,19 @@ class SchemaMessagesTest {
     }
 
     @Test
+    fun `a library message is English whatever the default locale is`() {
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.GERMAN)
+        try {
+            val found = findings("""{"multipleOf":3}""", "4").single()
+
+            assertTrue(found.message.startsWith("Must be multiple of 3"), found.message)
+        } finally {
+            java.util.Locale.setDefault(before)
+        }
+    }
+
+    @Test
     fun `a nested finding names its instance path`() {
         val schema = """{"properties":{"a":{"items":{"type":"string"}}}}"""
 
@@ -66,7 +79,7 @@ class SchemaMessagesTest {
 
         val found = findings(schema, text).single()
 
-        assertEquals("Missing required keys: a, c", found.message)
+        assertEquals("Missing required keys: \"a\", \"c\".", found.message)
         assertEquals("required", found.keyword)
         assertEquals(listOf("a", "c"), found.missing)
         assertEquals("{", text.substring(found.start, found.end))
@@ -76,7 +89,7 @@ class SchemaMessagesTest {
     fun `one missing required key reads in the singular`() {
         val found = findings("""{"required":["a"]}""", "{}").single()
 
-        assertEquals("Missing required key: a", found.message)
+        assertEquals("Missing required key: \"a\".", found.message)
         assertEquals(listOf("a"), found.missing)
     }
 
@@ -98,7 +111,8 @@ class SchemaMessagesTest {
         assertEquals("multipleOf", found.keyword)
         assertTrue(found.message.isNotEmpty() && found.message.length <= 200, found.message)
         val long = findings("""{"not":{"enum":[${(1..80).joinToString { "\"value-$it\"" }}]}}""", "\"value-1\"")
-        assertEquals(200, long.single().message.length)
+        assertEquals(199, long.single().message.length)
+        assertTrue(long.single().message.endsWith("…"))
     }
 
     @Test
@@ -107,7 +121,7 @@ class SchemaMessagesTest {
 
         val found = findings("""{"pattern":"$pattern"}""", "\"b\"").single()
 
-        assertEquals("Does not match the pattern " + pattern.take(100) + "…", found.message)
+        assertEquals("Does not match the pattern \"" + pattern.take(100) + "…\".", found.message)
     }
 
     @Test
@@ -116,7 +130,7 @@ class SchemaMessagesTest {
 
         val found = findings("""{"enum":[$values]}""", "\"nope\"").single()
 
-        assertEquals("Expected one of: " + (1..10).joinToString(", ") { "v$it" } + ", …", found.message)
+        assertEquals("Expected one of: " + (1..10).joinToString(", ") { "\"v$it\"" } + ", ….", found.message)
     }
 
     @Test
@@ -125,14 +139,14 @@ class SchemaMessagesTest {
 
         val found = findings("""{"enum":[$values]}""", "\"nope\"").single()
 
-        assertEquals("Expected one of: " + (1..10).joinToString(", ") { "v$it" }, found.message)
+        assertEquals("Expected one of: " + (1..10).joinToString(", ") { "\"v$it\"" } + ".", found.message)
     }
 
     @Test
     fun `an enum shows numbers and null as written`() {
-        val found = findings("""{"enum":[1, null, true, {"a":1}]}""", "\"x\"").single()
+        val found = findings("""{"enum":[1, null, true, {"a":1}, "1", "null"]}""", "\"x\"").single()
 
-        assertEquals("Expected one of: 1, null, true, {\"a\":1}", found.message)
+        assertEquals("Expected one of: 1, null, true, {\"a\":1}, \"1\", \"null\".", found.message)
     }
 
     companion object {
@@ -143,7 +157,7 @@ class SchemaMessagesTest {
                     "type",
                     """{"properties":{"a":{"type":"number"}}}""",
                     """{"a": "x"}""",
-                    "Expected a number, found a string",
+                    "Expected a number, found a string.",
                     "type",
                     "\"x\"",
                 ),
@@ -151,7 +165,7 @@ class SchemaMessagesTest {
                     "type object",
                     """{"type":"object"}""",
                     "[1]",
-                    "Expected an object, found an array",
+                    "Expected an object, found an array.",
                     "type",
                     "[1]",
                 ),
@@ -159,7 +173,7 @@ class SchemaMessagesTest {
                     "type integer",
                     """{"type":"integer"}""",
                     "1.5",
-                    "Expected an integer, found a number",
+                    "Expected an integer, found a number.",
                     "type",
                     "1.5",
                 ),
@@ -167,7 +181,7 @@ class SchemaMessagesTest {
                     "type boolean",
                     """{"type":"boolean"}""",
                     "null",
-                    "Expected a boolean, found null",
+                    "Expected a boolean, found null.",
                     "type",
                     "null",
                 ),
@@ -175,17 +189,24 @@ class SchemaMessagesTest {
                     "type several",
                     """{"type":["string","null"]}""",
                     "5",
-                    "Expected a string or null, found an integer",
+                    "Expected a string or null, found an integer.",
                     "type",
                     "5",
                 ),
-                case("enum", """{"enum":["x","y","z"]}""", "\"w\"", "Expected one of: x, y, z", "enum", "\"w\""),
-                case("const", """{"const":"x"}""", "\"y\"", "Expected x", "const", "\"y\""),
+                case(
+                    "enum",
+                    """{"enum":["x","y","z"]}""",
+                    "\"w\"",
+                    "Expected one of: \"x\", \"y\", \"z\".",
+                    "enum",
+                    "\"w\"",
+                ),
+                case("const", """{"const":"x"}""", "\"y\"", "Expected \"x\".", "const", "\"y\""),
                 case(
                     "additionalProperties",
                     """{"properties":{"a":{}},"additionalProperties":false}""",
                     """{"a": 1, "foo": 2}""",
-                    "Unknown key 'foo'",
+                    "Unknown key \"foo\".",
                     "additionalProperties",
                     "\"foo\"",
                 ),
@@ -193,17 +214,17 @@ class SchemaMessagesTest {
                     "unevaluatedProperties",
                     """{"${'$'}schema":"https://json-schema.org/draft/2020-12/schema","properties":{"a":{}},"unevaluatedProperties":false}""",
                     """{"a": 1, "bar": 2}""",
-                    "Unknown key 'bar'",
+                    "Unknown key \"bar\".",
                     "unevaluatedProperties",
                     "\"bar\"",
                 ),
-                case("minimum", """{"minimum":5}""", "3", "Expected at least 5", "minimum", "3"),
-                case("maximum", """{"maximum":5}""", "7", "Expected at most 5", "maximum", "7"),
+                case("minimum", """{"minimum":5}""", "3", "Expected at least 5.", "minimum", "3"),
+                case("maximum", """{"maximum":5}""", "7", "Expected at most 5.", "maximum", "7"),
                 case(
                     "exclusiveMinimum",
                     """{"exclusiveMinimum":5}""",
                     "5",
-                    "Expected more than 5",
+                    "Expected more than 5.",
                     "exclusiveMinimum",
                     "5",
                 ),
@@ -211,7 +232,7 @@ class SchemaMessagesTest {
                     "exclusiveMaximum",
                     """{"exclusiveMaximum":5}""",
                     "5",
-                    "Expected less than 5",
+                    "Expected less than 5.",
                     "exclusiveMaximum",
                     "5",
                 ),
@@ -219,7 +240,7 @@ class SchemaMessagesTest {
                     "minLength",
                     """{"minLength":3}""",
                     "\"ab\"",
-                    "Expected at least 3 characters",
+                    "Expected at least 3 characters.",
                     "minLength",
                     "\"ab\"",
                 ),
@@ -227,7 +248,7 @@ class SchemaMessagesTest {
                     "minLength one",
                     """{"minLength":1}""",
                     "\"\"",
-                    "Expected at least 1 character",
+                    "Expected at least 1 character.",
                     "minLength",
                     "\"\"",
                 ),
@@ -235,17 +256,17 @@ class SchemaMessagesTest {
                     "maxLength",
                     """{"maxLength":1}""",
                     "\"ab\"",
-                    "Expected at most 1 character",
+                    "Expected at most 1 character.",
                     "maxLength",
                     "\"ab\"",
                 ),
-                case("minItems", """{"minItems":1}""", "[]", "Expected at least 1 item", "minItems", "[]"),
-                case("maxItems", """{"maxItems":2}""", "[1,2,3]", "Expected at most 2 items", "maxItems", "[1,2,3]"),
+                case("minItems", """{"minItems":1}""", "[]", "Expected at least 1 item.", "minItems", "[]"),
+                case("maxItems", """{"maxItems":2}""", "[1,2,3]", "Expected at most 2 items.", "maxItems", "[1,2,3]"),
                 case(
                     "minProperties",
                     """{"minProperties":1}""",
                     "{}",
-                    "Expected at least 1 property",
+                    "Expected at least 1 property.",
                     "minProperties",
                     "{}",
                 ),
@@ -253,11 +274,18 @@ class SchemaMessagesTest {
                     "maxProperties",
                     """{"maxProperties":0}""",
                     "{\"a\":1}",
-                    "Expected at most 0 properties",
+                    "Expected at most 0 properties.",
                     "maxProperties",
                     "{\"a\":1}",
                 ),
-                case("pattern", """{"pattern":"^a"}""", "\"b\"", "Does not match the pattern ^a", "pattern", "\"b\""),
+                case(
+                    "pattern",
+                    """{"pattern":"^a"}""",
+                    "\"b\"",
+                    "Does not match the pattern \"^a\".",
+                    "pattern",
+                    "\"b\"",
+                ),
             )
 
         private fun case(
