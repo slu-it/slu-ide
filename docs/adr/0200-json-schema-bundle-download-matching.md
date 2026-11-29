@@ -208,9 +208,10 @@ then on, for that index; `$dynamicRef` and `$recursiveRef` are not followed (com
 
 ### The schema UI in `ide`
 - **Choices** are kept by `ProjectSchemaChoices` over `ProjectDataStore.fileData`: the file's field `jsonSchema` holds
-  `{"id": "<ref.id>"}` or `{"none": true}`; Use Automatic removes it. They are read from the store on every `get`
-  (no cache: the store re-keys per-file data when the explorer moves or deletes a file), by id among the catalog
-  entries and Kubernetes kinds; an unknown id is no choice and stays in the file. The project of a file is the deepest
+  `{"id": "<ref.id>"}` or `{"none": true}`; Use Automatic removes it. A file's choice is read from the store once
+  (it scans and parses every project file under its lock, and the sources ask on every edit) and then remembered,
+  also "nothing stored"; `set` updates it, and the explorer's moves and deletes call `SchemaChoices.forgetUnder`
+  because the store re-keys per-file data then. It is read by id among the catalog entries and Kubernetes kinds; an unknown id is no choice and stays in the file. The project of a file is the deepest
   folder that a window registered (`addProjectFolder`, closed with the window); a file inside none keeps its choice in
   memory for the run of the app, nothing is written (not `shared.json`). Every window listens for choices and runs
   the sources of that file again, so a choice made in one window shows in the others. A chosen catalog entry that

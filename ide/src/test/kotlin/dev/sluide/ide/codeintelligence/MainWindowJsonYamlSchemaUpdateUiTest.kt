@@ -5,6 +5,7 @@ import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaStore
 import javafx.scene.Node
+import javafx.scene.control.Label
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.stage.Stage
@@ -92,6 +93,10 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
                 }
             }.get()
         eventually(robot) { assertEquals("Update Downloaded Schemas", item(robot).text) }
+        eventually(robot) {
+            val label = robot.lookup("#source-status .source-status-label").queryAllAs(Label::class.java).singleOrNull()
+            assertEquals("Schema: s.json", label?.text, "the schema is read before the update")
+        }
         assertTrue(robot.lookup(".diagnostic-warning").queryAll<Node>().isEmpty(), "valid before")
 
         robot.interact { item(robot).fire() }

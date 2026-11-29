@@ -20,7 +20,10 @@ The first match wins; one function decides for all four features (`SchemaMatcher
    document). The key wins over the modeline. A value is an `https://` address (a bundled schema if the bundle holds
    it, else the downloaded one, else the banner offers the download) or a path relative to the file, read from disk
    and only inside the project folder (or the file's own folder outside any project); no network. Meta-schema
-   addresses as `$schema` of a schema file validate the file as a schema.
+   addresses as `$schema` of a schema file validate the file as a schema. Everything else is ignored and the next rule
+   decides: an address with credentials (`https://user:pass@host/...`), an `http://` address (it works only for an
+   address the bundle holds, such as the meta-schemas), an absolute path, `file:`, `data:` and any other scheme,
+   backslashes, control characters, and values that are too long.
 3. **Kubernetes**, by `apiVersion` and `kind` of each YAML document (a manifest with `---` documents has one schema
    per document).
 4. **The SchemaStore catalog**, by the `fileMatch` globs against the file's path (`package.json`,
@@ -92,7 +95,8 @@ ends, the open editors of every window read their schemas again. Bundled schemas
 ## Choices kept per file
 - A choice (a schema, or none) is stored as plain text in the project's data under `~/.sluide/projects` (the file's
   entry, field `jsonSchema`: `{"id": ...}` or `{"none": true}`); Use Automatic removes it. It follows the file when
-  the explorer moves or deletes it, like other per-file data.
+  the explorer moves or renames it, and a delete drops it, like other per-file data. The choice of a file is read from
+  the project data once and then remembered; the explorer's moves and deletes make it read again.
 - A file outside any open project keeps its choice for the run of the app only (nothing is written, not even to
   `shared.json`).
 - The deepest project folder of the open windows that holds the file counts.

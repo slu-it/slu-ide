@@ -120,9 +120,9 @@ taken only while it shows, before the editor's own; otherwise they do what the t
 | Enter, double-click (definition chooser, usages list) | Jump to the place; Tab does not take it |
 | Any key no binding takes (a note such as "No declaration found" shown) | Hide the note; the key still acts |
 | Enter / Escape (rename field) | Rename (a name the language does not allow is refused below the field) / cancel; the editor gets the focus back. While the field or a search popup shows, the window's shortcuts (Shortcut+S, Shortcut+W…) do not act |
-| Typing (search popup) | Filter the file structure / search the project's symbols |
+| Typing (search popup) | Filter the file structure / search the project's symbols / filter the schemas of Choose Schema… (by a part of the name) |
 | Up / Down, Page Up / Page Down (search popup) | Previous / next item (wrapping), one page up / down; the field keeps the focus |
-| Enter, double-click (search popup) | Jump to the item |
+| Enter, double-click (search popup) | Jump to the item; in Choose Schema…, take the schema for the file |
 | Escape (search popup) | Close it; the focus goes back to where it was |
 | Any key (search popup note shown) | Hide the note; Escape goes no further, other keys still act |
 

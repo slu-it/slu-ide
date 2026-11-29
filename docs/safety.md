@@ -14,6 +14,8 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   of several) with Cancel as the default, then writes a temp file and moves it with `ATOMIC_MOVE`, keeping the
   permissions (`writeReplacing` in `previews/.../FileExport.kt`, `writeAtomically` in
   `ide/.../conversions/AtomicWrite.kt`; ADR 0058, 0115). Editor Save writes in place by decision (ADR 0020).
+  The copies Open Schema makes of bundled and downloaded schemas in the app-owned `~/.sluide/schema-copies/` are
+  replaced without asking, through the same temp file and `ATOMIC_MOVE` (ADR 0200).
 - Unsaved editor content: an action that reads the file from disk either asks ("Save and <Verb>",
   "<Verb> Saved Version", Cancel; ADR 0089) or says it uses the saved file. Git operations that change files first
   ask through `EditorArea.saveBeforeGitChange` (Save, "<Action> Anyway", Cancel; ADR 0041, 0042).
