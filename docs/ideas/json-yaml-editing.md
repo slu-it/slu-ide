@@ -5,16 +5,11 @@ The JSON and YAML editors show highlighted source beside a foldable preview that
 and a parse error in the preview after a save. Round 1 added live errors and warnings with quick fixes and F2
 ([json-yaml-checks.md](../features/json-yaml-checks.md), [ADR 0196](../adr/0196-in-process-diagnostics-sources.md)),
 round 2 the key path at the caret with Copy and Go to ([json-yaml-paths.md](../features/json-yaml-paths.md),
-[ADR 0197](../adr/0197-key-paths-at-the-caret.md)).
+[ADR 0197](../adr/0197-key-paths-at-the-caret.md)), round 3 Reformat, Minify and Sort Keys in the source
+([json-yaml-format.md](../features/json-yaml-format.md), [ADR 0198](../adr/0198-format-sources.md)) and editors that
+survive very long lines ([ADR 0199](../adr/0199-long-lines.md)).
 This page lists the ideas still open. It is the tracker for the rounds that build them one after the other: each round becomes a feature
 and is removed from this page when it is done.
-
-## 3. Reformat, minify and sort keys in the source
-
-- **Reformat File** (indentation from `.editorconfig`), **Minify** (JSON) and **Sort Keys** as editor actions in one
-  undo step, on the logic of Copy Formatted and the Converting tool ([converting.md](../features/converting.md)).
-- Open questions: comments in JSONC and YAML (Copy Formatted drops them, a source action must not), reformatting a
-  selection only, sorting recursively or one level.
 
 ## 4. JSON Schema: completion, hover docs, validation
 
@@ -81,3 +76,14 @@ and is removed from this page when it is done.
 - **Keyboard access to the preview's copy menu:** the context-menu key opens nothing in the preview.
 - **A comment between `-` and its value** (`- # c` then the value on the next line) and explicit entries (`? - a`)
   keep the value start as the item's start in the index and the preview.
+
+## Left out of round 3 (reformat, minify, sort keys)
+
+- **Reformat on save**, as an option per language.
+- **Language-server formatting behind Reformat File** (`textDocument/formatting`), through the same format-source seam.
+- **Copy Formatted on the new formatter**, keeping comments, instead of the preview's Jackson writer.
+- **Minify and flow style for YAML.**
+- **Reformat of JSON5.**
+- **Schema-aware key order** for Sort Keys (the schema's property order instead of the alphabet).
+- **Long lines:** colour and find highlights past the first 2000 tokens of a line, and soft wrap of lines over 20,000
+  characters ([ADR 0199](../adr/0199-long-lines.md)).
