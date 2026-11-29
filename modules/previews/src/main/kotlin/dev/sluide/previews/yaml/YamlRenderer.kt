@@ -52,8 +52,8 @@ internal object YamlRenderer {
             listOf("fold-page"),
         ) {
             val complete = parsed != null && parsed.documents.isNotEmpty() && parsed.error == null && !parsed.truncated
-            if (collapsed.isNotEmpty() && !complete) appendFoldState(collapsed, pageLimit)
             if (parsed == null || (parsed.documents.isEmpty() && parsed.error == null)) {
+                if (collapsed.isNotEmpty()) appendFoldState(collapsed, pageLimit)
                 append("<p class=\"fold-note\">Empty file</p>")
             } else {
                 if (parsed.error != null) {
@@ -64,8 +64,11 @@ internal object YamlRenderer {
                 val sink = HtmlSink(this, collapsed, pageLimit)
                 YamlLayout(sink).write(parsed.documents)
                 append("</div>")
-                // A cut page lacks folds too; the next render still needs them.
-                if (sink.cut && complete && collapsed.isNotEmpty()) appendFoldState(collapsed, pageLimit)
+                // A page that is not complete or was cut lacks folds; the next render still needs the closed ones, those
+                // it lacks before those it shows (which the page itself reports).
+                if (collapsed.isNotEmpty() && (!complete || sink.cut)) {
+                    appendFoldState(collapsed, pageLimit, sink.paths)
+                }
                 if (sink.cut) {
                     append("<p class=\"fold-note\">Showing the first part of the page: its size limit was reached.</p>")
                 } else if (parsed.truncated) {
@@ -93,6 +96,9 @@ internal object YamlRenderer {
             private set
 
         override val full get() = cut
+
+        /** The paths of the folds written. */
+        val paths = HashSet<String>()
 
         private var copied = false
 
@@ -174,6 +180,7 @@ internal object YamlRenderer {
                 } else {
                     FOLD
                 }
+            if (path != null && blocks.last() == FOLD) paths += path
         }
 
         override fun close() {

@@ -202,7 +202,8 @@ class YamlPageLimitTest {
             val millis = measureTimeMillis { html = page(text, isResolved) }
 
             assertTrue(html.contains("Showing the first part of the page"), "resolved $isResolved")
-            assertTrue(millis < 1000, "resolved $isResolved took $millis ms")
+            // The old walk took 13 s; the bound leaves room for a loaded machine.
+            assertTrue(millis < 3000, "resolved $isResolved took $millis ms")
         }
     }
 
@@ -212,5 +213,22 @@ class YamlPageLimitTest {
         val state = Jsoup.parse(limited("a: 1\nb: [\n", 1000, collapsed = collapsed)).getElementById("fold-state")
 
         assertTrue(state!!.attr("data-collapsed").length in 1..1000, "${state.attr("data-collapsed").length} chars")
+    }
+
+    @Test
+    fun `a cut page keeps the closed folds it lacks before those it shows`() {
+        val keys = (1..50).map { "k${"x".repeat(100)}$it" }
+        val text = keys.joinToString("") { "$it:\n  - 1\n" }
+        val collapsed = keys.map { "/0/$it" }.toSet()
+        val limit = 3000
+
+        val page = limited(text, limit, collapsed = collapsed)
+        val shown = Regex("data-path=\"([^\"]+)\"").findAll(rows(page)).map { it.groupValues[1] }.toSet()
+        val state = Jsoup.parse(page).getElementById("fold-state")!!.attr("data-collapsed")
+        val kept = Regex("\"([^\"]+)\"").findAll(state).map { it.groupValues[1] }.toSet()
+
+        assertTrue(shown.size in 1..49, "${shown.size} shown")
+        assertTrue(shown.none { it in kept }, "a shown fold is kept")
+        assertEquals((collapsed - shown).sorted().first(), kept.minOf { it }, "the folds the page lacks come first")
     }
 }

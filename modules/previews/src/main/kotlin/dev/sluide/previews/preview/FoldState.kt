@@ -30,17 +30,21 @@ internal object FoldState {
         }
 
     /**
-     * The first of [collapsed] (in the order of [json]) whose written attribute stays within [limit] characters: a page
-     * that was cut keeps what fits, not every closed fold of a page it could not write.
+     * The first of [collapsed] whose written attribute stays within [limit] characters, those the page lacks before the
+     * ones in [shown], each in the order of [json]: a page that was cut keeps what fits, not every closed fold of a
+     * page it could not write.
      */
     internal fun capped(
         collapsed: Set<String>,
         limit: Int,
+        shown: Set<String> = emptySet(),
     ): Set<String> {
         if (limit == Int.MAX_VALUE) return collapsed
         var used = 2
         val kept = LinkedHashSet<String>()
-        for (path in collapsed.sorted()) {
+        // The folds the page shows come last: it reports those itself (`sluide.folds.collapsed()`).
+        val (present, lacking) = collapsed.sorted().partition { it in shown }
+        for (path in lacking + present) {
             // A path as JSON in an attribute: its text escaped, two quotes written as &quot; and a comma.
             used += HtmlPage.escape(path).length + 2 * "&quot;".length + 1
             if (used > limit) break
@@ -59,8 +63,9 @@ internal object FoldState {
 internal fun StringBuilder.appendFoldState(
     collapsed: Set<String>,
     limit: Int = Int.MAX_VALUE,
+    shown: Set<String> = emptySet(),
 ) {
     append("<div id=\"fold-state\" hidden data-collapsed=\"")
-        .append(HtmlPage.escape(FoldState.json(FoldState.capped(collapsed, limit))))
+        .append(HtmlPage.escape(FoldState.json(FoldState.capped(collapsed, limit, shown))))
         .append("\"></div>")
 }

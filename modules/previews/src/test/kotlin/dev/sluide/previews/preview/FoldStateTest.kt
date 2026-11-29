@@ -33,4 +33,14 @@ class FoldStateTest {
         assertEquals("[&quot;/0/&lt;a&amp;b&gt;&quot;]", attribute)
         assertEquals(true, attribute.length <= 40)
     }
+
+    @Test
+    fun `a cap keeps the folds the page lacks before those it shows`() {
+        val all = setOf("a", "b", "c")
+        val two = 2 + 1 + perPath + 1 + perPath
+
+        assertEquals(listOf("b", "c"), FoldState.capped(all, two, setOf("a")).toList())
+        assertEquals(listOf("a", "c"), FoldState.capped(all, two, setOf("b")).toList())
+        assertEquals(listOf("a", "b", "c"), FoldState.capped(all, 100, setOf("b")).sorted())
+    }
 }
