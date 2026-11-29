@@ -25,7 +25,7 @@ object SchemaCompletion {
         yaml: Boolean,
     ): List<SchemaItem> {
         val walker = SchemaWalker(SchemaIndexes.of(store, ref) ?: return emptyList())
-        val scopes = walker.schemasAt(place.path, doc?.root)
+        val scopes = walker.schemasAt(place.path, doc?.root, place.role == CompletionPlace.Role.VALUE)
         return when (place.role) {
             CompletionPlace.Role.VALUE -> {
                 CompletionItems.values(scopes, yaml)

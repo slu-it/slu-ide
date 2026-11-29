@@ -19,6 +19,7 @@ class SchemaWalkerTest {
         path: List<PathSegment>,
         instance: String? = null,
         more: Array<Pair<String, String>> = emptyArray(),
+        typing: Boolean = false,
     ): List<String> {
         val (store, ref) = FakeSchemas.single(schema, *more)
         val value: JsonValue? = instance?.let { JsonTrees.json(it, JsonDialect.JSONC) { false }!!.single().root }
@@ -27,6 +28,7 @@ class SchemaWalkerTest {
             .schemasAt(
                 path,
                 value,
+                typing,
             ).filterNot { it.annotationOnly }
             .mapNotNull { it.node.get("title")?.stringValue() }
     }
@@ -203,6 +205,71 @@ class SchemaWalkerTest {
         assertEquals(listOf("A", "B"), titles(two, emptyList(), instance = j("""{'t':'zz'}""")))
         // a non-string member does not narrow
         assertEquals(listOf("A", "B", "C"), titles(schema, emptyList(), instance = j("""{'type':3}""")))
+    }
+
+    @Test
+    fun `only the requirements of a branch discriminate, not its conditions or alternatives`() {
+        val nested =
+            j(
+                """{'oneOf':[{'anyOf':[{'title':'Na','properties':{'kind':{'const':'a'}}},
+                {'title':'Nb','properties':{'kind':{'const':'b'}}}]},
+                {'title':'C','properties':{'kind':{'const':'c'}}}]}""",
+            )
+        assertEquals(listOf("Nb"), titles(nested, emptyList(), instance = j("""{'kind':'b'}""")))
+        val conditional =
+            j(
+                """{'oneOf':[{'title':'If','if':{'properties':{'kind':{'const':'a'}}}},
+                {'title':'Z','properties':{'kind':{'const':'z'}}}]}""",
+            )
+        assertEquals(listOf("If"), titles(conditional, emptyList(), instance = j("""{'kind':'b'}""")))
+        val shadowed =
+            j(
+                """{'oneOf':[{'anyOf':[{'title':'Na','properties':{'kind':{'const':'a'}}},
+                {'title':'Nb','properties':{'kind':{'const':'b'}}}]},
+                {'title':'Q','properties':{'kind':{'const':'b'}}}]}""",
+            )
+        assertEquals(listOf("Nb", "Q"), titles(shadowed, emptyList(), instance = j("""{'kind':'b'}""")))
+        val dependent =
+            j(
+                """{'oneOf':[{'title':'D','dependentSchemas':{'x':{'properties':{'kind':{'const':'a'}}}}},
+                {'title':'Z','properties':{'kind':{'const':'z'}}}]}""",
+            )
+        assertEquals(listOf("D"), titles(dependent, emptyList(), instance = j("""{'kind':'b'}""")))
+        // the requirements reached through $ref and allOf still discriminate
+        val required =
+            j(
+                """{'oneOf':[{'allOf':[{'§ref':'#/definitions/a'}]},{'title':'B','properties':{'kind':{'const':'b'}}}],
+                'definitions':{'a':{'title':'A','properties':{'kind':{'const':'a'}}}}}""",
+            )
+        assertEquals(listOf("B"), titles(required, emptyList(), instance = j("""{'kind':'b'}""")))
+    }
+
+    @Test
+    fun `typing a discriminator value does not narrow by the value typed so far`() {
+        val schema =
+            j(
+                """{'oneOf':[{'properties':{'kind':{'title':'KA','enum':['a','ab']}}},
+                {'properties':{'kind':{'title':'KB','const':'b'}}}]}""",
+            )
+        val typed = j("""{'kind':'a'}""")
+        assertEquals(listOf("KA"), titles(schema, listOf(key("kind")), instance = typed))
+        assertEquals(listOf("KA", "KB"), titles(schema, listOf(key("kind")), instance = typed, typing = true))
+        // deeper: the object that holds the typed member is the one that is not narrowed by it
+        val deep = j("""{'properties':{'o':""") + schema + "}}"
+        assertEquals(
+            listOf("KA", "KB"),
+            titles(deep, listOf(key("o"), key("kind")), instance = j("""{'o':{'kind':'a'}}"""), typing = true),
+        )
+        // another member still narrows
+        val other =
+            j(
+                """{'oneOf':[{'properties':{'kind':{'title':'KA','const':'a'},'t':{'const':'x'}}},
+                {'properties':{'kind':{'title':'KB','const':'b'},'t':{'const':'y'}}}]}""",
+            )
+        assertEquals(
+            listOf("KB"),
+            titles(other, listOf(key("kind")), instance = j("""{'t':'y','kind':'a'}"""), typing = true),
+        )
     }
 
     @Test

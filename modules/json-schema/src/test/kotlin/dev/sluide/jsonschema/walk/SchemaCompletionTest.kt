@@ -100,6 +100,15 @@ class SchemaCompletionTest {
     }
 
     @Test
+    fun `typing the discriminator value offers every value that starts the same`() {
+        val schema =
+            j(
+                """{'oneOf':[{'properties':{'kind':{'enum':['a','ab']}}},{'properties':{'kind':{'const':'b'}}}]}""",
+            )
+        assertEquals(listOf("a", "ab", "b"), labels(items(schema, j("""{'kind':'b‸'}"""))))
+    }
+
+    @Test
     fun `a schema that is not available gives no items`() {
         val (store, _) = FakeSchemas.single("{}")
         val spot = FakeSchemas.spot(j("""{'‸'}"""), false)

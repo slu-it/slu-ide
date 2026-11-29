@@ -33,21 +33,34 @@ internal class SchemaWalker(
 
     /**
      * The nodes that apply at [path] (empty when none does). With an [instance] (the document's root value), a
-     * `oneOf`/`anyOf` branch whose string `const`/`enum` discriminator differs from the instance's member is left out.
+     * `oneOf`/`anyOf` branch whose string `const`/`enum` discriminator differs from the instance's member is left out;
+     * only what the branch requires counts (reached through `$ref` and `allOf`), not its conditions or alternatives.
+     * With [typing] (a value is being typed) the member named by the last key of [path] is not a discriminator: its
+     * text is unfinished.
      */
     fun schemasAt(
         path: List<PathSegment>,
         instance: JsonValue? = null,
+        typing: Boolean = false,
     ): List<SchemaScope> {
+        val lastKey = (path.lastOrNull() as? PathSegment.Key)?.name?.takeIf { typing }
+
+        // The key that is not a discriminator in the object `depth` segments down the path.
+        fun skipAt(depth: Int) = lastKey?.takeIf { depth == path.size - 1 }
         var value = instance
-        var current = expand(index.rootScope, value)
-        for (segment in path) {
+        var current = expand(index.rootScope, value, skipAt(0))
+        for ((depth, segment) in path.withIndex()) {
             value = childInstance(value, segment)
             val next = ArrayList<SchemaScope>()
             for (leaf in current) {
                 if (leaf.annotationOnly) continue
                 for (child in children(leaf, segment)) {
-                    for (expanded in expand(child, value)) if (next.none { it.node === expanded.node }) next += expanded
+                    for (expanded in expand(child, value, skipAt(depth + 1))) {
+                        if (next.none { it.node === expanded.node }) {
+                            next +=
+                                expanded
+                        }
+                    }
                 }
             }
             current = next.take(MAX_LEAVES)
@@ -59,14 +72,17 @@ internal class SchemaWalker(
     fun expand(
         scope: SchemaScope,
         instance: JsonValue? = null,
-    ): List<SchemaScope> = ArrayList<SchemaScope>().also { expand(scope, instance, it, Seen(), 0) }
+        skip: String? = null,
+    ): List<SchemaScope> = ArrayList<SchemaScope>().also { expand(scope, instance, skip, it, Seen(), 0, false) }
 
     private fun expand(
         scope: SchemaScope,
         instance: JsonValue?,
+        skip: String?,
         out: MutableList<SchemaScope>,
         seen: Seen,
         depth: Int,
+        requirementsOnly: Boolean,
     ) {
         val node = scope.node
         if (!node.isObject || depth > MAX_DEPTH || out.size >= MAX_LEAVES) return
@@ -76,7 +92,16 @@ internal class SchemaWalker(
         val ref = node.get("\$ref")?.takeIf { it.isString }?.stringValue()
         val ignoresSiblings = ref != null && resource.legacy
         out += SchemaScope(node, base, resource, annotationOnly = ignoresSiblings)
-        if (ref != null) index.resolveRef(base, ref, resource)?.let { expand(it, instance, out, seen, depth + 1) }
+        if (ref !=
+            null
+        ) {
+            index
+                .resolveRef(
+                    base,
+                    ref,
+                    resource,
+                )?.let { expand(it, instance, skip, out, seen, depth + 1, requirementsOnly) }
+        }
         if (ignoresSiblings) return
 
         fun all(key: String) =
@@ -86,26 +111,27 @@ internal class SchemaWalker(
                 ?.values()
                 .orEmpty()
                 .map { SchemaScope(it, base, resource) }
-        all("allOf").forEach { expand(it, instance, out, seen, depth + 1) }
+        all("allOf").forEach { expand(it, instance, skip, out, seen, depth + 1, requirementsOnly) }
+        if (requirementsOnly) return
         for (key in listOf("anyOf", "oneOf")) {
             val branches = all(key)
             val kept =
                 if (instance is JsonObject) {
                     branches
                         .filterNot {
-                            mismatch(it, instance)
+                            mismatch(it, instance, skip)
                         }.ifEmpty { branches }
                 } else {
                     branches
                 }
-            kept.forEach { expand(it, instance, out, seen, depth + 1) }
+            kept.forEach { expand(it, instance, skip, out, seen, depth + 1, false) }
         }
         for (key in listOf("if", "then", "else")) {
-            node.get(key)?.let { expand(SchemaScope(it, base, resource), instance, out, seen, depth + 1) }
+            node.get(key)?.let { expand(SchemaScope(it, base, resource), instance, skip, out, seen, depth + 1, false) }
         }
         for (key in listOf("dependentSchemas", "dependencies")) {
             node.get(key)?.takeIf { it.isObject }?.values()?.forEach {
-                expand(SchemaScope(it, base, resource), instance, out, seen, depth + 1)
+                expand(SchemaScope(it, base, resource), instance, skip, out, seen, depth + 1, false)
             }
         }
     }
@@ -113,12 +139,14 @@ internal class SchemaWalker(
     private fun mismatch(
         branch: SchemaScope,
         instance: JsonObject,
+        skip: String?,
     ): Boolean {
         val leaves = ArrayList<SchemaScope>()
-        expand(branch, null, leaves, Seen(), 0)
+        expand(branch, null, null, leaves, Seen(), 0, true)
         return leaves.any { leaf ->
             !leaf.annotationOnly &&
                 leaf.node.get("properties")?.properties().orEmpty().any { (name, schema) ->
+                    if (name == skip) return@any false
                     val allowed = discriminator(schema) ?: return@any false
                     val member = instance.members.lastOrNull { it.key == name }?.value as? JsonScalar
                     member != null && member.kind == ScalarKind.STRING && member.text !in allowed
