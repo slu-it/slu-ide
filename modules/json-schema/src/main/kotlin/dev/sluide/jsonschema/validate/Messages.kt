@@ -10,6 +10,7 @@ internal object Messages {
     private const val MAX_LENGTH = 200
     private const val MAX_VALUES = 10
     private const val MAX_PATTERN = 100
+    private val WITH_AN = setOf("object", "array", "integer")
 
     // The wording of a keyword from its error and its value in the schema; null when the schema value is not usable.
     private val wordings: Map<String, (RawError, JsonNode) -> String?> =
@@ -100,9 +101,9 @@ internal object Messages {
         }
 
     private fun article(type: String) =
-        when (type) {
-            "null" -> "null"
-            "object", "array", "integer" -> "an $type"
+        when {
+            type == "null" -> "null"
+            type in WITH_AN -> "an $type"
             else -> "a $type"
         }
 }

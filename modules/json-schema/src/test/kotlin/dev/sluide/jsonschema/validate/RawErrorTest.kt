@@ -70,6 +70,17 @@ class RawErrorTest {
     }
 
     @Test
+    fun `the key is the details' property, else the property, as text`() {
+        assertEquals("d", RawError.keyOf("p", mapOf("property" to "d")))
+        assertEquals("p", RawError.keyOf("p", mapOf("other" to "d")))
+        assertEquals("p", RawError.keyOf("p", null))
+        assertEquals("d", RawError.keyOf(null, mapOf("property" to "d")))
+        assertEquals("7", RawError.keyOf(null, mapOf("property" to 7)))
+        assertNull(RawError.keyOf(null, null))
+        assertNull(RawError.keyOf(null, emptyMap()))
+    }
+
+    @Test
     fun `an error is not a summary until it is made one`() {
         val raw = RawError.of(builder().build())
 

@@ -20,22 +20,17 @@ import java.util.WeakHashMap
  * correctness. A schema is cached under its [SchemaRef.id]: a download or update shows after the app restarts.
  */
 internal class SchemaCompiler {
-    // Oldest use first: a hit moves its entry to the end, a miss that overflows drops the first.
-    private val cache = LinkedHashMap<String, Schema>()
+    private val cache = Lru<Schema>(CAPACITY)
 
     /** The compiled schema of [ref], or null when its text is not available or the library refuses it. */
     fun schema(
         store: SchemaStore,
         ref: SchemaRef,
     ): Schema? {
-        synchronized(cache) { cache.remove(ref.id)?.also { cache[ref.id] = it } }?.let { return it }
+        cache[ref.id]?.let { return it }
         val text = store.text(ref) ?: return null
         val schema = compile(store, ref, text) ?: return null
-        synchronized(cache) {
-            cache.remove(ref.id)
-            cache[ref.id] = schema
-            if (cache.size > CAPACITY) cache.remove(cache.keys.first())
-        }
+        cache[ref.id] = schema
         return schema
     }
 

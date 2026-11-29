@@ -2,6 +2,7 @@ package dev.sluide.jsonschema.validate
 
 import dev.sluide.jsonschema.SchemaFinding
 import dev.sluide.jsonyaml.JsonArray
+import dev.sluide.jsonyaml.JsonMember
 import dev.sluide.jsonyaml.JsonObject
 import dev.sluide.jsonyaml.JsonValue
 import dev.sluide.jsonyaml.PathSegment
@@ -42,8 +43,7 @@ internal class FindingMapper(
 
     private fun finding(error: RawError): SchemaFinding? {
         val place = resolve(error.loc) ?: return null
-        val key = error.property?.takeIf { error.keyword in RawError.UNKNOWN_KEYS }
-        val member = key?.let { name -> (place.value as? JsonObject)?.members?.lastOrNull { it.key == name } }
+        val member = if (error.keyword in RawError.UNKNOWN_KEYS) memberOf(place.value, error.property) else null
         val message = Messages.of(error)
         return if (member != null) {
             SchemaFinding(member.keyStart, member.keyEnd, message, error.keyword, place.path, null)
@@ -52,11 +52,17 @@ internal class FindingMapper(
         }
     }
 
+    // The last member of [value], when it is an object, that has the name [key].
+    private fun memberOf(
+        value: JsonValue,
+        key: String?,
+    ): JsonMember? = (value as? JsonObject)?.members?.lastOrNull { it.key == key }
+
     // The value at [loc]: an object step takes the last member of that name (as the library saw it), an array step an
     // index; null when the tree has no such place.
     private fun resolve(loc: List<String>): Place? {
         var value = root
-        val path = ArrayList<PathSegment>(loc.size)
+        val path = mutableListOf<PathSegment>()
         for (step in loc) {
             val current = value
             value =

@@ -111,6 +111,17 @@ class SchemaDocumentsTest {
     }
 
     @Test
+    fun `a finding that starts earlier comes first even when it ends later`() {
+        val schema = """{"properties":{"a":{"type":"string"}},"maxProperties":0}"""
+        val text = """{"a": 1}"""
+        val store = fakeStore(cache, mapOf("s.json" to schema))
+
+        val found = check(store, fakeRef("s.json"), json(text), text)
+
+        assertEquals(listOf("maxProperties", "type"), found.map { it.keyword })
+    }
+
+    @Test
     fun `of two findings that start together the shorter comes first`() {
         val schema = """{"required":["z"],"maxProperties":0}"""
         val text = """{"a": 1}"""

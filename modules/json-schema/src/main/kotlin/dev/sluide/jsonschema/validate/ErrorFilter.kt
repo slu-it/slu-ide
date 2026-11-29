@@ -20,11 +20,17 @@ internal object ErrorFilter {
     // How instanceSteps reads a step of an evaluation path: keyword and name, one step into the instance.
     private val NAMED_CHILD = setOf("properties", "patternProperties")
 
-    // Keyword with an optional index after it, one step into the instance.
-    private val INDEXED_CHILD = setOf("items", "prefixItems", "contains", "additionalItems")
-
-    // Keyword alone, one step into the instance.
-    private val ONE_CHILD = setOf("additionalProperties", "unevaluatedProperties", "unevaluatedItems")
+    // Keyword alone, one step into the instance (an index after it is passed over as any other step).
+    private val ONE_CHILD =
+        setOf(
+            "items",
+            "prefixItems",
+            "contains",
+            "additionalItems",
+            "additionalProperties",
+            "unevaluatedProperties",
+            "unevaluatedItems",
+        )
 
     // Keyword and name or number, no step into the instance.
     private val SAME_INSTANCE =
@@ -121,11 +127,6 @@ internal object ErrorFilter {
                 keyword in NAMED_CHILD -> {
                     steps++
                     at += 2
-                }
-
-                keyword in INDEXED_CHILD -> {
-                    steps++
-                    at += if (eval.getOrNull(at + 1)?.toIntOrNull() != null) 2 else 1
                 }
 
                 keyword in ONE_CHILD -> {

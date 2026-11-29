@@ -170,6 +170,18 @@ class SchemaCompilerTest {
         assertEquals(listOf("type"), check(store, ref, json("1"), "1").map { it.keyword })
     }
 
+    @Test
+    fun `a schema with no address resolves a relative reference against its id`() {
+        val store =
+            fakeStore(
+                cache,
+                mapOf("s0.json" to """{"${'$'}ref": "s1.json"}""", "s1.json" to """{"type":"string"}"""),
+            )
+        val ref = SchemaRef("${SchemaFixtures.BASE}s0.json", "Test", null, SchemaOrigin.BUNDLED)
+
+        assertEquals(listOf("type"), check(store, ref, json("1"), "1").map { it.keyword })
+    }
+
     @ParameterizedTest(name = "{0}")
     @ValueSource(
         strings = [

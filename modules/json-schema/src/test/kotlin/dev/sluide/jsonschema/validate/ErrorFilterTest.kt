@@ -224,6 +224,11 @@ class ErrorFilterTest {
                 Arguments.of("if/then/not/\$ref/type", 4, 0),
                 Arguments.of("properties/a/type", 0, 0),
                 Arguments.of("properties/a/items/items/type", 4, 3),
+                Arguments.of("properties/items/type", 2, 1),
+                Arguments.of("patternProperties/properties/type", 2, 1),
+                Arguments.of("dependencies/properties/type", 2, 0),
+                Arguments.of("definitions/items/type", 2, 0),
+                Arguments.of("items/properties/a/type", 3, 2),
             )
 
         @JvmStatic

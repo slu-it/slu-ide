@@ -11,6 +11,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.logging.Handler
+import java.util.logging.Level
+import java.util.logging.LogRecord
+import java.util.logging.Logger
 
 /** `pattern` evaluated with a time bound: hostile patterns, skipped patterns and normal ones. */
 class SchemaRegexTest {
@@ -49,6 +53,36 @@ class SchemaRegexTest {
         once.timedOut()
 
         assertEquals(listOf(BoundedRegex.OnceLog.MESSAGE), lines)
+    }
+
+    @Test
+    fun `the process log gets one warning for a skipped pattern, whatever the schema and however often`() {
+        val records = mutableListOf<LogRecord>()
+        val handler =
+            object : Handler() {
+                override fun publish(record: LogRecord) {
+                    records += record
+                }
+
+                override fun flush() = Unit
+
+                override fun close() = Unit
+            }
+        val logger = Logger.getLogger(BoundedRegex::class.java.name)
+        logger.addHandler(handler)
+        BoundedRegex.once.reset()
+        try {
+            val schema = """{"properties":{"a":{"pattern":"^(.*a){25}${'$'}"}}}"""
+            val text = """{"a": "${"a".repeat(29)}b"}"""
+
+            findings(schema, text)
+            findings(schema, text)
+        } finally {
+            logger.removeHandler(handler)
+        }
+
+        assertEquals(listOf(BoundedRegex.OnceLog.MESSAGE), records.map { it.message })
+        assertEquals(listOf(Level.WARNING), records.map { it.level })
     }
 
     @Test

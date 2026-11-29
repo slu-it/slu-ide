@@ -71,6 +71,15 @@ class FindingMapperTest {
     }
 
     @Test
+    fun `an unknown key in the middle of an object is found by its name`() {
+        val text = """{"a": 1, "foo": 2, "b": 3}"""
+
+        val found = map(text, err(emptyList(), "additionalProperties", property = "foo"))
+
+        assertEquals(listOf("\"foo\""), underlined(text, found))
+    }
+
+    @Test
     fun `a key is only looked for in an object`() {
         val text = "[1]"
 

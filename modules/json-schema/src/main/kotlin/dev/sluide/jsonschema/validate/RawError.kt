@@ -37,11 +37,17 @@ internal class RawError(
                 steps(error.instanceLocation),
                 steps(error.evaluationPath),
                 error.keyword,
-                (error.details?.get("property") ?: error.property)?.toString(),
+                keyOf(error.property, error.details),
                 { error.message },
                 error.schemaNode,
                 error.instanceNode,
             )
+
+        /** The key an error names: the `property` of its details when it has one, else its own property. */
+        internal fun keyOf(
+            property: String?,
+            details: Map<String, Any?>?,
+        ): String? = (details?.get("property") ?: property)?.toString()
 
         private fun steps(path: NodePath): List<String> =
             (0 until path.nameCount).map { path.getElement(it).toString() }

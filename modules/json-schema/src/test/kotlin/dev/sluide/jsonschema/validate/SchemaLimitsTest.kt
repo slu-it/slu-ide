@@ -41,6 +41,16 @@ class SchemaLimitsTest {
     }
 
     @Test
+    fun `a loop that gets past the depth limit ends in the stack and is refused too`() {
+        val store = fakeStore(cache, mapOf("s.json" to """{"${'$'}ref": "#"}"""))
+        val limits = ValidationLimits(maxSteps = Long.MAX_VALUE, maxDepth = Int.MAX_VALUE)
+
+        val found = within(limit) { SchemaValidation.validate(store, fakeRef("s.json"), json("1"), { false }, limits) }
+
+        assertEquals(emptyList<SchemaFinding>(), found)
+    }
+
+    @Test
     fun `two definitions that refer to each other are refused`() {
         val schema =
             """{"${'$'}ref":"#/definitions/a","definitions":""" +

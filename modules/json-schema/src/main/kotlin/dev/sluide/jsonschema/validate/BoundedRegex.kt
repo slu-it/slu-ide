@@ -73,6 +73,9 @@ internal class BoundedRegex(
             if (logged.compareAndSet(false, true)) sink(MESSAGE)
         }
 
+        /** Lets the next timeout log again (for tests of the process-wide log). */
+        internal fun reset() = logged.set(false)
+
         companion object {
             const val MESSAGE = "A schema pattern ran out of its time and is skipped."
         }
@@ -82,7 +85,7 @@ internal class BoundedRegex(
         private const val NANOS_PER_MILLI = 1_000_000L
         private const val CHECK_EVERY = 4096
         private val log = System.getLogger(BoundedRegex::class.java.name)
-        private val once = OnceLog { log.log(System.Logger.Level.WARNING, it) }
+        internal val once = OnceLog { log.log(System.Logger.Level.WARNING, it) }
 
         /** The factory the compiled schemas use: 200 ms for each match. */
         val standard = BoundedRegex(200, once::timedOut)
