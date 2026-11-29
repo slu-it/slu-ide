@@ -193,4 +193,11 @@ class YamlModelinesTest {
         assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server: \$schema=a\u2029b\n"))
         assertEquals(mapOf(0 to "a\u00A1b"), scan("# yaml-language-server: \$schema=a\u00A1b\n"))
     }
+
+    @Test
+    fun `one leading byte order mark is skipped`() {
+        assertEquals(mapOf(0 to "S"), scan("\uFEFF$line\nfoo: 1\n"))
+        assertEquals(mapOf(0 to "S"), scan("\uFEFF%YAML 1.2\n---\n$line\nfoo: 1\n"))
+        assertEquals(emptyMap<Int, String>(), scan("\uFEFF\uFEFF$line\nfoo: 1\n"))
+    }
 }

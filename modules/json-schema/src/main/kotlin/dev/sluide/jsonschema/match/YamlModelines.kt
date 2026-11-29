@@ -28,7 +28,7 @@ internal object YamlModelines {
         var preamble = true
         // A `...` just ended a document: the next `---` is that document's opening, not one more.
         var ended = false
-        for (raw in text.lineSequence()) {
+        for (raw in text.removePrefix("\uFEFF").lineSequence()) {
             if (document > lastDocument) break
             val line = raw.trimEnd('\r')
             val separator = line == "---" || line.startsWith("--- ") || line.startsWith("---\t")
