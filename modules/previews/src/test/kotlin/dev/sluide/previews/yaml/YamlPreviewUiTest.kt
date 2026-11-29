@@ -202,6 +202,11 @@ class YamlPreviewUiTest {
         robot.interact { view.mode.set(PreviewMode.SOURCE) }
         assertEquals(false, WaitForAsyncUtils.asyncFx<Boolean> { toggle.isVisible }.get())
         assertEquals(false, WaitForAsyncUtils.asyncFx<Boolean> { toggle.isManaged }.get())
+        // Like the toggle, the fold buttons and Copy Formatted before it leave the toolbar in Source.
+        for (node in listOf(checkNotNull(view.folds).node, checkNotNull(view.copyFormatted).node)) {
+            assertEquals(false, WaitForAsyncUtils.asyncFx<Boolean> { node.isVisible }.get())
+            assertEquals(false, WaitForAsyncUtils.asyncFx<Boolean> { node.isManaged }.get())
+        }
     }
 
     @Test

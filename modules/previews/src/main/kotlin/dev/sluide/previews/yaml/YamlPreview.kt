@@ -31,9 +31,9 @@ internal class YamlPreview : Preview {
     /** Whether the page in the view was rendered resolved; null before the first. */
     private var shown: Boolean? = null
 
-    private var rerender: (() -> Unit)? = null
+    private var rerender: () -> Unit = {}
 
-    private val toggled = ChangeListener<Boolean> { _, _, _ -> rerender?.invoke() }
+    private val toggled = ChangeListener<Boolean> { _, _, _ -> rerender() }
 
     override fun attach(
         rerender: () -> Unit,
@@ -45,7 +45,6 @@ internal class YamlPreview : Preview {
 
     override fun detach() {
         resolved.removeListener(toggled)
-        rerender = null
     }
 
     override fun load(
