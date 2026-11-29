@@ -45,12 +45,17 @@ where every line is parsed on its own and gets its own error.
 | `yaml11-base60` | YAML | warning | plain value `[-+]?[1-9][0-9_]*(:[0-5]?[0-9])+` (an integer) or `[-+]?[0-9][0-9_]*(:[0-5]?[0-9])+\.[0-9_]*` (a float: it may start with 0 and needs the `.`; `08:30` is a string in 1.1) | `22:22 is the number 1342 in YAML 1.1 (base 60) but the string "22:22" in YAML 1.2.` | Quote value |
 | `version-float` | YAML | warning | plain value with two or more fraction digits ending in 0 (`3.10`, not `2.0`) | `3.10 is the number 3.1. Quote it if it is a version.` | Quote value |
 | `undefined-alias` | YAML | error | `*x` with no `&x` earlier in the same document | `No anchor &x before this alias in the document.` | none |
+| `unused-anchor` | YAML | warning | `&x` that no alias of its binding group uses; a `<<: *x` and an alias key count as uses; on `&x` | `Anchor &x is never used.` | none |
+| `redefined-anchor` | YAML | warning | `&x` defined again in the same document, at the second and each later definition; on `&x` | `&x is defined again; aliases below use this one.` | none |
 
 - The `yaml11-*` warnings apply only to plain scalars in value position, including sequence items. A document that
   starts with a `%YAML 1.2` directive has none of them; `version-float` stays, as it is about the number read in
   every version.
 - The traps skip tagged values and values over 100 characters.
 - Documents of a multi-document file are checked each on its own (anchors do not carry over).
+- The two anchor warnings come from `YamlAnchors`' index (an alias binds to the nearest earlier anchor of its name in
+  its document). They are left out while the text has a syntax error, and they only use the room the 1000-finding cap
+  leaves: other findings are never pushed out.
 
 ## Display and quick fixes
 - **Display:** the diagnostics look of [code-intelligence.md](code-intelligence.md): a red wavy underline for errors,

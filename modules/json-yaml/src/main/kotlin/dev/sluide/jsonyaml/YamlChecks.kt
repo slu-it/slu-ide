@@ -1,9 +1,7 @@
 package dev.sluide.jsonyaml
 
 import org.yaml.snakeyaml.LoaderOptions
-import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.error.YAMLException
-import java.io.StringReader
 
 /** The YAML checks behind the live diagnostics: the first syntax error and the findings for valid text. */
 object YamlChecks {
@@ -30,11 +28,20 @@ object YamlChecks {
     ): List<Finding> {
         val offsets = YamlOffsets(text)
         val walk = YamlEventWalk(text, offsets)
+        val anchorWalk = YamlAnchorWalk(text, offsets)
+        var finished = false
         try {
             var events = 0
-            for (event in Yaml(options()).parse(StringReader(text))) {
+            while (true) {
+                val event = anchorWalk.parser.event
+                if (event == null) {
+                    finished = true
+                    break
+                }
                 if (++events % CANCEL_INTERVAL == 0 && cancelled()) break
                 if (!walk.accept(event)) break
+                // it stops at the depth limit too, but the event walk has stopped there first
+                anchorWalk.accept(event)
                 if (walk.findings.size >= JsonChecks.MAX_FINDINGS) break
             }
         } catch (e: YAMLException) {
@@ -59,7 +66,49 @@ object YamlChecks {
                 walk.syntax(text.length, "unfinished escape sequence at the end of the text")
             }
         }
+        // a text that is cut off (error, depth, cap, cancel) has no complete picture of what is used
+        if (finished) anchorWarnings(anchorWalk.result(true), walk.findings)
         return walk.findings.sortedBy { it.start }.take(JsonChecks.MAX_FINDINGS)
+    }
+
+    /**
+     * Adds a warning for each anchor that no alias uses and for each definition of a name that the document already
+     * defined, as far as the cap leaves room: the other findings are never pushed out.
+     */
+    private fun anchorWarnings(
+        index: YamlAnchorIndex,
+        findings: MutableList<Finding>,
+    ) {
+        val room = JsonChecks.MAX_FINDINGS - findings.size
+        val used = BooleanArray(index.anchors.size)
+        for (alias in index.aliases) alias.anchor?.let { used[it] = true }
+        val defined = HashSet<Pair<Int, String>>()
+        var added = 0
+        for ((i, anchor) in index.anchors.withIndex()) {
+            val start = anchor.nameStart - 1
+            if (!defined.add(anchor.document to anchor.name) && added++ < room) {
+                findings.add(
+                    Finding(
+                        start,
+                        anchor.nameEnd,
+                        FindingSeverity.WARNING,
+                        "&${anchor.name} is defined again; aliases below use this one.",
+                        "redefined-anchor",
+                    ),
+                )
+            }
+            if (!used[i] && added++ < room) {
+                findings.add(
+                    Finding(
+                        start,
+                        anchor.nameEnd,
+                        FindingSeverity.WARNING,
+                        "Anchor &${anchor.name} is never used.",
+                        "unused-anchor",
+                    ),
+                )
+            }
+        }
     }
 
     /** `\U` and eight hex digits behind an even run of backslashes (an odd run in all makes the `\U` an escape). */

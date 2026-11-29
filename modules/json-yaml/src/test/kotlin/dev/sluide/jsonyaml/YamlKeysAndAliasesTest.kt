@@ -8,7 +8,7 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** `duplicate-key` and `undefined-alias`. */
+/** `duplicate-key` and `undefined-alias`, and what an anchor changes in their findings. */
 class YamlKeysAndAliasesTest {
     private fun check(text: String) = YamlChecks.check(text)
 
@@ -106,18 +106,18 @@ class YamlKeysAndAliasesTest {
 
     @Test
     fun `an alias before its anchor in the same document is undefined`() {
-        assertEquals(listOf("undefined-alias@3-5"), check("a: *x\nb: &x 1\n").where())
+        assertEquals(listOf("undefined-alias@3-5", "unused-anchor@9-11"), check("a: *x\nb: &x 1\n").where())
     }
 
     @Test
     fun `an anchor of the previous document does not define an alias`() {
-        assertEquals(listOf("undefined-alias@15-17"), check("a: &x 1\n---\nb: *x\n").where())
-        assertEquals(1, check("a: &x 1\n...\n---\nb: *x\n").size)
+        assertEquals(listOf("unused-anchor@3-5", "undefined-alias@15-17"), check("a: &x 1\n---\nb: *x\n").where())
+        assertEquals(2, check("a: &x 1\n...\n---\nb: *x\n").size)
     }
 
     @Test
     fun `an alias is checked against the anchors of its own document`() {
-        assertEquals(emptyList(), check("a: &x 1\n---\nb: &x 2\nc: *x\n").where())
+        assertEquals(listOf("unused-anchor@3-5"), check("a: &x 1\n---\nb: &x 2\nc: *x\n").where())
     }
 
     @Test
@@ -129,7 +129,9 @@ class YamlKeysAndAliasesTest {
             previous = name.toString()
         }
         val findings = assertTimeoutPreemptively(Duration.ofSeconds(5)) { check(lines.toString()) }
-        assertEquals(emptyList(), findings)
+        // only the last anchor, &i, has no alias
+        assertEquals(listOf("unused-anchor"), findings.map { it.code })
+        assertEquals("Anchor &i is never used.", findings.single().message)
     }
 
     companion object {

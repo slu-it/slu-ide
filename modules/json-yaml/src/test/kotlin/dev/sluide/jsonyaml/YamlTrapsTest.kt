@@ -151,7 +151,7 @@ class YamlTrapsTest {
 
     @Test
     fun `an anchored value is a trap placed at its text`() {
-        val findings = check("a: &x no\n")
+        val findings = check("a: &x no\nb: *x\n")
         assertEquals(listOf("yaml11-boolean@6-8"), findings.where())
     }
 
