@@ -14,6 +14,7 @@ import javafx.stage.Stage
 import org.fxmisc.flowless.VirtualizedScrollPane
 import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
@@ -93,6 +94,24 @@ class TextAreaEditorUiTest {
 
         robot.interact { editor.area.undo() }
         assertEquals("plain\n", editor.text)
+    }
+
+    @Test
+    fun `a text with CRLF line breaks is highlighted at the offsets the editor shows`() {
+        val editor =
+            assertDoesNotThrow {
+                WaitForAsyncUtils.asyncFx<TextAreaEditor> { TextAreaEditor(CRLF_JSON, Highlighters.json) }.get()
+            }
+
+        assertEquals(CRLF_JSON.replace("\r\n", "\n"), editor.text)
+        assertTrue(
+            "property" in
+                editor.area
+                    .getStyleSpans(10, 11)
+                    .single()
+                    .style,
+            "the key of the second line",
+        )
     }
 
     @Test
@@ -497,3 +516,6 @@ class TextAreaEditorUiTest {
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
 }
+
+/** Two lines of JSON with CRLF line breaks; the key of the second line starts at offset 10 once they are `\n`. */
+internal const val CRLF_JSON = "{\"a\": 1}\r\n{\"b\": 2}\r\n"

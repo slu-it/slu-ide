@@ -5,6 +5,7 @@ import dev.sluide.fileviewers.code.TextAreaEditor
 import dev.sluide.fileviewers.code.codeStyleSpans
 import dev.sluide.fileviewers.code.installMacTextKeys
 import dev.sluide.fileviewers.code.onMac
+import dev.sluide.fileviewers.code.withinSpanBudget
 import dev.sluide.textediting.CommentSyntax
 import javafx.beans.value.ObservableValue
 import javafx.collections.ListChangeListener
@@ -357,7 +358,7 @@ internal class AreaDisplay(
     ) {
         area.replaceText(text)
         if (highlighter != null && text.isNotEmpty() && text.length <= CodeEditors.HIGHLIGHT_LIMIT) {
-            area.setStyleSpans(0, codeStyleSpans(text, highlighter))
+            area.setStyleSpans(0, area.content.withinSpanBudget(0, codeStyleSpans(area.text, highlighter)).second)
         }
         area.moveTo(0)
         area.requestFollowCaret()

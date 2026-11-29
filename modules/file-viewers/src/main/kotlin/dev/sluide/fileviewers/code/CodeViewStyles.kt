@@ -52,5 +52,5 @@ internal class CodeViewStyles(
     ): StyleSpans<Collection<String>> = overlayRanges(spans, maskedRanges?.invoke(text).orEmpty()) { listOf(MASKED) }
 }
 
-/** The style class of [CodeViewStyles.maskedRanges] (`syntax.css`). */
-private const val MASKED = "masked"
+/** The style class of [CodeViewStyles.maskedRanges] (`syntax.css`); the span budget keeps it ([capSpansPerLine]). */
+internal const val MASKED = "masked"

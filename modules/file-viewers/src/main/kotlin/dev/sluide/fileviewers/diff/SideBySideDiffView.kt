@@ -12,6 +12,7 @@ import dev.sluide.fileviewers.code.codeStyleSpans
 import dev.sluide.fileviewers.code.installMacTextKeys
 import dev.sluide.fileviewers.code.onMac
 import dev.sluide.fileviewers.code.overlayRanges
+import dev.sluide.fileviewers.code.withinSpanBudget
 import dev.sluide.fileviewers.textLines
 import dev.sluide.fileviewers.wordChanges
 import dev.sluide.textediting.decodeTextLeniently
@@ -304,7 +305,7 @@ internal class SideBySideDiffView(
             this.title.text = title
             area.replaceText(rows.joinToString("\n") { row -> row?.let { lines[it.first] }.orEmpty() })
             if ((highlighter != null || changedWords.isNotEmpty()) && area.length > 0) {
-                area.setStyleSpans(0, styleSpans(lines, rows, changedWords))
+                area.setStyleSpans(0, area.content.withinSpanBudget(0, styleSpans(lines, rows, changedWords)).second)
             }
             rows.forEachIndexed { paragraph, row ->
                 val kind = row?.second ?: return@forEachIndexed

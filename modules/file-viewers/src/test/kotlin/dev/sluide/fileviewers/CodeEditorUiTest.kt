@@ -1,5 +1,7 @@
 package dev.sluide.fileviewers
 
+import dev.sluide.fileviewers.code.CRLF_JSON
+import dev.sluide.fileviewers.code.MAX_SPANS_PER_LINE
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.scene.Node
 import javafx.scene.Scene
@@ -17,6 +19,7 @@ import javafx.stage.Stage
 import javafx.util.Subscription
 import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.testfx.api.FxRobot
@@ -27,6 +30,8 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.Callable
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.readText
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
@@ -294,6 +299,8 @@ class CodeEditorUiTest {
             override fun <T : Any> windowService(type: Class<T>): T? = services.get(type)
         }
 
+    private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(Callable { block() }).get(5, TimeUnit.SECONDS)
+
     private fun display(robot: FxRobot): CodeDisplay {
         val display = WaitForAsyncUtils.asyncFx<CodeDisplay> { CodeEditors.display() }.get()
         robot.interact { container.children.setAll(display.node) }
@@ -325,6 +332,29 @@ class CodeEditorUiTest {
         assertEquals(text.length, display.text.length)
         assertTrue(area.getStyleSpans(0, area.length).all { it.style.isEmpty() })
         assertEquals(0, area.caretPosition)
+    }
+
+    @Test
+    fun `a display highlights a text with CRLF line breaks at the offsets it shows`(robot: FxRobot) {
+        val display = display(robot)
+
+        robot.interact { assertDoesNotThrow { display.show(CRLF_JSON, Highlighters.json) } }
+
+        val area = robot.area()
+        assertEquals(CRLF_JSON.replace("\r\n", "\n"), fx { display.text })
+        assertTrue("property" in fx { area.getStyleSpans(10, 11).single().style }, "the key of the second line")
+    }
+
+    @Test
+    fun `a display keeps at most 2000 spans of a line`(robot: FxRobot) {
+        val display = display(robot)
+        val text = "[" + "1,".repeat(3000) + "1]"
+
+        robot.interact { display.show(text, Highlighters.forLanguage("json")) }
+
+        val area = robot.area()
+        assertEquals(MAX_SPANS_PER_LINE + 1, area.getParagraph(0).styleSpans.spanCount)
+        assertTrue(area.getStyleSpans(0, 2).any { it.style.isNotEmpty() }, "the start stays highlighted")
     }
 
     /** Content held in memory, as a decrypted file's; records what is written and counts the adopted reads. */

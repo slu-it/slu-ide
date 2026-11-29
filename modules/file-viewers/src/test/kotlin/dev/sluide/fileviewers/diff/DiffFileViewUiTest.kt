@@ -6,6 +6,7 @@ import dev.sluide.fileviewers.DiffFileView
 import dev.sluide.fileviewers.FileViewers
 import dev.sluide.fileviewers.LineChange
 import dev.sluide.fileviewers.TextDiff
+import dev.sluide.fileviewers.code.MAX_SPANS_PER_LINE
 import dev.sluide.fileviewers.languages.KotlinFileViewer
 import dev.sluide.fileviewers.press
 import dev.sluide.textediting.TextEncoding
@@ -154,6 +155,15 @@ class DiffFileViewUiTest {
         assertEquals(listOf(CHANGED_WORDS_STYLE), left.getStyleOfChar(left.text.indexOf("old") + 1).toList())
         assertEquals(listOf(CHANGED_WORDS_STYLE), right.getStyleOfChar(right.text.indexOf("new") + 1).toList())
         assertTrue(right.getStyleOfChar(right.text.indexOf("three") + 1).isEmpty())
+    }
+
+    @Test
+    fun `a line with many tokens keeps at most 2000 spans`(robot: FxRobot) {
+        val file = dir.resolve("Main.kt").apply { writeText("val x = listOf(" + "1, ".repeat(3000) + "1)\n") }
+        val (_, right) = open(robot, file, TextDiff("val x = 1\n", listOf(LineChange(0..0, 0..0))))
+
+        assertEquals(MAX_SPANS_PER_LINE + 1, right.getParagraph(0).styleSpans.spanCount)
+        assertTrue("keyword" in right.getStyleOfChar(1), "the start stays highlighted")
     }
 
     @Test

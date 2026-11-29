@@ -11,26 +11,28 @@ import org.fxmisc.richtext.model.StyleSpans
  * `VirtualizedScrollPane`'s vertical scroll bar falls back to 0 once no measured cell is left. So in a scene the area
  * is laid out before (outside the pulse, with the area's current size), which runs a pending request while the cells
  * exist; then the first shown paragraph is put back at its exact offset; then the area is laid out again, which creates
- * the cells for a request later in the same pulse. Without cells or a scene it is a plain `setStyleSpans`. FX thread.
+ * the cells for a request later in the same pulse. Without cells or a scene it is a plain `setStyleSpans`. No line keeps
+ * more than [MAX_SPANS_PER_LINE] spans ([withinSpanBudget]). FX thread.
  */
 internal fun CodeArea.restyleKeepingView(
     from: Int,
     spans: StyleSpans<Collection<String>>,
 ) {
+    val (start, styles) = content.withinSpanBudget(from, spans)
     val flow = if (scene == null) null else virtualFlow()
     if (flow == null) {
-        setStyleSpans(from, spans)
+        setStyleSpans(start, styles)
         return
     }
     layout()
     val first = firstVisibleParToAllParIndex()
     val cell = if (first < 0) null else flow.getCellIfVisible(first).orElse(null)
     if (cell == null) {
-        setStyleSpans(from, spans)
+        setStyleSpans(start, styles)
         return
     }
     val offset = cell.node.layoutY + cell.node.layoutBounds.minY
-    setStyleSpans(from, spans)
+    setStyleSpans(start, styles)
     flow.showAtOffset(first, offset)
     layout()
 }

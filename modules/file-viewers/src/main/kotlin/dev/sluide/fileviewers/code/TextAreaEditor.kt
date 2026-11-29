@@ -133,7 +133,8 @@ internal class TextAreaEditor(
         }
 
     init {
-        highlight(text)
+        // The area's text, which has `\n` for every `\r\n`.
+        highlight(area.text)
     }
 
     fun focus() = area.requestFocus()
