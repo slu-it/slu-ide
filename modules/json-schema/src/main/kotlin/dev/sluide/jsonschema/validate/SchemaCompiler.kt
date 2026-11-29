@@ -47,6 +47,7 @@ internal class SchemaCompiler {
                 SchemaRegistryConfig
                     .builder()
                     .formatAssertionsEnabled(false)
+                    .regularExpressionFactory(BoundedRegex.standard)
                     .build()
             val registry =
                 SchemaRegistry
@@ -54,6 +55,7 @@ internal class SchemaCompiler {
                     .dialectRegistry(DraftSevenFallback)
                     .defaultDialectId(Draft7.getInstance().id)
                     .schemaRegistryConfig(config)
+                    .schemaLoader { loader -> loader.fetchRemoteResources(false) }
                     .schemas { uri -> store.texts.read(uri) }
                     .build()
             registry.getSchema(SchemaLocation.of(ref.url ?: ref.id), text, InputFormat.JSON)

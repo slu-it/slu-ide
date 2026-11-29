@@ -40,6 +40,7 @@ internal object SchemaFixtures {
     fun fakeStore(
         cache: Path,
         schemas: Map<String, String>,
+        opened: (String) -> Unit = {},
     ): SchemaStore {
         val rows =
             schemas.keys.joinToString(",") {
@@ -49,7 +50,11 @@ internal object SchemaFixtures {
         val files =
             schemas.mapKeys { "schemas/${it.key}" } +
                 (Bundle.MANIFEST to """{"schemas":[$rows],"kubernetes":{"files":[]}}""")
-        val bundle = Bundle { path -> files[path]?.let { ByteArrayInputStream(it.toByteArray()) } }
+        val bundle =
+            Bundle { path ->
+                opened(path)
+                files[path]?.let { ByteArrayInputStream(it.toByteArray()) }
+            }
         return SchemaStore(cache, { HttpClient.newHttpClient() }, DownloadLimits(), bundle)
     }
 
