@@ -28,6 +28,12 @@ internal sealed class YamlNode(
     val offset: Int,
 ) {
     var itemStart: Int = offset
+
+    /** In the resolved view ([YamlResolve]): whether this node is part of a copy of an anchored node. */
+    var copied = false
+
+    /** In the resolved view: the name of the alias this node replaced, set on the top node of that copy. */
+    var origin: String? = null
 }
 
 /**
@@ -47,12 +53,15 @@ internal class YamlScalar(
     val valueLine: Int,
 ) : YamlNode(properties, line, offset)
 
-/** An alias (`*name`), never expanded. */
+/** An alias (`*name`), expanded only by [YamlResolve]. */
 internal class YamlAlias(
     val name: String,
     line: Int,
     offset: Int,
-) : YamlNode(emptyList(), line, offset)
+) : YamlNode(emptyList(), line, offset) {
+    /** In the resolved view: the alias refers to a node it is inside of, so it stays an alias. */
+    var recursive = false
+}
 
 internal class YamlMapping(
     properties: List<String>,
@@ -78,6 +87,10 @@ internal class YamlEntry(
     val key: YamlNode,
 ) {
     var value: YamlNode? = null
+
+    /** In the resolved view: whether the entry was copied (merged in), and the name of the alias it came by. */
+    var copied = false
+    var origin: String? = null
 }
 
 /**
