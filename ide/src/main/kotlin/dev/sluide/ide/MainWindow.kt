@@ -45,7 +45,6 @@ import dev.sluide.httpclient.HttpClientSetup
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
-import dev.sluide.ide.codeintelligence.navigateMenu
 import dev.sluide.ide.compare.WindowFileComparison
 import dev.sluide.ide.conversions.WindowConversions
 import dev.sluide.ide.encryptedfiles.WindowEncryptedFiles
@@ -55,7 +54,6 @@ import dev.sluide.ide.files.TextToolLabels
 import dev.sluide.ide.files.UnsavedChoice
 import dev.sluide.ide.files.WindowTextFileActions
 import dev.sluide.ide.files.askUnsaved
-import dev.sluide.ide.files.fileMenu
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.WindowGitLog
 import dev.sluide.ide.git.gitStatusChanged
@@ -86,7 +84,6 @@ import dev.sluide.todos.TodoPanel
 import dev.sluide.translation.Translate
 import javafx.scene.Scene
 import javafx.scene.control.Alert
-import javafx.scene.control.MenuBar
 import javafx.scene.control.SplitPane
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.VBox
@@ -371,33 +368,25 @@ class MainWindow(
             BorderPane().apply {
                 top =
                     VBox(
-                        MenuBar(
-                            fileMenu(
-                                editorArea,
-                                scratches.menuItems(stage) + encrypted.menuItems(stage),
-                                chooseFolder = { chooseFolder(stage) },
-                                pickProject = projectWindows::pickProject,
-                                showSettings = { showSettings(stage) },
-                                showProjectSettings = projectSettingsOpener::open,
-                                projectSettingsAvailable = projectSettingsOpener.available,
-                                stage = stage,
-                                recentProjects = recentProjects,
-                                openRecent = projectWindows::open,
-                            ),
-                            viewMenu(
-                                editorArea,
-                                explorerBar.canSelectOpened,
-                                ::selectOpenedFile,
-                                listOf(explorer.menuItem(), gitLog.gitLogMenuItem(), todos.menuItem()),
-                            ),
-                            navigateMenu(codeIntelligence.intelligence, findInFiles, stage),
-                            gitLog.gitMenu(),
-                            tools.terminalMenu(stage),
-                            tools.dockerSandboxMenu(stage),
-                            tools.toolsMenu(),
-                            tools.servicesMenu(),
-                            tools.gamesMenu(),
-                            help.helpMenu(stage),
+                        mainMenuBar(
+                            stage = stage,
+                            editorArea = editorArea,
+                            scratchItems = scratches.menuItems(stage) + encrypted.menuItems(stage),
+                            chooseFolder = { chooseFolder(stage) },
+                            pickProject = projectWindows::pickProject,
+                            showSettings = { showSettings(stage) },
+                            showProjectSettings = projectSettingsOpener::open,
+                            projectSettingsAvailable = projectSettingsOpener.available,
+                            recentProjects = recentProjects,
+                            openRecent = projectWindows::open,
+                            canSelectOpened = explorerBar.canSelectOpened,
+                            selectOpened = ::selectOpenedFile,
+                            panels = listOf(explorer.menuItem(), gitLog.gitLogMenuItem(), todos.menuItem()),
+                            intelligence = codeIntelligence.intelligence,
+                            findInFiles = findInFiles,
+                            gitLog = gitLog,
+                            tools = tools,
+                            help = help,
                         ),
                         trust.bar,
                     )
