@@ -1,5 +1,7 @@
 package dev.sluide.jsonschema.walk
 
+import dev.sluide.jsonschema.regex.MatchOutcome
+import dev.sluide.jsonschema.regex.TimedRegex
 import dev.sluide.jsonyaml.JsonArray
 import dev.sluide.jsonyaml.JsonObject
 import dev.sluide.jsonyaml.JsonScalar
@@ -8,12 +10,14 @@ import dev.sluide.jsonyaml.PathSegment
 import dev.sluide.jsonyaml.ScalarKind
 import tools.jackson.databind.JsonNode
 import java.util.IdentityHashMap
-import java.util.concurrent.ConcurrentHashMap
+import java.util.regex.Pattern
+import java.util.regex.PatternSyntaxException
 
 /**
  * Finds the schema nodes that apply at an instance path of a document: descends through `properties`,
  * `patternProperties`, `additionalProperties`, `items`, `prefixItems` and `additionalItems`, and expands every node
  * through `$ref`, `allOf`, `anyOf`/`oneOf` (union), `if`/`then`/`else` (all of them) and `dependentSchemas`/`dependencies`.
+ * A `patternProperties` regex gets 30 ms per key ([TimedRegex]); one that runs out matches nothing from then on (in [SchemaIndex.patterns], so for every walker of that index).
  * A visited set of (node, base) and a depth cap keep a schema that refers to itself from looping.
  */
 internal class SchemaWalker(
@@ -28,8 +32,6 @@ internal class SchemaWalker(
             base: String,
         ) = bases.getOrPut(node) { HashSet() }.add(base)
     }
-
-    private val patterns = ConcurrentHashMap<String, Regex>()
 
     /**
      * The nodes that apply at [path] (empty when none does). With an [instance] (the document's root value), a
@@ -241,20 +243,34 @@ internal class SchemaWalker(
         pattern: String,
         name: String,
     ): Boolean {
-        val regex =
-            patterns.getOrPut(pattern) {
+        val compiled =
+            index.patterns.getOrPut(pattern) {
                 try {
-                    Regex(pattern)
-                } catch (_: IllegalArgumentException) {
+                    Pattern.compile(pattern)
+                } catch (_: PatternSyntaxException) {
                     NEVER
                 }
             }
-        return regex.containsMatchIn(name)
+        return when (TimedRegex.find(compiled, name, MATCH_BUDGET_NANOS)) {
+            MatchOutcome.MATCH -> {
+                true
+            }
+
+            MatchOutcome.TIMED_OUT -> {
+                index.patterns[pattern] = NEVER
+                false
+            }
+
+            else -> {
+                false
+            }
+        }
     }
 
     private companion object {
         const val MAX_DEPTH = 64
         const val MAX_LEAVES = 2000
-        val NEVER = Regex("(?!)")
+        const val MATCH_BUDGET_NANOS = 30_000_000L
+        val NEVER: Pattern = Pattern.compile("(?!)")
     }
 }

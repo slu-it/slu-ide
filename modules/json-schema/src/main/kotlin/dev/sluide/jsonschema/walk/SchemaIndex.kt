@@ -7,6 +7,8 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
+import java.util.regex.Pattern
 
 /**
  * The raw JSON of one schema and of the files it references, with their `$id`s and `$anchor`s found once. Other
@@ -22,6 +24,9 @@ internal class SchemaIndex private constructor(
     private val registry = HashMap<String, SchemaScope>()
     private val failed = HashSet<String>()
     private var loaded = 0
+
+    /** The compiled `patternProperties` regexes of this schema; one that ran out of its time budget is replaced by a never-matching one. */
+    val patterns = ConcurrentHashMap<String, Pattern>()
 
     val rootScope: SchemaScope
 

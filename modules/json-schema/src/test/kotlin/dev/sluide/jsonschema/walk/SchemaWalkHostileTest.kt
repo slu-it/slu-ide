@@ -90,6 +90,25 @@ class SchemaWalkHostileTest {
         assertTrue(millis < LIMIT_MS, "took $millis ms")
     }
 
+    @Test
+    fun `a catastrophic patternProperties regex costs one time budget and then nothing`() {
+        val schema =
+            j("""{'patternProperties':{'^(.*a){25}$':{'title':'Hostile'},'^k$':{'title':'K'}},'properties':{'p':{}}}""")
+        val (store, ref) = FakeSchemas.single(schema)
+        val index = checkNotNull(SchemaIndexes.of(store, ref))
+        val hostile = listOf(PathSegment.Key("a".repeat(29) + "b"))
+        var found = 0
+        // the budget is 30 ms: ten times that
+        val first = measureTimeMillis { found = SchemaWalker(index).schemasAt(hostile).size }
+        assertEquals(0, found)
+        assertTrue(first < 300, "the first lookup took $first ms")
+        // the pattern is gone for this index, for new walkers too: twenty more would cost 600 ms at 30 ms each
+        val rest = measureTimeMillis { repeat(20) { SchemaWalker(index).schemasAt(hostile) } }
+        assertTrue(rest < 100, "twenty more lookups took $rest ms")
+        // the other patterns still work
+        assertEquals(1, SchemaWalker(index).schemasAt(listOf(PathSegment.Key("k"))).size)
+    }
+
     private companion object {
         const val LIMIT_MS = 2000L
     }
