@@ -7,21 +7,11 @@ and a parse error in the preview after a save. Round 1 added live errors and war
 round 2 the key path at the caret with Copy and Go to ([json-yaml-paths.md](../features/json-yaml-paths.md),
 [ADR 0197](../adr/0197-key-paths-at-the-caret.md)), round 3 Reformat, Minify and Sort Keys in the source
 ([json-yaml-format.md](../features/json-yaml-format.md), [ADR 0198](../adr/0198-format-sources.md)) and editors that
-survive very long lines ([ADR 0199](../adr/0199-long-lines.md)).
+survive very long lines ([ADR 0199](../adr/0199-long-lines.md)), round 4 JSON Schema completion, hover docs and
+validation ([json-yaml-schemas.md](../features/json-yaml-schemas.md),
+[ADR 0200](../adr/0200-json-schema-bundle-download-matching.md)).
 This page lists the ideas still open. It is the tracker for the rounds that build them one after the other: each round becomes a feature
 and is removed from this page when it is done.
-
-## 4. JSON Schema: completion, hover docs, validation
-
-- Schemas matched from SchemaStore by file name (`package.json`, `tsconfig.json`, `.gitlab-ci.yml`, OpenAPI,
-  Kubernetes, `renovate.json`), from a `$schema` key and from `# yaml-language-server: $schema=…` comments.
-- Completion of keys and enum values, hover docs from `description`, validation as diagnostics. Also for the files
-  with views of their own (GitHub Actions workflows, compose files), which have no completion today.
-- Two ways: the JSON and YAML language servers through the LSP client (most features, needs Node), or an own engine
-  in Kotlin on a JVM JSON Schema validator, like the `.http` completion
-  ([ADR 0195](../adr/0195-http-file-completion.md)); leaning to the own engine.
-- Open questions: schema download and caching (hosts to allow, offline), which drafts, Kubernetes schemas by
-  `apiVersion`/`kind`, user mappings of files to schemas.
 
 ## 5. YAML anchors as symbols
 
@@ -87,3 +77,23 @@ and is removed from this page when it is done.
 - **Schema-aware key order** for Sort Keys (the schema's property order instead of the alphabet).
 - **Long lines:** colour and find highlights past the first 2000 tokens of a line, and soft wrap of lines over 20,000
   characters ([ADR 0199](../adr/0199-long-lines.md)).
+
+## Left out of round 4 (JSON Schema)
+
+- **User mappings of files to schemas** (globs in settings or project data), beyond the per-file choice.
+- **Kubernetes:** CRDs, other Kubernetes versions than the bundled one, and kinds outside the bundled set.
+- **More bundled schemas:** OpenAPI, Swagger, Renovate, Biome, Bitbucket Pipelines and Serverless were dropped from
+  the bundle (their hosts refused the vendoring fetch); they still match from the catalog and download on a click.
+- **Go to the schema definition** of a key, or Open Schema at the key (schema-aware Sort Keys: round 3's list).
+- **Merge keys and aliases expanded** for validation, completion and hover (`<<` is only exempt from unknown-key and
+  required errors).
+- **Hover in invalid text**, and YAML completion after a syntax error above the caret.
+- **Schemas that are a part of a file:** catalog entries and `$schema` values with a pointer fragment
+  (`…#/definitions/tasks`: Ansible Tasks File, Ansible Playbook, app-definition.yaml) are left out.
+- **JSON5**, and schemas for **JSON Lines** (per line).
+- **Automatic refresh** of downloaded schemas (only Code → Update Downloaded Schemas refreshes), and `$dynamicRef`.
+- **Completion niceties:** a comma added after a JSON member inserted by completion; the catalog name for a bundled
+  schema reached through an alias address (it shows the file name, e.g. `prettierrc.json`); a clearer hover type for
+  `oneOf` of a boolean and an enum (it says `enum`).
+- **Refresh of embedded editors** that are not tabs (a Compose view's source) after a download, and dropping the
+  cached schema choices of a project removed from the recent list.
