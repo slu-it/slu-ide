@@ -55,7 +55,7 @@ internal class SchemaIndex private constructor(
         val hash = ref.indexOf('#')
         val uriPart = if (hash < 0) ref else ref.substring(0, hash)
         val fragment = if (hash < 0) "" else ref.substring(hash + 1)
-        val absolute = if (uriPart.isEmpty()) strip(base) else resolveUri(base, uriPart)?.let(::strip) ?: return null
+        val absolute = if (uriPart.isEmpty()) strip(base) else strip(resolveUri(base, uriPart) ?: return null)
         val target =
             synchronized(lock) { registry[absolute] ?: if (uriPart.isEmpty()) null else load(absolute, from, uriPart) }
                 ?: return null
@@ -161,13 +161,19 @@ internal class SchemaIndex private constructor(
     companion object {
         private const val MAX_FILES = 100
         private val ANCHORS = listOf("\$anchor", "\$dynamicAnchor")
+        private val ID_KEYS = listOf("\$id", "id")
         private val DATA = setOf("enum", "const", "default", "examples")
         private val NAME_MAPS =
             setOf("properties", "patternProperties", "\$defs", "definitions", "dependentSchemas", "dependencies")
 
         /** The `$id` of a schema node, or the `id` of a draft-04 one; null when it is no string. */
-        private fun idOf(node: JsonNode): String? =
-            (node.get("\$id")?.takeIf { it.isString } ?: node.get("id")?.takeIf { it.isString })?.stringValue()
+        private fun idOf(node: JsonNode): String? {
+            for (key in ID_KEYS) {
+                val id = node.get(key)
+                if (id != null && id.isString) return id.stringValue()
+            }
+            return null
+        }
 
         private val mapper = JsonMapper()
 

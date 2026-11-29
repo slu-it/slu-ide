@@ -69,11 +69,9 @@ internal object SchemaFacts {
     fun description(scopes: List<SchemaScope>): String? {
         for (scope in scopes) {
             for (key in listOf("markdownDescription", "description")) {
-                val raw =
-                    scope.node
-                        .get(key)
-                        ?.takeIf { it.isString }
-                        ?.stringValue() ?: continue
+                val node = scope.node.get(key)
+                if (node == null || !node.isString) continue
+                val raw = node.stringValue()
                 val text = (if (key == "description") raw.replace("<", "\\<") else raw).trim()
                 if (text.isNotEmpty()) return text
             }

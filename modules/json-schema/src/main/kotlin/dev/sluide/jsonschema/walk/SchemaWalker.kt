@@ -158,7 +158,9 @@ internal class SchemaWalker(
 
     private fun discriminator(schema: JsonNode): Set<String>? {
         schema.get("const")?.takeIf { it.isString }?.let { return setOf(it.stringValue()) }
-        val values = schema.get("enum")?.takeIf { it.isArray && it.size() > 0 }?.values() ?: return null
+        val list = schema.get("enum")
+        if (list == null || !list.isArray || list.size() == 0) return null
+        val values = list.values()
         if (values.any { !it.isString }) return null
         return values.map { it.stringValue() }.toSet()
     }

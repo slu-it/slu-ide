@@ -10,12 +10,13 @@ internal class SchemaResource(
     val uri: String,
     val root: JsonNode,
 ) {
-    val legacy: Boolean =
-        root
-            .get("\$schema")
-            ?.takeIf { it.isString }
-            ?.stringValue()
-            ?.let { "2019-09" !in it && "2020-12" !in it } ?: true
+    val legacy: Boolean
+
+    init {
+        val node = root.get("\$schema")
+        val declared = if (node != null && node.isString) node.stringValue() else null
+        legacy = declared == null || ("2019-09" !in declared && "2020-12" !in declared)
+    }
 }
 
 /**
