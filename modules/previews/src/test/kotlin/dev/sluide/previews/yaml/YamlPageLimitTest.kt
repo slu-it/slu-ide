@@ -1,6 +1,7 @@
 package dev.sluide.previews.yaml
 
 import org.jsoup.Jsoup
+import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -21,7 +22,7 @@ class YamlPageLimitTest {
     private val cap = YamlRenderer.MAX_PAGE_CHARS
 
     /** Whatever else a page carries (stylesheet, script) besides its tree. */
-    private val frame = 1_000_000
+    private val frame = 100_000
 
     private val many = (1..50).joinToString("") { "k$it:\n  - $it\n" }
 
@@ -140,5 +141,76 @@ class YamlPageLimitTest {
 
         assertEquals(1, Regex("id=\"fold-state\"").findAll(invalid).count())
         assertNull(Jsoup.parse(limited(many, 1000)).getElementById("fold-state"))
+    }
+
+    /** A sink that is full after [after] lines and folds and counts what the layout still gives it. */
+    private class Counting(
+        private val after: Int,
+    ) : YamlSink {
+        var calls = 0
+        var late = 0
+
+        override val full get() = calls >= after
+
+        override fun line(
+            parts: List<YamlPart>,
+            line: Int?,
+            offset: Int?,
+            end: String,
+        ) {
+            if (full) late++
+            calls++
+        }
+
+        override fun open(
+            parts: List<YamlPart>,
+            line: Int,
+            offset: Int,
+            path: String?,
+            size: String,
+            end: String,
+        ) {
+            if (full) late++
+            calls++
+        }
+
+        override fun close() {}
+    }
+
+    @Test
+    fun `the layout gives a full sink nothing more, and stops before it builds more paths`() {
+        val documents = YamlParser.parse(many + "---\n" + many, YamlRenderer.MAX_NODES).documents
+
+        for (after in listOf(0, 1, 7, 40, 99)) {
+            val sink = Counting(after)
+
+            YamlLayout(sink).write(documents)
+
+            assertEquals(0, sink.late, "after $after")
+            assertEquals(after, sink.calls, "after $after")
+        }
+    }
+
+    @Test
+    fun `a page cut under a huge key takes no time for the folds it leaves out`() {
+        val key = "k".repeat(4_000_000)
+        val resolved = "l1: &l1 [x]\n? $key\n: [${list("*l1", 49_000)}]\n"
+        val written = "? $key\n: [${list("[1]", 49_000)}]\n"
+
+        for ((text, isResolved) in listOf(resolved to true, written to false)) {
+            lateinit var html: String
+            val millis = measureTimeMillis { html = page(text, isResolved) }
+
+            assertTrue(html.contains("Showing the first part of the page"), "resolved $isResolved")
+            assertTrue(millis < 1000, "resolved $isResolved took $millis ms")
+        }
+    }
+
+    @Test
+    fun `the closed folds a cut page keeps are capped too`() {
+        val collapsed = (1..40).map { "/0/${"p".repeat(300)}$it" }.toSet()
+        val state = Jsoup.parse(limited("a: 1\nb: [\n", 1000, collapsed = collapsed)).getElementById("fold-state")
+
+        assertTrue(state!!.attr("data-collapsed").length in 1..1000, "${state.attr("data-collapsed").length} chars")
     }
 }

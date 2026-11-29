@@ -52,7 +52,7 @@ internal object YamlRenderer {
             listOf("fold-page"),
         ) {
             val complete = parsed != null && parsed.documents.isNotEmpty() && parsed.error == null && !parsed.truncated
-            if (collapsed.isNotEmpty() && !complete) appendFoldState(collapsed)
+            if (collapsed.isNotEmpty() && !complete) appendFoldState(collapsed, pageLimit)
             if (parsed == null || (parsed.documents.isEmpty() && parsed.error == null)) {
                 append("<p class=\"fold-note\">Empty file</p>")
             } else {
@@ -65,7 +65,7 @@ internal object YamlRenderer {
                 YamlLayout(sink).write(parsed.documents)
                 append("</div>")
                 // A cut page lacks folds too; the next render still needs them.
-                if (sink.cut && complete && collapsed.isNotEmpty()) appendFoldState(collapsed)
+                if (sink.cut && complete && collapsed.isNotEmpty()) appendFoldState(collapsed, pageLimit)
                 if (sink.cut) {
                     append("<p class=\"fold-note\">Showing the first part of the page: its size limit was reached.</p>")
                 } else if (parsed.truncated) {
@@ -91,6 +91,8 @@ internal object YamlRenderer {
         /** Whether the page ended at [limit] characters: no row after the last written one is in it. */
         var cut = false
             private set
+
+        override val full get() = cut
 
         private var copied = false
 

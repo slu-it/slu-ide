@@ -29,6 +29,26 @@ internal object FoldState {
             emptySet()
         }
 
+    /**
+     * The first of [collapsed] (in the order of [json]) whose written attribute stays within [limit] characters: a page
+     * that was cut keeps what fits, not every closed fold of a page it could not write.
+     */
+    internal fun capped(
+        collapsed: Set<String>,
+        limit: Int,
+    ): Set<String> {
+        if (limit == Int.MAX_VALUE) return collapsed
+        var used = 2
+        val kept = LinkedHashSet<String>()
+        for (path in collapsed.sorted()) {
+            // A path as JSON in an attribute: its text escaped, two quotes written as &quot; and a comma.
+            used += HtmlPage.escape(path).length + 2 * "&quot;".length + 1
+            if (used > limit) break
+            kept += path
+        }
+        return kept
+    }
+
     internal fun json(collapsed: Set<String>): String = mapper.writeValueAsString(collapsed.sorted())
 }
 
@@ -36,8 +56,11 @@ internal object FoldState {
  * Writes the hidden `#fold-state` element holding [collapsed], which `sluide.folds.collapsed()` reports for containers
  * the page lacks. A page calls this only when it is incomplete (empty, with an error, or cut off).
  */
-internal fun StringBuilder.appendFoldState(collapsed: Set<String>) {
+internal fun StringBuilder.appendFoldState(
+    collapsed: Set<String>,
+    limit: Int = Int.MAX_VALUE,
+) {
     append("<div id=\"fold-state\" hidden data-collapsed=\"")
-        .append(HtmlPage.escape(FoldState.json(collapsed)))
+        .append(HtmlPage.escape(FoldState.json(FoldState.capped(collapsed, limit))))
         .append("\"></div>")
 }

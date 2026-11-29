@@ -21,6 +21,9 @@ internal interface YamlSink {
      */
     fun copied(on: Boolean) {}
 
+    /** Whether the sink takes nothing more (a page at its limit): the layout then stops walking. */
+    val full: Boolean get() = false
+
     /**
      * A line; [line] is the 0-based source line it shows, if it has one, and [offset] the UTF-16 offset in the source
      * text of the node it shows (its key for a member, else its value; a continuation line of a scalar its node's). An
@@ -61,7 +64,8 @@ internal class YamlLayout(
     private val sink: YamlSink,
 ) {
     fun write(documents: List<YamlDocument>) {
-        documents.forEachIndexed { index, document ->
+        for ((index, document) in documents.withIndex()) {
+            if (sink.full) return
             // Directives belong to the next document only after an explicit end of the one before.
             if (index > 0 && document.directives.isNotEmpty()) emit(Line().word("...", KEYWORD), null, null)
             document.directives.forEach { emit(Line().word(it, ANNOTATION), null, null) }
@@ -95,6 +99,8 @@ internal class YamlLayout(
         from: Int,
     ) {
         for (index in from until mapping.entries.size) {
+            // A full sink takes nothing: do not build the paths of the rest.
+            if (sink.full) return
             val entry = mapping.entries[index]
             val key = entry.key
             val segment =
@@ -120,7 +126,8 @@ internal class YamlLayout(
         sequence: YamlSequence,
         path: String?,
     ) {
-        sequence.items.forEachIndexed { index, item ->
+        for ((index, item) in sequence.items.withIndex()) {
+            if (sink.full) return
             item("-", item, path?.let { "$it/${if (item.copied) "~2" else ""}$index" }, item.origin)
         }
     }
