@@ -144,8 +144,11 @@ object YamlAnchors {
             }
         }
 
-    /** The characters of an alias name as the scanner reads it: it ends at a blank or break and at `:,[]{}/.*&`. */
-    private fun isNameChar(c: Char) = c != '\u0000' && !isBlank(c) && c !in FLOW_INDICATORS && c !in REFUSED
+    /**
+     * Whether [c] is a character of an anchor or alias name as SnakeYAML's scanner reads it: a name ends at a blank or
+     * break and at `:,[]{}/.*&`, and NUL is none.
+     */
+    fun isNameChar(c: Char) = c != '\u0000' && !isBlank(c) && c !in FLOW_INDICATORS && c !in REFUSED
 
     /**
      * The `*` of the alias name that [caret] is in or right after. Whether an alias can start there (after `: `, `- `,
