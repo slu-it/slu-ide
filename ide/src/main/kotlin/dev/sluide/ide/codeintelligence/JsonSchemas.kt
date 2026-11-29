@@ -69,6 +69,13 @@ internal class SchemaDownloads(
     private val download: (SchemaRef, () -> Boolean) -> DownloadResult,
 ) {
     private val states = ConcurrentHashMap<String, DownloadState>()
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /** Calls [listener] on the download thread each time one ends, until the handle is closed. */
+    fun addListener(listener: () -> Unit): AutoCloseable {
+        listeners += listener
+        return AutoCloseable { listeners -= listener }
+    }
 
     fun stateOf(ref: SchemaRef): DownloadState? = states[ref.id]
 
@@ -95,6 +102,7 @@ internal class SchemaDownloads(
                     DownloadResult(false, "The download failed.")
                 }
             if (result.ok) states.remove(ref.id) else states[ref.id] = DownloadState.Failed(result.message)
+            listeners.forEach { it() }
             done()
         }
     }
@@ -120,6 +128,9 @@ class JsonSchemas internal constructor(
     private val matcher = SchemaMatcher(catalog, store)
 
     internal val downloads = SchemaDownloads(download)
+
+    /** Calls [listener] on a virtual thread each time a download ends, done or failed, until the handle is closed. */
+    fun onDownloaded(listener: () -> Unit): AutoCloseable = downloads.addListener(listener)
 
     /** The schema of each of [docs] of [file] (null: none), the choice of the file first. [root]: the project folder. */
     fun schemasFor(

@@ -211,6 +211,30 @@ class MainWindowJsonYamlSchemaUiTest : MainWindowUiFixture() {
     }
 
     @Test
+    fun `a download ended from one editor refreshes the banner of the other editors with the same schema`(
+        robot: FxRobot,
+    ) {
+        val remote = "{\"\$schema\": \"https://example.invalid/some/s.json\"}"
+        val first = project.resolve("x.json").apply { writeText(remote) }
+        val second = project.resolve("y.json").apply { writeText(remote) }
+        robot.interact {
+            projectService.open(project)
+            editorArea.open(first)
+            editorArea.open(second)
+        }
+        eventually(robot) { assertTrue(bannerButton(robot, "Download") != null, "the second editor offers it") }
+
+        robot.interact { checkNotNull(bannerButton(robot, "Download")).fire() }
+        eventually(robot) { assertTrue(bannerButton(robot, "Retry") != null, "the second editor shows the failure") }
+        robot.interact { editorArea.open(first) }
+
+        eventually(robot) {
+            val texts = bannerTexts(robot)
+            assertTrue("Could not reach example.invalid." in texts, "the first editor was refreshed too: $texts")
+        }
+    }
+
+    @Test
     fun `the status label names the schema of the file`(robot: FxRobot) {
         open(robot, ".github/workflows/ci.yml", "name: x\n")
 

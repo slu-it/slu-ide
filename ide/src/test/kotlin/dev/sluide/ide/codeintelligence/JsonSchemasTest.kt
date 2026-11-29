@@ -1,6 +1,7 @@
 package dev.sluide.ide.codeintelligence
 
 import dev.sluide.jsonschema.DownloadResult
+import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
@@ -84,6 +85,25 @@ class JsonSchemasTest {
         val done = CountDownLatch(1)
         start(ref) { done.countDown() }
         assertTrue(done.await(10, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun `every window's listener hears when a download ends, done or failed, until its handle is closed`() {
+        var outcome = DownloadResult(true, "ok", 1)
+        val schemas = JsonSchemas(SchemaStore(cache), SchemaCatalog(), InMemorySchemaChoices()) { _, _ -> outcome }
+        val first = CopyOnWriteArrayList<String>()
+        val second = CopyOnWriteArrayList<String>()
+        val firstHandle = schemas.onDownloaded { first.add("end") }
+        schemas.onDownloaded { second.add("end") }
+
+        schemas.downloads.startAndWait(remote)
+        outcome = DownloadResult(false, "no")
+        schemas.downloads.startAndWait(remote)
+        firstHandle.close()
+        schemas.downloads.startAndWait(remote)
+
+        assertEquals(listOf("end", "end"), first.toList())
+        assertEquals(listOf("end", "end", "end"), second.toList())
     }
 
     @Test

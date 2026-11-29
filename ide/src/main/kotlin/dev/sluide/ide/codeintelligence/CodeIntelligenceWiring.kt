@@ -71,6 +71,19 @@ class CodeIntelligenceWiring(
             libraryReadOnly = libraryCode::currentReadOnly,
         )
 
+    /**
+     * A download that ends in any window runs the sources of this window's open JSON and YAML files again: the schema
+     * may be here now for editors that did not click it. Ended with the window.
+     */
+    private val downloadsEnded =
+        jsonSchemas.onDownloaded {
+            Platform.runLater {
+                editorArea.openPaths
+                    .filter { jsonDialectOf(it) != null || isYamlFile(it) }
+                    .forEach(intelligence::refreshSources)
+            }
+        }
+
     init {
         // The completion of `.jsh` editors, from the JShell view of their file; intelligence.close() ends it too.
         intelligence.addCompletionSource(::isJShellFile, JShellCompletionSource(editorArea::viewOf))
@@ -111,6 +124,7 @@ class CodeIntelligenceWiring(
     /** Unbinds the editors and ends the servers. */
     override fun close() {
         // Also ends the completion sources: closing the editors' attachments closes their source completions.
+        downloadsEnded.close()
         intelligence.close()
         languageServers.close()
     }
