@@ -2,7 +2,6 @@ package dev.sluide.previews.yaml
 
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
