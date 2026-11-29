@@ -7,6 +7,7 @@ import dev.sluide.jsonyaml.JsonValue
 import dev.sluide.jsonyaml.PathSegment
 import dev.sluide.jsonyaml.ScalarKind
 import tools.jackson.databind.JsonNode
+import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -18,13 +19,14 @@ import java.util.concurrent.ConcurrentHashMap
 internal class SchemaWalker(
     private val index: SchemaIndex,
 ) {
-    private class Visit(
-        val node: JsonNode,
-        val base: String,
-    ) {
-        override fun equals(other: Any?) = other is Visit && other.node === node && other.base == base
+    /** The (node, base) pairs of one expansion that were entered; nodes count by identity. */
+    private class Seen {
+        private val bases = IdentityHashMap<JsonNode, MutableSet<String>>()
 
-        override fun hashCode() = System.identityHashCode(node) * 31 + base.hashCode()
+        fun add(
+            node: JsonNode,
+            base: String,
+        ) = bases.getOrPut(node) { HashSet() }.add(base)
     }
 
     private val patterns = ConcurrentHashMap<String, Regex>()
@@ -58,19 +60,19 @@ internal class SchemaWalker(
     fun expand(
         scope: SchemaScope,
         instance: JsonValue? = null,
-    ): List<SchemaScope> = ArrayList<SchemaScope>().also { expand(scope, instance, it, HashSet(), 0) }
+    ): List<SchemaScope> = ArrayList<SchemaScope>().also { expand(scope, instance, it, Seen(), 0) }
 
     private fun expand(
         scope: SchemaScope,
         instance: JsonValue?,
         out: MutableList<SchemaScope>,
-        seen: MutableSet<Visit>,
+        seen: Seen,
         depth: Int,
     ) {
         val node = scope.node
         if (!node.isObject || depth > MAX_DEPTH || out.size >= MAX_LEAVES) return
         val base = index.effectiveBase(scope.base, node)
-        if (!seen.add(Visit(node, base))) return
+        if (!seen.add(node, base)) return
         val resource = scope.resource
         val ref = node.get("\$ref")?.takeIf { it.isString }?.stringValue()
         val ignoresSiblings = ref != null && resource.legacy
@@ -92,11 +94,7 @@ internal class SchemaWalker(
                 if (instance is JsonObject) {
                     branches
                         .filterNot {
-                            mismatch(
-                                it,
-                                instance,
-                                depth,
-                            )
+                            mismatch(it, instance)
                         }.ifEmpty { branches }
                 } else {
                     branches
@@ -116,10 +114,9 @@ internal class SchemaWalker(
     private fun mismatch(
         branch: SchemaScope,
         instance: JsonObject,
-        depth: Int,
     ): Boolean {
         val leaves = ArrayList<SchemaScope>()
-        expand(branch, null, leaves, HashSet(), depth + 1)
+        expand(branch, null, leaves, Seen(), 0)
         return leaves.any { leaf ->
             !leaf.annotationOnly &&
                 leaf.node.get("properties")?.properties().orEmpty().any { (name, schema) ->

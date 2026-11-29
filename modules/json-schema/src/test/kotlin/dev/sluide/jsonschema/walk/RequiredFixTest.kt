@@ -221,4 +221,62 @@ class RequiredFixTest {
         val edits = RequiredFix.edits(store, ref, text, true, doc, emptyList(), a("n"))
         assertEquals("a: 1\n---\nk: 2\nn: 0\n", edits.fold(text) { acc, e -> acc.replaceRange(e.start, e.end, e.text) })
     }
+
+    @Test
+    fun `a path that does not fit the document gives no edits`() {
+        val text = "{\"l\": [{\"a\": 1}, {\"b\": 2}], \"o\": {\"c\": 3}}"
+        // a key into an array, an index into an object, an index past the end
+        assertEquals(text, fix(text, a("n"), listOf(key("l"), key("a"))))
+        assertEquals(text, fix(text, a("n"), listOf(key("o"), PathSegment.Index(0))))
+        assertEquals(text, fix(text, a("n"), listOf(key("l"), PathSegment.Index(5))))
+        // the second item is the one that gets the key
+        val expected = "{\"l\": [{\"a\": 1}, {\"b\": 2,\n  \"n\": \"\"\n}], \"o\": {\"c\": 3}}"
+        assertEquals(expected, fix(text, a("n"), listOf(key("l"), PathSegment.Index(1))))
+    }
+
+    @Test
+    fun `a schema that is not available gives no edits`() {
+        val (store, _) = FakeSchemas.single("{}")
+        val doc = JsonTrees.json("{}", JsonDialect.JSONC) { false }!!.single()
+        val none = FakeSchemas.ref("https://x.test/none.json")
+        assertEquals(emptyList<SchemaEdit>(), RequiredFix.edits(store, none, "{}", false, doc, emptyList(), a("a")))
+    }
+
+    @Test
+    fun `JSON a text that starts with a line break and block comments around the last member`() {
+        assertEquals("\n{\n  \"a\": \"\"\n}", fix("\n{}", a("a")))
+        assertEquals("{\n  \"k\": 1,\n  \"a\": \"\" /* a\n b */\n}", fix("{\n  \"k\": 1 /* a\n b */\n}", a("a")))
+        assertEquals(
+            "{\n  \"k\": 1, /* a */ /* b */\n  \"a\": \"\"\n}",
+            fix("{\n  \"k\": 1 /* a */ /* b */\n}", a("a")),
+        )
+        assertEquals("{\n  \"k\": 1, \t // c\n  \"a\": \"\"\n}", fix("{\n  \"k\": 1 \t // c\n}", a("a")))
+        assertEquals("{\n  \"a\": \"\" /* c */ \n}", fix("{ /* c */ }", a("a")))
+    }
+
+    @Test
+    fun `JSON a comma inside a comment is not the trailing comma and one after a comment is`() {
+        assertEquals("{\n  \"k\": 1, // x, y\n  \"a\": \"\"\n}", fix("{\n  \"k\": 1 // x, y\n}", a("a")))
+        assertEquals("{\n  \"k\": 1, /* , */\n  \"a\": \"\"\n}", fix("{\n  \"k\": 1 /* , */\n}", a("a")))
+        assertEquals("{\n  \"k\": 1 /* c */,\n  \"a\": \"\",\n}", fix("{\n  \"k\": 1 /* c */,\n}", a("a")))
+        assertEquals("{\n  \"k\": 1 // a,b\n  ,\n  \"a\": \"\",\n}", fix("{\n  \"k\": 1 // a,b\n  ,\n}", a("a")))
+    }
+
+    @Test
+    fun `YAML a flow mapping among others ignores the commas after it`() {
+        assertEquals("[{k: 1, a: \"\"}, {k: 2}]", fix("[{k: 1}, {k: 2}]", a("a"), listOf(PathSegment.Index(0)), true))
+        assertEquals("[{k: 1}, {k: 2, a: \"\"}]", fix("[{k: 1}, {k: 2}]", a("a"), listOf(PathSegment.Index(1)), true))
+    }
+
+    @Test
+    fun `YAML a block scalar with kept line breaks keeps its text`() {
+        assertEquals("k: |+\n  text\n\na: \"\"\n", fix("k: |+\n  text\n\n", a("a"), yaml = true))
+        assertEquals("k: >+\n  text\n\n\na: \"\"\n", fix("k: >+\n  text\n\n\n", a("a"), yaml = true))
+        assertEquals("k: |+\n  text\na: \"\"\n", fix("k: |+\n  text\n", a("a"), yaml = true))
+        assertEquals("k: |+\n  text\na: \"\"", fix("k: |+\n  text", a("a"), yaml = true))
+        // a clipped scalar does not keep them: the key goes right below its text
+        assertEquals("k: |\n  text\na: \"\"\n\n", fix("k: |\n  text\n\n", a("a"), yaml = true))
+        assertEquals("k: >\n  text\na: \"\"\n\n", fix("k: >\n  text\n\n", a("a"), yaml = true))
+        assertEquals("k: x+\na: \"\"\n\n", fix("k: x+\n\n", a("a"), yaml = true))
+    }
 }

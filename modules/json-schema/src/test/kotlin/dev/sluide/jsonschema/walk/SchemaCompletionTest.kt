@@ -333,4 +333,81 @@ class SchemaCompletionTest {
             j("""{'properties':{'objs':{'type':'array','items':{'properties':{'name':{},'b':{}},'enum':['plain']}}}}""")
         assertEquals(listOf("b"), labels(items(schema, "objs:\n  - name: x\n    ‸", yaml = true)))
     }
+
+    @Test
+    fun `a ref node of draft-07 gives its keys from the target only`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'§ref':'#/definitions/t','properties':{'ignored':{}}}},
+                'definitions':{'t':{'properties':{'used':{}}}}}""",
+            )
+        assertEquals(listOf("used"), labels(items(schema, j("""{'a':{'‸'}}"""))))
+    }
+
+    @Test
+    fun `scalar defaults are offered as values and others are not`() {
+        val schema =
+            j(
+                """{'properties':{'n':{'type':'integer','default':5},'b':{'type':'string','default':false},
+                'o':{'default':{'a':1}},'e':{'enum':['a','b'],'enumDescriptions':['A','B'],'default':'b'}}}""",
+            )
+        assertEquals(listOf("5"), labels(items(schema, j("""{'n':‸}"""))))
+        assertEquals(listOf("false"), labels(items(schema, j("""{'b':‸}"""))))
+        assertEquals(emptyList<String>(), labels(items(schema, j("""{'o':‸}"""))))
+        val e = items(schema, j("""{'e':‸}"""))
+        assertEquals(listOf("b", "a"), labels(e))
+        assertEquals(listOf("B", "A"), e.map { it.doc })
+    }
+
+    @Test
+    fun `enum with several types and untyped additionalProperties show their detail`() {
+        val schema =
+            j(
+                """{'properties':{'m':{'type':['string','number'],'enum':['a',1]},'f':{'additionalProperties':true},
+                't':{'title':'','description':'  ','type':'string'},'h':{'description':'<br>'},
+                'md':{'markdownDescription':'  ','description':'Fallback'}}}""",
+            )
+        val byLabel = items(schema, j("""{'‸'}""")).associateBy { it.label }
+        assertEquals("string | number", byLabel["m"]!!.detail)
+        assertNull(byLabel["f"]!!.detail)
+        assertNull(byLabel["t"]!!.doc)
+        assertNull(byLabel["h"]!!.doc)
+        assertEquals("Fallback", byLabel["md"]!!.doc)
+    }
+
+    @Test
+    fun `deprecated needs a true flag or a message string and enum needs a list`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'deprecated':false},'b':{'deprecated':true},'c':{'deprecationMessage':3},
+                'd':{'deprecated':'true'},'e':{'enum':'x'}}}""",
+            )
+        assertEquals(listOf("a", "c", "d", "e", "b"), labels(items(schema, j("""{'‸'}"""))))
+        assertEquals(emptyList<String>(), labels(items(schema, j("""{'e':‸}"""))))
+    }
+
+    @Test
+    fun `YAML plain scalars are safe or quoted by their syntax`() {
+        val cases =
+            listOf(
+                "x " to "\"x \"",
+                "a\nb" to "\"a\\nb\"",
+                "a\u007fb" to "\"a\u007fb\"",
+                "? x" to "\"? x\"",
+                "?x" to "?x",
+                ": x" to "\": x\"",
+                ":x" to ":x",
+                "a:" to "\"a:\"",
+                "-" to "\"-\"",
+                "- x" to "\"- x\"",
+                "-x" to "-x",
+                "a #b" to "\"a #b\"",
+                "a#b" to "a#b",
+                "a:b" to "a:b",
+                "a,b" to "a,b",
+            )
+        val values = cases.joinToString(",") { Literals.jsonString(it.first) }
+        val schema = """{"properties":{"e":{"enum":[$values]}}}"""
+        assertEquals(cases.map { it.second }, items(schema, "e: ‸", yaml = true).map { it.insert })
+    }
 }

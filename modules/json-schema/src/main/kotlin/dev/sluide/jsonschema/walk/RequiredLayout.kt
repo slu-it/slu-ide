@@ -2,6 +2,8 @@ package dev.sluide.jsonschema.walk
 
 import dev.sluide.jsonschema.SchemaEdit
 import dev.sluide.jsonyaml.JsonObject
+import dev.sluide.jsonyaml.JsonScalar
+import dev.sluide.jsonyaml.JsonValue
 
 /**
  * Where and how the lines `key: value` of new members are written into an existing object, in its layout: the line
@@ -74,18 +76,40 @@ internal object RequiredLayout {
         entries: List<String>,
     ): List<SchemaEdit> {
         val newline = newline(text)
-        val first = obj.members.first()
+        val first = obj.members.firstOrNull() ?: return emptyList()
         val indent = " ".repeat(first.keyStart - lineStart(text, first.keyStart))
-        val end =
-            obj.members
-                .last()
-                .value.end
-        // A block scalar's range may end after its last line break: the new lines then start right there.
-        if (end > 0 && text[end - 1] == '\n') {
-            return listOf(SchemaEdit(end, end, entries.joinToString("") { "$indent$it$newline" }))
+        val value = obj.members.last().value
+        val at = lineEnd(text, value.end)
+        // A `|+` or `>+` scalar keeps the blank lines below it as its text: the new lines go below them.
+        if (at < text.length && keepsBlankLines(text, value)) {
+            val resume = skipBlankLines(text, at + newline.length)
+            return listOf(SchemaEdit(resume, resume, entries.joinToString("") { "$indent$it$newline" }))
         }
-        val at = lineEnd(text, end)
         return listOf(SchemaEdit(at, at, entries.joinToString("") { "$newline$indent$it" }))
+    }
+
+    private fun keepsBlankLines(
+        text: String,
+        value: JsonValue,
+    ): Boolean {
+        if (value !is JsonScalar ||
+            !(text.startsWith("|", value.start) || text.startsWith(">", value.start))
+        ) {
+            return false
+        }
+        return '+' in text.substring(value.start, lineEnd(text, value.start))
+    }
+
+    private fun skipBlankLines(
+        text: String,
+        from: Int,
+    ): Int {
+        var at = from
+        while (true) {
+            val next = text.indexOf('\n', at)
+            if (next < 0 || text.substring(at, next).isNotBlank()) return at
+            at = next + 1
+        }
     }
 
     private fun merge(edits: List<SchemaEdit>): List<SchemaEdit> {

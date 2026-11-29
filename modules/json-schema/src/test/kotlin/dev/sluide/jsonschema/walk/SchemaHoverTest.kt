@@ -128,4 +128,35 @@ class SchemaHoverTest {
             markdown,
         )
     }
+
+    @Test
+    fun `the offsets at the edges of a key, a value, an item and the root`() {
+        val schema =
+            j(
+                """{'properties':{'plain':{'type':'integer'},'l':{'items':{'description':'Item.'},'description':'List.'}}}""",
+            )
+        val plain = "**plain**\n\nType: integer\n\nSchema: Fake"
+        // `{"plain":1}`: the key is [1, 8), the colon is 8, the value is [9, 10), the brace closes at 10
+        assertEquals(plain, hover(schema, j("""{'plai‸n':1}""")))
+        assertNull(hover(schema, j("""{'plain'‸:1}""")))
+        assertEquals(plain, hover(schema, j("""{'plain':‸1}""")))
+        assertNull(hover(schema, j("""{'plain':1‸}""")))
+        assertNull(hover(schema, j("""‸ {'plain':1}""")))
+        val list = "**l**\n\nList.\n\nType: array\n\nSchema: Fake"
+        val item = "**l**\n\nItem.\n\nSchema: Fake"
+        assertEquals(item, hover(schema, j("""{'l':[1,‸2]}""")))
+        assertEquals(item, hover(schema, j("""{'l':[‸1,2]}""")))
+        assertEquals(list, hover(schema, j("""{'l':[1‸,2]}""")))
+    }
+
+    @Test
+    fun `the root with only a description or only a title, and an item of a root array`() {
+        assertEquals(
+            "Only.\n\nType: object\n\nSchema: Fake",
+            hover(j("""{'description':'Only.','properties':{}}"""), j("""{‸ }""")),
+        )
+        assertEquals("**T**\n\nSchema: Fake", hover(j("""{'title':'T'}"""), j("""{‸ }""")))
+        assertEquals("Item.\n\nSchema: Fake", hover(j("""{'items':{'description':'Item.'}}"""), j("""[‸1]""")))
+        assertEquals("**T**\n\nSchema: Fake", hover(j("""{'properties':{'a':{'title':'T'}}}"""), j("""{'a‸':1}""")))
+    }
 }

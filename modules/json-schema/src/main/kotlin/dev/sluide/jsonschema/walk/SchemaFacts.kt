@@ -1,6 +1,7 @@
 package dev.sluide.jsonschema.walk
 
 import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.BooleanNode
 
 /** A value a schema allows: [node] is a scalar, [doc] the entry of `markdownEnumDescriptions`/`enumDescriptions`. */
 internal class AllowedValue(
@@ -85,8 +86,7 @@ internal object SchemaFacts {
 
     fun deprecated(scopes: List<SchemaScope>): Boolean =
         scopes.any {
-            it.node.get("deprecated")?.asBoolean(false) == true ||
-                it.node.get("deprecationMessage")?.isString == true
+            it.node.get("deprecated") == BooleanNode.TRUE || it.node.get("deprecationMessage")?.isString == true
         }
 
     /** The scalar values of `enum` and `const`, in schema order, without duplicates. */

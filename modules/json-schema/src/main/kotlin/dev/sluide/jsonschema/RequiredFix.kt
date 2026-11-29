@@ -34,22 +34,20 @@ object RequiredFix {
         path: List<PathSegment>,
         missing: List<String>,
     ): List<SchemaEdit> {
-        val root = doc.root ?: return emptyList()
-        val obj = valueAt(root, path) as? JsonObject ?: return emptyList()
+        val obj = valueAt(doc.root, path) as? JsonObject ?: return emptyList()
         val present = obj.members.map { it.key }.toSet()
         val keys = missing.distinct().filter { it !in present }
         if (keys.isEmpty()) return emptyList()
         val walker = SchemaWalker(SchemaIndexes.of(store, ref) ?: return emptyList())
         val entries =
             keys.map { key ->
-                val scopes = walker.schemasAt(path + PathSegment.Key(key), root)
+                val scopes = walker.schemasAt(path + PathSegment.Key(key), doc.root)
                 val name = if (yaml) Literals.yamlKey(key) else Literals.jsonString(key)
                 name + ": " + placeholder(scopes, yaml)
             }
         return when {
             !yaml -> RequiredLayout.json(text, obj, entries)
-            text.getOrNull(obj.start) == '{' -> RequiredLayout.yamlFlow(text, obj, entries)
-            obj.members.isEmpty() -> emptyList()
+            text.startsWith("{", obj.start) -> RequiredLayout.yamlFlow(text, obj, entries)
             else -> RequiredLayout.yamlBlock(text, obj, entries)
         }
     }
@@ -60,21 +58,24 @@ object RequiredFix {
     ): String {
         SchemaFacts.default(scopes)?.let { return Literals.render(it, yaml) }
         SchemaFacts.allowed(scopes).firstOrNull()?.let { return Literals.render(it.node, yaml) }
-        return when (SchemaFacts.types(scopes).firstOrNull()) {
-            "integer", "number" -> "0"
-            "boolean" -> "false"
-            "object" -> "{}"
-            "array" -> "[]"
-            "null" -> "null"
-            else -> "\"\""
-        }
+        return PLACEHOLDERS[SchemaFacts.types(scopes).firstOrNull()] ?: "\"\""
     }
 
+    private val PLACEHOLDERS =
+        mapOf(
+            "integer" to "0",
+            "number" to "0",
+            "boolean" to "false",
+            "object" to "{}",
+            "array" to "[]",
+            "null" to "null",
+        )
+
     private fun valueAt(
-        root: JsonValue,
+        root: JsonValue?,
         path: List<PathSegment>,
     ): JsonValue? =
-        path.fold(root as JsonValue?) { node, segment ->
+        path.fold(root) { node, segment ->
             when {
                 segment is PathSegment.Key && node is JsonObject -> {
                     node.members
