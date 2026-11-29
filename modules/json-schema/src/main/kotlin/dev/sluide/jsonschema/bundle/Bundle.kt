@@ -91,6 +91,9 @@ internal class Bundle(
         kind: String,
     ): KubernetesSchema? = kubernetesByUri[kubernetesUri(apiVersion, kind)]
 
+    /** Whether the bundle holds [uri]: a schema under any spelling or a `urn:sluide:k8s:` kind. */
+    fun holds(uri: String): Boolean = uri in kubernetesByUri || schemaFor(uri) != null
+
     /** The text of a bundled file (a schema, a Kubernetes kind or the catalog), null when it is not in the bundle. */
     fun read(file: String): ByteArray? = opener(file)?.use { it.readBytes() }
 
