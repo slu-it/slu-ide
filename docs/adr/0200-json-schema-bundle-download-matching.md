@@ -134,8 +134,8 @@ The library reports every failed branch, so the errors are filtered by exact rul
    reports valid keys that way). The cost: a real unknown key beside such a failure shows once the other mistake is
    fixed.
 3. **Places we cannot judge** are dropped, after 1 and 2: errors at a YAML alias (it "validates as anything" without
-   failing `required`), and, in an object with a `<<` merge key, its `required` errors and the unknown-key error for
-   `<<` itself. This is the merge-key limit: merged keys are not expanded, so what a merge may bring is never held
+   failing `required`), and, in an object of a YAML document with a `<<` merge key, its `required` errors and the unknown-key error for
+   `<<` itself (a `<<` key in JSON is an ordinary key: the caller says which it is, `validate(..., yaml, ...)`). This is the merge-key limit: merged keys are not expanded, so what a merge may bring is never held
    against the object (anchors and aliases are not expanded either).
 4. **Repeats**: one error per instance location, keyword and key.
 
@@ -144,7 +144,7 @@ cancel hook, so the step budget bounds how long a cancel waits, and `cancelled` 
 tree and after the check), evaluation depth 1000 (a recursive schema costs two per nesting level, so the 200 levels a
 text may nest fit; a `$ref` loop ends here with `ValidationLimitExceededException`, the `StackOverflowError` is
 caught as well), at most 1000 findings (the first in the text). `pattern` is matched through the regex package's timed
-search (a `CharSequence` that reads the clock and the cancel every 4096 reads, shared with the schema walker): each
+search (a `CharSequence` that reads the clock and the cancel every 4096 reads): each
 match gets 200 ms, and a pattern that runs out passes for the life of the compiled schema and is logged once per
 process, without pattern or text; the patterns of one validation also share a budget of 1 s, and once it is used up or
 the validation is cancelled every pattern passes for the rest of that run (the run reaches the shared regex factory

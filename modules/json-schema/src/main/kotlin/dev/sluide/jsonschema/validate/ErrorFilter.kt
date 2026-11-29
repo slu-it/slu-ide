@@ -76,10 +76,10 @@ internal object ErrorFilter {
                 group.branches
                     .values
                     .map { members -> members.filter { it !in gone } }
-                    .filter { it.isNotEmpty() }
             if (live.isEmpty()) continue
             if (live.any { branch -> branch.all { ignored.ignores(all[it]) } }) {
-                // A branch whose only errors are at places we cannot judge may well match: the group stands as met.
+                // A branch whose only errors are at places we cannot judge may well match, and so does one whose
+                // errors all went with a group inside it: the group stands as met.
                 live.forEach(gone::addAll)
                 if (group.head != null) gone += group.head
                 continue

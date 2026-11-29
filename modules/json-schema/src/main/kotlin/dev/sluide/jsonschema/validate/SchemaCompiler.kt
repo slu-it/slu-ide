@@ -34,33 +34,38 @@ internal class SchemaCompiler(
 ) {
     // The compiled schema (null: the library refused its text), the characters of text it was built from and
     // whether the library refused a part of it when it first ran.
-    private class Compiled(
-        val schema: Schema?,
+    internal class Compiled(
+        private val schema: Schema?,
         val chars: AtomicLong,
     ) {
         @Volatile
-        var broken = false
+        private var broken = false
+
+        /** The compiled schema, null when the library refused its text or one of its parts. */
+        val usable: Schema? get() = schema.takeUnless { broken }
+
+        /** The library refused a part of this very entry when it first ran; a newer entry is not touched. */
+        fun markBroken() {
+            broken = true
+        }
     }
 
     private val cache = Lru<Compiled>(capacity, maxChars) { it.chars.get() }
+
+    /** The entry of [ref]: its compiled schema and what became of it, null when its text is not available. */
+    fun compiled(
+        store: SchemaStore,
+        ref: SchemaRef,
+    ): Compiled? {
+        val key = keyOf(store, ref)
+        return cache[key] ?: build(store, ref, key)
+    }
 
     /** The compiled schema of [ref], or null when its text is not available or the library refuses it. */
     fun schema(
         store: SchemaStore,
         ref: SchemaRef,
-    ): Schema? {
-        val key = keyOf(store, ref)
-        val compiled = cache[key] ?: build(store, ref, key) ?: return null
-        return compiled.schema.takeUnless { compiled.broken }
-    }
-
-    /** Marks the compiled schema of [ref] as broken: the library refused one of its parts when it first ran. */
-    fun markBroken(
-        store: SchemaStore,
-        ref: SchemaRef,
-    ) {
-        cache[keyOf(store, ref)]?.broken = true
-    }
+    ): Schema? = compiled(store, ref)?.usable
 
     private fun keyOf(
         store: SchemaStore,

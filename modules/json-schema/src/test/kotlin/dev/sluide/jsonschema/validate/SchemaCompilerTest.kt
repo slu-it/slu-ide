@@ -193,11 +193,10 @@ class SchemaCompilerTest {
         assertNotNull(compiler.schema(store, fakeRef("s0.json")))
         assertNotNull(compiler.schema(store, fakeRef("s1.json")))
 
-        compiler.markBroken(store, fakeRef("s0.json"))
+        compiler.compiled(store, fakeRef("s0.json"))!!.markBroken()
 
         assertNull(compiler.schema(store, fakeRef("s0.json")))
         assertNotNull(compiler.schema(store, fakeRef("s1.json")))
-        compiler.markBroken(store, fakeRef("never-loaded.json"))
         assertEquals(1, reads(0))
     }
 
@@ -208,6 +207,29 @@ class SchemaCompilerTest {
         assertEquals(emptyList<SchemaFinding>(), validate(store, 0))
 
         assertNull(store.compiler.schema(store, fakeRef("s0.json")))
+    }
+
+    @Test
+    fun `only a missing part marks a schema broken, any other failure is let through`() {
+        val missing = com.networknt.schema.SchemaException(java.io.FileNotFoundException("part.json"))
+        val other = com.networknt.schema.SchemaException(IllegalStateException("disk gone"))
+        val plain = com.networknt.schema.SchemaException("text only")
+
+        assertEquals(
+            true,
+            dev.sluide.jsonschema.SchemaValidation
+                .isMissingPart(missing),
+        )
+        assertEquals(
+            false,
+            dev.sluide.jsonschema.SchemaValidation
+                .isMissingPart(other),
+        )
+        assertEquals(
+            false,
+            dev.sluide.jsonschema.SchemaValidation
+                .isMissingPart(plain),
+        )
     }
 
     @Test

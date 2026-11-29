@@ -39,10 +39,12 @@ class IgnoredTest {
 
     @Test
     fun `the merge key itself is no unknown key, another key is`() {
-        assertTrue(ignored.ignores(err(listOf("n"), "additionalProperties", "<<")))
-        assertTrue(ignored.ignores(err(listOf("n"), "unevaluatedProperties", "<<")))
-        assertFalse(ignored.ignores(err(listOf("n"), "additionalProperties", "other")))
-        assertFalse(ignored.ignores(err(listOf("n"), "additionalProperties")))
-        assertFalse(ignored.ignores(err(listOf("n"), "dependencies", "<<")))
+        assertTrue(ignored.ignores(err(listOf("m"), "additionalProperties", "<<")))
+        assertTrue(ignored.ignores(err(listOf("m"), "unevaluatedProperties", "<<")))
+        assertFalse(ignored.ignores(err(listOf("m"), "additionalProperties", "other")))
+        assertFalse(ignored.ignores(err(listOf("m"), "additionalProperties")))
+        assertFalse(ignored.ignores(err(listOf("m"), "dependencies", "<<")))
+        // an object without a merge key (every JSON object): "<<" is a key like any other
+        assertFalse(ignored.ignores(err(listOf("n"), "additionalProperties", "<<")))
     }
 }

@@ -40,8 +40,14 @@ internal object TreeConverter {
         val attach: (JsonNode) -> Unit,
     )
 
-    /** Converts [root] without recursion: a deep document cannot overflow the stack. */
-    fun convert(root: JsonValue): ConvertedTree {
+    /**
+     * Converts [root] without recursion: a deep document cannot overflow the stack. With [mergeKeys] (a YAML
+     * document) the objects that have a `<<` member are noted.
+     */
+    fun convert(
+        root: JsonValue,
+        mergeKeys: Boolean = false,
+    ): ConvertedTree {
         val unknown = mutableSetOf<List<String>>()
         val merged = mutableSetOf<List<String>>()
         var result: JsonNode? = null
@@ -53,7 +59,11 @@ internal object TreeConverter {
                 is JsonObject -> {
                     val node = factory.objectNode()
                     work.attach(node)
-                    if (value.members.any { it.key == Ignored.MERGE_KEY }) merged += work.steps?.toList().orEmpty()
+                    if (mergeKeys &&
+                        value.members.any { it.key == Ignored.MERGE_KEY }
+                    ) {
+                        merged += work.steps?.toList().orEmpty()
+                    }
                     for (member in value.members.asReversed()) {
                         stack.addLast(Work(member.value, Steps(member.key, work.steps)) { node.set(member.key, it) })
                     }

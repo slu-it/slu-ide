@@ -1,6 +1,7 @@
 package dev.sluide.jsonschema
 
 import com.networknt.schema.ExecutionContext
+import com.networknt.schema.SchemaException
 import com.networknt.schema.ValidationLimitExceededException
 import dev.sluide.jsonschema.validate.ErrorFilter
 import dev.sluide.jsonschema.validate.FindingMapper
@@ -10,6 +11,7 @@ import dev.sluide.jsonschema.validate.RawError
 import dev.sluide.jsonschema.validate.TreeConverter
 import dev.sluide.jsonschema.validate.ValidationLimits
 import dev.sluide.jsonyaml.JsonDocument
+import java.io.FileNotFoundException
 import java.util.Locale
 
 /** Validates a document against a schema (ADR 0200). */
@@ -26,7 +28,20 @@ object SchemaValidation {
         doc: JsonDocument,
         text: String,
         cancelled: () -> Boolean,
-    ): List<SchemaFinding>? = validate(store, ref, doc, cancelled, ValidationLimits())
+    ): List<SchemaFinding>? = validate(store, ref, doc, text, false, cancelled)
+
+    /**
+     * As above, for a document of [yaml] text or not: only YAML has the `<<` merge key, so only there an object with
+     * one is not asked for the keys the merge may bring.
+     */
+    fun validate(
+        store: SchemaStore,
+        ref: SchemaRef,
+        doc: JsonDocument,
+        text: String,
+        yaml: Boolean,
+        cancelled: () -> Boolean,
+    ): List<SchemaFinding>? = validate(store, ref, doc, cancelled, ValidationLimits(), yaml)
 
     internal fun validate(
         store: SchemaStore,
@@ -34,11 +49,13 @@ object SchemaValidation {
         doc: JsonDocument,
         cancelled: () -> Boolean,
         limits: ValidationLimits,
+        yaml: Boolean = false,
     ): List<SchemaFinding>? {
         if (cancelled()) return null
         val root = doc.root ?: return emptyList()
-        val schema = store.compiler.schema(store, ref) ?: return emptyList()
-        val tree = TreeConverter.convert(root)
+        val compiled = store.compiler.compiled(store, ref) ?: return emptyList()
+        val schema = compiled.usable ?: return emptyList()
+        val tree = TreeConverter.convert(root, mergeKeys = yaml)
         if (cancelled()) return null
         val raw =
             try {
@@ -55,10 +72,12 @@ object SchemaValidation {
             } catch (_: ValidationLimitExceededException) {
                 // The text is too much for the budget; the schema is fine for the next one.
                 return emptyList()
-            } catch (_: RuntimeException) {
+            } catch (failure: SchemaException) {
                 // A schema part that is neither in the bundle nor in the cache refuses the whole schema (the library
-                // loads parts on first use); only the library call is in the try, so our own bugs are not hidden.
-                store.compiler.markBroken(store, ref)
+                // loads parts on first use): that entry is broken until a download or an edit makes a new one. Any
+                // other failure is ours to see.
+                if (!isMissingPart(failure)) throw failure
+                compiled.markBroken()
                 return emptyList()
             } catch (_: StackOverflowError) {
                 return emptyList()
@@ -68,4 +87,7 @@ object SchemaValidation {
         if (cancelled()) return null
         return findings.sortedWith(compareBy({ it.start }, { it.end })).take(limits.maxFindings)
     }
+
+    /** Whether the library failed because a part of the schema is nowhere (its loader found no text for it). */
+    internal fun isMissingPart(failure: SchemaException): Boolean = failure.cause is FileNotFoundException
 }

@@ -135,6 +135,37 @@ class SchemaStaleTest {
     }
 
     @Test
+    fun `a schema with a part that is not downloaded yet works once the part is`() {
+        server.json("/part.json", """{"type":"string"}""")
+        val bundleFiles = mapOf("s0.json" to """{"${'$'}ref":"${server.base}/part.json"}""")
+        val store = fakeStore(cache, bundleFiles, client = server::client)
+        val ref = fakeRef("s0.json")
+        val part = SchemaRef("catalog:Part", "Part", server.base + "/part.json", SchemaOrigin.NOT_AVAILABLE)
+        assertEquals(emptyList<String>(), messages(store, ref, "1"))
+
+        store.download(part) { false }
+
+        assertEquals(listOf("string"), messages(store, ref, "1"))
+    }
+
+    @Test
+    fun `a run that fails after a download does not break the schema the download made`() {
+        server.json("/part.json", """{"type":"string"}""")
+        val bundleFiles = mapOf("s0.json" to """{"${'$'}ref":"${server.base}/part.json"}""")
+        val store = fakeStore(cache, bundleFiles, client = server::client)
+        val ref = fakeRef("s0.json")
+        val part = SchemaRef("catalog:Part", "Part", server.base + "/part.json", SchemaOrigin.NOT_AVAILABLE)
+        val before = store.compiler.compiled(store, ref)!!
+        store.download(part) { false }
+        assertEquals(listOf("string"), messages(store, ref, "1"))
+
+        // the run that started before the download fails after it
+        before.markBroken()
+
+        assertEquals(listOf("string"), messages(store, ref, "1"))
+    }
+
+    @Test
     fun `a schema that is too much for one text is not broken for the next`() {
         val items = (1..50).joinToString(",") { """{"type":"object"}""" }
         val store = fakeStore(cache, mapOf("s0.json" to """{"items":{"allOf":[$items]}}"""))

@@ -41,6 +41,7 @@ internal object SchemaFixtures {
         cache: Path,
         schemas: Map<String, String>,
         opened: (String) -> Unit = {},
+        client: () -> HttpClient = { HttpClient.newHttpClient() },
     ): SchemaStore {
         val rows =
             schemas.keys.joinToString(",") {
@@ -55,7 +56,7 @@ internal object SchemaFixtures {
                 opened(path)
                 files[path]?.let { ByteArrayInputStream(it.toByteArray()) }
             }
-        return SchemaStore(cache, { HttpClient.newHttpClient() }, DownloadLimits(), bundle)
+        return SchemaStore(cache, client, DownloadLimits(), bundle)
     }
 
     fun fakeRef(file: String) = bundled(file, "$BASE$file")
@@ -70,7 +71,8 @@ internal object SchemaFixtures {
         doc: JsonDocument,
         text: String,
         cancelled: () -> Boolean = { false },
-    ): List<SchemaFinding> = SchemaValidation.validate(store, ref, doc, text, cancelled)!!
+        yaml: Boolean = false,
+    ): List<SchemaFinding> = SchemaValidation.validate(store, ref, doc, text, yaml, cancelled)!!
 
     /** Validates the JSON [text] against the fake schema [schema]. */
     fun jsonFindings(

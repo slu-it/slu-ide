@@ -24,7 +24,7 @@ class SchemaAliasTest {
         text: String,
     ): List<SchemaFinding> {
         val store = fakeStore(cache, mapOf("s.json" to schema))
-        return check(store, fakeRef("s.json"), yaml(text).single(), text)
+        return check(store, fakeRef("s.json"), yaml(text).single(), text, yaml = true)
     }
 
     @Test
@@ -45,6 +45,14 @@ class SchemaAliasTest {
 
         assertEquals(listOf("type"), found.map { it.keyword })
         assertEquals("nope", text.substring(found.single().start, found.single().end))
+    }
+
+    @Test
+    fun `an anyOf inside a oneOf whose branches fail only at an alias leaves the outer branch matched`() {
+        val schema =
+            """{"oneOf":[{"type":"string"},{"properties":{"a":{"anyOf":[{"type":"string"},{"type":"integer"}]}}}]}"""
+
+        assertEquals(emptyList<SchemaFinding>(), findings(schema, "x: &x [1]\na: *x\n"))
     }
 
     @Test
@@ -137,6 +145,20 @@ class SchemaAliasTest {
 
         assertEquals(listOf("type"), found.map { it.keyword })
         assertEquals("many", text.substring(found.single().start, found.single().end))
+    }
+
+    @Test
+    fun `a literal merge key in a JSON text is an ordinary key`() {
+        val schema = """{"required":["image"],"additionalProperties":false,"properties":{"ports":{}}}"""
+        val store = fakeStore(cache, mapOf("s.json" to schema))
+        val text = """{"<<": 1}"""
+        val doc = SchemaFixtures.json(text)
+
+        val asJson = check(store, fakeRef("s.json"), doc, text)
+        val asYaml = check(store, fakeRef("s.json"), doc, text, yaml = true)
+
+        assertEquals(listOf("additionalProperties", "required"), asJson.map { it.keyword }.sorted())
+        assertEquals(emptyList<SchemaFinding>(), asYaml)
     }
 
     @Test
