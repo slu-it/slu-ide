@@ -105,6 +105,8 @@ dependencies {
     implementation(project(":modules:code-intelligence"))
     // The live checks of JSON and YAML editors: CodeIntelligenceWiring registers them as diagnostics sources (ADR 0196).
     implementation(project(":modules:json-yaml"))
+    // The bundled JSON Schemas, their catalog, matching and the download cache of the schema checks (ADR 0200).
+    implementation(project(":modules:json-schema"))
     // Saved secrets: values encrypted with one key in the OS secret store; Secrets is a singleton (ADR 0122).
     implementation(project(":modules:secrets"))
     // Encrypted files: EncryptedFileViewer is a FileViewer and EncryptedFiles a singleton, both found by component scan

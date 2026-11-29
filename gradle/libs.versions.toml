@@ -28,6 +28,8 @@ plantuml = "1.2026.10"
 pitest = "1.30.2"
 pitest-junit5 = "1.2.3"
 pitest-gradle = "1.19.0"
+# Validates JSON and YAML against JSON Schema in the json-schema module (ADR 0200); runs on Jackson 3, remote fetching off.
+json-schema-validator = "3.0.9"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -79,6 +81,8 @@ snakeyaml = { module = "org.yaml:snakeyaml" }
 # JDBC drivers of the Databases tab; versions from the Spring Boot BOM.
 postgresql = { module = "org.postgresql:postgresql" }
 mariadb-java-client = { module = "org.mariadb.jdbc:mariadb-java-client" }
+# The JSON Schema validator of json-schema (ADR 0200): Apache-2.0, Jackson 3, brings slf4j-api; fetchRemoteResources stays off.
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 pitest-entry = { module = "org.pitest:pitest-entry", version.ref = "pitest" }
 
 [bundles]
