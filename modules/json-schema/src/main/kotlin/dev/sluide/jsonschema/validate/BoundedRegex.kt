@@ -2,6 +2,8 @@ package dev.sluide.jsonschema.validate
 
 import com.networknt.schema.regex.RegularExpression
 import com.networknt.schema.regex.RegularExpressionFactory
+import dev.sluide.jsonschema.regex.MatchOutcome
+import dev.sluide.jsonschema.regex.TimedRegex
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
@@ -28,39 +30,23 @@ internal class BoundedRegex(
             if (skipped.get()) {
                 true
             } else {
-                try {
-                    compiled.matcher(Deadline(input, System.nanoTime() + budgetMillis * NANOS_PER_MILLI)).find()
-                } catch (_: Timeout) {
-                    skipped.set(true)
-                    onTimeout()
-                    true
+                when (TimedRegex.find(compiled, input, budgetMillis * NANOS_PER_MILLI)) {
+                    MatchOutcome.MATCH -> {
+                        true
+                    }
+
+                    MatchOutcome.NO_MATCH -> {
+                        false
+                    }
+
+                    MatchOutcome.TIMED_OUT, MatchOutcome.CANCELLED -> {
+                        skipped.set(true)
+                        onTimeout()
+                        true
+                    }
                 }
             }
         }
-    }
-
-    internal class Timeout : RuntimeException(null, null, false, false)
-
-    // The input as the matcher sees it; every CHECK_EVERY-th read looks at the clock, which costs next to nothing.
-    internal class Deadline(
-        private val text: CharSequence,
-        private val deadline: Long,
-    ) : CharSequence {
-        private var reads = 0
-
-        override val length: Int get() = text.length
-
-        override fun get(index: Int): Char {
-            if (++reads % CHECK_EVERY == 0 && System.nanoTime() > deadline) throw Timeout()
-            return text[index]
-        }
-
-        override fun subSequence(
-            startIndex: Int,
-            endIndex: Int,
-        ): CharSequence = Deadline(text.subSequence(startIndex, endIndex), deadline)
-
-        override fun toString() = text.toString()
     }
 
     /** The one place a skipped pattern is logged, once for the process and with neither pattern nor text. */
@@ -83,7 +69,6 @@ internal class BoundedRegex(
 
     companion object {
         private const val NANOS_PER_MILLI = 1_000_000L
-        private const val CHECK_EVERY = 4096
         private val log = System.getLogger(BoundedRegex::class.java.name)
         internal val once = OnceLog { log.log(System.Logger.Level.WARNING, it) }
 
