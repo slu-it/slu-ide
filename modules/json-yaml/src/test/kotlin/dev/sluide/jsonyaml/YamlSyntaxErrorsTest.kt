@@ -166,8 +166,10 @@ class YamlSyntaxErrorsTest {
     }
 
     @Test
-    fun `a 20 MB scalar is checked in linear time`() {
-        val text = "a: " + "x".repeat(20_000_000) + "\n"
+    fun `a 2 MB scalar is checked in linear time`() {
+        // 2 MB checks in 0.25 s here, far inside the 30 s limit even on slow runners and in parallel builds; a scan
+        // quadratic in the scalar would take hours (20 MB took 18 s and failed under the full build's load)
+        val text = "a: " + "x".repeat(2_000_000) + "\n"
         val findings = assertTimeoutPreemptively(Duration.ofSeconds(30)) { check(text) }
         assertEquals(emptyList(), findings)
     }

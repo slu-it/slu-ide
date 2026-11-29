@@ -47,7 +47,7 @@ class YamlKeyPathHostileTest {
         assertEquals(null, index.at(200_000))
     }
 
-    // Round 1 checks a 20 MB scalar through the same SnakeYAML stream (YamlSyntaxErrorsTest); the builder adds O(1) per
+    // Round 1 checks a 2 MB scalar through the same SnakeYAML stream (YamlSyntaxErrorsTest); the builder adds O(1) per
     // scalar, and 20 MB took 20 s and starved the 768 MB workers of the mutation run.
     @Test
     fun `indexes a 2 MB scalar`() {
