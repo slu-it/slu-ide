@@ -93,6 +93,9 @@ internal class SchemaDownloads(
         return AutoCloseable { listeners -= listener }
     }
 
+    /** Tells the listeners that a download or an update ended. */
+    fun tellEnded() = listeners.forEach { it() }
+
     fun stateOf(ref: SchemaRef): DownloadState? = states[ref.id]
 
     /** Starts the download of [ref] on a virtual thread, calls [done] when it ended; nothing while one runs. */
@@ -118,7 +121,7 @@ internal class SchemaDownloads(
                     DownloadResult(false, "The download failed.")
                 }
             if (result.ok) states.remove(ref.id) else states[ref.id] = DownloadState.Failed(result.message)
-            listeners.forEach { it() }
+            tellEnded()
             done()
         }
     }
@@ -136,6 +139,7 @@ class JsonSchemas internal constructor(
     val choices: SchemaChoices,
     /** The copies Open Schema makes of bundled and downloaded schemas. */
     val copies: SchemaCopies = SchemaCopies.default(),
+    private val update: (() -> Boolean) -> DownloadResult = store::updateAll,
     download: (SchemaRef, () -> Boolean) -> DownloadResult,
 ) {
     @Autowired
@@ -159,6 +163,21 @@ class JsonSchemas internal constructor(
 
     /** Calls [listener] on a virtual thread each time a download ends, done or failed, until the handle is closed. */
     fun onDownloaded(listener: () -> Unit): AutoCloseable = downloads.addListener(listener)
+
+    /**
+     * Fetches every downloaded schema again ([SchemaStore.updateAll]; [cancelled] stops it, the old files stay), then
+     * tells the listeners of [onDownloaded] as a download does. Off the FX thread; a crash is a plain message.
+     */
+    fun updateAll(cancelled: () -> Boolean): DownloadResult {
+        val result =
+            try {
+                update(cancelled)
+            } catch (_: Exception) {
+                DownloadResult(false, "The update failed.")
+            }
+        downloads.tellEnded()
+        return result
+    }
 
     /** How many listeners wait for a download to end (a window each); for the tests of the windows' lifecycle. */
     internal val downloadListeners: Int get() = downloads.listenerCount

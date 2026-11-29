@@ -1,5 +1,6 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.codeintelligence.InstallPrompts
 import dev.sluide.codeintelligence.REFORMAT_KEYS
@@ -8,6 +9,7 @@ import dev.sluide.fileviewers.FileView
 import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.WindowServices
 import dev.sluide.fileviewers.languages.PythonFileViewer
+import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.languageservers.FakeLanguageServers
 import dev.sluide.languageservers.FakeServer
 import dev.sluide.projectdata.ProjectDataStore
@@ -95,7 +97,7 @@ internal class CodeMenuUiTest {
         val opened = fx { PythonFileViewer().open(file) }
         view = opened
         robot.interact {
-            root.top = MenuBar(codeMenu(intelligence))
+            root.top = MenuBar(codeMenu(intelligence, updates(), null))
             root.bottom = elsewhere
             root.center = opened.node
             opened.host =
@@ -112,6 +114,8 @@ internal class CodeMenuUiTest {
         return area
     }
 
+    private fun updates() = SchemaUpdates(JsonSchemas(SchemaStore(dir.resolve("schemas"))), BackgroundTasks.forTests())
+
     private fun menu(): Menu = fx { (root.top as MenuBar).menus.single() }
 
     private fun showing(robot: FxRobot) = robot.interact { menu().onShowing.handle(null) }
@@ -123,7 +127,11 @@ internal class CodeMenuUiTest {
         setUpAndWait()
 
         assertEquals("Code", menu().text)
-        assertEquals(listOf("Reformat File", "Minify File", "Sort Keys"), menu().items.map { it.text })
+        assertEquals(
+            listOf("Reformat File", "Minify File", "Sort Keys", null, "Update Downloaded Schemas"),
+            menu().items.map { it.text },
+        )
+        assertEquals(null, menu().items.last().accelerator, "no key")
         assertEquals(REFORMAT_KEYS, menu().items[0].accelerator)
     }
 
@@ -132,7 +140,7 @@ internal class CodeMenuUiTest {
         servers = FakeLanguageServers(emptyList(), dir, dispatch = Platform::runLater) { FakeServer() }
         val prompts = InstallPrompts(ProjectDataStore(dir.resolve("p"), dir.resolve("shared.json"), emptyList()))
         intelligence = fx { CodeIntelligence(servers.servers, prompts) { false } }
-        fx { root.top = MenuBar(codeMenu(intelligence)) }
+        fx { root.top = MenuBar(codeMenu(intelligence, updates(), null)) }
     }
 
     @Test
@@ -140,7 +148,8 @@ internal class CodeMenuUiTest {
         setUp(robot, "a.json", "{\"a\":1}", focus = false)
 
         showing(robot)
-        assertTrue(menu().items.all { it.isDisable }, "disabled while showing")
+        assertTrue(menu().items.take(3).all { it.isDisable }, "disabled while showing")
+        assertFalse(item("Update Downloaded Schemas").isDisable, "the update needs no editor")
 
         robot.interact { menu().onHidden.handle(null) }
         assertTrue(menu().items.none { it.isDisable }, "enabled again so that the accelerator runs")
@@ -165,7 +174,7 @@ internal class CodeMenuUiTest {
 
         assertEquals(
             listOf("Reformat Selection", "Minify Selection", "Sort Keys in Selection"),
-            menu().items.map { it.text },
+            menu().items.take(3).map { it.text },
         )
     }
 

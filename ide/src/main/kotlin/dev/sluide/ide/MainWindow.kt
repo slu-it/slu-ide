@@ -383,6 +383,7 @@ class MainWindow(
                             selectOpened = ::selectOpenedFile,
                             panels = listOf(explorer.menuItem(), gitLog.gitLogMenuItem(), todos.menuItem()),
                             intelligence = codeIntelligence.intelligence,
+                            schemaUpdates = codeIntelligence.schemaUpdates,
                             findInFiles = findInFiles,
                             gitLog = gitLog,
                             tools = tools,

@@ -127,6 +127,13 @@ class JsonSchemasTest {
         val data = ProjectDataStore(cache.resolve("projects"), cache.resolve("shared.json"), emptyList())
         val schemas = JsonSchemas(data)
         assertTrue(schemas.catalog.entries().isNotEmpty())
+        val noAddress = SchemaTestRefs.notAvailable.copy(url = null)
+        schemas.downloads.startAndWait(noAddress)
+        assertEquals(
+            DownloadState.Failed("This schema has no address to download from."),
+            schemas.downloads.stateOf(noAddress),
+            "the bean downloads with the store",
+        )
         val project = cache.resolve("proj").also { it.createDirectories() }
         val file = project.resolve("package.json")
         schemas.addProjectFolder { project }
@@ -155,6 +162,70 @@ class JsonSchemasTest {
         val sources = chosen.schemasForHints(file, "{}", listOf(NO_HINTS), null).map { it?.source }
 
         assertEquals(listOf(SchemaOrigin.DOWNLOADED), sources)
+
+        val bundled = SchemaTestRefs.packageJson(chosen)
+        chosen.choices.set(file, SchemaChoice(bundled))
+        assertEquals(
+            listOf(SchemaOrigin.BUNDLED),
+            chosen.schemasForHints(file, "{}", listOf(NO_HINTS), null).map { it?.source },
+            "a bundled schema is not turned into a downloaded one",
+        )
+    }
+
+    @Test
+    fun `the default update is the store's, which has nothing to update in an empty cache`() {
+        val schemas = JsonSchemas(SchemaStore(cache))
+
+        assertEquals(
+            DownloadResult(true, "There are no downloaded schemas to update."),
+            schemas.updateAll { false },
+        )
+    }
+
+    @Test
+    fun `an update runs the store's update with the cancel, tells every listener and returns its result`() {
+        val seen = CopyOnWriteArrayList<Boolean>()
+        var stop = false
+        val result = DownloadResult(true, "Updated 2 downloaded schemas.", 3)
+        val schemas =
+            JsonSchemas(
+                SchemaStore(cache),
+                SchemaCatalog(),
+                InMemorySchemaChoices(),
+                SchemaCopies(cache.resolve("copies")),
+                update = { cancelled ->
+                    seen.add(cancelled())
+                    stop = true
+                    seen.add(cancelled())
+                    result
+                },
+            ) { _, _ -> error("no download") }
+        val told = CopyOnWriteArrayList<String>()
+        schemas.onDownloaded { told.add("one") }
+        schemas.onDownloaded { told.add("two") }
+
+        assertEquals(result, schemas.updateAll { stop })
+
+        assertEquals(listOf(false, true), seen.toList(), "the cancel flag is the caller's")
+        assertEquals(listOf("one", "two"), told.toList())
+    }
+
+    @Test
+    fun `an update that crashes becomes a plain message and still tells the listeners`() {
+        val schemas =
+            JsonSchemas(
+                SchemaStore(cache),
+                SchemaCatalog(),
+                InMemorySchemaChoices(),
+                SchemaCopies(cache.resolve("copies")),
+                update = { error("with a secret address https://example.invalid/token") },
+            ) { _, _ -> error("no download") }
+        val told = CopyOnWriteArrayList<String>()
+        schemas.onDownloaded { told.add("ended") }
+
+        assertEquals(DownloadResult(false, "The update failed."), schemas.updateAll { false })
+
+        assertEquals(listOf("ended"), told.toList())
     }
 
     private companion object {

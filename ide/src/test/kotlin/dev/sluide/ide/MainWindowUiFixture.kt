@@ -498,6 +498,7 @@ abstract class MainWindowUiFixture {
                 fontSettings,
                 editorArea,
                 jsonSchemas,
+                tasks,
             ).also(codeIntelligences::add)
         return MainWindow(
             projectService,

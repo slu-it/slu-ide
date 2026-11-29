@@ -2,6 +2,7 @@ package dev.sluide.ide
 
 import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.editorarea.EditorArea
+import dev.sluide.ide.codeintelligence.SchemaUpdates
 import dev.sluide.ide.codeintelligence.codeMenu
 import dev.sluide.ide.codeintelligence.navigateMenu
 import dev.sluide.ide.files.fileMenu
@@ -36,6 +37,7 @@ internal fun mainMenuBar(
     selectOpened: () -> Unit,
     panels: List<MenuItem>,
     intelligence: CodeIntelligence,
+    schemaUpdates: SchemaUpdates,
     findInFiles: FindInFilesEntry,
     gitLog: WindowGitLog,
     tools: WindowTools,
@@ -61,7 +63,7 @@ internal fun mainMenuBar(
             panels = panels,
         ),
         navigateMenu(intelligence, findInFiles, stage),
-        codeMenu(intelligence),
+        codeMenu(intelligence, schemaUpdates, stage),
         gitLog.gitMenu(),
         tools.terminalMenu(stage),
         tools.dockerSandboxMenu(stage),

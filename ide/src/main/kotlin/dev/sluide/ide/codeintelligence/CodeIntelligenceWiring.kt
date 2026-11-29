@@ -1,5 +1,6 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.codeintelligence.InstallPrompts
 import dev.sluide.editorarea.EditorArea
@@ -54,6 +55,7 @@ class CodeIntelligenceWiring(
     fontSettings: FontSettings,
     editorArea: EditorArea,
     jsonSchemas: JsonSchemas,
+    backgroundTasks: BackgroundTasks,
 ) : AutoCloseable {
     /** The window's servers; servers trust-gate on the window's project trust (ADR 0053). */
     val languageServers =
@@ -95,6 +97,9 @@ class CodeIntelligenceWiring(
 
     /** Opens the copies of Open Schema read-only; the window adds it to its code editors' extensions. */
     val schemaCopyExtension: CodeEditorExtension = SchemaCopyExtension(jsonSchemas.copies)
+
+    /** Code → Update Downloaded Schemas of the window. */
+    internal val schemaUpdates = SchemaUpdates(jsonSchemas, backgroundTasks)
 
     init {
         // The completion of `.jsh` editors, from the JShell view of their file; intelligence.close() ends it too.
