@@ -23,7 +23,8 @@ object RequiredFix {
      * `{}`, `[]` or `null`, else `""`. JSON: the object's commas (also a trailing one) and member indentation, or
      * the line's indentation plus one unit (two spaces, a tab after a tab) for an empty one; a one-line object becomes
      * multi-line. YAML block mapping: lines below its last member at the column of its first key; flow mapping
-     * (`{a: 1}`): `, key: value` inside the braces. Line breaks follow the text (CRLF stays CRLF).
+     * (`{a: 1}`): `, key: value` inside the braces, text with `,[]{}` quoted. A mapping that is an implicit pair of a flow
+     * sequence (`[a: 1]`) gets no edits. Line breaks follow the text (CRLF stays CRLF).
      */
     fun edits(
         store: SchemaStore,
@@ -39,15 +40,16 @@ object RequiredFix {
         val keys = missing.distinct().filter { it !in present }
         if (keys.isEmpty()) return emptyList()
         val walker = SchemaWalker(SchemaIndexes.of(store, ref) ?: return emptyList())
+        val flow = yaml && text.startsWith("{", obj.start)
         val entries =
             keys.map { key ->
                 val scopes = walker.schemasAt(path + PathSegment.Key(key), doc.root)
-                val name = if (yaml) Literals.yamlKey(key) else Literals.jsonString(key)
-                name + ": " + placeholder(scopes, yaml)
+                val name = if (yaml) Literals.yamlKey(key, flow) else Literals.jsonString(key)
+                name + ": " + placeholder(scopes, yaml, flow)
             }
         return when {
             !yaml -> RequiredLayout.json(text, obj, entries)
-            text.startsWith("{", obj.start) -> RequiredLayout.yamlFlow(text, obj, entries)
+            flow -> RequiredLayout.yamlFlow(text, obj, entries)
             else -> RequiredLayout.yamlBlock(text, obj, entries)
         }
     }
@@ -55,9 +57,10 @@ object RequiredFix {
     private fun placeholder(
         scopes: List<SchemaScope>,
         yaml: Boolean,
+        flow: Boolean,
     ): String {
-        SchemaFacts.default(scopes)?.let { return Literals.render(it, yaml) }
-        SchemaFacts.allowed(scopes).firstOrNull()?.let { return Literals.render(it.node, yaml) }
+        SchemaFacts.default(scopes)?.let { return Literals.render(it, yaml, flow) }
+        SchemaFacts.allowed(scopes).firstOrNull()?.let { return Literals.render(it.node, yaml, flow) }
         return PLACEHOLDERS[SchemaFacts.types(scopes).firstOrNull()] ?: "\"\""
     }
 

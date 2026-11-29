@@ -8,7 +8,7 @@ import dev.sluide.jsonyaml.JsonValue
 /**
  * Where and how the lines `key: value` of new members are written into an existing object, in its layout: the line
  * break of the text, the indentation of its members, JSON commas (also a trailing one) and comments at the end of the
- * object. Every function returns edits sorted by start that never overlap.
+ * object. Every function returns edits sorted by start that never overlap; none when the object cannot take a new line.
  */
 internal object RequiredLayout {
     /** [entries] are the finished members (`"a": 1` or `a: 1`) to append to [obj], a JSON object. */
@@ -23,14 +23,14 @@ internal object RequiredLayout {
         val parentIndent = indentOf(text, open)
         val unit = if ('\t' in parentIndent) "\t" else "  "
         val first = obj.members.firstOrNull()
+        val last = obj.members.lastOrNull()
         val memberIndent =
-            if (first != null && blankBefore(text, first.keyStart)) {
-                indentOf(text, first.keyStart)
+            if (last != null && blankBefore(text, last.keyStart)) {
+                indentOf(text, last.keyStart)
             } else {
                 parentIndent + unit
             }
         val braceOwnLine = blankBefore(text, close)
-        val last = obj.members.lastOrNull()
         val gapStart = last?.value?.end ?: (open + 1)
         val comma = last?.let { findComma(text, gapStart, close) } ?: -1
         val trailing = comma >= 0
@@ -46,6 +46,10 @@ internal object RequiredLayout {
         val base = if (trailing) comma + 1 else gapStart
         val at = if (commentOnlyRest(text, base)) lineEnd(text, base) else base
         val edits = ArrayList<SchemaEdit>()
+        // a first member on the brace line moves to a line of its own, like the new ones
+        if (first != null && !blankBefore(text, first.keyStart) && text.substring(open + 1, first.keyStart).isBlank()) {
+            edits += SchemaEdit(open + 1, first.keyStart, newline + memberIndent)
+        }
         if (last != null && !trailing) edits += SchemaEdit(gapStart, gapStart, ",")
         edits += SchemaEdit(at, at, body)
         if (!braceOwnLine) edits += SchemaEdit(close, close, newline + parentIndent)
@@ -77,6 +81,8 @@ internal object RequiredLayout {
     ): List<SchemaEdit> {
         val newline = newline(text)
         val first = obj.members.first()
+        // only `- ` markers may stand before the first key: `l: [a: 1]` is an implicit pair of a flow sequence
+        if (!onlyDashesBefore(text, first.keyStart)) return emptyList()
         val indent = " ".repeat(first.keyStart - lineStart(text, first.keyStart))
         val value = obj.members.last().value
         val at = lineEnd(text, value.end)
@@ -86,6 +92,15 @@ internal object RequiredLayout {
             return listOf(SchemaEdit(resume, resume, entries.joinToString("") { "$indent$it$newline" }))
         }
         return listOf(SchemaEdit(at, at, entries.joinToString("") { "$newline$indent$it" }))
+    }
+
+    private fun onlyDashesBefore(
+        text: String,
+        index: Int,
+    ): Boolean {
+        var rest = text.substring(lineStart(text, index), index).trimStart()
+        while (rest.startsWith("-")) rest = rest.removePrefix("-").trimStart()
+        return rest.isEmpty()
     }
 
     private fun keepsBlankLines(

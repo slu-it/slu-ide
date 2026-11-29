@@ -16,7 +16,7 @@ class RequiredFixTest {
             """{'properties':{'a':{'type':'string'},'n':{'type':'integer'},'f':{'type':'number'},'b':{'type':'boolean'},
             'o':{'type':'object'},'l':{'type':'array'},'z':{'type':'null'},'d':{'default':'x'},'dn':{'default':3},
             'e':{'enum':['p','q']},'u':{},'yes':{'default':'yes'},'od':{'default':{'k':1}},'ob':{'properties':{}},
-            'we\'ird':{},'x':{'properties':{'a':{'type':'string'}}},'t':{'type':['integer','string']}}}""",
+            'dc':{'default':'p,q'},'we\'ird':{},'x':{'properties':{'a':{'type':'string'}}},'t':{'type':['integer','string']}}}""",
         )
 
     private fun fix(
@@ -32,6 +32,15 @@ class RequiredFixTest {
         val edits = RequiredFix.edits(store, ref, text, yaml, doc, path, missing)
         assertSortedAndApart(edits)
         return edits.sortedByDescending { it.start }.fold(text) { acc, e -> acc.replaceRange(e.start, e.end, e.text) }
+    }
+
+    private fun edits(
+        text: String,
+        missing: List<String>,
+    ): List<SchemaEdit> {
+        val (store, ref) = FakeSchemas.single(schema)
+        val doc = JsonTrees.json(text, JsonDialect.JSONC) { false }!!.first()
+        return RequiredFix.edits(store, ref, text, false, doc, emptyList(), missing)
     }
 
     private fun assertSortedAndApart(edits: List<SchemaEdit>) {
@@ -75,9 +84,9 @@ class RequiredFixTest {
 
     @Test
     fun `JSON a one-line object becomes multi-line`() {
-        assertEquals("{\"k\": 1,\n  \"a\": \"\"\n}", fix("{\"k\": 1}", a("a")))
+        assertEquals("{\n  \"k\": 1,\n  \"a\": \"\"\n}", fix("{\"k\": 1}", a("a")))
         assertEquals(
-            "{\n  \"x\": {\"k\": 1,\n    \"a\": \"\"\n  }\n}",
+            "{\n  \"x\": {\n    \"k\": 1,\n    \"a\": \"\"\n  }\n}",
             fix("{\n  \"x\": {\"k\": 1}\n}", a("a"), listOf(key("x"))),
         )
     }
@@ -94,7 +103,7 @@ class RequiredFixTest {
         assertEquals("{\n  \"k\": 1, // note\n  \"a\": \"\",\n}", fix("{\n  \"k\": 1, // note\n}", a("a")))
         assertEquals("{\n  \"k\": 1,\n  \"a\": \"\"\n  // end\n}", fix("{\n  \"k\": 1\n  // end\n}", a("a")))
         assertEquals("{\n  \"k\": 1, /* c */\n  \"a\": \"\"\n}", fix("{\n  \"k\": 1 /* c */\n}", a("a")))
-        assertEquals("{\"k\": 1,\n  \"a\": \"\" /* c */\n}", fix("{\"k\": 1 /* c */}", a("a")))
+        assertEquals("{\n  \"k\": 1,\n  \"a\": \"\" /* c */\n}", fix("{\"k\": 1 /* c */}", a("a")))
         assertEquals("{ // c\n  \"a\": \"\"\n}", fix("{ // c\n}", a("a")))
     }
 
@@ -102,7 +111,7 @@ class RequiredFixTest {
     fun `JSON CRLF text gets CRLF line breaks`() {
         assertEquals("{\r\n  \"k\": 1,\r\n  \"a\": \"\"\r\n}", fix("{\r\n  \"k\": 1\r\n}", a("a")))
         assertEquals("{\r\n  \"a\": \"\"\r\n}", fix("{\r\n}", a("a")))
-        assertEquals("{\"k\": 1,\r\n  \"a\": \"\"\r\n}\r\n", fix("{\"k\": 1}\r\n", a("a")))
+        assertEquals("{\r\n  \"k\": 1,\r\n  \"a\": \"\"\r\n}\r\n", fix("{\"k\": 1}\r\n", a("a")))
     }
 
     @Test
@@ -121,7 +130,7 @@ class RequiredFixTest {
     fun `a key is written with JSON escapes and a key that is there already is skipped`() {
         assertEquals("{\n  \"we\\\"ird\": \"\"\n}", fix("{}", a("we\"ird")))
         assertEquals("{\"a\": 1}", fix("{\"a\": 1}", a("a")))
-        assertEquals("{\"a\": 1,\n  \"n\": 0\n}", fix("{\"a\": 1}", a("a", "n")))
+        assertEquals("{\n  \"a\": 1,\n  \"n\": 0\n}", fix("{\"a\": 1}", a("a", "n")))
     }
 
     @Test
@@ -230,7 +239,7 @@ class RequiredFixTest {
         assertEquals(text, fix(text, a("n"), listOf(key("o"), PathSegment.Index(0))))
         assertEquals(text, fix(text, a("n"), listOf(key("l"), PathSegment.Index(5))))
         // the second item is the one that gets the key
-        val expected = "{\"l\": [{\"a\": 1}, {\"b\": 2,\n  \"n\": \"\"\n}], \"o\": {\"c\": 3}}"
+        val expected = "{\"l\": [{\"a\": 1}, {\n  \"b\": 2,\n  \"n\": \"\"\n}], \"o\": {\"c\": 3}}"
         assertEquals(expected, fix(text, a("n"), listOf(key("l"), PathSegment.Index(1))))
     }
 
@@ -278,5 +287,77 @@ class RequiredFixTest {
         assertEquals("k: |\n  text\na: \"\"\n\n", fix("k: |\n  text\n\n", a("a"), yaml = true))
         assertEquals("k: >\n  text\na: \"\"\n\n", fix("k: >\n  text\n\n", a("a"), yaml = true))
         assertEquals("k: x+\na: \"\"\n\n", fix("k: x+\n\n", a("a"), yaml = true))
+    }
+
+    @Test
+    fun `JSON the member indentation is the one of the last member and members on the brace line move down`() {
+        assertEquals(
+            "{\n    \"a\": 1,\n  \"q\": 2,\n  \"n\": 0\n}",
+            fix("{\n    \"a\": 1,\n  \"q\": 2\n}", a("n")),
+        )
+        assertEquals("{\n \"a\": 1,\n \"q\": 2,\n \"n\": 0\n}", fix("{\"a\": 1,\n \"q\": 2\n}", a("n")))
+        // a comment between the brace and the first member is not touched
+        assertEquals("{ /* c */ \"a\": 1,\n  \"n\": 0\n}", fix("{ /* c */ \"a\": 1}", a("n")))
+    }
+
+    @Test
+    fun `JSON a comment that looks like it ends early and a nested object before a comment`() {
+        assertEquals("{\n  \"a\": 1, /*/ , */\n  \"n\": 0\n}", fix("{\n  \"a\": 1 /*/ , */\n}", a("n")))
+        assertEquals(
+            "{\"o\": {\n  \"a\": 1,\n  \"n\": \"\"\n} /* c */}",
+            fix("{\"o\": {\"a\": 1} /* c */}", a("n"), listOf(key("o"))),
+        )
+    }
+
+    @Test
+    fun `JSON an empty object with a blank line or a line break`() {
+        assertEquals(listOf(SchemaEdit(1, 1, "\n  \"a\": \"\"")), edits("{\n}", a("a")))
+        assertEquals("{\n  \"a\": \"\"\n\n}", fix("{\n\n}", a("a")))
+    }
+
+    @Test
+    fun `YAML an empty flow mapping that is not at the start`() {
+        assertEquals("j: {a: \"\"}\n", fix("j: {}\n", a("a"), listOf(key("j")), true))
+    }
+
+    @Test
+    fun `YAML a block scalar with kept line breaks below the first line or inside a nested mapping`() {
+        assertEquals("a: 1\nk: |+\n  text\n\nn: 0\n", fix("a: 1\nk: |+\n  text\n\n", a("n"), yaml = true))
+        assertEquals(
+            "o:\n  k: |+\n    text\n\n  n: \"\"\nz: 1\n",
+            fix("o:\n  k: |+\n    text\n\nz: 1\n", a("n"), listOf(key("o")), true),
+        )
+    }
+
+    @Test
+    fun `YAML an implicit pair in a flow sequence gets no edits`() {
+        assertEquals("l: [a: 1]\n", fix("l: [a: 1]\n", a("n"), listOf(key("l"), PathSegment.Index(0)), true))
+        assertEquals("[a: 1, b: 2]", fix("[a: 1, b: 2]", a("n"), listOf(PathSegment.Index(1)), true))
+        // a block mapping in a sequence item and a flow mapping in a sequence are fine
+        assertEquals("- a: 1\n  n: \"\"\n", fix("- a: 1\n", a("n"), listOf(PathSegment.Index(0)), true))
+        assertEquals(
+            "- - a: 1\n    n: \"\"\n",
+            fix("- - a: 1\n", a("n"), listOf(PathSegment.Index(0), PathSegment.Index(0)), true),
+        )
+    }
+
+    @Test
+    fun `YAML a placeholder with a flow indicator is quoted in a flow mapping only`() {
+        assertEquals("{k: 1, dc: \"p,q\"}", fix("{k: 1}", a("dc"), yaml = true))
+        assertEquals("{dc: \"p,q\"}", fix("{}", a("dc"), yaml = true))
+        assertEquals("k: 1\ndc: p,q\n", fix("k: 1\n", a("dc"), yaml = true))
+    }
+
+    @Test
+    fun `the placeholder comes from the branch the document selects`() {
+        val branches =
+            j(
+                """{'oneOf':[{'properties':{'kind':{'const':'a'},'x':{'default':'A'}}},
+                {'properties':{'kind':{'const':'b'},'x':{'default':'B'}}}]}""",
+            )
+        assertEquals(
+            "{\n  \"kind\":\"b\",\n  \"x\": \"B\"\n}",
+            fix("{\"kind\":\"b\"}", a("x"), schemaText = branches),
+        )
     }
 }
