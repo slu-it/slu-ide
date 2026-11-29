@@ -18,6 +18,8 @@ import org.springframework.stereotype.Component
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The longest text (in characters) that JSON and YAML editors check, complete, hover and report schemas for. */
 internal const val SCHEMA_TEXT_LIMIT = 5 * 1024 * 1024
@@ -185,6 +187,24 @@ class JsonSchemas internal constructor(
         downloads.tellEnded()
         return result
     }
+
+    private val choiceListenerCount = AtomicInteger()
+
+    /** Calls [listener] with the file after each choice change, from any window, until the handle is closed. */
+    fun onChoiceChanged(listener: (Path) -> Unit): AutoCloseable {
+        val handle = choices.addListener(listener)
+        choiceListenerCount.incrementAndGet()
+        val closed = AtomicBoolean()
+        return AutoCloseable {
+            if (closed.compareAndSet(false, true)) {
+                handle.close()
+                choiceListenerCount.decrementAndGet()
+            }
+        }
+    }
+
+    /** How many listeners wait for a choice to change (a window each); for the tests of the windows' lifecycle. */
+    internal val choiceListeners: Int get() = choiceListenerCount.get()
 
     /** How many listeners wait for a download to end (a window each); for the tests of the windows' lifecycle. */
     internal val downloadListeners: Int get() = downloads.listenerCount

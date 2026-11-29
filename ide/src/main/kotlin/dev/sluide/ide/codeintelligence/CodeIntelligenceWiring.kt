@@ -93,7 +93,7 @@ class CodeIntelligenceWiring(
      */
     private val projectFolderRegistered = jsonSchemas.addProjectFolder { projectService.projectFolder.get() }
     private val choicesChanged =
-        jsonSchemas.choices.addListener { file -> Platform.runLater { intelligence.refreshSources(file) } }
+        jsonSchemas.onChoiceChanged { file -> Platform.runLater { intelligence.refreshSources(file) } }
 
     /** Opens the copies of Open Schema read-only; the window adds it to its code editors' extensions. */
     val schemaCopyExtension: CodeEditorExtension = SchemaCopyExtension(jsonSchemas.copies)

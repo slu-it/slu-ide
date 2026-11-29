@@ -10,6 +10,7 @@ import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
+import javafx.scene.control.ListCell
 import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
@@ -147,6 +148,20 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
                     .orEmpty()
             }.get()
 
+    /** The label of the row that is selected in the shown chooser (the cell that is selected, the list is virtual). */
+    private fun selectedLabel(): String? =
+        WaitForAsyncUtils
+            .asyncFx<String?> {
+                checkNotNull(chooserPopup())
+                    .content
+                    .single()
+                    .lookupAll(".list-cell")
+                    .filterIsInstance<ListCell<*>>()
+                    .firstOrNull { it.isSelected && !it.isEmpty }
+                    ?.lookup(".caret-popup-label")
+                    ?.let { (it as Label).text }
+            }.get()
+
     private fun typeInChooser(
         robot: FxRobot,
         text: String,
@@ -174,9 +189,7 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
             assertTrue(labels.size < 20, "and drops the rest: ${labels.size}")
         }
         typeInChooser(robot, "github work")
-        eventually(robot) {
-            assertEquals("GitHub Workflow", chooserLabels().firstOrNull(), "the best match is first and selected")
-        }
+        eventually(robot) { assertEquals("GitHub Workflow", selectedLabel(), "the best match is selected") }
         pressInChooser(robot, KeyCode.ENTER)
     }
 
@@ -190,13 +203,20 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
 
         eventually(robot) { assertEquals("Schema: GitHub Workflow", statusLabel(robot)) }
         eventually(robot) { assertTrue(underlined(robot), "a workflow needs on and jobs") }
+
+        // The chooser opened again has the current choice selected before anything is typed.
+        clickStatus(robot)
+        fireMenuItem(robot, "Choose Schema…")
+        eventually(robot) { assertEquals("GitHub Workflow", selectedLabel(), "the current choice is selected") }
+        assertTrue(chooserLabels().any { "work" !in it.lowercase() }, "nothing typed: rows that do not match work show")
+        pressInChooser(robot, KeyCode.ESCAPE)
     }
 
     @Test
     fun `a choice made in the window is kept in the project's data, where a second app instance reads it`(
         robot: FxRobot,
     ) {
-        val area = open(robot, "package.json", "{\"name\": \"a\"}")
+        open(robot, "package.json", "{\"name\": \"a\"}")
         chooseWorkflow(robot)
         eventually(robot) { assertEquals("Schema: GitHub Workflow", statusLabel(robot)) }
 
@@ -204,7 +224,28 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
         val read = ProjectSchemaChoices(later, catalog).also { it.addProjectFolder { project } }
         val file = project.resolve("package.json")
         assertEquals("GitHub Workflow", read[file]?.ref?.name)
-        assertNotNull(area)
+    }
+
+    @Test
+    fun `closing the window's code intelligence stops it listening for choices`(robot: FxRobot) {
+        open(robot, "package.json", "{\"name\": \"a\"}")
+        assertEquals(1, jsonSchemas.choiceListeners)
+
+        WaitForAsyncUtils.asyncFx { codeIntelligences.single().close() }.get()
+
+        assertEquals(0, jsonSchemas.choiceListeners)
+    }
+
+    @Test
+    fun `after the window closed its folder no longer holds choices, they stay in memory`(robot: FxRobot) {
+        open(robot, "package.json", "{\"name\": \"a\"}")
+        val file = project.resolve("package.json")
+        WaitForAsyncUtils.asyncFx { codeIntelligences.single().close() }.get()
+
+        jsonSchemas.choices.set(file, SchemaChoice(catalog.entries().first { it.name == "GitHub Workflow" }))
+
+        assertEquals(null, projectData.fileData(file, project), "nothing was written to the project")
+        assertEquals("GitHub Workflow", jsonSchemas.choices[file]?.ref?.name)
     }
 
     @Test
