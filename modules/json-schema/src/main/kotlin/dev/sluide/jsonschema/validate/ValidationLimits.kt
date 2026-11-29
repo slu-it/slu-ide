@@ -12,4 +12,5 @@ internal data class ValidationLimits(
     val maxSteps: Long = 50_000_000,
     val maxDepth: Int = 1000,
     val maxFindings: Int = 1000,
+    val patternBudgetMillis: Long = 1000,
 )

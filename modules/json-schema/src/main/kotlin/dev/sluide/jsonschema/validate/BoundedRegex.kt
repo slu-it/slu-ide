@@ -26,25 +26,41 @@ internal class BoundedRegex(
                 return RegularExpression { true }
             }
         val skipped = AtomicBoolean()
-        return RegularExpression { input ->
-            if (skipped.get()) {
+        return RegularExpression { input -> matches(compiled, skipped, input) }
+    }
+
+    // A match inside the run of this thread: it ends with the run's budget or cancel and spends from the budget. Only
+    // a match that is slow on its own (the run still has budget and is not cancelled) skips the pattern for good.
+    private fun matches(
+        compiled: Pattern,
+        skipped: AtomicBoolean,
+        input: String,
+    ): Boolean {
+        val run = PatternRun.current()
+        if (skipped.get() || run?.over() == true) return true
+        val started = System.nanoTime()
+        val budget = minOf(budgetMillis * NANOS_PER_MILLI, run?.remainingNanos() ?: Long.MAX_VALUE)
+        val outcome = TimedRegex.find(compiled, input, budget, run?.cancelled ?: { false })
+        run?.spend(System.nanoTime() - started)
+        return when (outcome) {
+            MatchOutcome.MATCH -> {
                 true
-            } else {
-                when (TimedRegex.find(compiled, input, budgetMillis * NANOS_PER_MILLI)) {
-                    MatchOutcome.MATCH -> {
-                        true
-                    }
+            }
 
-                    MatchOutcome.NO_MATCH -> {
-                        false
-                    }
+            MatchOutcome.NO_MATCH -> {
+                false
+            }
 
-                    MatchOutcome.TIMED_OUT, MatchOutcome.CANCELLED -> {
-                        skipped.set(true)
-                        onTimeout()
-                        true
-                    }
+            MatchOutcome.CANCELLED -> {
+                true
+            }
+
+            MatchOutcome.TIMED_OUT -> {
+                if (run?.exhausted() != true) {
+                    skipped.set(true)
+                    onTimeout()
                 }
+                true
             }
         }
     }

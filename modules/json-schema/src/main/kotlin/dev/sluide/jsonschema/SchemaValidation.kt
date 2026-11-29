@@ -4,6 +4,7 @@ import com.networknt.schema.ExecutionContext
 import com.networknt.schema.ValidationLimitExceededException
 import dev.sluide.jsonschema.validate.ErrorFilter
 import dev.sluide.jsonschema.validate.FindingMapper
+import dev.sluide.jsonschema.validate.PatternRun
 import dev.sluide.jsonschema.validate.RawError
 import dev.sluide.jsonschema.validate.TreeConverter
 import dev.sluide.jsonschema.validate.ValidationLimits
@@ -40,9 +41,11 @@ object SchemaValidation {
         val findings =
             try {
                 val raw =
-                    schema.validate(tree.node) { context: ExecutionContext ->
-                        context.executionConfig { config ->
-                            config.maxEvaluationDepth(limits.maxDepth).maxEvaluationSteps(limits.maxSteps)
+                    PatternRun.around(PatternRun(cancelled, limits.patternBudgetMillis)) {
+                        schema.validate(tree.node) { context: ExecutionContext ->
+                            context.executionConfig { config ->
+                                config.maxEvaluationDepth(limits.maxDepth).maxEvaluationSteps(limits.maxSteps)
+                            }
                         }
                     }
                 val errors = ErrorFilter.filter(raw.map(RawError::of).filter { it.loc !in tree.unknown })

@@ -1,8 +1,12 @@
 package dev.sluide.jsonschema.validate
 
 import dev.sluide.jsonschema.SchemaFinding
+import dev.sluide.jsonschema.SchemaValidation
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -131,6 +135,122 @@ class SchemaRegexTest {
         assertFalse(roomy.matches("a".repeat(20_000) + "b"))
         assertTrue(roomy.matches("a".repeat(20_000)))
         assertEquals(0, timeouts.get())
+    }
+
+    private fun slowStrings(count: Int) = "[" + (1..count).joinToString(",") { "\"${"a".repeat(21)}b\"" } + "]"
+
+    private val slowItems = """{"items":{"pattern":"^(.*a){25}${'$'}"}}"""
+
+    @Test
+    fun `a slow pattern over many strings is cancelled within a moment`() {
+        val store = SchemaFixtures.fakeStore(cache, mapOf("s.json" to slowItems))
+        val doc = SchemaFixtures.json(slowStrings(300))
+        val started = System.nanoTime()
+
+        val found =
+            SchemaValidation.validate(store, SchemaFixtures.fakeRef("s.json"), doc, {
+                System.nanoTime() - started > 100_000_000L
+            }, ValidationLimits())
+
+        assertNull(found)
+        assertTrue(
+            (System.nanoTime() - started) / 1_000_000 < 1500,
+            "took ${(System.nanoTime() - started) / 1_000_000} ms",
+        )
+    }
+
+    @Test
+    fun `the patterns of one validation share a budget, then every pattern passes`() {
+        val store = SchemaFixtures.fakeStore(cache, mapOf("s.json" to slowItems))
+        val doc = SchemaFixtures.json(slowStrings(300))
+        val started = System.nanoTime()
+
+        val found =
+            SchemaValidation.validate(store, SchemaFixtures.fakeRef("s.json"), doc, {
+                false
+            }, ValidationLimits(patternBudgetMillis = 100))!!
+
+        assertTrue(
+            (System.nanoTime() - started) / 1_000_000 < 1500,
+            "took ${(System.nanoTime() - started) / 1_000_000} ms",
+        )
+        assertTrue(found.size in 1..299, "findings: ${found.size}")
+    }
+
+    @Test
+    fun `a cancel in the middle of a match does not skip the pattern for later runs`() {
+        val factory = BoundedRegex(200) { timeouts.incrementAndGet() }
+        val regex = factory.getRegularExpression("^(.*a){25}$")
+
+        val during = PatternRun.around(PatternRun({ true }, 1000)) { regex.matches("a".repeat(40) + "b") }
+        val after = regex.matches("short")
+
+        assertTrue(during)
+        assertFalse(after)
+        assertEquals(0, timeouts.get())
+    }
+
+    @Test
+    fun `a budget that is used up does not skip the pattern for later runs`() {
+        val regex = BoundedRegex(200) { timeouts.incrementAndGet() }.getRegularExpression("^(.*a){25}$")
+
+        val during = PatternRun.around(PatternRun({ false }, 30)) { regex.matches("a".repeat(40) + "b") }
+        val after = regex.matches("short")
+
+        assertTrue(during)
+        assertFalse(after)
+        assertEquals(0, timeouts.get())
+    }
+
+    @Test
+    fun `a pattern that is slow on its own is still skipped for good inside a run with budget to spare`() {
+        val regex = BoundedRegex(50) { timeouts.incrementAndGet() }.getRegularExpression("^(.*a){25}$")
+
+        PatternRun.around(PatternRun({ false }, 60_000)) { regex.matches("a".repeat(40) + "b") }
+
+        assertTrue(regex.matches("short"))
+        assertEquals(1, timeouts.get())
+    }
+
+    @Test
+    fun `once the budget is used every other pattern of the run passes without a look`() {
+        val factory = BoundedRegex(200) { timeouts.incrementAndGet() }
+        val slow = factory.getRegularExpression("^(.*a){25}$")
+        val plain = factory.getRegularExpression("^x$")
+
+        val inRun =
+            PatternRun.around(PatternRun({ false }, 30)) {
+                slow.matches("a".repeat(40) + "b")
+                plain.matches("y")
+            }
+
+        assertTrue(inRun)
+        assertFalse(plain.matches("y"))
+    }
+
+    @Test
+    fun `a cancelled run passes every pattern at once`() {
+        val plain = BoundedRegex(200) { timeouts.incrementAndGet() }.getRegularExpression("^x$")
+
+        assertTrue(PatternRun.around(PatternRun({ true }, 1000)) { plain.matches("y") })
+        assertFalse(plain.matches("y"))
+    }
+
+    @Test
+    fun `a run is the thread's only while it is around, also after a failure`() {
+        assertNull(PatternRun.current())
+        val outer = PatternRun({ false }, 10)
+        val inner = PatternRun({ false }, 20)
+
+        PatternRun.around(outer) {
+            assertSame(outer, PatternRun.current())
+            PatternRun.around(inner) { assertSame(inner, PatternRun.current()) }
+            assertSame(outer, PatternRun.current())
+        }
+        assertNull(PatternRun.current())
+
+        assertThrows(IllegalStateException::class.java) { PatternRun.around(outer) { error("boom") } }
+        assertNull(PatternRun.current())
     }
 
     @Test
