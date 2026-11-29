@@ -86,6 +86,26 @@ Rejected:
 - **A generic "focused extended editor" for Back:** only editors whose jumps the window records need it; key path
   jumps keep going through the host as before.
 
+## Amendment: the YAML source (round 5, P4)
+`YamlAnchorSymbols` in `ide` is the first source (registered for YAML files in `CodeIntelligenceWiring`), over
+json-yaml's `YamlAnchors` index. See [../features/yaml-anchors.md](../features/yaml-anchors.md).
+- **Binding:** an alias binds to the nearest preceding definition in its `---` document (the index's rule, not ours).
+  On an alias or an anchor, `usages` are the bound aliases and `renamable` is true; an undefined alias has no
+  definition, lists the other undefined aliases of its name in the document and is not renamable.
+- **Rename refusals** (re-indexed on the snapshot): an incomplete index (a syntax error: the file may have more aliases
+  after it), `YamlAnchors.nameError`, a name that already is an anchor of the document, and an alias after the anchor
+  that uses the new name without an anchor (renaming would bind it). Edits: one per name span of
+  the anchor and its bound aliases, in text order; `&` and `*` stay.
+- **Cache:** `YamlAnchorIndexCache` keeps the last (text, index) pair, compared with `==` (String checks identity
+  first), thread-safe. The window-wide cache keeps one text and its index until the next question. A cancelled index is
+  not kept. Shortcut+hover asks on every mouse move; the hover and the completion share the cache. Over
+  `SCHEMA_TEXT_LIMIT` (5 MiB) `symbolAt` answers null and the anchor hover and completion stay out. The completion
+  indexes only when the caret follows `*` and name characters.
+- **Composition:** hover and completion sources are first-registered-wins per file, and YAML already had the schema's.
+  `YamlHover` returns the anchor part, then the schema's part after a `---` rule; `YamlCompletionSource` answers the
+  anchors when `YamlAnchors.aliasPlace` finds an alias place at the caret and otherwise gives the schema's function the
+  file, text and caret read on the FX thread. The trigger characters are the schema's plus `*`. JSON keeps its sources.
+
 ## Consequences
 - A source gets the keys, the context menu items and the Navigate items without its own UI; P4 of round 5 plugs the
   YAML anchors in (amended there with the YAML part).

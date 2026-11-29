@@ -282,6 +282,7 @@ updated when the summary or keywords no longer fit.
 | [ebook-reader.md](features/ebook-reader.md) | EPUB files open in a reader tab: the book as one page, Contents panel, remembered position, start mark | `EpubFileViewer`, `EpubFileView`, EPUB, Contents, Book Style, `ebook` field, start mark, DRM, Read Aloud, Back to reading, search, `BookSearch` |
 | [json-preview.md](features/json-preview.md) | Formatted, foldable view of JSON | `.json`, `.jsonc`, folds, Collapse All, Copy Formatted |
 | [xml-preview.md](features/xml-preview.md) | Formatted, foldable view of XML | `.xml`, `.xsd`, `.fxml`, folds, Copy Formatted |
+| [yaml-anchors.md](features/yaml-anchors.md) | YAML anchors and aliases as symbols: go to definition, usages, occurrences, rename, alias hover, `*` completion | `&anchor`, `*alias`, `<<: *base`, Shortcut+B, Alt+F7, Shift+F6, binding rule, `YamlAnchorSymbols`, `YamlHover`, `YamlCompletionSource` |
 | [yaml-preview.md](features/yaml-preview.md) | Formatted, foldable view of YAML | `.yml`, `.yaml`, anchors, `---` documents, Copy Formatted, Resolved, merge keys |
 | [svg-png-export.md](features/svg-png-export.md) | SVG exported as PNG at 100/200/300 % or a custom size (locked ratio) | Export → PNG, `@2x`, `@3x`, PNG Custom…, custom size, `-32x32`, favicon, transparent background |
 | [github-actions-graph.md](features/github-actions-graph.md) | Graph preview of GitHub Actions workflows | `.github/workflows`, jobs, `needs`, `uses:`, Fetch References, click to source |

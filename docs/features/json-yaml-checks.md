@@ -55,7 +55,8 @@ where every line is parsed on its own and gets its own error.
 - Documents of a multi-document file are checked each on its own (anchors do not carry over).
 - The two anchor warnings come from `YamlAnchors`' index (an alias binds to the nearest earlier anchor of its name in
   its document). They are left out while the text has a syntax error, and they only use the room the 1000-finding cap
-  leaves: other findings are never pushed out. A redefined anchor that nothing uses gets both warnings.
+  leaves: other findings are never pushed out. A redefined anchor that nothing uses gets both warnings. Go to
+  Definition, usages and Rename of anchors: [yaml-anchors.md](yaml-anchors.md).
 
 ## Display and quick fixes
 - **Display:** the diagnostics look of [code-intelligence.md](code-intelligence.md): a red wavy underline for errors,

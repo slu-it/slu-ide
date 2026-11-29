@@ -18,8 +18,8 @@ YAML files show their highlighted source with a formatted, foldable view beside 
   highlighting: keys, quoted and block scalars, booleans and null, numbers, anchors, aliases, tags and directives.
   Flow collections (`{a: 1}`, `[x, y]`) are shown expanded; empty ones stay `{}` and `[]`. Scalars show as written
   (quotes, escapes, `0x1F`); multi-line scalars and block scalars (`|`, `>`) are indented under their key. Anchors and
-  aliases show as written and the written view never expands them (`<<: *base`; **Resolved** below does). Duplicate
-  keys are kept. Comments are left out.
+  aliases show as written and the written view never expands them (`<<: *base`; **Resolved** below does); in the
+  editor they are symbols ([yaml-anchors.md](yaml-anchors.md)). Duplicate keys are kept. Comments are left out.
 - **Collections:** a non-empty mapping or sequence is a node with a triangle; closed, it shows `… 3 keys` (`1 key`) or
   `… 2 items` (`1 item`). A list item that is a mapping starting with a plain entry shows compactly
   (`- name: web … 3 keys`). Keys that span lines or are collections show as `? key` / `: value`.
