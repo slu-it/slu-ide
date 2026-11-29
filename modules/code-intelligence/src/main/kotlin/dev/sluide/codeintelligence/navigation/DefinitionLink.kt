@@ -69,6 +69,9 @@ internal class LinkModel(
         update()
     }
 
+    /** What [LinkView.wordAt] answers may differ now (a source answered): asks again for the mouse's place. */
+    fun refresh() = update()
+
     private fun update() {
         val offset = mouseOffset
         val range = if (shortcutDown && offset != null) view.wordAt(offset)?.takeIf { view.enabled() } else null
@@ -145,6 +148,9 @@ internal class DefinitionLink(
         event.consume()
         go(offset)
     }
+
+    /** What [linkAt] answers may differ now (a source answered): the mouse's place is looked up again. */
+    fun refresh() = model.refresh()
 
     private fun watchWindowFocus(on: Boolean) {
         windowFocus?.unsubscribe()

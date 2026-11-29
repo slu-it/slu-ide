@@ -8,13 +8,17 @@ class LinkModelTest {
     private var enabled = true
     private val shown = mutableListOf<IntRange?>()
 
-    /** Words of four characters: 0..3, 4..7, … */
+    /** Words of four characters: 0..3, 4..7, … up to 100. */
+    private var words: (Int) -> IntRange? = { offset ->
+        (offset / 4 * 4).takeIf { offset < 100 }?.let { it until it + 4 }
+    }
+
     private val model =
         LinkModel(
             object : LinkView {
                 override fun enabled() = enabled
 
-                override fun wordAt(offset: Int) = (offset / 4 * 4).takeIf { offset < 100 }?.let { it until it + 4 }
+                override fun wordAt(offset: Int) = words(offset)
 
                 override fun show(range: IntRange?) {
                     shown += range
@@ -46,6 +50,15 @@ class LinkModelTest {
         model.mouseMoved(1, shortcut = true)
         model.textChanged()
         assertEquals(listOf(0 until 4, null, 0 until 4, null, 0 until 4, null), shown)
+    }
+
+    @Test
+    fun `a refresh looks the mouse's place up again, as an answer that came later may link it now`() {
+        model.mouseMoved(150, shortcut = true)
+        assertEquals(emptyList(), shown)
+        words = { 148 until 152 }
+        model.refresh()
+        assertEquals(listOf<IntRange?>(148 until 152), shown)
     }
 
     @Test
