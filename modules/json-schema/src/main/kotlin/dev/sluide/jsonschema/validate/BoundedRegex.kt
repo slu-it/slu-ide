@@ -40,7 +40,7 @@ internal class BoundedRegex(
         if (skipped.get() || run?.over() == true) return true
         val started = System.nanoTime()
         val budget = minOf(budgetMillis * NANOS_PER_MILLI, run?.remainingNanos() ?: Long.MAX_VALUE)
-        val outcome = TimedRegex.find(compiled, input, budget, run?.cancelled ?: { false })
+        val outcome = TimedRegex.find(compiled, input, budget, if (run != null) run.cancelled else NEVER)
         run?.spend(System.nanoTime() - started)
         return when (outcome) {
             MatchOutcome.MATCH -> {
@@ -85,6 +85,7 @@ internal class BoundedRegex(
 
     companion object {
         private const val NANOS_PER_MILLI = 1_000_000L
+        private val NEVER: () -> Boolean = { false }
         private val log = System.getLogger(BoundedRegex::class.java.name)
         internal val once = OnceLog { log.log(System.Logger.Level.WARNING, it) }
 
