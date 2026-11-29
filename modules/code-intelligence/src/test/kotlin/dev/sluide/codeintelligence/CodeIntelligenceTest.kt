@@ -10,6 +10,8 @@ import dev.sluide.codeintelligence.keypath.KeyPathEditors
 import dev.sluide.codeintelligence.keypath.KeyPathFeature
 import dev.sluide.codeintelligence.keypath.KeyPathShown
 import dev.sluide.codeintelligence.keypath.KeyPathStatus
+import dev.sluide.codeintelligence.status.StatusFeature
+import dev.sluide.codeintelligence.status.StatusView
 import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.codeintelligence.ui.SourceHoverFeature
 import dev.sluide.fileviewers.ExtensibleCodeEditor
@@ -275,6 +277,65 @@ class CodeIntelligenceTest {
 
         fx.onFx { diagnostics.close() }
         assertEquals(listOf("A"), hoverAsks(json), "the hover stays with the hover source")
+    }
+
+    /** The label each editor's status view shows now, `null` for hidden; no entry once its view closed. */
+    private val statusShown: MutableMap<ExtensibleCodeEditor, String?> = Collections.synchronizedMap(HashMap())
+
+    /** Code intelligence with the status of sources run at once on the FX thread, shown in [statusShown]. */
+    private fun statusing(spec: PySpec): CodeIntelligence {
+        fx = FxServers(folder, spec)
+        val feature =
+            StatusFeature(Runnable::run, Runnable::run, delaysNeverRun) { editor ->
+                object : StatusView {
+                    override fun show(status: SourceStatus?) {
+                        statusShown[editor] = status?.label
+                    }
+
+                    override fun keepLast() {}
+
+                    override fun close() {
+                        statusShown.remove(editor)
+                    }
+                }
+            }
+        return fx.onFx {
+            CodeIntelligence(fx.servers, FXCollections.observableSet(), statuses = feature) { emptyList() }
+        }
+    }
+
+    /** A status source labelling every text [name]. */
+    private fun statusSource(name: String) =
+        object : StatusSource {
+            override fun status(
+                file: Path,
+                text: String,
+                cancelled: () -> Boolean,
+            ) = SourceStatus(name, null, emptyList(), null)
+        }
+
+    @Test
+    fun `a status source reaches the editors no server serves, the first registered that applies, live`() {
+        val intelligence = statusing(PySpec())
+        val py = editor("a.py", "x")
+        val json = editor("a.json", "{}")
+        val txt = editor("a.txt", "t")
+        fx.onFx { listOf(py, json, txt).forEach { intelligence.extend(it) } }
+
+        val first = fx.onFx { intelligence.addStatusSource({ it.toString().endsWith(".json") }, statusSource("A")) }
+        assertEquals("A", statusShown[json])
+        assertFalse(statusShown.containsKey(txt))
+
+        val second = fx.onFx { intelligence.addStatusSource({ true }, statusSource("B")) }
+        assertEquals("A", statusShown[json], "the first registered wins")
+        assertEquals("B", statusShown[txt])
+        assertFalse(statusShown.containsKey(py), "a served file has none")
+
+        fx.onFx { first.close() }
+        assertEquals("B", statusShown[json])
+
+        fx.onFx { second.close() }
+        assertEquals(emptyMap(), statusShown.toMap())
     }
 
     /**

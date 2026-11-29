@@ -15,7 +15,6 @@ import dev.sluide.languageservers.FakeLanguageServers
 import javafx.application.Platform
 import javafx.collections.FXCollections
 import javafx.event.Event
-import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Label
 import javafx.scene.control.Tooltip
@@ -191,45 +190,6 @@ internal class KeyPathStatusUiTest : EditorUiFixture() {
     private fun stale(): Boolean = fx { itemNow()?.styleClass?.contains("stale") == true }
 
     private fun statusBarShows() = fx { view?.node?.lookup(".code-status-bar")?.isVisible == true }
-
-    /** Clicks [node] with [button] as a pointer does: pressed, released, clicked, at its centre. */
-    private fun click(
-        robot: FxRobot,
-        node: Node,
-        button: MouseButton = MouseButton.PRIMARY,
-    ) {
-        robot.interact {
-            val bounds = node.localToScreen(node.boundsInLocal)
-            val x = bounds.centerX
-            val y = bounds.centerY
-            val local = node.screenToLocal(x, y)
-            val primary = button == MouseButton.PRIMARY
-            for (type in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
-                val event =
-                    MouseEvent(
-                        type,
-                        local.x,
-                        local.y,
-                        x,
-                        y,
-                        button,
-                        1,
-                        false,
-                        false,
-                        false,
-                        false,
-                        primary,
-                        false,
-                        !primary,
-                        true,
-                        false,
-                        true,
-                        null,
-                    )
-                Event.fireEvent(node, event)
-            }
-        }
-    }
 
     @Test
     fun `the crumbs of the place at the caret follow the caret and the text, indexed once after the last change`(

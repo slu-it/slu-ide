@@ -29,6 +29,7 @@ import dev.sluide.codeintelligence.server.RestartServerItem
 import dev.sluide.codeintelligence.server.ServerBannerFeature
 import dev.sluide.codeintelligence.server.hasStarted
 import dev.sluide.codeintelligence.signature.SignatureFeature
+import dev.sluide.codeintelligence.status.StatusFeature
 import dev.sluide.codeintelligence.symbols.DOCUMENT_SYMBOL
 import dev.sluide.codeintelligence.symbols.FileStructureFeature
 import dev.sluide.codeintelligence.symbols.GoToSymbol
@@ -82,6 +83,8 @@ class CodeIntelligence internal constructor(
     private val formats: FormatFeature = FormatFeature(),
     /** The hover section of the editors a [HoverSource] serves. */
     private val hovers: SourceHoverFeature = SourceHoverFeature(),
+    /** The status item and banner of the editors a [StatusSource] serves. */
+    private val statuses: StatusFeature = StatusFeature(),
     featuresOf: CodeIntelligence.(ObservableSet<String>) -> List<BindingFeature>,
 ) : CodeEditorExtension,
     AutoCloseable {
@@ -106,6 +109,7 @@ class CodeIntelligence internal constructor(
         KeyPathFeature(),
         FormatFeature(),
         SourceHoverFeature(),
+        StatusFeature(),
         { notNow ->
             builtInFeatures(
                 notNow,
@@ -205,6 +209,8 @@ class CodeIntelligence internal constructor(
                 { target, entry -> formats.attach(target, entry.source) },
                 hoverSources::sourceFor,
                 { target, entry -> hovers.attach(target, entry.source) },
+                statusSources::sourceFor,
+                { target, entry -> statuses.attach(target, entry.source) },
             ) {
                 attachments -= attachment
                 keys.close()
@@ -301,6 +307,18 @@ class CodeIntelligence internal constructor(
         appliesTo: (Path) -> Boolean,
         source: HoverSource,
     ): AutoCloseable = hoverSources.add(appliesTo, source)
+
+    private val statusSources = StatusSources { attachments.toList().forEach { it.sourcesChanged() } }
+
+    /**
+     * Gives editors whose file [appliesTo] (and that no language server serves) the status of [source] (ADR 0145
+     * amendment): a label at the right end of the status bar with a menu of its actions, and a banner, until the handle
+     * is closed. The first registered that applies wins. FX thread.
+     */
+    fun addStatusSource(
+        appliesTo: (Path) -> Boolean,
+        source: StatusSource,
+    ): AutoCloseable = statusSources.add(appliesTo, source)
 
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source

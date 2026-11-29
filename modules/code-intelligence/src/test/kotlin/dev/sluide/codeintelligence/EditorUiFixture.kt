@@ -205,6 +205,45 @@ internal abstract class EditorUiFixture {
         }
     }
 
+    /** Clicks [node] with [button] as a pointer does: pressed, released, clicked, at its centre. */
+    protected fun click(
+        robot: FxRobot,
+        node: Node,
+        button: MouseButton = MouseButton.PRIMARY,
+    ) {
+        robot.interact {
+            val bounds = node.localToScreen(node.boundsInLocal)
+            val x = bounds.centerX
+            val y = bounds.centerY
+            val local = node.screenToLocal(x, y)
+            val primary = button == MouseButton.PRIMARY
+            for (type in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+                val event =
+                    MouseEvent(
+                        type,
+                        local.x,
+                        local.y,
+                        x,
+                        y,
+                        button,
+                        1,
+                        false,
+                        false,
+                        false,
+                        false,
+                        primary,
+                        false,
+                        !primary,
+                        true,
+                        false,
+                        true,
+                        null,
+                    )
+                Event.fireEvent(node, event)
+            }
+        }
+    }
+
     /** The popups on screen whose content has [styleClass]. */
     protected fun popups(styleClass: String): List<Popup> =
         fx {

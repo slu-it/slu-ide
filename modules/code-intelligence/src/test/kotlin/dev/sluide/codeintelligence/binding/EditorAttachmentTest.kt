@@ -1,6 +1,7 @@
 package dev.sluide.codeintelligence.binding
 
 import dev.sluide.codeintelligence.AttachedSource
+import dev.sluide.codeintelligence.AttachedStatus
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
 import dev.sluide.codeintelligence.FakeCodeEditor
@@ -12,6 +13,8 @@ import dev.sluide.codeintelligence.FxServers
 import dev.sluide.codeintelligence.HoverSourceEntry
 import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.codeintelligence.PySpec
+import dev.sluide.codeintelligence.StatusSource
+import dev.sluide.codeintelligence.StatusSourceEntry
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import javafx.beans.property.SimpleObjectProperty
@@ -76,6 +79,11 @@ class EditorAttachmentTest {
     private val hovering = mutableListOf<HoverSourceEntry>()
     private var hoverRenamesTold = 0
 
+    /** The status sources attached now, how often one was told of a rename, and how often to keep its item last. */
+    private val statusing = mutableListOf<StatusSourceEntry>()
+    private var statusRenamesTold = 0
+    private var keptLast = 0
+
     private fun attachment(
         editor: FakeCodeEditor,
         sourceFor: (Path) -> CompletionSource? = { null },
@@ -83,6 +91,7 @@ class EditorAttachmentTest {
         keyPathsFor: (Path) -> KeyPathSourceEntry? = { null },
         formatsFor: (Path) -> FormatSourceEntry? = { null },
         hoversFor: (Path) -> HoverSourceEntry? = { null },
+        statusesFor: (Path) -> StatusSourceEntry? = { null },
         closed: () -> Unit,
     ) = EditorAttachment(editor, fx.servers, emptyList(), { null }, { emptyList() }, sourceFor, { _, source ->
         attached += source
@@ -140,6 +149,23 @@ class EditorAttachmentTest {
 
             override fun close() {
                 hovering -= entry
+            }
+        }
+    }, statusesFor, { _, entry ->
+        statusing += entry
+        object : AttachedStatus {
+            override fun keepLast() {
+                keptLast++
+            }
+
+            override fun fileChanged() {
+                statusRenamesTold++
+            }
+
+            override fun menuItems() = emptyList<MenuItem>()
+
+            override fun close() {
+                statusing -= entry
             }
         }
     }, closed)
@@ -241,6 +267,8 @@ class EditorAttachmentTest {
                     { _, _ -> error("no format source applies") },
                     { null },
                     { _, _ -> error("no hover source applies") },
+                    { null },
+                    { _, _ -> error("no status source applies") },
                     {},
                 )
             }
@@ -386,6 +414,60 @@ class EditorAttachmentTest {
         fx.onFx { editor.fileProperty.set(folder.resolve("c.yaml")) }
         fx.onFx { attachment.close() }
         assertEquals(emptyList(), hovering, "closing takes it away")
+    }
+
+    private val status =
+        StatusSourceEntry(
+            { it.toString().endsWith(".yaml") },
+            object : StatusSource {
+                override fun status(
+                    file: Path,
+                    text: String,
+                    cancelled: () -> Boolean,
+                ) = null
+            },
+        )
+
+    @Test
+    fun `a status source attaches while the file applies and no server serves it, told of renames it stays for`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
+        val attachment =
+            fx.onFx { attachment(editor, statusesFor = { path -> status.takeIf { status.appliesTo(path) } }) {} }
+        assertEquals(listOf(status), statusing)
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.py")) }
+        assertEquals(emptyList(), statusing, "a served file has none")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.yaml")) }
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.yaml")) }
+        assertEquals(listOf(status), statusing, "the same source stays")
+        assertEquals(1, statusRenamesTold, "and is told the new name")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.txt")) }
+        assertEquals(emptyList(), statusing, "no source applies")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("c.yaml")) }
+        fx.onFx { attachment.close() }
+        assertEquals(emptyList(), statusing, "closing takes it away")
+    }
+
+    @Test
+    fun `the status item is kept behind the key path crumbs each time a key path source attaches anew`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
+        var keyPaths: KeyPathSourceEntry? = null
+        val attachment = fx.onFx { attachment(editor, keyPathsFor = { keyPaths }, statusesFor = { status }) {} }
+        assertEquals(0, keptLast, "attached after the key paths' turn")
+
+        keyPaths = yaml
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(1, keptLast, "the crumbs came after it")
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.yaml")) }
+        assertEquals(1, keptLast, "the same crumbs stay where they are")
+        keyPaths = null
+        fx.onFx { attachment.sourcesChanged() }
+        assertEquals(1, keptLast, "crumbs taken away leave the item where it is")
     }
 
     @Test

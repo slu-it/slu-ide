@@ -1,11 +1,13 @@
 package dev.sluide.codeintelligence.binding
 
 import dev.sluide.codeintelligence.AttachedSource
+import dev.sluide.codeintelligence.AttachedStatus
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
 import dev.sluide.codeintelligence.FormatSourceEntry
 import dev.sluide.codeintelligence.HoverSourceEntry
 import dev.sluide.codeintelligence.KeyPathSourceEntry
+import dev.sluide.codeintelligence.StatusSourceEntry
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.LanguageServers
 import java.nio.file.Path
@@ -17,8 +19,8 @@ import java.nio.file.Path
  * file, the completion of the [CompletionSource] that applies to it, if any (ADR 0145 amendment), the diagnostics of
  * the diagnostics source that applies to it, if any (ADR 0196), and the key paths of the key path source that applies
  * to it, if any (ADR 0197), the format actions of the format source that applies to it, if any (ADR 0198), and the
- * hover section of the hover source that applies to it, if any (ADR 0145 amendment), all but the completion told of
- * renames they stay for. [closed] is told once on [close]. FX thread.
+ * hover section and the status of the hover and status sources that apply to it, if any (ADR 0145 amendment), all but
+ * the completion told of renames they stay for. [closed] is told once on [close]. FX thread.
  */
 internal class EditorAttachment(
     private val editor: ExtensibleCodeEditor,
@@ -48,6 +50,10 @@ internal class EditorAttachment(
     hoverSourceFor: (Path) -> HoverSourceEntry?,
     /** Gives [editor]'s hover the section of a source until the handle is closed. */
     attachHoverSource: (ExtensibleCodeEditor, HoverSourceEntry) -> AttachedSource,
+    /** The window's status source of a file, for an editor no server serves. */
+    statusSourceFor: (Path) -> StatusSourceEntry?,
+    /** Shows a source's status in [editor] until the handle is closed. */
+    attachStatusSource: (ExtensibleCodeEditor, StatusSourceEntry) -> AttachedStatus,
     private val closed: () -> Unit,
 ) : AutoCloseable {
     /** The binding while the editor's file is served. */
@@ -71,6 +77,9 @@ internal class EditorAttachment(
 
     /** The hover source whose section the editor's hover shows. */
     private val hovers = FollowedSource(hoverSourceFor) { attachHoverSource(editor, it) }
+
+    /** The status source whose item and banner the editor shows. */
+    private val statuses = FollowedSource(statusSourceFor) { attachStatusSource(editor, it) }
 
     // A provider per editor, not per binding: the editor's menu items cannot be removed, and a file renamed back and
     // forth binds again.
@@ -101,21 +110,26 @@ internal class EditorAttachment(
     }
 
     /**
-     * The window's sources changed: the editor gets the completion, diagnostics, key paths and format actions of those
-     * that apply now.
+     * The window's sources changed: the editor gets the completion, diagnostics, key paths, format actions, hover
+     * section and status of those that apply now.
      */
     fun sourcesChanged() {
         if (isClosed) return
         if (binding == null) followSources(editor.file.value)
     }
 
-    /** Gives the editor what the sources that apply to [file] add (none for `null`). */
+    /**
+     * Gives the editor what the sources that apply to [file] add (none for `null`); key path crumbs attached anew go
+     * before the status item, which stays at the end of the status bar.
+     */
     private fun followSources(file: Path?) {
         followSource(file)
         diagnostics.follow(file)
-        keyPaths.follow(file)
+        val crumbsAdded = keyPaths.follow(file)
         formats.follow(file)
         hovers.follow(file)
+        statuses.follow(file)
+        if (crumbsAdded) statuses.attached?.keepLast()
     }
 
     /** Gives the editor the completion of the source that applies to [file] (none for `null`), if not already. */
@@ -138,6 +152,7 @@ internal class EditorAttachment(
         keyPaths.close()
         formats.close()
         hovers.close()
+        statuses.close()
         binding?.close()
         binding = null
         closed()
@@ -148,32 +163,33 @@ internal class EditorAttachment(
  * The in-process source of one kind ([E], a registry entry) that an editor shows: the one [entryFor] its file names,
  * [attach]ed while it applies; the same source is told when the file is another one than before.
  */
-private class FollowedSource<E : Any>(
+private class FollowedSource<E : Any, A : AttachedSource>(
     private val entryFor: (Path) -> E?,
-    private val attach: (E) -> AttachedSource,
+    private val attach: (E) -> A,
 ) : AutoCloseable {
     private var entry: E? = null
 
     /** The attached source's handle, while one is. */
-    var attached: AttachedSource? = null
+    var attached: A? = null
         private set
 
     /** The file the source last ran for, to tell it of a rename it stays for. */
     private var file: Path? = null
 
-    /** Attaches the source that applies to [file] (none for `null`), if not already. */
-    fun follow(file: Path?) {
+    /** Attaches the source that applies to [file] (none for `null`), if not already; whether it attached one anew. */
+    fun follow(file: Path?): Boolean {
         val wanted = file?.let(entryFor)
         val renamed = file != this.file
         this.file = file
         if (wanted === entry) {
             if (renamed) attached?.fileChanged()
-            return
+            return false
         }
         attached?.close()
         attached = null
         entry = wanted
         if (wanted != null) attached = attach(wanted)
+        return wanted != null
     }
 
     /** Detaches for good: the menu provider, still asked by a disposed editor's menu, gets no items any more. */

@@ -1,0 +1,17 @@
+/*
+ * The status of a status source (ADR 0145 amendment), a status item below the text: its label at the right end of the
+ * bar, a click opening its menu. Only looked-up colours and opacity, so it needs no dark rules: it follows the theme as
+ * the status bar and the key path crumbs do. On the item itself, as status items do not get the editor's stylesheets;
+ * the status bar gives it the system font.
+ */
+
+.source-status-label {
+    -fx-text-fill: -fx-text-background-color;
+    -fx-opacity: 0.8;
+    -fx-cursor: hand;
+}
+
+.source-status-label:hover {
+    -fx-opacity: 1;
+    -fx-underline: true;
+}
