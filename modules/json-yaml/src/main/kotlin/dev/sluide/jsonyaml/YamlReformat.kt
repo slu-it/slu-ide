@@ -130,7 +130,7 @@ internal class YamlReformat(
             }
 
             YamlEv.END -> {
-                frames.removeLastOrNull()?.level?.last = lastLineBefore(scan.start[i])
+                frames.removeLast().level.last = lines.lineOf(scan.start[i]) - 1
             }
 
             else -> {
@@ -197,9 +197,6 @@ internal class YamlReformat(
         return start == scan.end[event] &&
             !tokenAt(scan.questions, start - 1) && !tokenAt(scan.colons, start - 1) && !tokenAt(scan.dashes, start - 1)
     }
-
-    /** The last line before the token at [offset], where a block collection ended. */
-    private fun lastLineBefore(offset: Int) = if (offset >= text.length) lines.count - 1 else lines.lineOf(offset) - 1
 
     private fun tokenAt(
         tokens: YamlInts,
