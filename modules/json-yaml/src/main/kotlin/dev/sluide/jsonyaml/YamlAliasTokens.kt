@@ -29,9 +29,9 @@ internal object YamlAliasTokens {
         text: String,
         star: Int,
     ): List<TokenAnchor>? {
-        // the alias token wants a name after the star, the caret may have none yet. At a line start in a block
-        // mapping the alias is a required simple key and the scanner fails without a `:` behind it: then ` :` is added.
-        return scan(text.substring(0, star) + "*x", star) ?: scan(text.substring(0, star) + "*x :", star)
+        // The alias token wants a name after the star, the caret may have none yet. At a line start in a block
+        // mapping the alias is a required simple key and the scanner fails without a `:` behind it, so ` :` follows.
+        return scan(text.substring(0, star) + "*x :", star)
     }
 
     private fun scan(

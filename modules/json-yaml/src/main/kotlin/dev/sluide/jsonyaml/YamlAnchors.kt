@@ -156,7 +156,7 @@ object YamlAnchors {
         caret: Int,
     ): Int? {
         var i = caret
-        while (i > 0 && isNameChar(text[i - 1]) && text[i - 1] != '*') i--
+        while (i > 0 && isNameChar(text[i - 1])) i--
         return if (i > 0 && text[i - 1] == '*') i - 1 else null
     }
 

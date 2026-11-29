@@ -75,6 +75,7 @@ class YamlAnchorNameTest {
                 Arguments.of("a\rb", SPACE),
                 Arguments.of("a${lineSeparator}b", SPACE),
                 Arguments.of("a${nextLine}b", SPACE),
+                Arguments.of("a${0x2029.toChar()}b", SPACE),
                 Arguments.of("a[b", FLOW),
                 Arguments.of("a]b", FLOW),
                 Arguments.of("a{b", FLOW),

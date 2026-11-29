@@ -54,7 +54,7 @@ class YamlAliasPlaceTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = ["\n", "\r\n", "\r"])
+    @MethodSource("lineBreaks")
     fun `an anchor read only by tokens has a node ending with its line`(lineBreak: String) {
         val text = "x: [1${lineBreak}y: &z 2 }${lineBreak}w: *"
         val anchor = anchorsOf(text).single()
@@ -91,6 +91,11 @@ class YamlAliasPlaceTest {
     }
 
     @Test
+    fun `a NUL ends the name at the caret's side`() {
+        assertNull(place("- &a 1\n- *${0.toChar()}x|"))
+    }
+
+    @Test
     fun `a name that runs back to a star in the name is no place`() {
         assertNull(place("- &a 1\n- *a*b|"))
     }
@@ -103,6 +108,17 @@ class YamlAliasPlaceTest {
     }
 
     companion object {
+        @JvmStatic
+        fun lineBreaks(): Stream<String> =
+            Stream.of(
+                "\n",
+                "\r\n",
+                "\r",
+                0x85.toChar().toString(),
+                0x2028.toChar().toString(),
+                0x2029.toChar().toString(),
+            )
+
         @JvmStatic
         fun tokenDocuments(): Stream<Arguments> =
             Stream.of(
@@ -162,7 +178,7 @@ class YamlAliasPlaceTest {
                 Arguments.of("a: &x 1\n...\nb: &y 2\nc: *|", "|24-24|y@16"),
                 // the nearest definition per name, in text order
                 Arguments.of("a: &x 1\nb: &y 2\nc: &x 3\nd: *|", "|28-28|y@12,x@20"),
-                Arguments.of("﻿a: &x 1\nb: *|", "|13-13|x@5"),
+                Arguments.of("${0xFEFF.toChar()}a: &x 1\nb: *|", "|13-13|x@5"),
                 Arguments.of("😀: &x 1\r\nb: *|", "|14-14|x@5"),
             )
     }
