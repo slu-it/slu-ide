@@ -48,7 +48,10 @@ internal class FindingMapper(
 
     private fun finding(error: RawError): SchemaFinding? {
         val place = resolve(error.loc) ?: return null
-        val member = error.property?.takeIf { error.keyword in UNKNOWN_KEYS }?.let { key -> memberOf(place.value, key) }
+        val member =
+            error.property?.takeIf { error.keyword in RawError.UNKNOWN_KEYS }?.let { key ->
+                memberOf(place.value, key)
+            }
         val message = Messages.of(error)
         return if (member != null) {
             SchemaFinding(member.keyStart, member.keyEnd, message, error.keyword, place.path, null)
@@ -86,10 +89,6 @@ internal class FindingMapper(
         }
         return Place(value, path)
     }
-
-    private companion object {
-        val UNKNOWN_KEYS = setOf("additionalProperties", "unevaluatedProperties")
-    }
 }
 
 /** The message of an error in our words; the library's, cut at 200 characters, for the keywords not listed. */
@@ -99,6 +98,7 @@ internal object Messages {
     private const val MAX_PATTERN = 100
 
     fun of(error: RawError): String {
+        if (error.summary) return "Does not match any of the allowed forms"
         val schema = error.schemaNode
         return when (error.keyword) {
             "type" -> {

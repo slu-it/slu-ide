@@ -1,5 +1,6 @@
 package dev.sluide.jsonschema
 
+import dev.sluide.jsonschema.validate.ErrorFilter
 import dev.sluide.jsonschema.validate.FindingMapper
 import dev.sluide.jsonschema.validate.RawError
 import dev.sluide.jsonschema.validate.SchemaCompiler
@@ -23,7 +24,13 @@ object SchemaValidation {
         val schema = SchemaCompiler.of(store).schema(store, ref) ?: return emptyList()
         val tree = TreeConverter.convert(root)
         return try {
-            val errors = schema.validate(tree.node).map(RawError::of).filter { it.loc !in tree.unknown }
+            val errors =
+                schema
+                    .validate(
+                        tree.node,
+                    ).map(RawError::of)
+                    .filter { it.loc !in tree.unknown }
+                    .let(ErrorFilter::filter)
             FindingMapper(root).map(errors).sortedWith(compareBy({ it.start }, { it.end }))
         } catch (_: RuntimeException) {
             // The library loads a schema's remote parts on its first use: a part that is not in the bundle or the

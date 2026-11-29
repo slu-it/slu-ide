@@ -17,8 +17,21 @@ internal class RawError(
     val libraryMessage: () -> String,
     val schemaNode: JsonNode?,
     val instanceNode: JsonNode?,
+    val summary: Boolean = false,
 ) {
+    /** This error as the summary of a `oneOf`/`anyOf` that no branch explains. */
+    fun asSummary() = RawError(loc, eval, keyword, property, libraryMessage, schemaNode, instanceNode, summary = true)
+
     companion object {
+        /** The summary of a `oneOf`/`anyOf` at [loc] with evaluation path [eval], when the library gave no error of its own. */
+        fun summaryOf(
+            loc: List<String>,
+            eval: List<String>,
+        ) = RawError(loc, eval, eval.last(), null, { "" }, null, null, summary = true)
+
+        /** Keywords whose error names an unknown key of the object at its location in [property]. */
+        val UNKNOWN_KEYS = setOf("additionalProperties", "unevaluatedProperties")
+
         fun of(error: Error): RawError =
             RawError(
                 steps(error.instanceLocation),
