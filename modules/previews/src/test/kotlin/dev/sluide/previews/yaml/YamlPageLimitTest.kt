@@ -235,4 +235,23 @@ class YamlPageLimitTest {
         assertTrue(shown.none { it in kept }, "a shown fold is kept")
         assertEquals((collapsed - shown).sorted().first(), kept.minOf { it }, "the folds the page lacks come first")
     }
+
+    @Test
+    fun `the fold a cut page left out is among the closed folds it keeps first`() {
+        val keys = (1..10).map { "k%02d${"x".repeat(400)}".format(it) }
+        val text = keys.joinToString("") { "$it:\n  - 1\n" }
+        val collapsed = keys.map { "/0/$it" }.toSet()
+        // The least limit that holds the first fold and its item: the next fold is then the one that did not fit.
+        val limit =
+            (500..3000).first {
+                Regex("data-path").findAll(rows(limited(text, it))).count() == 1 &&
+                    rows(limited(text, it)).contains(">1<")
+            }
+        val page = limited(text, limit, collapsed = collapsed)
+        val state = Jsoup.parse(page).getElementById("fold-state")!!.attr("data-collapsed")
+        val kept = Regex("\"([^\"]+)\"").findAll(state).map { it.groupValues[1] }.toList()
+
+        assertEquals(listOf("/0/${keys[1]}", "/0/${keys[2]}"), kept.take(2), "limit $limit")
+        assertTrue("/0/${keys[0]}" !in kept)
+    }
 }
