@@ -31,7 +31,16 @@ internal class JsonYamlSchemaCompletionSource(
         val text = editor.text
         val folder = projectFolder()
         val future = CompletableFuture<SourceCompletions>()
-        Thread.startVirtualThread { future.complete(schemaCompletions(schemas, file, text, caret, folder)) }
+        Thread.startVirtualThread {
+            // Whatever the work throws, the popup gets an answer instead of waiting for its timeout.
+            val answer =
+                try {
+                    schemaCompletions(schemas, file, text, caret, folder)
+                } catch (_: Throwable) {
+                    SourceCompletions(caret, emptyList())
+                }
+            future.complete(answer)
+        }
         return future
     }
 }

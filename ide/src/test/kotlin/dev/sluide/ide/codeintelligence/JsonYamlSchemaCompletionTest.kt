@@ -2,6 +2,9 @@ package dev.sluide.ide.codeintelligence
 
 import dev.sluide.fileviewers.EditorMenuTarget
 import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.jsonschema.DownloadResult
+import dev.sluide.jsonschema.SchemaCatalog
+import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaStore
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
@@ -10,10 +13,12 @@ import javafx.util.Subscription
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /** The completion of JSON and YAML editors from the schema of the document at the caret: mapping and guards. */
 class JsonYamlSchemaCompletionTest {
@@ -89,6 +94,26 @@ class JsonYamlSchemaCompletionTest {
     fun `the triggers are the quote for JSON and the default for YAML`() {
         assertEquals(listOf("\""), JsonYamlSchemaCompletionSource(schemas, { null }, false).triggerCharacters)
         assertEquals(listOf("."), JsonYamlSchemaCompletionSource(schemas, { null }, true).triggerCharacters)
+    }
+
+    @Test
+    fun `the future completes with no items even when the work throws an Error`() {
+        val throwing =
+            object : SchemaChoices by InMemorySchemaChoices() {
+                override fun get(file: Path): SchemaChoice? = throw StackOverflowError("simulated")
+            }
+        val broken = JsonSchemas(SchemaStore(cache), SchemaCatalog(), throwing) { _, _ -> DownloadResult(true, "") }
+        val editor = Editor(Path.of("package.json"), "{\"na\"}")
+
+        val future = JsonYamlSchemaCompletionSource(broken, { null }, false).complete(editor, 3)
+
+        val answer =
+            try {
+                future.get(5, TimeUnit.SECONDS)
+            } catch (_: TimeoutException) {
+                fail("the future stayed pending")
+            }
+        assertEquals(emptyList(), answer.items)
     }
 
     @Test
