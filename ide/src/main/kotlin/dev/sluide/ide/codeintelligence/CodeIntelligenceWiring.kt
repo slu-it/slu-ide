@@ -23,7 +23,10 @@ import dev.sluide.settings.FontSpec
 import javafx.application.Platform
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
+import java.io.IOException
 import java.nio.file.Path
+
+private val log = System.getLogger(CodeIntelligenceWiring::class.java.name)
 
 /**
  * The language servers and the editors' code intelligence of one window (ADR 0142, ADR 0145): one server per language
@@ -82,6 +85,17 @@ class CodeIntelligenceWiring(
             Platform.runLater { editorArea.openPaths.forEach(intelligence::refreshSources) }
         }
 
+    /**
+     * The window's project folder counts for the schema choices of the files inside it (kept with that project), and a
+     * choice made in any window runs the sources of the same file here. Both end with the window.
+     */
+    private val projectFolderRegistered = jsonSchemas.addProjectFolder { projectService.projectFolder.get() }
+    private val choicesChanged =
+        jsonSchemas.choices.addListener { file -> Platform.runLater { intelligence.refreshSources(file) } }
+
+    /** Opens the copies of Open Schema read-only; the window adds it to its code editors' extensions. */
+    val schemaCopyExtension: CodeEditorExtension = SchemaCopyExtension(jsonSchemas.copies)
+
     init {
         // The completion of `.jsh` editors, from the JShell view of their file; intelligence.close() ends it too.
         intelligence.addCompletionSource(::isJShellFile, JShellCompletionSource(editorArea::viewOf))
@@ -109,8 +123,22 @@ class CodeIntelligenceWiring(
         intelligence.addHoverSource(json, JsonYamlSchemaHover(jsonSchemas, folder))
         intelligence.addHoverSource(::isYamlFile, JsonYamlSchemaHover(jsonSchemas, folder))
         val refresh = { file: Path -> Platform.runLater { intelligence.refreshSources(file) } }
-        intelligence.addStatusSource(json, JsonYamlSchemaStatus(jsonSchemas, folder, refresh))
-        intelligence.addStatusSource(::isYamlFile, JsonYamlSchemaStatus(jsonSchemas, folder, refresh))
+        val opener =
+            SchemaOpener(
+                jsonSchemas.store,
+                jsonSchemas.copies,
+                open = { editorArea.open(it) },
+                reload = { path ->
+                    try {
+                        editorArea.viewOf(path)?.reload()
+                    } catch (e: IOException) {
+                        log.log(System.Logger.Level.WARNING, "Could not read $path again", e)
+                    }
+                },
+            )
+        val more = SchemaActions(jsonSchemas, opener, refresh)::actions
+        intelligence.addStatusSource(json, JsonYamlSchemaStatus(jsonSchemas, folder, refresh, more))
+        intelligence.addStatusSource(::isYamlFile, JsonYamlSchemaStatus(jsonSchemas, folder, refresh, more))
     }
 
     /** The extension that binds the window's code editors to the servers. */
@@ -123,6 +151,8 @@ class CodeIntelligenceWiring(
     override fun close() {
         // Also ends the completion sources: closing the editors' attachments closes their source completions.
         downloadsEnded.close()
+        choicesChanged.close()
+        projectFolderRegistered.close()
         intelligence.close()
         languageServers.close()
     }

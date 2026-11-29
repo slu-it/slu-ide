@@ -134,6 +134,8 @@ class JsonSchemas internal constructor(
     val store: SchemaStore,
     val catalog: SchemaCatalog,
     val choices: SchemaChoices,
+    /** The copies Open Schema makes of bundled and downloaded schemas. */
+    val copies: SchemaCopies = SchemaCopies.default(),
     download: (SchemaRef, () -> Boolean) -> DownloadResult,
 ) {
     @Autowired
@@ -144,9 +146,9 @@ class JsonSchemas internal constructor(
     )
 
     private constructor(store: SchemaStore, catalog: SchemaCatalog, projectData: ProjectDataStore) :
-        this(store, catalog, ProjectSchemaChoices(projectData, catalog), store::download)
+        this(store, catalog, ProjectSchemaChoices(projectData, catalog), download = store::download)
 
-    constructor(store: SchemaStore) : this(store, SchemaCatalog(), InMemorySchemaChoices(), store::download)
+    constructor(store: SchemaStore) : this(store, SchemaCatalog(), InMemorySchemaChoices(), download = store::download)
 
     private val matcher = SchemaMatcher(catalog, store)
 

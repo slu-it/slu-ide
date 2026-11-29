@@ -479,6 +479,7 @@ class MainWindow(
                 add(findInFiles.editorExtension)
                 add(libraryCode)
                 add(jdtlsLog)
+                add(codeIntelligence.schemaCopyExtension)
             },
         )
         jshell.register(editorArea, stage, scratches)

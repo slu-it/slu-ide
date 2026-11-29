@@ -103,9 +103,12 @@ class JdtlsLogExtension internal constructor(
     }
 }
 
-internal fun readOnlyBanner(): Node =
+internal fun readOnlyBanner(): Node = noticeBanner("jdtls's log: read-only. jdtls writes to it while it runs.")
+
+/** The banner above a read-only editor that says [message]. */
+internal fun noticeBanner(message: String): Node =
     HBox(
-        Label("jdtls's log: read-only. jdtls writes to it while it runs.").apply {
+        Label(message).apply {
             isWrapText = true
             minWidth = 0.0
             minHeight = Region.USE_PREF_SIZE
