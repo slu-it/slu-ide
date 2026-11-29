@@ -9,15 +9,18 @@ import java.util.IdentityHashMap
 
 /**
  * The resolved view of YAML (ADR 0079): aliases replaced by copies of their anchored nodes and `<<` merges applied,
- * built from the preview model without composing a graph. Every node it makes, and every merged entry it looks at,
- * counts against a budget, so a YAML bomb ends at the cap before its expansion exists.
+ * built from the preview model without composing a graph. Every node it makes, every alias of a merge it looks at and
+ * every merged entry it leaves out counts against a node budget, and the text of copied scalars, keys and notes against
+ * a character budget ([MAX_CHARS]), so a YAML bomb ends at a cap before its expansion exists. Once a cap is hit
+ * everything stops.
  *
  * - An alias binds to the nearest definition of its name before it in the same document; an alias without one stays
  *   as written.
  * - An alias inside the node it refers to (directly or through other aliases) stays an alias, [YamlAlias.recursive].
  * - A `<<` key (plain, no tag) whose value is an alias of a mapping, or a sequence of such aliases, is replaced by the
  *   entries of those mappings (their own merges applied): local keys win, earlier mappings win over later ones, keys
- *   that are overridden are left out. Any other `<<` entry stays as written.
+ *   that are overridden are left out (keys are the same by tag and text, as in SnakeYAML's composer). Any other `<<`
+ *   entry stays as written, its value too.
  * - Copies are flagged ([YamlNode.copied], [YamlEntry.copied]), the top of a copy knows its alias
  *   ([YamlNode.origin], [YamlEntry.origin]); they sit at the line and offset of that alias and do not repeat the
  *   anchor. Alias keys are not replaced.

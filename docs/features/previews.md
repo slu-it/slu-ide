@@ -46,7 +46,8 @@ shows instead. What the text contains: [json-preview.md](json-preview.md), [xml-
 
 ## Toggles (`Preview.toggles`)
 A preview can add non-focusable toggle buttons (`PreviewToggle`: label, tooltip, a `BooleanProperty`) to the left of the
-toolbar, after the fold buttons and Copy Formatted and before the editor extensions' items, only while the preview shows.
+toolbar, after its other controls (the fold buttons and Copy Formatted) and before the editor extensions' items, only
+while the preview shows.
 The preview observes the property and renders again (`attach`'s rerender) when it changes; a toggle belongs to the view,
 so the preview is created per view. The YAML preview's **Resolved** is the first ([yaml-preview.md](yaml-preview.md)).
 

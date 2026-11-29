@@ -71,10 +71,12 @@ document markers ignored).
 The written view still never expands aliases. A per-tab **Resolved** toggle (`Preview.toggles`, `PreviewToggle`; the
 preview is per view through `newPreview()`) renders the same parse with `YamlResolve` applied: aliases replaced by
 copies of their anchored nodes, `<<` merges applied, recursive aliases kept. The expansion is built top-down against the
-parser's 100 000-node cap and depth 200, charging every node and every merge entry it looks at, so a bomb ends at the
-cap before its expansion exists (no full expansion is ever built). Copies carry their origin for the layout (a dimmer
-row class, a `from *name` note); folds are kept per mode, copied paths use a `~` segment, and Copy Formatted and the
-formatted text stay the written file's.
+parser's 100 000-node cap and depth 200, charging every node, every alias of a merge and every merged entry it leaves
+out, and against a 10 000 000-character budget for copied scalars, keys and notes (a merge bomb, or a long scalar
+copied thousands of times, ends before its expansion exists; no full expansion is ever built). Merge keys are compared
+as SnakeYAML's composer does, by resolved tag and text. Copies carry their origin for the layout (a dimmer row class,
+a `from *name` note); folds are kept per mode, copied paths use `~2` segments (a written pointer segment never starts
+so), and Copy Formatted and the formatted text stay the written file's.
 
 ## Consequences
 - YAML opens in Split with the source focused, like JSON and XML; workflows keep their graph viewer.
