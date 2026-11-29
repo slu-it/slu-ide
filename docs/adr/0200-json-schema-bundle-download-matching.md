@@ -64,6 +64,10 @@ dependency on `json-yaml`: the matcher takes plain per-document hints (`Document
    so a file inside and outside a project match the same way (the project root plays no part). Catalog order settles
    ties; the matcher is linear in pattern and path (memoised), so no catalog pattern or path takes long.
 
+Typed text is usually invalid and then has no tree. The editors still get the hints: `RootHints` (json-yaml) reads the
+root `$schema` of JSON and the `apiVersion` and `kind` of each YAML document from the text in one tolerant pass, so
+completion and the status keep their schema while a key is half typed. A text over 5 MiB gets no hints.
+
 What a `$schema` or modeline value may name: `https://` (a bundled alias, else the cache, else a ref to download that
 carries the address), `http://` only when the bundle holds that address (the meta-schema URLs), a relative path (a
 regular
