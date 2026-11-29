@@ -36,9 +36,18 @@ internal class JsonSortKeys(
         if (region is Region.Failed) return region.outcome
         val span = region as Region.Span
         val builder = FormatBuilder(maxLength)
-        if (!SortPlan.write(SortPlan.region(span.start, span.end, walk.roots), text, builder, cancelled)) return null
+        if (!SortPlan.write(
+                SortPlan.region(span.start, span.end, walk.roots),
+                text,
+                builder,
+                tracker,
+                cancelled,
+            )
+        ) {
+            return null
+        }
         val built = tamper(builder.toString())
-        val anchor = { at: Int -> ContainerPlan.anchor(tracker.member, built, text, span.start, at) }
+        val anchor = { at: Int -> ContainerPlan.anchor(tracker, built, text, span.start, at) }
         // Unchanged needs no re-check: ask the common end first, without one
         val probe = FormatFinish.finish("Sort Keys", text, span.start, span.end, built, caret, { true }, anchor)
         if (probe == FormatOutcome.Unchanged) return probe

@@ -115,4 +115,27 @@ class SortPlanTest {
         assertFalse(SortPlan.write(root, text, partial) { ++n == 2 })
         assertEquals(2047, partial.length)
     }
+
+    @Test
+    fun `the writer notes where the input character at the caret was copied to`() {
+        val text = "abcdefgh"
+
+        fun written(caret: Int): Int {
+            val inner = group(2, 4, SortCopy(2, 4))
+            val root = group(0, 8, SortCopy(4, 6), inner, SortCopy(0, 2), SortLiteral("!"))
+            val tracker = CaretTracker(caret)
+            assertTrue(SortPlan.write(root, text, FormatBuilder(), tracker) { false })
+            return tracker.written
+        }
+        // the result is "ef" + "cd" + "ab" + "!"
+        assertEquals(4, written(0))
+        assertEquals(5, written(1))
+        assertEquals(2, written(2))
+        assertEquals(3, written(3))
+        assertEquals(0, written(4))
+        assertEquals(1, written(5))
+        // not copied: after the last copy of the input's range, and outside the pieces
+        assertEquals(-1, written(6))
+        assertEquals(-1, written(8))
+    }
 }

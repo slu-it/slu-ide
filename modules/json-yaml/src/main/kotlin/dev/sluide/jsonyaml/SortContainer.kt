@@ -37,6 +37,9 @@ internal class CaretTracker(
     var member: SortMember? = null
         private set
 
+    /** Where the writer put the input character at [caret] in the result (-1: not written, or not asked). */
+    var written = -1
+
     fun offer(members: List<SortMember>) {
         if (member == null) member = members.firstOrNull { caret >= it.start && caret <= it.end }
     }
@@ -182,20 +185,25 @@ internal object ContainerPlan {
     ) = from < to && (text[from] == '\n' || text[from] == '\r')
 
     /**
-     * The caret anchor: for a [member] that was written in the result, the characters before its new start and the
-     * offset inside it; else (no member, or one outside the sorted region) the significant characters before [caret]
-     * in `text[from, caret)`.
+     * The caret anchor, counted in [built] as `FormatFinish` asks: for the member of [tracker] that was written in the
+     * result, the characters before its new start and the offset inside it; else the place where the writer copied
+     * the text the caret stands in (a comment or blank lines that stay by position); else (the end of the region) the
+     * significant characters before the caret in `text[from, caret)`, which are as many in the result.
      */
     fun anchor(
-        member: SortMember?,
+        tracker: CaretTracker,
         built: String,
         text: String,
         from: Int,
         caret: Int,
     ): CaretAnchor {
+        val member = tracker.member
         val placed = member?.placed
         if (member == null || placed == null || placed.outStart < 0) {
-            return CaretAnchor(FormatCaret.nonWhitespace(text, from, caret))
+            val at = tracker.written
+            if (at < 0) return CaretAnchor(FormatCaret.nonWhitespace(text, from, caret))
+            val before = FormatCaret.nonWhitespace(built, 0, at)
+            return CaretAnchor(before, at - FormatCaret.offsetOfNth(built, before))
         }
         val inside =
             when {

@@ -63,13 +63,15 @@ internal object SortPlan {
     }
 
     /**
-     * Writes [root] into [out] (iterative: groups nest as deep as the text) and sets every group's `outStart`. False
-     * once [cancelled] says true; it is asked every 1024 pieces.
+     * Writes [root] into [out] (iterative: groups nest as deep as the text) and sets every group's `outStart`; it
+     * also notes in [tracker] where the input character at its caret was copied to. False once [cancelled] says
+     * true; it is asked every 1024 pieces.
      */
     fun write(
         root: SortGroup,
         text: String,
         out: FormatBuilder,
+        tracker: CaretTracker? = null,
         cancelled: () -> Boolean,
     ): Boolean {
         val groups = ArrayList<SortGroup>()
@@ -89,6 +91,9 @@ internal object SortPlan {
             if (++pieces % CANCEL_INTERVAL == 0 && cancelled()) return false
             when (val part = top.parts[i]) {
                 is SortCopy -> {
+                    if (tracker != null && tracker.caret >= part.from && tracker.caret < part.to) {
+                        tracker.written = out.length + tracker.caret - part.from
+                    }
                     out.append(text, part.from, part.to)
                 }
 

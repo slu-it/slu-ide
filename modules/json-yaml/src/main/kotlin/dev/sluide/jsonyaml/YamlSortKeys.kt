@@ -55,9 +55,9 @@ internal class YamlSortKeys(
             end = maxOf(model.scopeEnd, nested.lastOrNull()?.end ?: model.scopeEnd)
         }
         val builder = FormatBuilder(maxLength)
-        if (!SortPlan.write(SortPlan.region(start, end, nested), text, builder, cancelled)) return null
+        if (!SortPlan.write(SortPlan.region(start, end, nested), text, builder, tracker, cancelled)) return null
         val built = tamper(builder.toString())
-        val anchor = { at: Int -> ContainerPlan.anchor(tracker.member, built, text, start, at) }
+        val anchor = { at: Int -> ContainerPlan.anchor(tracker, built, text, start, at) }
         // Unchanged needs none of the checks: ask the common end first, without a re-check
         val probe = FormatFinish.finish("Sort Keys", text, start, end, built, caret, { true }, anchor)
         if (probe == FormatOutcome.Unchanged) return probe

@@ -280,21 +280,21 @@ class SortKeysScopeAndCaretTest {
     }
 
     @Test
-    fun `a caret in the whitespace of a sorted selection counts from the start of the selection`() {
+    fun `a caret in the whitespace of a sorted selection stays in that whitespace`() {
         val text = "{\"k\": {  \"y\": 1, \"x\": 2}}"
         val inner = text.indexOf("{  ")
         val scope = scopeOf(text, "\"y\": 1", "\"x\": 2")
         val outcome = SortKeys.json(text, JsonDialect.JSONC, scope, inner + 1) as FormatOutcome.Changed
         assertEquals(inner, outcome.start)
         assertEquals("{  \"x\": 2, \"y\": 1}", outcome.text)
-        assertEquals(inner + 3, outcome.caret)
+        assertEquals(inner + 1, outcome.caret)
     }
 
     @Test
-    fun `a caret in a member the selection does not cover is counted, not followed`() {
+    fun `a caret in blank lines outside the moved members stays in them`() {
         val text = "z: 1\nm:\n  b: 1\n\n  a: 2\n"
         val outcome = SortKeys.yaml(text, FormatScope(10, 22), 15) as FormatOutcome.Changed
-        assertEquals(18, outcome.caret)
+        assertEquals(15, outcome.caret)
     }
 
     @Test
@@ -386,9 +386,14 @@ class SortKeysScopeAndCaretTest {
                     """{"a": 0, "b": {"x": 2|, "y": 1}}""",
                 ),
                 Arguments.of(
-                    "in the prefix goes to the next token",
+                    "on a comment that stays between members of different length",
+                    "{\n  \"zebra\": 1,\n\n  // lo|ose\n\n  \"alpha_long_key\": 2\n}",
+                    "{\n  \"alpha_long_key\": 2,\n\n  // lo|ose\n\n  \"zebra\": 1\n}",
+                ),
+                Arguments.of(
+                    "in the prefix stays where it is",
                     "{|\n  \"b\": 1,\n  \"a\": 2\n}",
-                    "{\n  |\"a\": 2,\n  \"b\": 1\n}",
+                    "{|\n  \"a\": 2,\n  \"b\": 1\n}",
                 ),
                 Arguments.of("at the end", """{"b": 1, "a": 2}|""", """{"a": 2, "b": 1}|"""),
                 Arguments.of("at the start", """|{"b": 1, "a": 2}""", """|{"a": 2, "b": 1}"""),
@@ -412,8 +417,23 @@ class SortKeysScopeAndCaretTest {
                 Arguments.of("in a trailing comment", "b: 1 # o|ne\na: 2\n", "a: 2\nb: 1 # o|ne\n"),
                 Arguments.of("in a flow member before its comma", "{b: 1|, a: 2}\n", "{a: 2, b: 1|}\n"),
                 Arguments.of("in a nested member", "b:\n  y: 1\n  x: 2|\na: 0\n", "a: 0\nb:\n  x: 2|\n  y: 1\n"),
-                Arguments.of("in a blank line goes to the next token", "b: 1\n|\na: 2\n", "a: 2\n\n|b: 1\n"),
+                Arguments.of("in a blank line stays in it", "b: 1\n|\na: 2\n", "a: 2\n|\nb: 1\n"),
                 Arguments.of("at the end", "b: 1\na: 2\n|", "a: 2\nb: 1\n|"),
+                Arguments.of(
+                    "on a comment that stays between members of different length",
+                    "zebra: 1\n\n\n# lo|ose\n\nalpha_long_key: 2\n",
+                    "alpha_long_key: 2\n\n\n# lo|ose\n\nzebra: 1\n",
+                ),
+                Arguments.of(
+                    "on a comment deeper than the next key, behind a blank line",
+                    "services:\n  web:\n    image: nginx\n\n    # TO|DO: add healthcheck\n  db:\n    image: postgres\n",
+                    "services:\n  db:\n    image: postgres\n\n    # TO|DO: add healthcheck\n  web:\n    image: nginx\n",
+                ),
+                Arguments.of(
+                    "in a blank line between members of different length",
+                    "zebra: 1\n|\n\nalpha_long_key: 2\n",
+                    "alpha_long_key: 2\n|\n\nzebra: 1\n",
+                ),
             )
     }
 }
