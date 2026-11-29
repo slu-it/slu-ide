@@ -17,6 +17,19 @@ internal object ErrorFilter {
     private val BRANCHING = setOf("oneOf", "anyOf")
     private val UNEVALUATED = setOf("unevaluatedProperties", "unevaluatedItems")
 
+    // How instanceSteps reads a step of an evaluation path: keyword and name, one step into the instance.
+    private val NAMED_CHILD = setOf("properties", "patternProperties")
+
+    // Keyword with an optional index after it, one step into the instance.
+    private val INDEXED_CHILD = setOf("items", "prefixItems", "contains", "additionalItems")
+
+    // Keyword alone, one step into the instance.
+    private val ONE_CHILD = setOf("additionalProperties", "unevaluatedProperties", "unevaluatedItems")
+
+    // Keyword and name or number, no step into the instance.
+    private val SAME_INSTANCE =
+        setOf("allOf", "anyOf", "oneOf", "dependencies", "dependentSchemas", "definitions", "\$defs")
+
     // Steps of an evaluation path that name something, so a `oneOf` after them is a name and no keyword.
     private val NAME_MAPS =
         setOf("properties", "patternProperties", "definitions", "\$defs", "dependentSchemas", "dependencies")
@@ -33,10 +46,10 @@ internal object ErrorFilter {
         val branches = sortedMapOf<Int, MutableList<Int>>()
     }
 
-    private fun prune(errors: List<RawError>): List<RawError> {
+    internal fun prune(errors: List<RawError>): List<RawError> {
         val groups = HashMap<Pair<List<String>, List<String>>, Group>()
         for ((index, error) in errors.withIndex()) {
-            if (error.keyword in BRANCHING && error.eval.lastOrNull() == error.keyword) {
+            if (error.keyword in BRANCHING) {
                 groups[error.eval to error.loc] = Group(index, error.eval, error.loc)
             }
         }
@@ -44,10 +57,9 @@ internal object ErrorFilter {
             for (position in error.eval.indices) {
                 val branch = branchAt(error.eval, position) ?: continue
                 val group = groupOf(groups, error, position) ?: continue
-                if (group.head != index) group.branches.getOrPut(branch) { mutableListOf() } += index
+                group.branches.getOrPut(branch) { mutableListOf() } += index
             }
         }
-        if (groups.isEmpty()) return errors
         val gone = BooleanArray(errors.size)
         val summaries = mutableListOf<RawError>()
         val summarised = HashSet<Int>()
@@ -97,30 +109,31 @@ internal object ErrorFilter {
     // How many steps into the instance the first [upTo] steps of an evaluation path went: a `properties` name or
     // pattern, `items`, `prefixItems` or `contains` with its optional index and the other keywords that descend into
     // one child each are one step; combinators, `$ref`, `if`/`then`/`else`, `not` and dependencies stay where they are.
-    private fun instanceSteps(
+    internal fun instanceSteps(
         eval: List<String>,
         upTo: Int,
     ): Int {
         var steps = 0
         var at = 0
         while (at < upTo) {
-            when (eval[at]) {
-                "properties", "patternProperties" -> {
+            val keyword = eval[at]
+            when {
+                keyword in NAMED_CHILD -> {
                     steps++
                     at += 2
                 }
 
-                "items", "prefixItems", "contains", "additionalItems" -> {
+                keyword in INDEXED_CHILD -> {
                     steps++
                     at += if (eval.getOrNull(at + 1)?.toIntOrNull() != null) 2 else 1
                 }
 
-                "additionalProperties", "unevaluatedProperties", "unevaluatedItems" -> {
+                keyword in ONE_CHILD -> {
                     steps++
                     at++
                 }
 
-                "allOf", "anyOf", "oneOf", "dependencies", "dependentSchemas", "definitions", "\$defs" -> {
+                keyword in SAME_INSTANCE -> {
                     at += 2
                 }
 
@@ -133,7 +146,7 @@ internal object ErrorFilter {
     }
 
     // The number of the branch when [eval] has `oneOf`/`anyOf` and a branch number at [position], else null.
-    private fun branchAt(
+    internal fun branchAt(
         eval: List<String>,
         position: Int,
     ): Int? {
@@ -144,7 +157,6 @@ internal object ErrorFilter {
 
     // The index of the one branch that got furthest, null when two are equally far.
     private fun clearlyBest(branches: List<List<RawError>>): Int? {
-        if (branches.size == 1) return 0
         val scores = branches.map { branch -> branch.maxOf(::depth) to -branch.size }
         val top = scores.maxWith(compareBy({ it.first }, { it.second }))
         return scores.indexOf(top).takeIf { scores.count { it == top } == 1 }
@@ -154,7 +166,6 @@ internal object ErrorFilter {
         error.loc.size + if (error.keyword in RawError.UNKNOWN_KEYS && error.property != null) 1 else 0
 
     private fun dropUnevaluated(errors: List<RawError>): List<RawError> {
-        if (errors.none { it.keyword in UNEVALUATED }) return errors
         val above = HashSet<List<String>>()
         for (error in errors) {
             if (error.keyword in UNEVALUATED) continue

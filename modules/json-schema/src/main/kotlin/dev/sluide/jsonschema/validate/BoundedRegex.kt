@@ -39,10 +39,10 @@ internal class BoundedRegex(
         }
     }
 
-    private class Timeout : RuntimeException(null, null, false, false)
+    internal class Timeout : RuntimeException(null, null, false, false)
 
     // The input as the matcher sees it; every CHECK_EVERY-th read looks at the clock, which costs next to nothing.
-    private class Deadline(
+    internal class Deadline(
         private val text: CharSequence,
         private val deadline: Long,
     ) : CharSequence {

@@ -20,20 +20,22 @@ import java.util.WeakHashMap
  * correctness. A schema is cached under its [SchemaRef.id]: a download or update shows after the app restarts.
  */
 internal class SchemaCompiler {
-    private val cache =
-        object : LinkedHashMap<String, Schema>(16, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Schema>) = size > CAPACITY
-        }
+    // Oldest use first: a hit moves its entry to the end, a miss that overflows drops the first.
+    private val cache = LinkedHashMap<String, Schema>()
 
     /** The compiled schema of [ref], or null when its text is not available or the library refuses it. */
     fun schema(
         store: SchemaStore,
         ref: SchemaRef,
     ): Schema? {
-        synchronized(cache) { cache[ref.id] }?.let { return it }
+        synchronized(cache) { cache.remove(ref.id)?.also { cache[ref.id] = it } }?.let { return it }
         val text = store.text(ref) ?: return null
         val schema = compile(store, ref, text) ?: return null
-        synchronized(cache) { cache[ref.id] = schema }
+        synchronized(cache) {
+            cache.remove(ref.id)
+            cache[ref.id] = schema
+            if (cache.size > CAPACITY) cache.remove(cache.keys.first())
+        }
         return schema
     }
 
@@ -55,7 +57,8 @@ internal class SchemaCompiler {
                     .dialectRegistry(DraftSevenFallback)
                     .defaultDialectId(Draft7.getInstance().id)
                     .schemaRegistryConfig(config)
-                    .schemaLoader { loader -> loader.fetchRemoteResources(false) }
+                    // Remote loading stays at the library's default, off: SchemaCompilerTest reads a file and a web
+                    // address through a `$ref` and fails if either is fetched.
                     .schemas { uri -> store.texts.read(uri) }
                     .build()
             registry.getSchema(SchemaLocation.of(ref.url ?: ref.id), text, InputFormat.JSON)

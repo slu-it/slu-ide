@@ -91,6 +91,41 @@ class SchemaRegexTest {
     }
 
     @Test
+    fun `a long match inside its budget gives the real answer`() {
+        val roomy = regex("^a*${'$'}", budgetMillis = 60_000)
+
+        assertFalse(roomy.matches("a".repeat(20_000) + "b"))
+        assertTrue(roomy.matches("a".repeat(20_000)))
+        assertEquals(0, timeouts.get())
+    }
+
+    @Test
+    fun `the text a match sees has the text's length, characters and parts`() {
+        val text = BoundedRegex.Deadline("abcdef", System.nanoTime() + 60_000_000_000L)
+
+        assertEquals(6, text.length)
+        assertEquals('c', text[2])
+        assertEquals("bcd", text.subSequence(1, 4).toString())
+        assertEquals("abcdef", text.toString())
+        assertEquals(3, text.subSequence(1, 4).length)
+    }
+
+    @Test
+    fun `a part of the text runs against the same deadline`() {
+        val expired = BoundedRegex.Deadline("a".repeat(10_000), System.nanoTime() - 1)
+        val part = expired.subSequence(0, 9_000)
+
+        var failure: Throwable? = null
+        try {
+            for (index in 0 until part.length) part[index]
+        } catch (thrown: BoundedRegex.Timeout) {
+            failure = thrown
+        }
+
+        assertTrue(failure is BoundedRegex.Timeout)
+    }
+
+    @Test
     fun `a pattern the JDK cannot compile is skipped, not a failure`() {
         assertTrue(regex("(").matches("anything"))
         assertEquals(0, timeouts.get())

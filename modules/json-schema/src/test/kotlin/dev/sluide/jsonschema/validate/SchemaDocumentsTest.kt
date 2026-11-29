@@ -100,6 +100,29 @@ class SchemaDocumentsTest {
     }
 
     @Test
+    fun `a finding that starts earlier comes first, though the library names it later`() {
+        val schema = """{"properties":{"a":{"type":"string"}},"required":["z"]}"""
+        val text = """{"a": 1}"""
+        val store = fakeStore(cache, mapOf("s.json" to schema))
+
+        val found = check(store, fakeRef("s.json"), json(text), text)
+
+        assertEquals(listOf("required", "type"), found.map { it.keyword })
+    }
+
+    @Test
+    fun `of two findings that start together the shorter comes first`() {
+        val schema = """{"required":["z"],"maxProperties":0}"""
+        val text = """{"a": 1}"""
+        val store = fakeStore(cache, mapOf("s.json" to schema))
+
+        val found = check(store, fakeRef("s.json"), json(text), text)
+
+        assertEquals(listOf("required", "maxProperties"), found.map { it.keyword })
+        assertEquals(listOf("{", text), underlined(found, text))
+    }
+
+    @Test
     fun `YAML 1_2 typing makes on yes a string, not a boolean`() {
         val schema = """{"properties":{"on":{"type":"boolean"},"off":{"type":"boolean"}}}"""
         val text = "on: yes\noff: false\n"

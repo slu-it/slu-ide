@@ -2,6 +2,8 @@ package dev.sluide.jsonschema.validate
 
 import com.sun.net.httpserver.HttpServer
 import dev.sluide.jsonschema.SchemaFinding
+import dev.sluide.jsonschema.SchemaOrigin
+import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.validate.SchemaFixtures.check
 import dev.sluide.jsonschema.validate.SchemaFixtures.fakeRef
 import dev.sluide.jsonschema.validate.SchemaFixtures.fakeStore
@@ -9,6 +11,8 @@ import dev.sluide.jsonschema.validate.SchemaFixtures.json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Files
@@ -140,6 +144,46 @@ class SchemaCompilerTest {
             )
 
         assertEquals(listOf("type"), validate(store, 0).map { it.keyword })
+    }
+
+    @Test
+    fun `references resolve against the address of the schema, not against its id`() {
+        val store =
+            fakeStore(
+                cache,
+                mapOf("s0.json" to """{"${'$'}ref": "s1.json"}""", "s1.json" to """{"type":"string"}"""),
+            )
+        val ref = SchemaRef("catalog:Test", "Test", "${SchemaFixtures.BASE}s0.json", SchemaOrigin.BUNDLED)
+
+        assertEquals(listOf("type"), check(store, ref, json("1"), "1").map { it.keyword })
+    }
+
+    @Test
+    fun `a schema without an address is located by its id`() {
+        val store =
+            fakeStore(
+                cache,
+                mapOf("s0.json" to """{"${'$'}ref": "#/definitions/t","definitions":{"t":{"type":"string"}}}"""),
+            )
+        val ref = SchemaRef("${SchemaFixtures.BASE}s0.json", "Test", null, SchemaOrigin.BUNDLED)
+
+        assertEquals(listOf("type"), check(store, ref, json("1"), "1").map { it.keyword })
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "http://json-schema.org/draft-07/schema#",
+            "https://json-schema.org/draft/2019-09/schema",
+            "https://json-schema.org/draft/2020-12/schema",
+        ],
+    )
+    fun `a format is no check in any draft`(dialect: String) {
+        val store = fakeStore(cache, mapOf("s0.json" to """{"${'$'}schema":"$dialect","format":"email"}"""))
+
+        val text = "\"nope\""
+
+        assertEquals(emptyList<SchemaFinding>(), check(store, fakeRef("s0.json"), json(text), text))
     }
 
     @Test

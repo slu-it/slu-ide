@@ -108,13 +108,13 @@ class SchemaLimitsTest {
     }
 
     @Test
-    fun `a cancel that comes while the work runs gives null, whenever it comes`() {
+    fun `a cancel that comes at any one of the three checks gives null`() {
         val store = fakeStore(cache, mapOf("s.json" to """{"type":"string"}"""))
         val results =
             (1..3).map { stopAt ->
                 val calls = AtomicInteger()
                 val doc = json("1")
-                SchemaValidation.validate(store, fakeRef("s.json"), doc, "1") { calls.incrementAndGet() >= stopAt }
+                SchemaValidation.validate(store, fakeRef("s.json"), doc, "1") { calls.incrementAndGet() == stopAt }
             }
 
         assertEquals(listOf(null, null, null), results)
