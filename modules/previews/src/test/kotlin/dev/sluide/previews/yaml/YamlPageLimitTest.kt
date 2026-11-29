@@ -1,0 +1,101 @@
+package dev.sluide.previews.yaml
+
+import org.jsoup.Jsoup
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The page cap ([YamlRenderer.MAX_PAGE_CHARS]): what a page holds however long the paths of its folds get. */
+class YamlPageLimitTest {
+    private fun list(
+        item: String,
+        times: Int,
+    ) = List(times) { item }.joinToString(", ")
+
+    /** A bomb of `[x]` folds, [levels] deep and ten wide: its last level has 10^(levels-1) of them. */
+    private fun bomb(levels: Int) =
+        "l1: &l1 [x]\n" + (2..levels).joinToString("") { "l$it: &l$it [${list("*l${it - 1}", 10)}]\n" }
+
+    private val cap = YamlRenderer.MAX_PAGE_CHARS
+
+    /** Whatever else a page carries (stylesheet, script) besides its tree. */
+    private val frame = 1_000_000
+
+    private val many = (1..50).joinToString("") { "k$it:\n  - $it\n" }
+
+    private fun page(
+        text: String,
+        resolved: Boolean,
+    ) = YamlRenderer.render(text, false, emptySet(), YamlRenderer.MAX_NODES, resolved)
+
+    private fun limited(
+        text: String,
+        limit: Int,
+        maxNodes: Int = YamlRenderer.MAX_NODES,
+        collapsed: Set<String> = emptySet(),
+    ) = YamlRenderer.render(text, false, collapsed, maxNodes, false, limit)
+
+    private fun assertCut(html: String) {
+        assertTrue(html.length <= cap + frame, "page of ${html.length} chars")
+        assertTrue(html.contains("Showing the first part of the page"), "no note")
+    }
+
+    @Test
+    fun `folds under a long key of the resolved view end at the cap, with the note`() {
+        assertCut(page(bomb(4) + "? ${"k".repeat(40_000)}\n: *l4\n", true))
+    }
+
+    @Test
+    fun `folds under a copied long key end at the cap, with the note`() {
+        assertCut(page(bomb(3) + "t: &t {? ${"k".repeat(40_000)} : *l3}\nu: [${list("*t", 10)}]\n", true))
+    }
+
+    @Test
+    fun `folds under a long key of the written view end at the cap, with the note`() {
+        assertCut(page("? ${"k".repeat(20_000)}\n: [${list("[1]", 2500)}]\n", false))
+    }
+
+    @Test
+    fun `copies of a long scalar end at the cap, with the note`() {
+        assertCut(page("s: &s \"${"x".repeat(20_000)}\"\nl: [${list("*s", 2000)}]\n", true))
+    }
+
+    @Test
+    fun `a page ends before the row that would pass the limit and its open folds are closed`() {
+        val html = limited(many, 1000)
+        val doc = Jsoup.parse(html)
+        val tree = html.substringAfter("<div class=\"fold-tree\">").substringBefore("<p class=\"fold-note\">").length
+
+        // The tree and its closing tag: the limit counts the rows, not that.
+        assertTrue(tree <= 1000 + "</div>".length + 40, "tree of $tree chars")
+        assertTrue(tree > 1000 - 160, "the next row would have fitted: $tree chars")
+        assertEquals(doc.select("details").size, Regex("</details>").findAll(html).count())
+        assertTrue(doc.selectFirst("p.fold-note")?.text()?.contains("Showing the first part of the page") == true)
+        assertTrue(doc.select("details").size in 1..49)
+    }
+
+    @Test
+    fun `a page that fits the limit is not cut`() {
+        assertNull(Jsoup.parse(limited("a: 1\nb: [x]\n", 100_000)).selectFirst("p.fold-note"))
+    }
+
+    @Test
+    fun `a page cut by the limit keeps the folds it was given for the next render`() {
+        assertNotNull(Jsoup.parse(limited(many, 1000, collapsed = setOf("/0/k40"))).getElementById("fold-state"))
+    }
+
+    @Test
+    fun `a page cut by the limit and by the node cap says the limit`() {
+        val doc = Jsoup.parse(limited(many, 1000, maxNodes = 120))
+
+        assertTrue(
+            doc
+                .select("p.fold-note")
+                .single()
+                .text()
+                .contains("Showing the first part"),
+        )
+    }
+}

@@ -50,115 +50,8 @@ class YamlResolveLimitsTest {
     }
 
     @Test
-    fun `copies of a long scalar end at the character cap, with the note, before the page exists`() {
-        val text = "s: &s \"${"x".repeat(20_000)}\"\nl: [${"*s, ".repeat(1999)}*s]\n"
-
-        val page = YamlRenderer.render(text, false, emptySet(), YamlRenderer.MAX_NODES, true)
-
-        assertTrue(page.length < YamlResolve.MAX_CHARS + text.length + 2_000_000, "page of ${page.length} chars")
-        assertTrue(page.contains("Showing the first"))
-    }
-
-    @Test
-    fun `the characters of copied scalars and their notes count, written text does not`() {
-        val text = "s: &s ${"x".repeat(10)}\nl: [${"*s, ".repeat(4)}*s]\n"
-        val copy = 10 + "from *s".length
-
-        fun copies(chars: Int) =
-            (
-                (
-                    YamlResolve
-                        .resolve(
-                            parse(text),
-                            1000,
-                            chars,
-                        ).documents
-                        .single()
-                        .root as YamlMapping
-                ).entries[1].value as YamlSequence
-            ).items.size
-
-        assertEquals(3, copies(3 * copy))
-        assertEquals(2, copies(3 * copy - 1))
-        assertTrue(YamlResolve.resolve(parse(text), 1000, 5 * copy).let { !it.truncated })
-        assertTrue(YamlResolve.resolve(parse(text), 1000, 5 * copy - 1).truncated)
-    }
-
-    @Test
-    fun `merged entries count their notes and keys count with the paths that repeat them`() {
-        val text = "b: &b {${"k".repeat(100)}: 1}\nd:\n  <<: *b\n"
-        val note = "from *b".length
-
-        fun entries(chars: Int) =
-            YamlResolve.resolve(parse(text), 1000, chars).let { resolved ->
-                ((resolved.documents.single().root as YamlMapping).entries[1].value as YamlMapping).entries.size to
-                    resolved.truncated
-            }
-
-        // The key as text and once per level of its depth (3, a merge nests one level) in the paths that repeat it, the value, the note.
-        val needed = 100 + 100 * 3 + 1 + note
-        assertEquals(1 to false, entries(needed))
-        assertEquals(true, entries(needed - 1).second)
-    }
-
-    @Test
     fun `the cap is no error`() {
         assertNull(YamlResolve.resolve(parse(mergeBomb(5000)), YamlRenderer.MAX_NODES).error)
-    }
-
-    private fun chars(
-        text: String,
-        chars: Int,
-    ) = YamlResolve.resolve(parse(text), 1000, chars)
-
-    @Test
-    fun `the tag of a copied scalar counts, the anchor does not`() {
-        val text = "s: &s !!str ${"x".repeat(10)}\nl: [*s]\n"
-        val copy = 10 + "!!str".length + "from *s".length
-
-        assertFalse(chars(text, copy).truncated)
-        assertTrue(chars(text, copy - 1).truncated)
-    }
-
-    @Test
-    fun `an alias that stays in a copy counts, one that stays in the written text does not`() {
-        val written = "a: &a [*nope]\n"
-        val copied = "a: &a [*nope]\nc: *a\n"
-        val copy = "from *a".length + "nope".length + 1
-
-        assertFalse(chars(written, 0).truncated)
-        assertFalse(chars(copied, copy).truncated)
-        val cut = chars(copied, copy - 1)
-        assertTrue(cut.truncated)
-        assertTrue(((cut.documents.single().root as YamlMapping).entries[1].value as YamlSequence).items.isEmpty())
-    }
-
-    @Test
-    fun `the note of a copy counts also where the copy holds no text`() {
-        val text = "m: &m {}\nl: [*m, *m, *m]\n"
-        val note = "from *m".length
-
-        assertFalse(chars(text, 3 * note).truncated)
-        assertTrue(chars(text, 3 * note - 1).truncated)
-    }
-
-    @Test
-    fun `the note of a merged entry counts also where the entry holds no text`() {
-        val resolved = chars("b: &b {\"\": \"\"}\nd:\n  <<: *b\n", "from *b".length - 1)
-        val merged = (resolved.documents.single().root as YamlMapping).entries[1].value as YamlMapping
-
-        assertTrue(resolved.truncated)
-        assertTrue(merged.entries.isEmpty())
-    }
-
-    @Test
-    fun `a copied key counts once for every level its path repeats it`() {
-        val text = "b: &b {${"k".repeat(100)}: 1}\nd:\n  <<: *b\n"
-        val resolved = chars(text, "from *b".length + 100 * 3 - 1)
-        val merged = (resolved.documents.single().root as YamlMapping).entries[1].value as YamlMapping
-
-        assertTrue(resolved.truncated)
-        assertTrue(merged.entries.isEmpty())
     }
 
     @Test
@@ -184,5 +77,19 @@ class YamlResolveLimitsTest {
         val b = (resolved.documents.single().root as YamlMapping).entries[1].value
 
         assertFalse(scalars(b).contains("xyz"))
+    }
+
+    @Test
+    fun `a cut at the look at a merge's alias comes before the depth error of the chain`() {
+        val chain =
+            (1..2000).joinToString("") { i ->
+                if (i == 1) "m1: &m1 {k1: 1}\n" else "m$i: &m$i {<<: *m${i - 1}, k$i: 1}\n"
+            }
+
+        // 60100 nodes pay for everything up to the look at the alias of the 200th merge, the one before the depth check.
+        val resolved = YamlResolve.resolve(parse(chain), 60_100)
+
+        assertNull(resolved.error)
+        assertTrue(resolved.truncated)
     }
 }

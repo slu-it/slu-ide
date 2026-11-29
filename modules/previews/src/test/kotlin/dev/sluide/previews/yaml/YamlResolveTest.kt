@@ -219,6 +219,15 @@ class YamlResolveTest {
     }
 
     @Test
+    fun `keys of another spelling are other keys, unlike in SnakeYAML where their values decide`() {
+        for ((merged, local) in listOf("0x1F" to "31", "yes" to "true")) {
+            val text = "b: &b {$merged: q}\nd:\n  <<: *b\n  $local: local\n"
+
+            assertEquals(2, (value(text, 1) as YamlMapping).entries.size, text)
+        }
+    }
+
+    @Test
     fun `a quoted key that a local plain key overrides is left out`() {
         val text = "b: &b {\"x\": q, y: 1}\nd:\n  <<: *b\n  x: local\n"
 
@@ -226,7 +235,7 @@ class YamlResolveTest {
     }
 
     @Test
-    fun `keys that are no plain scalars are never overridden`() {
+    fun `collection keys are never overridden, unlike in SnakeYAML where equal ones are one key`() {
         val text = "b: &b {? [1] : q}\nd:\n  <<: *b\n  ? [1]\n  : local\n"
 
         assertEquals("{[1]: q, [1]: local}", dump(value(text, 1)))

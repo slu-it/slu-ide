@@ -17,6 +17,9 @@ internal object YamlRenderer {
     /** The most nodes (scalars, aliases, collections) a page shows; the rest of a larger file is left out with a note. */
     const val MAX_NODES = 100_000
 
+    /** The most characters of its tree a page holds (rows, attributes and paths); the rest is left out with a note. */
+    const val MAX_PAGE_CHARS = 20_000_000
+
     private val stylesheet = HtmlPage.resource("preview.css")
     private val treeStylesheet = HtmlPage.resource("fold-tree.css")
     private val script = HtmlPage.resource("preview.js")
@@ -36,6 +39,7 @@ internal object YamlRenderer {
         collapsed: Set<String>,
         maxNodes: Int,
         resolved: Boolean = false,
+        pageLimit: Int = MAX_PAGE_CHARS,
     ): String {
         // Editors may save a byte order mark.
         val source = text.removePrefix("\uFEFF")
@@ -57,9 +61,14 @@ internal object YamlRenderer {
                 }
                 // No line breaks between the blocks: they would show as blank lines.
                 append("<div class=\"fold-tree\">")
-                YamlLayout(HtmlSink(this, collapsed)).write(parsed.documents)
+                val sink = HtmlSink(this, collapsed, pageLimit)
+                YamlLayout(sink).write(parsed.documents)
                 append("</div>")
-                if (parsed.truncated) {
+                // A cut page lacks folds too; the next render still needs them.
+                if (sink.cut && complete && collapsed.isNotEmpty()) appendFoldState(collapsed)
+                if (sink.cut) {
+                    append("<p class=\"fold-note\">Showing the first part of the page: its size limit was reached.</p>")
+                } else if (parsed.truncated) {
                     append("<p class=\"fold-note\">Showing the first ")
                         .append("%,d".format(Locale.ROOT, maxNodes))
                         .append(" nodes.</p>")
@@ -72,9 +81,16 @@ internal object YamlRenderer {
     private class HtmlSink(
         private val out: StringBuilder,
         private val collapsed: Set<String>,
+        private val limit: Int,
     ) : YamlSink {
-        /** Per open block: whether it is a fold (`<details>`). */
-        private val folds = ArrayList<Boolean>()
+        /** Per open block: a plain one, a fold (`<details>`), or one that was left out with the rest of the page. */
+        private val blocks = ArrayList<Int>()
+
+        private val start = out.length
+
+        /** Whether the page ended at [limit] characters: no row after the last written one is in it. */
+        var cut = false
+            private set
 
         private var copied = false
 
@@ -87,6 +103,25 @@ internal object YamlRenderer {
             line: Int?,
             offset: Int?,
             end: String,
+        ) {
+            if (cut) return
+            val before = out.length
+            row(parts, line, offset)
+            fits(before)
+        }
+
+        /** Keeps what was appended since [before] if the page still holds [limit] characters, else takes it back. */
+        private fun fits(before: Int): Boolean {
+            if (out.length - start <= limit) return true
+            out.setLength(before)
+            cut = true
+            return false
+        }
+
+        private fun row(
+            parts: List<YamlPart>,
+            line: Int?,
+            offset: Int?,
         ) {
             out.append("<div")
             if (copied) out.append(" class=\"copied\"")
@@ -106,30 +141,44 @@ internal object YamlRenderer {
             size: String,
             end: String,
         ) {
-            folds += path != null
-            if (path == null) {
-                line(parts, line, offset)
-                out.append("<div class=\"children\">")
+            if (cut) {
+                blocks += SKIPPED
                 return
             }
-            out.append("<details")
-            if (copied) out.append(" class=\"copied\"")
-            if (path !in collapsed) out.append(" open")
-            out
-                .append(" data-path=\"")
-                .append(HtmlPage.escape(path))
-                .append("\" data-line=\"")
-                .append(line)
-                .append("\" data-offset=\"")
-                .append(offset)
-                .append("\"><summary>")
-            write(parts)
-            out.append("<span class=\"tail\"> … ").append(size).append("</span></summary><div class=\"children\">")
+            val before = out.length
+            if (path == null) {
+                row(parts, line, offset)
+                out.append("<div class=\"children\">")
+            } else {
+                out.append("<details")
+                if (copied) out.append(" class=\"copied\"")
+                if (path !in collapsed) out.append(" open")
+                out
+                    .append(" data-path=\"")
+                    .append(HtmlPage.escape(path))
+                    .append("\" data-line=\"")
+                    .append(line)
+                    .append("\" data-offset=\"")
+                    .append(offset)
+                    .append("\"><summary>")
+                write(parts)
+                out.append("<span class=\"tail\"> … ").append(size).append("</span></summary><div class=\"children\">")
+            }
+            blocks +=
+                if (!fits(before)) {
+                    SKIPPED
+                } else if (path == null) {
+                    PLAIN
+                } else {
+                    FOLD
+                }
         }
 
         override fun close() {
+            val block = blocks.removeLast()
+            if (block == SKIPPED) return
             out.append("</div>")
-            if (folds.removeLast()) out.append("</details>")
+            if (block == FOLD) out.append("</details>")
         }
 
         private fun write(parts: List<YamlPart>) {
@@ -149,6 +198,12 @@ internal object YamlRenderer {
                         .append("</span>")
                 }
             }
+        }
+
+        private companion object {
+            const val PLAIN = 0
+            const val FOLD = 1
+            const val SKIPPED = 2
         }
     }
 }

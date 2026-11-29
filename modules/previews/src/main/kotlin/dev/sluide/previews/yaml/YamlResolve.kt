@@ -10,16 +10,16 @@ import java.util.IdentityHashMap
 /**
  * The resolved view of YAML (ADR 0079): aliases replaced by copies of their anchored nodes and `<<` merges applied,
  * built from the preview model without composing a graph. Every node it makes, every alias of a merge it looks at and
- * every merged entry it leaves out counts against a node budget, and the text of copied scalars, keys and notes against
- * a character budget ([MAX_CHARS]), so a YAML bomb ends at a cap before its expansion exists. Once a cap is hit
- * everything stops.
+ * every merged entry it leaves out counts against a node budget, so a YAML bomb ends at the cap before its expansion
+ * exists. Once it is hit everything stops. Copies share the strings of what they copy, so the model stays as small
+ * as the cap allows; what its text adds to a page is the page's cap ([YamlRenderer.MAX_PAGE_CHARS]).
  *
  * - An alias binds to the nearest definition of its name before it in the same document; an alias without one stays
  *   as written.
  * - An alias inside the node it refers to (directly or through other aliases) stays an alias, [YamlAlias.recursive].
  * - A `<<` key (plain, no tag) whose value is an alias of a mapping, or a sequence of such aliases, is replaced by the
  *   entries of those mappings (their own merges applied): local keys win, earlier mappings win over later ones, keys
- *   that are overridden are left out (keys are the same by tag and text, as in SnakeYAML's composer). Any other `<<`
+ *   that are overridden are left out (keys are the same by tag and text). Any other `<<`
  *   entry stays as written, its value too.
  * - Copies are flagged ([YamlNode.copied], [YamlEntry.copied]), the top of a copy knows its alias
  *   ([YamlNode.origin], [YamlEntry.origin]); they sit at the line and offset of that alias and do not repeat the
@@ -27,16 +27,12 @@ import java.util.IdentityHashMap
  * - Merging counts as nesting, like collections do, up to [YamlParser.MAX_DEPTH].
  */
 internal object YamlResolve {
-    /** The most characters of copied scalars, keys and notes a resolved page holds, besides the node cap. */
-    const val MAX_CHARS = 10_000_000
-
-    /** The documents of [parsed] resolved within [budget] nodes and [chars] characters, all documents together. */
+    /** The documents of [parsed] resolved within [budget] nodes, all documents together. */
     fun resolve(
         parsed: ParsedYaml,
         budget: Int,
-        chars: Int = MAX_CHARS,
     ): ParsedYaml {
-        val run = Run(budget, chars)
+        val run = Run(budget)
         val documents = ArrayList<YamlDocument>()
         for (document in parsed.documents) {
             if (run.stopped) break
@@ -44,9 +40,6 @@ internal object YamlResolve {
         }
         return ParsedYaml(documents, parsed.error ?: run.error, parsed.truncated || run.truncated)
     }
-
-    /** The characters of the `from *` that starts a note. */
-    private const val NOTE = 6
 
     /** Where a copy sits: the place of the alias that asked for it. */
     private class Pos(
@@ -74,7 +67,6 @@ internal object YamlResolve {
 
     private class Run(
         private var left: Int,
-        private var charsLeft: Int,
     ) {
         var truncated = false
         var error: String? = null
@@ -140,16 +132,6 @@ internal object YamlResolve {
             return true
         }
 
-        /** Takes [count] characters from the budget; false (and the cut) when they are not left. */
-        private fun chars(count: Int): Boolean {
-            if (count > charsLeft) {
-                truncated = true
-                return false
-            }
-            charsLeft -= count
-            return true
-        }
-
         private fun properties(
             node: YamlNode,
             pos: Pos?,
@@ -169,7 +151,6 @@ internal object YamlResolve {
                 return null
             }
             if (!charge()) return null
-            if (pos != null && source is YamlScalar && !chars(text(source))) return null
             active += source
             val line = pos?.line ?: source.line
             val offset = pos?.offset ?: source.offset
@@ -211,17 +192,12 @@ internal object YamlResolve {
             return out
         }
 
-        /** The characters a copy of [scalar] adds to the page. */
-        private fun text(scalar: YamlScalar) =
-            scalar.lines.sumOf { it.length } + scalar.properties.filterNot { it.startsWith("&") }.sumOf { it.length }
-
         /** An alias that stays one (nothing to copy, or recursive), counted as a node. */
         private fun keep(
             source: YamlAlias,
             pos: Pos?,
         ): YamlAlias? {
             if (!charge()) return null
-            if (pos != null && !chars(source.name.length + 1)) return null
             val out = YamlAlias(source.name, pos?.line ?: source.line, pos?.offset ?: source.offset)
             out.recursive = bindings[source] in active
             out.itemStart = pos?.itemStart ?: source.itemStart
@@ -236,7 +212,6 @@ internal object YamlResolve {
         ): YamlNode? {
             val target = bindings[source]
             if (literal || target == null || target in active) return keep(source, pos)
-            chars(source.name.length + NOTE)
             val copy = node(target, pos ?: Pos(source), depth) ?: return null
             copy.origin = source.name
             return copy
@@ -282,7 +257,6 @@ internal object YamlResolve {
                         continue
                     }
                 }
-                if (merging != null) chars(merging.length + NOTE)
                 out.entries += entry(entry, pos, depth, merging) ?: return
             }
         }
@@ -293,8 +267,6 @@ internal object YamlResolve {
             depth: Int,
             origin: String?,
         ): YamlEntry? {
-            // The paths of the folds under a copied key repeat it once per level. A cut that this makes stops the next node.
-            if (pos != null && source.key is YamlScalar) chars(text(source.key) * depth)
             val key =
                 (if (source.key is YamlAlias) keep(source.key, pos) else node(source.key, pos, depth)) ?: return null
             val out = YamlEntry(key)
@@ -336,9 +308,10 @@ internal object YamlResolve {
         }
 
         /**
-         * What a key counts as for overriding, as in SnakeYAML's composer: its tag (as written, or the one its plain
-         * text resolves to, or `str` if quoted) and its text; no other key than a scalar has one. A written value is not
-         * canonicalised: `0x1F` and `31` are different keys.
+         * What a key counts as for overriding: its tag (as written, or the one its plain text resolves to, or `str` if
+         * quoted) and its text; no other key than a scalar has one. That is what SnakeYAML's composer does for the
+         * cases the tests compare, but it is not its rule: SnakeYAML compares constructed values. Here `0x1F` and `31`,
+         * `yes` and `true`, and equal collection keys are different keys.
          */
         private fun keyId(entry: YamlEntry): String? {
             val key = entry.key
