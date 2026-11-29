@@ -8,6 +8,11 @@ import dev.sluide.codeintelligence.KeyPathPlace
 import dev.sluide.codeintelligence.KeyPathTarget
 import dev.sluide.codeintelligence.NEXT_PROBLEM_KEYS
 import dev.sluide.codeintelligence.PREVIOUS_PROBLEM_KEYS
+import dev.sluide.codeintelligence.SourceRange
+import dev.sluide.codeintelligence.SourceRenameResult
+import dev.sluide.codeintelligence.SourceSymbol
+import dev.sluide.codeintelligence.SymbolSource
+import dev.sluide.codeintelligence.addSymbolSource
 import dev.sluide.fileviewers.CodeEditorExtension
 import dev.sluide.fileviewers.CodeEditorExtensions
 import dev.sluide.fileviewers.ExtensibleCodeEditor
@@ -196,13 +201,22 @@ internal class NavigateMenuUiTest {
     private fun setUp(
         robot: FxRobot,
         json: Boolean = false,
+        yaml: Boolean = false,
     ): ExtensibleCodeEditor {
         if (json) fileName = "a.json"
+        if (yaml) fileName = "a.yml"
         servers = FakeLanguageServers(listOf(spec), dir, dispatch = Platform::runLater) { Server() }
         servers.awaitRunning(spec)
         val prompts = InstallPrompts(ProjectDataStore(dir.resolve("p"), dir.resolve("shared.json"), emptyList()))
         intelligence = fx { CodeIntelligence(servers.servers, prompts) { false } }
-        file.writeText(if (json) "{\"a\": {\"b\": 1}}" else text)
+        file.writeText(
+            when {
+                json -> "{\"a\": {\"b\": 1}}"
+                yaml -> YAML
+                else -> text
+            },
+        )
+        fx { intelligence.addSymbolSource({ it.toString().endsWith(".yml") }, AnchorSource) }
         fx {
             intelligence.addKeyPathSource({ it.toString().endsWith(".json") }, "JSON") { _, _, _ ->
                 object : KeyPathLookup {
@@ -596,6 +610,33 @@ internal class NavigateMenuUiTest {
         assertFalse(item.isDisable, "enabled again so that the accelerator always acts")
     }
 
+    @Test
+    fun `Go to Definition and Find Usages are enabled by a focused editor with a symbol source, and act there`(
+        robot: FxRobot,
+    ) {
+        val editor = setUp(robot, yaml = true)
+        val items = listOf("Go to Definition", "Find Usages").map { name -> menu().items.single { it.text == name } }
+        robot.interact {
+            elsewhere.requestFocus()
+            menu().onShowing.handle(null)
+        }
+        assertEquals(listOf(true, true), items.map { it.isDisable }, "no editor focused")
+
+        robot.interact {
+            area().requestFocus()
+            editor.moveCaret(12)
+            menu().onShowing.handle(null)
+        }
+        assertEquals(listOf(false, false), items.map { it.isDisable })
+        robot.interact { items[0].fire() }
+        // The source answers on a virtual thread.
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (fx { editor.caretOffset } != 4) {
+            check(System.nanoTime() < deadline) { "timed out waiting for the jump to the anchor" }
+            WaitForAsyncUtils.waitForFxEvents()
+        }
+    }
+
     private fun awaitField() {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
         while (pathField() == null) {
@@ -603,4 +644,29 @@ internal class NavigateMenuUiTest {
             WaitForAsyncUtils.waitForFxEvents()
         }
     }
+}
+
+/** The text of the YAML editor: the anchor `x` at 4, its alias at 12. */
+private const val YAML = "a: &x 1\nb: *x\n"
+
+/** A symbol source over [YAML]: the alias's definition is the anchor. */
+private object AnchorSource : SymbolSource {
+    private val anchor = SourceRange(4, 5)
+    private val alias = SourceRange(12, 13)
+
+    override fun symbolAt(
+        file: Path,
+        text: String,
+        offset: Int,
+        cancelled: () -> Boolean,
+    ): SourceSymbol? = if (offset in 12..13) SourceSymbol("x", alias, anchor, listOf(alias), true) else null
+
+    override fun nameError(name: String): String? = null
+
+    override fun rename(
+        file: Path,
+        text: String,
+        symbol: SourceSymbol,
+        newName: String,
+    ): SourceRenameResult = SourceRenameResult.Refused("not here")
 }

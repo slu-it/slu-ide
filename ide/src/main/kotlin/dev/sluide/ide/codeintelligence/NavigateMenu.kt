@@ -21,9 +21,10 @@ import javafx.stage.Window
  * The Navigate menu of [window] (ADR 0146, ADR 0149), after View: Back, Forward | Go to Definition, Find Usages, File
  * Structure, Go to Symbol…, Go to JSON/YAML Path… | Next Problem, Previous Problem | Find in Files…. All but the last
  * act on the window's code intelligence. Back and Forward follow the history; the next three act on the focused editor
- * with code intelligence and are disabled, when the menu opens, without one or while its server cannot answer. Their
- * keys are the editors' own bindings, which consume the press, so the accelerators here run only where no such editor
- * has the focus, and a press acts once. Go to Symbol acts window-wide; it is disabled only while the menu shows without
+ * with code intelligence (Go to Definition and Find Usages also on one with a symbol source, ADR 0201) and are
+ * disabled, when the menu opens, without one or while its server cannot answer. Their keys are the editors' own
+ * bindings, which consume the press, so the accelerators here run only where no such editor has the focus, and a press
+ * acts once. Go to Symbol acts window-wide; it is disabled only while the menu shows without
  * a server to ask, so its accelerator always acts and says why when it cannot. Next and Previous Problem (ADR 0196) act
  * on the focused code editor that shows diagnostics, a language server's or a source's, and are disabled while the menu
  * shows without one. Their keys are every such editor's own bindings too; the items are enabled again when the menu
