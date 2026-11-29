@@ -101,7 +101,22 @@ object YamlAnchors {
         return walk.result(complete)
     }
 
-    fun nameError(name: String): String? = null
+    private const val FLOW_INDICATORS = "[]{},"
+
+    /** Characters SnakeYAML's scanner refuses in an anchor or alias name (besides white space and flow indicators). */
+    private const val REFUSED = "/.*&:"
+
+    private fun isBlank(c: Char) = c.isWhitespace() || c == '\u0085'
+
+    /** Why [name] cannot be an anchor name (and the alias's), or null when SnakeYAML takes it. */
+    fun nameError(name: String): String? =
+        when {
+            name.isEmpty() -> "The name is empty."
+            name.any(::isBlank) -> "An anchor name cannot contain white space."
+            name.any { it in FLOW_INDICATORS } -> "An anchor name cannot contain [ ] { } or a comma."
+            name.any { it in REFUSED } -> "An anchor name cannot contain / . * & or a colon."
+            else -> null
+        }
 
     fun aliasPlace(
         text: String,
