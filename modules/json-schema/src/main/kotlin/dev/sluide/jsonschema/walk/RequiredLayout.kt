@@ -76,7 +76,7 @@ internal object RequiredLayout {
         entries: List<String>,
     ): List<SchemaEdit> {
         val newline = newline(text)
-        val first = obj.members.firstOrNull() ?: return emptyList()
+        val first = obj.members.first()
         val indent = " ".repeat(first.keyStart - lineStart(text, first.keyStart))
         val value = obj.members.last().value
         val at = lineEnd(text, value.end)

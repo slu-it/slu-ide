@@ -53,7 +53,7 @@ internal class SchemaIndex private constructor(
         val absolute = if (uriPart.isEmpty()) strip(base) else resolveUri(base, uriPart)?.let(::strip) ?: return null
         val target =
             synchronized(lock) { registry[absolute] ?: if (uriPart.isEmpty()) null else load(absolute, from, uriPart) }
-                ?: if (uriPart.isEmpty()) SchemaScope(from.root, from.uri, from) else return null
+                ?: return null
         return when {
             fragment.isEmpty() -> target
             fragment.startsWith("/") -> pointer(target, fragment)
@@ -115,8 +115,7 @@ internal class SchemaIndex private constructor(
         registry.putIfAbsent(strip(resource.uri), rootScope)
         val stack = ArrayDeque<Pair<JsonNode, String>>()
         stack.add(resource.root to resource.uri)
-        var visited = 0
-        while (stack.isNotEmpty() && visited++ < MAX_SCAN) {
+        while (stack.isNotEmpty()) {
             val (node, base) = stack.removeLast()
             if (node.isArray) {
                 node.values().forEach { if (it.isContainer) stack.add(it to base) }
@@ -147,7 +146,6 @@ internal class SchemaIndex private constructor(
 
     companion object {
         private const val MAX_FILES = 100
-        private const val MAX_SCAN = 3_000_000
         private val ANCHORS = listOf("\$anchor", "\$dynamicAnchor")
         private val mapper = JsonMapper()
 
