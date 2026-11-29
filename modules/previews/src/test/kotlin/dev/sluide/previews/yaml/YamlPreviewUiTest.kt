@@ -294,6 +294,27 @@ class YamlPreviewUiTest {
         assertEquals(text(anchors, "b: *a"), offsetAt("details[data-path=\"/0/b\"] > summary"))
     }
 
+    @Test
+    fun `a written entry under a merged first entry of its item still has its node, the merged row has none`(
+        robot: FxRobot,
+    ) {
+        val content = "b: &b {k: 1}\nl:\n  - <<: *b\n    name: n\n"
+        val (_, view) = show(robot, content = content)
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+
+        fun offsetAtRow(start: String) =
+            view.script(
+                "(function(){var rows=document.querySelectorAll('.fold-tree summary, .fold-tree div:not(.children)');" +
+                    "for(var i=0;i<rows.length;i++){if(rows[i].textContent.trim().indexOf('$start')===0){" +
+                    "var r=rows[i].getBoundingClientRect();" +
+                    "return sluide.nodeOffsetAt(r.left + 20, r.top + r.height / 2);}}return -2;})()",
+            )
+
+        assertEquals(-1, offsetAtRow("- k: 1"))
+        assertEquals(content.indexOf("name"), offsetAtRow("name: n"))
+    }
+
     private fun text(
         whole: String,
         at: String,

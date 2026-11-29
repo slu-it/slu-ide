@@ -216,8 +216,10 @@
         nodeOffsetAt: function (x, y) {
             var element = document.elementFromPoint(x, y);
             var node = element ? element.closest('[data-offset]') : null;
-            // A copy of the resolved YAML view has no place in the source of its own: no menu for it.
-            if (node && node.closest('.copied')) return -1;
+            // A copied row of the resolved YAML view has no place in the source of its own: no menu for it. The row is
+            // a line (a div, or the summary of a fold, which the fold's own class marks), not the fold around other rows.
+            var row = element ? element.closest('.fold-tree div:not(.children), .fold-tree summary') : null;
+            if (row && (row.classList.contains('copied') || (row.tagName === 'SUMMARY' && row.parentNode.classList.contains('copied')))) return -1;
             return node ? parseInt(node.getAttribute('data-offset'), 10) : -1;
         },
         // Scrolls so that source line `line` (0-based) is at the top, interpolating between the blocks around it.
