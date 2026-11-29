@@ -114,7 +114,11 @@ internal class CodeMenuUiTest {
         return area
     }
 
-    private fun updates() = SchemaUpdates(JsonSchemas(SchemaStore(dir.resolve("schemas"))), BackgroundTasks.forTests())
+    private fun updates() =
+        SchemaUpdates(
+            JsonSchemas(SchemaStore(dir.resolve("schemas")), SchemaTestRefs.copies()),
+            BackgroundTasks.forTests(),
+        )
 
     private fun menu(): Menu = fx { (root.top as MenuBar).menus.single() }
 

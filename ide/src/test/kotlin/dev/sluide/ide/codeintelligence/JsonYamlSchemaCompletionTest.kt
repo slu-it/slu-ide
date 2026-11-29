@@ -25,7 +25,7 @@ class JsonYamlSchemaCompletionTest {
     @TempDir
     lateinit var cache: Path
 
-    private val schemas by lazy { JsonSchemas(SchemaStore(cache)) }
+    private val schemas by lazy { JsonSchemas(SchemaStore(cache), SchemaTestRefs.copies()) }
 
     private class Editor(
         file: Path,
@@ -102,7 +102,13 @@ class JsonYamlSchemaCompletionTest {
             object : SchemaChoices by InMemorySchemaChoices() {
                 override fun get(file: Path): SchemaChoice? = throw StackOverflowError("simulated")
             }
-        val broken = JsonSchemas(SchemaStore(cache), SchemaCatalog(), throwing) { _, _ -> DownloadResult(true, "") }
+        val broken =
+            JsonSchemas(
+                SchemaStore(cache),
+                SchemaCatalog(),
+                throwing,
+                SchemaTestRefs.copies(),
+            ) { _, _ -> DownloadResult(true, "") }
         val editor = Editor(Path.of("package.json"), "{\"na\"}")
 
         val future = JsonYamlSchemaCompletionSource(broken, { null }, false).complete(editor, 3)

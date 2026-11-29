@@ -75,6 +75,7 @@ import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.codeintelligence.JsonSchemas
+import dev.sluide.ide.codeintelligence.SchemaTestRefs
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
@@ -248,7 +249,12 @@ class ProjectWindowsUiTest {
                 registerBean(SoftWrap::class.java, Supplier { SoftWrap(projectData) })
                 // No language specs: no window starts a language server.
                 registerBean(InstallPrompts::class.java, Supplier { InstallPrompts(projectData) })
-                registerBean(JsonSchemas::class.java, Supplier { JsonSchemas(SchemaStore(dir.resolve("schemas"))) })
+                registerBean(
+                    JsonSchemas::class.java,
+                    Supplier {
+                        JsonSchemas(SchemaStore(dir.resolve("schemas")), SchemaTestRefs.copies())
+                    },
+                )
                 registerBean(
                     ModelInstaller::class.java,
                     Supplier { ModelInstaller(ModelStore(dir.resolve("models"))) },

@@ -47,7 +47,7 @@ class MainWindowJsonYamlSchemaUiTest : MainWindowUiFixture() {
 
     override val jsonSchemas: JsonSchemas by lazy {
         val store = SchemaStore(settingsDir.resolve("schemas"))
-        JsonSchemas(store, SchemaCatalog(), InMemorySchemaChoices()) { _, _ ->
+        JsonSchemas(store, SchemaCatalog(), InMemorySchemaChoices(), SchemaTestRefs.copies()) { _, _ ->
             downloads.incrementAndGet()
             DownloadResult(false, "Could not reach example.invalid.")
         }

@@ -138,7 +138,7 @@ class JsonSchemas internal constructor(
     val catalog: SchemaCatalog,
     val choices: SchemaChoices,
     /** The copies Open Schema makes of bundled and downloaded schemas. */
-    val copies: SchemaCopies = SchemaCopies.default(),
+    val copies: SchemaCopies,
     private val update: (() -> Boolean) -> DownloadResult = store::updateAll,
     download: (SchemaRef, () -> Boolean) -> DownloadResult,
 ) {
@@ -147,12 +147,19 @@ class JsonSchemas internal constructor(
         SchemaStore(Path.of(System.getProperty("user.home"), ".sluide", "schemas")),
         SchemaCatalog(),
         projectData,
+        SchemaCopies.default(),
     )
 
-    private constructor(store: SchemaStore, catalog: SchemaCatalog, projectData: ProjectDataStore) :
-        this(store, catalog, ProjectSchemaChoices(projectData, catalog), download = store::download)
+    private constructor(
+        store: SchemaStore,
+        catalog: SchemaCatalog,
+        projectData: ProjectDataStore,
+        copies: SchemaCopies,
+    ) : this(store, catalog, ProjectSchemaChoices(projectData, catalog), copies, download = store::download)
 
-    constructor(store: SchemaStore) : this(store, SchemaCatalog(), InMemorySchemaChoices(), download = store::download)
+    /** With the choices kept in memory, for the tests of the windows and the sources. */
+    constructor(store: SchemaStore, copies: SchemaCopies) :
+        this(store, SchemaCatalog(), InMemorySchemaChoices(), copies, download = store::download)
 
     private val matcher = SchemaMatcher(catalog, store)
 
@@ -188,7 +195,8 @@ class JsonSchemas internal constructor(
         text: String,
         docs: List<JsonDocument>,
         root: Path?,
-    ): List<SchemaRef?> = schemasForHints(file, text, docs.map { DocumentHints.of(it) }, root)
+        choice: SchemaChoice? = choices[file],
+    ): List<SchemaRef?> = schemasForHints(file, text, docs.map { DocumentHints.of(it) }, root, choice)
 
     /**
      * As [schemasFor] for a text without a tree (typed text is usually invalid): the hints are read from the text
@@ -198,6 +206,7 @@ class JsonSchemas internal constructor(
         file: Path,
         text: String,
         root: Path?,
+        choice: SchemaChoice? = choices[file],
     ): List<SchemaRef?> {
         val hints =
             if (isYamlFile(file)) {
@@ -205,21 +214,23 @@ class JsonSchemas internal constructor(
             } else {
                 listOf(DocumentHints(RootHints.json(text, jsonDialectOf(file)), null, null))
             }
-        return schemasForHints(file, text, hints, root)
+        return schemasForHints(file, text, hints, root, choice)
     }
 
     /**
      * As [schemasFor] for given hints: for a text too large to read. [root] counts only for a file inside it; a file
-     * outside the project folder (or any project) reads the schema next to it, as without a project.
+     * outside the project folder (or any project) reads the schema next to it, as without a project. [choice] is the
+     * file's, as the caller read it once; by default it is read here.
      */
     internal fun schemasForHints(
         file: Path,
         text: String,
         hints: List<DocumentHints>,
         root: Path?,
+        choice: SchemaChoice? = choices[file],
     ): List<SchemaRef?> {
         val inside = root?.takeIf { file.toAbsolutePath().normalize().startsWith(it.toAbsolutePath().normalize()) }
-        return matcher.match(file, text, hints, choices[file]?.let(::downloadedNow), inside)
+        return matcher.match(file, text, hints, choice?.let(::downloadedNow), inside)
     }
 
     /** A chosen catalog entry stored as not available is downloaded now when the cache holds it. */

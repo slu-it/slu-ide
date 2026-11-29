@@ -13,6 +13,10 @@ internal object SchemaTestRefs {
     /** Known by address, not here: no source may use it. */
     val notAvailable = SchemaRef("remote:x", "Remote X", "https://example.invalid/s.json", SchemaOrigin.NOT_AVAILABLE)
 
+    /** A copies folder that does not exist (nothing writes to it) and is not the user's. */
+    fun copies(): SchemaCopies =
+        SchemaCopies(Path.of(System.getProperty("java.io.tmpdir"), "sluide-test-copies-${java.util.UUID.randomUUID()}"))
+
     fun packageJson(schemas: JsonSchemas): SchemaRef = schemas.catalog.entries().first { it.name == "package.json" }
 
     /** Chooses the schema of the catalog entry package.json for [file]. */

@@ -16,26 +16,31 @@ internal class SchemaActions(
     private val opener: SchemaOpener,
     private val refresh: (Path) -> Unit,
 ) {
-    /** Choose Schema…, then Open Schema for each of [found] that can be read now. Off the FX thread. */
+    /**
+     * Choose Schema…, then Open Schema for each of [found] that can be read now. [choice] is the file's as the status
+     * run read it; the chooser selects it. Off the FX thread.
+     */
     fun actions(
         file: Path,
         found: List<SchemaRef>,
+        choice: SchemaChoice?,
     ): List<StatusAction> {
         val several = found.size > 1
         val open =
             found.filter(schemas.store::isAvailable).map { ref ->
                 StatusAction(if (several) "Open Schema: ${ref.name}" else "Open Schema") { opener.open(ref) }
             }
-        return listOf(StatusAction("Choose Schema…") { choose(file, it) }) + open
+        return listOf(StatusAction("Choose Schema…") { choose(file, choice, it) }) + open
     }
 
-    /** Opens the chooser at [editor]; FX thread. */
+    /** Opens the chooser at [editor], [choice] selected; FX thread. */
     private fun choose(
         file: Path,
+        choice: SchemaChoice?,
         editor: ExtensibleCodeEditor,
     ) {
         val items = schemaChooserItems(schemas.catalog, schemas.store::isAvailable)
-        val current = schemas.choices[file]?.ref?.id
+        val current = choice?.ref?.id
         val selected = items.indexOfFirst { it.ref.id == current }.takeIf { it >= 0 }
         showSourceChooser(editor, items.map { it.choice }, selected, "No schemas") { index ->
             schemas.choices.set(file, SchemaChoice(items[index].ref))

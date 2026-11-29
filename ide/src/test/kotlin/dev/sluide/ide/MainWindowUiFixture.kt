@@ -79,6 +79,7 @@ import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.codeintelligence.JsonSchemas
+import dev.sluide.ide.codeintelligence.SchemaCopies
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.jshell.JShellWiring
 import dev.sluide.ide.speech.NoSpeechEngine
@@ -277,7 +278,9 @@ abstract class MainWindowUiFixture {
     internal val codeIntelligences = mutableListOf<CodeIntelligenceWiring>()
 
     /** The JSON schemas of the window, in a temp cache; a test overrides it to fake the download. */
-    internal open val jsonSchemas: JsonSchemas by lazy { JsonSchemas(SchemaStore(settingsDir.resolve("schemas"))) }
+    internal open val jsonSchemas: JsonSchemas by lazy {
+        JsonSchemas(SchemaStore(settingsDir.resolve("schemas")), SchemaCopies(settingsDir.resolve("schema-copies")))
+    }
 
     /** The project's JDK setting the windows' JShell wirings listen to; it writes into the test's project data. */
     internal val javaProjectSettings by lazy { JavaProjectSettings(projectData) }

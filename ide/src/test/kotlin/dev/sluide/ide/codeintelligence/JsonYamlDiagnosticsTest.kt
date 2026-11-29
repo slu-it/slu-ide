@@ -21,7 +21,7 @@ class JsonYamlDiagnosticsTest {
     @TempDir
     lateinit var cache: Path
 
-    private val schemas by lazy { JsonSchemas(SchemaStore(cache)) }
+    private val schemas by lazy { JsonSchemas(SchemaStore(cache), SchemaTestRefs.copies()) }
 
     private fun withSchemas(base: DiagnosticsSource) = base.withSchemas(schemas) { null }
 

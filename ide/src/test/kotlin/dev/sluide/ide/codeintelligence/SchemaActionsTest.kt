@@ -17,7 +17,12 @@ class SchemaActionsTest {
     lateinit var dir: Path
 
     private fun schemas(): JsonSchemas =
-        JsonSchemas(SchemaStore(dir.resolve("cache")), SchemaCatalog(), InMemorySchemaChoices()) { _, _ ->
+        JsonSchemas(
+            SchemaStore(dir.resolve("cache")),
+            SchemaCatalog(),
+            InMemorySchemaChoices(),
+            SchemaTestRefs.copies(),
+        ) { _, _ ->
             DownloadResult(false, "no")
         }
 
@@ -27,7 +32,7 @@ class SchemaActionsTest {
     private fun labels(
         schemas: JsonSchemas,
         found: List<SchemaRef>,
-    ) = actions(schemas).actions(Path.of("a.json"), found).map { it.label }
+    ) = actions(schemas).actions(Path.of("a.json"), found, null).map { it.label }
 
     @Test
     fun `one bundled schema gives Choose Schema and Open Schema`() {

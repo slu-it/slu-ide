@@ -40,15 +40,16 @@ class JsonYamlSchemaStatusTest {
 
     private val schemas by lazy {
         val store = SchemaStore(cache.resolve("cache"))
-        JsonSchemas(store, SchemaCatalog(), InMemorySchemaChoices()) { ref, _ ->
+        JsonSchemas(store, SchemaCatalog(), InMemorySchemaChoices(), SchemaTestRefs.copies()) { ref, _ ->
             downloads.add(ref)
             gate.await(10, TimeUnit.SECONDS)
             outcome
         }
     }
 
-    private fun source(more: (Path, List<SchemaRef>) -> List<StatusAction> = { _, _ -> emptyList() }) =
-        JsonYamlSchemaStatus(schemas, { null }, { refreshed.add(it) }, more)
+    private fun source(
+        more: (Path, List<SchemaRef>, SchemaChoice?) -> List<StatusAction> = { _, _, _ -> emptyList() },
+    ) = JsonYamlSchemaStatus(schemas, { null }, { refreshed.add(it) }, more)
 
     private fun status(
         name: String,
@@ -174,9 +175,48 @@ class JsonYamlSchemaStatusTest {
     fun `more actions come before the others`() {
         val more = StatusAction("Choose Schema…") {}
 
-        val status = assertNotNull(status("package.json", "{}", source { _, _ -> listOf(more) }))
+        val status = assertNotNull(status("package.json", "{}", source { _, _, _ -> listOf(more) }))
 
         assertEquals(listOf("Choose Schema…", "No Schema"), status.actions.map { it.label })
+    }
+
+    @Test
+    fun `more actions get the choice of the file as the run read it`() {
+        val file = cache.resolve("package.json")
+        schemas.choices.set(file, SchemaChoice(null))
+        val seen = CopyOnWriteArrayList<SchemaChoice?>()
+
+        status("package.json", "{}", source { _, _, choice -> seen.add(choice).let { emptyList() } })
+
+        assertEquals(listOf<SchemaChoice?>(SchemaChoice(null)), seen.toList())
+    }
+
+    @Test
+    fun `a status run reads the choice of the file once`() {
+        val counting =
+            object : SchemaChoices by InMemorySchemaChoices() {
+                val reads =
+                    java.util.concurrent.atomic
+                        .AtomicInteger()
+                private val inner = InMemorySchemaChoices()
+
+                override fun get(file: Path): SchemaChoice? = inner[file].also { reads.incrementAndGet() }
+
+                override fun set(
+                    file: Path,
+                    choice: SchemaChoice?,
+                ) = inner.set(file, choice)
+            }
+        val own =
+            JsonSchemas(SchemaStore(cache.resolve("c3")), SchemaCatalog(), counting, SchemaTestRefs.copies()) { _, _ ->
+                DownloadResult(true, "")
+            }
+        val source = JsonYamlSchemaStatus(own, { null }, { }, { _, _, _ -> emptyList() })
+
+        source.status(cache.resolve("package.json"), "{\"name\": 5}") { false }
+        assertEquals(1, counting.reads.get(), "with a tree")
+        source.status(cache.resolve("package.json"), "{\"name\": ") { false }
+        assertEquals(2, counting.reads.get(), "without a tree, one more run, one more read")
     }
 
     @Test
@@ -185,7 +225,12 @@ class JsonYamlSchemaStatusTest {
         var release = CountDownLatch(1)
         outcome = DownloadResult(false, "Could not reach example.invalid.")
         val blocking =
-            JsonSchemas(SchemaStore(cache.resolve("c2")), SchemaCatalog(), InMemorySchemaChoices()) { ref, _ ->
+            JsonSchemas(
+                SchemaStore(cache.resolve("c2")),
+                SchemaCatalog(),
+                InMemorySchemaChoices(),
+                SchemaTestRefs.copies(),
+            ) { ref, _ ->
                 downloads.add(ref)
                 release.await(10, TimeUnit.SECONDS)
                 outcome

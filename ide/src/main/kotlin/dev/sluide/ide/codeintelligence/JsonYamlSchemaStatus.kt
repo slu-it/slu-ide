@@ -15,13 +15,13 @@ import java.nio.file.Path
  * The schema status of JSON and YAML editors (ADR 0200): the label with the schema's name, a menu to turn schemas off
  * or back to automatic, and the banner that offers the download of a schema that is not here yet. [refresh] runs the
  * sources of a file again; it may be called from any thread. [moreActions] gives the menu entries that come before
- * the ones here (the chooser and Open Schema of the schema UI), for the file and its schemas.
+ * the ones here (the chooser and Open Schema of the schema UI), for the file, its schemas and its choice.
  */
 internal class JsonYamlSchemaStatus(
     private val schemas: JsonSchemas,
     private val projectFolder: () -> Path?,
     private val refresh: (Path) -> Unit,
-    private val moreActions: (Path, List<SchemaRef>) -> List<StatusAction> = { _, _ -> emptyList() },
+    private val moreActions: (Path, List<SchemaRef>, SchemaChoice?) -> List<StatusAction> = { _, _, _ -> emptyList() },
 ) : StatusSource {
     override fun status(
         file: Path,
@@ -30,7 +30,7 @@ internal class JsonYamlSchemaStatus(
     ): SourceStatus? {
         val choice = schemas.choices[file]
         val large = text.length > SCHEMA_TEXT_LIMIT
-        val refs = if (large) tooLarge(file, text) else refsOf(file, text, cancelled)
+        val refs = if (large) tooLarge(file, text, choice) else refsOf(file, text, choice, cancelled)
         val found = refs.filterNotNull().distinctBy { it.id }
         if (found.isEmpty()) {
             return choice?.let { SourceStatus(OFF_LABEL, OFF_TOOLTIP, menu(file, found, choice), null) }
@@ -47,19 +47,21 @@ internal class JsonYamlSchemaStatus(
     private fun tooLarge(
         file: Path,
         text: String,
-    ) = schemas.schemasForHints(file, text, listOf(DocumentHints(null, null, null)), projectFolder())
+        choice: SchemaChoice?,
+    ) = schemas.schemasForHints(file, text, listOf(DocumentHints(null, null, null)), projectFolder(), choice)
 
     /** From the tree, or from the text itself while it has none (a syntax error while typing). */
     private fun refsOf(
         file: Path,
         text: String,
+        choice: SchemaChoice?,
         cancelled: () -> Boolean,
     ): List<SchemaRef?> {
         val docs = schemaTrees(file, text, cancelled)
         return if (docs.isEmpty()) {
-            schemas.schemasWithoutTree(file, text, projectFolder())
+            schemas.schemasWithoutTree(file, text, projectFolder(), choice)
         } else {
-            schemas.schemasFor(file, text, docs, projectFolder())
+            schemas.schemasFor(file, text, docs, projectFolder(), choice)
         }
     }
 
@@ -69,7 +71,7 @@ internal class JsonYamlSchemaStatus(
         choice: SchemaChoice?,
     ): List<StatusAction> {
         val off = choice != null && choice.ref == null
-        return moreActions(file, found) +
+        return moreActions(file, found, choice) +
             listOfNotNull(
                 if (off) null else StatusAction("No Schema") { setChoice(file, SchemaChoice(null)) },
                 if (choice == null) null else StatusAction("Use Automatic") { setChoice(file, null) },

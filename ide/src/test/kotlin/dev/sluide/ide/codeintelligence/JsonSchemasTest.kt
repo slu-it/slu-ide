@@ -94,7 +94,13 @@ class JsonSchemasTest {
     @Test
     fun `every window's listener hears when a download ends, done or failed, until its handle is closed`() {
         var outcome = DownloadResult(true, "ok", 1)
-        val schemas = JsonSchemas(SchemaStore(cache), SchemaCatalog(), InMemorySchemaChoices()) { _, _ -> outcome }
+        val schemas =
+            JsonSchemas(
+                SchemaStore(cache),
+                SchemaCatalog(),
+                InMemorySchemaChoices(),
+                SchemaTestRefs.copies(),
+            ) { _, _ -> outcome }
         val first = CopyOnWriteArrayList<String>()
         val second = CopyOnWriteArrayList<String>()
         val firstHandle = schemas.onDownloaded { first.add("end") }
@@ -112,7 +118,7 @@ class JsonSchemasTest {
 
     @Test
     fun `the default download is the store's, which refuses a schema without an address`() {
-        val schemas = JsonSchemas(SchemaStore(cache))
+        val schemas = JsonSchemas(SchemaStore(cache), SchemaTestRefs.copies())
 
         schemas.downloads.startAndWait(remote.copy(url = null))
 
@@ -151,12 +157,24 @@ class JsonSchemasTest {
 
     @Test
     fun `a chosen catalog entry that is in the cache counts as downloaded, not as missing`() {
-        val schemas = JsonSchemas(SchemaStore(cache), SchemaCatalog(), InMemorySchemaChoices()) { _, _ -> error("no") }
+        val schemas =
+            JsonSchemas(
+                SchemaStore(cache),
+                SchemaCatalog(),
+                InMemorySchemaChoices(),
+                SchemaTestRefs.copies(),
+            ) { _, _ -> error("no") }
         val entry = SchemaTestRefs.notBundled(schemas)
         val file = cache.resolve("x.json")
         // The store reads its index once; a download that commits updates it, a file put there later is not seen.
         SchemaTestRefs.installDownloaded(cache, entry, "{}")
-        val chosen = JsonSchemas(SchemaStore(cache), SchemaCatalog(), InMemorySchemaChoices()) { _, _ -> error("no") }
+        val chosen =
+            JsonSchemas(
+                SchemaStore(cache),
+                SchemaCatalog(),
+                InMemorySchemaChoices(),
+                SchemaTestRefs.copies(),
+            ) { _, _ -> error("no") }
         chosen.choices.set(file, SchemaChoice(entry))
 
         val sources = chosen.schemasForHints(file, "{}", listOf(NO_HINTS), null).map { it?.source }
@@ -174,7 +192,7 @@ class JsonSchemasTest {
 
     @Test
     fun `the default update is the store's, which has nothing to update in an empty cache`() {
-        val schemas = JsonSchemas(SchemaStore(cache))
+        val schemas = JsonSchemas(SchemaStore(cache), SchemaTestRefs.copies())
 
         assertEquals(
             DownloadResult(true, "There are no downloaded schemas to update."),

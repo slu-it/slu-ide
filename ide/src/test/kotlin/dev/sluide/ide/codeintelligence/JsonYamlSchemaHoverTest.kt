@@ -15,7 +15,7 @@ class JsonYamlSchemaHoverTest {
     @TempDir
     lateinit var cache: Path
 
-    private val schemas by lazy { JsonSchemas(SchemaStore(cache)) }
+    private val schemas by lazy { JsonSchemas(SchemaStore(cache), SchemaTestRefs.copies()) }
     private val hover by lazy { JsonYamlSchemaHover(schemas) { null } }
 
     @Test
