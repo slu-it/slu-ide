@@ -96,6 +96,9 @@ internal class SourceHoverFeature(
         return object : AttachedSource {
             override fun fileChanged() = provider.dropAnswersOut()
 
+            // Asking again closes the question out, which drops its answer.
+            override fun refresh() = SourceHoverPopups.refresh(editor)
+
             override fun menuItems() = emptyList<MenuItem>()
 
             override fun close() {

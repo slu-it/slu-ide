@@ -103,7 +103,7 @@ internal class HoverFeature(
     fun attach(
         editor: ExtensibleCodeEditor,
         providers: () -> List<HoverProvider>,
-    ): AutoCloseable {
+    ): HoverAttachment {
         lateinit var model: HoverModel
         // Opened by key (F1, F2): hides the editor's other caret overlays, as soon as it asks (before the providers
         // answer, so a late answer cannot land on a list that opened since: that one dismisses the question). The
@@ -136,8 +136,17 @@ internal class HoverFeature(
                 EditorDiagnostics.hover(editor, showAt),
                 overlay,
             )
-        return AutoCloseable { handles.asReversed().forEach { it.close() } }
+        return object : HoverAttachment {
+            override fun refresh() = model.refresh()
+
+            override fun close() = handles.asReversed().forEach { it.close() }
+        }
     }
+}
+
+/** The hover popup of one editor until closed; [refresh] asks its providers again ([HoverModel.refresh]). */
+internal interface HoverAttachment : AutoCloseable {
+    fun refresh()
 }
 
 private fun javafx.util.Subscription.asCloseable() = AutoCloseable { unsubscribe() }

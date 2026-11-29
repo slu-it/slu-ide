@@ -304,6 +304,68 @@ class CodeIntelligenceTest {
         }
     }
 
+    @Test
+    fun `refreshing a file runs its editors' diagnostics, status and hover sources again at once, not the others'`() {
+        fx = FxServers(folder, PySpec())
+        val runs = Collections.synchronizedList(mutableListOf<String>())
+        val statuses =
+            StatusFeature(Runnable::run, Runnable::run, delaysNeverRun) {
+                object : StatusView {
+                    override fun show(status: SourceStatus?) {}
+
+                    override fun keepLast() {}
+
+                    override fun close() {}
+                }
+            }
+        val intelligence =
+            fx.onFx {
+                CodeIntelligence(
+                    fx.servers,
+                    FXCollections.observableSet(),
+                    CompletionFeature(),
+                    sourceDiagnostics(),
+                    statuses = statuses,
+                    hovers = SourceHoverFeature(Runnable::run, Runnable::run, { Group() }),
+                ) { emptyList() }
+            }
+        val a = editor("a.json", "{}")
+        val b = editor("b.json", "{}")
+        val txt = editor("t.txt", "t")
+        val json = { file: Path -> file.toString().endsWith(".json") }
+        fx.onFx {
+            listOf(a, b, txt).forEach { intelligence.extend(it) }
+            intelligence.addDiagnosticsSource(json, "JSON") { file, _, _ ->
+                runs += "diagnostics ${file.fileName}"
+                emptyList()
+            }
+            intelligence.addStatusSource(
+                json,
+                object : StatusSource {
+                    override fun status(
+                        file: Path,
+                        text: String,
+                        cancelled: () -> Boolean,
+                    ): SourceStatus? {
+                        runs += "status ${file.fileName}"
+                        return null
+                    }
+                },
+            )
+            intelligence.addHoverSource(json) { file, _, _, _ ->
+                runs += "hover ${file.fileName}"
+                null
+            }
+            EditorDiagnostics.showHoverAt(a, 0)
+        }
+        runs.clear()
+
+        fx.onFx { intelligence.refreshSources(folder.resolve("x/../a.json")) }
+        fx.onFx { intelligence.refreshSources(folder.resolve("t.txt")) }
+
+        assertEquals(listOf("diagnostics a.json", "status a.json", "hover a.json"), runs.toList(), "none for t.txt")
+    }
+
     /** A status source labelling every text [name]. */
     private fun statusSource(name: String) =
         object : StatusSource {

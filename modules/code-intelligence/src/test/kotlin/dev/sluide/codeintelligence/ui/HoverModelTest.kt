@@ -202,6 +202,25 @@ class HoverModelTest {
     }
 
     @Test
+    fun `a refresh asks the providers again for the offset asked, what showed hiding until they answer`() {
+        model.refresh()
+        assertEquals(emptyList(), first.asked, "nothing asked, nothing to ask again")
+
+        model.showAt(4)
+        first.answer(Group())
+        model.refresh()
+
+        assertEquals(listOf(4, 4), first.asked)
+        assertEquals(listOf(4, 4), second.asked)
+        assertEquals(1, first.closed, "the old question is closed")
+        assertNull(view.shown, "hidden until the new answers")
+        val section = Group()
+        first.answer(section)
+        assertEquals(4 to listOf<Node>(section), view.shown)
+        assertEquals(4, model.shownOffset)
+    }
+
+    @Test
     fun `a provider that throws leaves the others`() {
         val broken = HoverProvider { _, _ -> error("broken") }
         val query = HoverQuery(listOf(broken, first), 1) { sections -> view.show(1, sections) }

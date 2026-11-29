@@ -104,7 +104,14 @@ internal class SourceRunner<T : Any>(
      * The editor's file was renamed and the source still applies: the result was made for the old name, so the version
      * is raised (a result out now is dropped) and the source runs again at once, or as soon as the run out has ended.
      */
-    fun fileChanged() {
+    fun fileChanged() = rerun()
+
+    /**
+     * The source's result may differ for the same text and name now (a rename, `refreshSources`): the version is raised
+     * (a result out now is dropped) and the source runs again at once, or as soon as the run out has ended; the last
+     * result stays until then.
+     */
+    fun rerun() {
         raiseVersion()
         timer?.close()
         timer = null

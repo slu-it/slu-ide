@@ -49,6 +49,8 @@ internal class StatusFeature(
 
             override fun fileChanged() = runner.fileChanged()
 
+            override fun refresh() = runner.rerun()
+
             override fun menuItems() = emptyList<MenuItem>()
 
             override fun close() {

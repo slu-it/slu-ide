@@ -13,6 +13,12 @@ internal interface AttachedSource : AutoCloseable {
 
     /** The items the editor's context menu shows while this is attached (a diagnostics source's quick fixes). */
     fun menuItems(): List<MenuItem>
+
+    /**
+     * The source's answers may differ for the same text and name now ([CodeIntelligence.refreshSources]): it runs again
+     * at once. Nothing by default (key paths, formats).
+     */
+    fun refresh() {}
 }
 
 /** What a status source adds to one editor: its status bar item, which [keepLast] puts after the others again. */

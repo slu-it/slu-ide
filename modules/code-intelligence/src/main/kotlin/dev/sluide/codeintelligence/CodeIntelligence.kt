@@ -320,6 +320,13 @@ class CodeIntelligence internal constructor(
         source: StatusSource,
     ): AutoCloseable = statusSources.add(appliesTo, source)
 
+    /**
+     * Runs the diagnostics, status and hover sources of every editor of [file] again at once, without the delay after a
+     * change: their answers may differ for the same text now (another schema chosen, a download done). A hover showing
+     * asks again. FX thread.
+     */
+    fun refreshSources(file: Path) = attachments.toList().forEach { it.refresh(file) }
+
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source
 

@@ -100,6 +100,15 @@ class StatusFeatureTest {
     }
 
     @Test
+    fun `a refresh runs the source again at once`() {
+        runNext()
+        attached.refresh()
+        runNext()
+
+        assertEquals(listOf<String?>("{}", "{}"), shown)
+    }
+
+    @Test
     fun `closing hides the view and stops following the text, a result out then is ignored`() {
         attached.close()
         runNext()

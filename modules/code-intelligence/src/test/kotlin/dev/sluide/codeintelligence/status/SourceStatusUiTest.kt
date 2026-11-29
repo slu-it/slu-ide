@@ -142,7 +142,7 @@ internal class SourceStatusUiTest : EditorUiFixture() {
     }
 
     @Test
-    fun `the label shows at the right end behind the crumbs with its tooltip, a left-click's menu runs an action`(
+    fun `the label sits at the right end behind the crumbs, a left-click's menu runs an action, a refresh renews it`(
         robot: FxRobot,
     ) {
         answer = SourceStatus("Schema: Package", "package.json from the catalog", listOf(action("No Schema")), null)
@@ -177,8 +177,19 @@ internal class SourceStatusUiTest : EditorUiFixture() {
         val item = fx { menus().single().items.single() }
         assertEquals("No Schema", fx { item.text })
         robot.interact { item.fire() }
-
         assertEquals(listOf("No Schema" to editor), ran.toList())
+
+        // Refreshing the file shows the source's new status at once, without a change of the text; the same tooltip
+        // text keeps the tooltip, so one open on the label stays.
+        val tooltip = fx { label()?.tooltip }
+        answer = SourceStatus("Schema: same", "package.json from the catalog", emptyList(), null)
+        fx { intelligence.refreshSources(dir.resolve("a.json")) }
+        awaitTrue("the refreshed label") { label()?.text == "Schema: same" }
+        assertSame(tooltip, fx { label()?.tooltip }, "the same tooltip")
+        answer = SourceStatus("Schema: none", null, emptyList(), null)
+        fx { intelligence.refreshSources(dir.resolve("a.json")) }
+        awaitTrue("the label refreshed again") { label()?.text == "Schema: none" }
+        assertNull(fx { label()?.tooltip }, "and its tooltip with it")
     }
 
     @Test

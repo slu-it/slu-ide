@@ -198,7 +198,7 @@ class SourceHoverTest {
     }
 
     @Test
-    fun `the diagnostics come first also when they are added first`() {
+    fun `the diagnostics come first also when added first, and refreshing an editor without a popup does nothing`() {
         val order = mutableListOf<String>()
         val diagnostics =
             SourceHoverPopups.add(editor, SourceHoverSection.DIAGNOSTICS, HoverFeature(), named("diagnostics", order))
@@ -208,6 +208,10 @@ class SourceHoverTest {
         assertEquals(listOf("diagnostics", "source"), order)
         hover.close()
         diagnostics.close()
+        val before = SourceHoverPopups.editorCount
+        SourceHoverPopups.refresh(editor)
+        assertEquals(before, SourceHoverPopups.editorCount, "no popup made")
+        assertFalse(EditorDiagnostics.showHoverAt(editor, 2), "none to open")
     }
 
     @Test
@@ -227,6 +231,21 @@ class SourceHoverTest {
         assertFalse(EditorDiagnostics.showHoverAt(editor, 5))
         assertNull(editor.keyActions[KeyCodeCombination(KeyCode.F1)])
         assertEquals(before, editor.subscribed, "nothing of it follows the text any more")
+    }
+
+    @Test
+    fun `refreshing the feature drops the answer out and asks again for the place asked`() {
+        // No answer to show: the popup would need the toolkit.
+        answer = { null }
+        val attached = SourceHoverFeature(queued::add, Runnable::run, ::render).attach(editor, source)
+        assertTrue(EditorDiagnostics.showHoverAt(editor, 5))
+
+        attached.refresh()
+        runQueued()
+
+        assertEquals(listOf(5, 5), asked.map { it.third })
+        assertEquals(listOf(true, false), cancels.map { it() }, "the first answer dropped")
+        attached.close()
     }
 }
 

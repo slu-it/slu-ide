@@ -45,6 +45,8 @@ internal class SourceDiagnosticsFeature(
         return object : AttachedSource {
             override fun fileChanged() = runner.fileChanged()
 
+            override fun refresh() = runner.refresh()
+
             override fun menuItems() = quickFixes.menuItems()
 
             override fun close() {

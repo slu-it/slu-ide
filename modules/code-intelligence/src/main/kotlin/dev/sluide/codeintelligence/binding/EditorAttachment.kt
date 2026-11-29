@@ -119,6 +119,22 @@ internal class EditorAttachment(
     }
 
     /**
+     * The sources' answers for [file] may differ now ([dev.sluide.codeintelligence.CodeIntelligence.refreshSources]):
+     * if the editor shows it, its diagnostics, status and hover sources run again at once (a served or closed editor has
+     * none attached).
+     */
+    fun refresh(file: Path) {
+        val shown =
+            editor.file.value
+                .toAbsolutePath()
+                .normalize()
+        if (shown != file.toAbsolutePath().normalize()) return
+        diagnostics.attached?.refresh()
+        statuses.attached?.refresh()
+        hovers.attached?.refresh()
+    }
+
+    /**
      * Gives the editor what the sources that apply to [file] add (none for `null`); key path crumbs attached anew go
      * before the status item, which stays at the end of the status bar.
      */

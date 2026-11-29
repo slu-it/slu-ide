@@ -94,6 +94,12 @@ internal class SourceDiagnosticsRunner(
         runner.fileChanged()
     }
 
+    /**
+     * The source's answer may differ for the same text now (`refreshSources`): it analyses again at once, or as soon as
+     * the analysis out has ended; what shows stays until then.
+     */
+    fun refresh() = runner.rerun()
+
     private fun show() {
         val ranges = diagnosticRanges(placed)
         if (ranges != shownRanges) {

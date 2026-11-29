@@ -138,6 +138,16 @@ internal class HoverModel(
         }
     }
 
+    /**
+     * The providers' answers may differ now for the same text (`refreshSources`): the question for the offset asked
+     * last, if any, is asked again; what showed hides until they answer.
+     */
+    fun refresh() {
+        val offset = askedOffset ?: return
+        dismiss()
+        ask(offset)
+    }
+
     /** The popup hid by itself (a click outside, the window moved): forget it. */
     fun hiddenByView() {
         query?.close()

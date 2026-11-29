@@ -21,7 +21,7 @@ internal object SourceHoverPopups {
     /** The popup of one editor and its sections in the order added. */
     private class Popup {
         val sections = mutableListOf<Section>()
-        lateinit var handle: AutoCloseable
+        lateinit var handle: HoverAttachment
 
         fun providers(): List<HoverProvider> = sections.sortedBy { it.section }.map { it.provider }
     }
@@ -47,6 +47,11 @@ internal object SourceHoverPopups {
                 popup.handle.close()
             }
         }
+    }
+
+    /** [editor]'s popup asks its providers again for the offset asked last, if any ([HoverModel.refresh]). */
+    fun refresh(editor: ExtensibleCodeEditor) {
+        popups[editor]?.let { it.handle.refresh() }
     }
 
     /** The editors that have a popup now, for tests. */
