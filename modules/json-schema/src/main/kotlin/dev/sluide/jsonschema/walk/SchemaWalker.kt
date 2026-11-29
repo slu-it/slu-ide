@@ -43,10 +43,10 @@ internal class SchemaWalker(
         instance: JsonValue? = null,
         typing: Boolean = false,
     ): List<SchemaScope> {
-        val lastKey = (path.lastOrNull() as? PathSegment.Key)?.name?.takeIf { typing }
+        val lastKey = if (typing) (path.lastOrNull() as? PathSegment.Key)?.name else null
 
         // The key that is not a discriminator in the object `depth` segments down the path.
-        fun skipAt(depth: Int) = lastKey?.takeIf { depth == path.size - 1 }
+        fun skipAt(depth: Int) = if (depth == path.size - 1) lastKey else null
         var value = instance
         var current = expand(index.rootScope, value, skipAt(0))
         for ((depth, segment) in path.withIndex()) {

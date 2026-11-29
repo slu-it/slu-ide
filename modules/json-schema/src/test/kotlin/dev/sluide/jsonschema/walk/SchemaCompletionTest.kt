@@ -354,7 +354,8 @@ class SchemaCompletionTest {
         val schema =
             j(
                 """{'properties':{'objs':{'type':'array','items':{'properties':{'name':{},'o':{'type':'object'}},
-                'enum':['plain']}},'plain':{'type':'array','items':{'type':'string','enum':['x']}}}}""",
+                'enum':['plain']}},'plain':{'type':'array','items':{'type':'string','enum':['x']}},
+                'o':{'properties':{'k':{}},'enum':['x']}}}""",
             )
         assertEquals(listOf("name", "o", "plain"), labels(items(schema, "objs:\n  - ‸", yaml = true)))
         // the keys of the item stand two columns right of its dash
@@ -365,8 +366,8 @@ class SchemaCompletionTest {
         // JSON and a flow sequence have no place for a key there
         assertEquals(listOf("plain"), labels(items(schema, j("""{'objs':[‸]}"""))))
         assertEquals(listOf("plain"), labels(items(schema, "objs: [‸", yaml = true)))
-        // a value behind a key is no item
-        assertEquals(emptyList<String>(), labels(items(schema, "name: ‸", yaml = true)))
+        // a value behind a key is no item, even when its schema has keys
+        assertEquals(listOf("x"), labels(items(schema, "o: ‸", yaml = true)))
     }
 
     // YAML flow context
@@ -392,6 +393,8 @@ class SchemaCompletionTest {
             )
         assertEquals(listOf("\"a,b\"", "\"x]\"", "plain"), items(schema, "on: [‸", yaml = true).map { it.insert })
         assertEquals(listOf("a,b", "x]", "plain"), items(schema, "on:\n  - ‸", yaml = true).map { it.insert })
+        // a word in a flow item is the scalar item itself
+        assertEquals(listOf("\"a,b\"", "\"x]\"", "plain"), items(schema, "on: [a‸", yaml = true).map { it.insert })
         val flow = items(schema, "k: {‸}", yaml = true).associate { it.label to it.insert }
         assertEquals("\"a,b\": ", flow["a,b"])
         assertEquals("d: \"p,q\"", flow["d"])

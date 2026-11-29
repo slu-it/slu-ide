@@ -74,6 +74,21 @@ class SchemaHoverTest {
     }
 
     @Test
+    fun `the title, description, default and values of a referenced schema document the property`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'§ref':'#/definitions/t'},'b':{'allOf':[{},{'title':'Second','description':'D2',
+                'default':'d','enum':['d','e']}]}},
+                'definitions':{'t':{'title':'T','description':'D','default':'x','type':'string'}}}""",
+            )
+        assertEquals("**T**\n\nD\n\nType: string\n\nDefault: x\n\nSchema: Fake", hover(schema, j("""{'‸a':1}""")))
+        assertEquals(
+            "**Second**\n\nD2\n\nType: enum\n\nDefault: d\n\nAllowed: d, e\n\nSchema: Fake",
+            hover(schema, j("""{'‸b':1}""")),
+        )
+    }
+
+    @Test
     fun `a document without a value has no hover`() {
         val (store, ref) = FakeSchemas.single(full)
         assertNull(SchemaHover.at(store, ref, JsonDocument(null, 0, 0), 0))

@@ -360,4 +360,18 @@ class RequiredFixTest {
             fix("{\"kind\":\"b\"}", a("x"), schemaText = branches),
         )
     }
+
+    @Test
+    fun `JSON a block comment after the object or one that spans lines is not the rest of the line`() {
+        assertEquals("{\n  \"k\": 1,\n  \"a\": \"\"\n} /* c */", fix("{\"k\": 1} /* c */", a("a")))
+        assertEquals("{\n  \"k\": 1,\n  \"a\": \"\" /*\n*/\n}", fix("{\n  \"k\": 1 /*\n*/\n}", a("a")))
+    }
+
+    @Test
+    fun `YAML only a block scalar that keeps its breaks has the new key moved below its blank lines`() {
+        assertEquals(
+            "a+: 1\nk: |\n  text\nn: 0\n\n",
+            fix("a+: 1\nk: |\n  text\n\n", a("n"), yaml = true),
+        )
+    }
 }

@@ -31,19 +31,19 @@ internal object RequiredLayout {
                 parentIndent + unit
             }
         val braceOwnLine = blankBefore(text, close)
-        val gapStart = last?.value?.end ?: (open + 1)
-        val comma = last?.let { findComma(text, gapStart, close) } ?: -1
-        val trailing = comma >= 0
+        val gapStart = last?.let { it.value.end } ?: (open + 1)
+        val comma = findComma(text, gapStart, close)
+        val trailing = comma != null
         val body =
             if (trailing) {
                 entries.joinToString("") { "$newline$memberIndent$it," }
             } else {
                 entries.joinToString(",") { "$newline$memberIndent$it" }
             }
-        if (last == null && text.substring(open + 1, close).isBlank() && !braceOwnLine) {
+        if (text.substring(open + 1, close).isBlank() && !braceOwnLine) {
             return listOf(SchemaEdit(open + 1, close, body + newline + parentIndent))
         }
-        val base = if (trailing) comma + 1 else gapStart
+        val base = if (comma != null) comma + 1 else gapStart
         val at = if (commentOnlyRest(text, base)) lineEnd(text, base) else base
         val edits = ArrayList<SchemaEdit>()
         // a first member on the brace line moves to a line of its own, like the new ones
@@ -56,21 +56,18 @@ internal object RequiredLayout {
         return merge(edits)
     }
 
-    /** [entries] are `key: value` members to append to [obj], a YAML mapping in flow style (`{a: 1}`). */
+    /**
+     * [entries] are `key: value` members to append to [obj], a YAML mapping in flow style (`{a: 1}`): after the last
+     * value, which is valid before a trailing comma too.
+     */
     fun yamlFlow(
-        text: String,
         obj: JsonObject,
         entries: List<String>,
     ): List<SchemaEdit> {
-        val close = obj.end - 1
         val last =
-            obj.members.lastOrNull() ?: return listOf(SchemaEdit(obj.start + 1, close, entries.joinToString(", ")))
-        val comma = text.indexOf(',', last.value.end).takeIf { it in 0 until close }
-        return if (comma == null) {
-            listOf(SchemaEdit(last.value.end, last.value.end, entries.joinToString("") { ", $it" }))
-        } else {
-            listOf(SchemaEdit(comma + 1, comma + 1, entries.joinToString("") { " $it," }))
-        }
+            obj.members.lastOrNull()
+                ?: return listOf(SchemaEdit(obj.start + 1, obj.end - 1, entries.joinToString(", ")))
+        return listOf(SchemaEdit(last.value.end, last.value.end, entries.joinToString("") { ", $it" }))
     }
 
     /** [entries] are `key: value` members to append below the last member of [obj], a YAML block mapping. */
@@ -88,7 +85,7 @@ internal object RequiredLayout {
         val at = lineEnd(text, value.end)
         // A `|+` or `>+` scalar keeps the blank lines below it as its text: the new lines go below them.
         if (at < text.length && keepsBlankLines(text, value)) {
-            val resume = skipBlankLines(text, at + newline.length)
+            val resume = skipBlankLines(text, at)
             return listOf(SchemaEdit(resume, resume, entries.joinToString("") { "$indent$it$newline" }))
         }
         return listOf(SchemaEdit(at, at, entries.joinToString("") { "$newline$indent$it" }))
@@ -97,11 +94,7 @@ internal object RequiredLayout {
     private fun onlyDashesBefore(
         text: String,
         index: Int,
-    ): Boolean {
-        var rest = text.substring(lineStart(text, index), index).trimStart()
-        while (rest.startsWith("-")) rest = rest.removePrefix("-").trimStart()
-        return rest.isEmpty()
-    }
+    ) = text.substring(lineStart(text, index), index).all { it == '-' || it == ' ' }
 
     private fun keepsBlankLines(
         text: String,
@@ -175,12 +168,12 @@ internal object RequiredLayout {
         index: Int,
     ) = text.substring(lineStart(text, index), index).isBlank()
 
-    /** The first comma in `[from, to)` that is not inside a `//` or `/* */` comment, or -1. */
+    /** The first comma in `[from, to)` that is not inside a `//` or `/* */` comment, or null. */
     private fun findComma(
         text: String,
         from: Int,
         to: Int,
-    ): Int {
+    ): Int? {
         var i = from
         while (i < to) {
             when {
@@ -202,7 +195,7 @@ internal object RequiredLayout {
                 }
             }
         }
-        return -1
+        return null
     }
 
     /** Whether only blanks and comments that end on this line follow [from] up to the end of its line. */

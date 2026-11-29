@@ -40,7 +40,7 @@ object RequiredFix {
         val keys = missing.distinct().filter { it !in present }
         if (keys.isEmpty()) return emptyList()
         val walker = SchemaWalker(SchemaIndexes.of(store, ref) ?: return emptyList())
-        val flow = yaml && text.startsWith("{", obj.start)
+        val flow = text.startsWith("{", obj.start)
         val entries =
             keys.map { key ->
                 val scopes = walker.schemasAt(path + PathSegment.Key(key), doc.root)
@@ -49,7 +49,7 @@ object RequiredFix {
             }
         return when {
             !yaml -> RequiredLayout.json(text, obj, entries)
-            flow -> RequiredLayout.yamlFlow(text, obj, entries)
+            flow -> RequiredLayout.yamlFlow(obj, entries)
             else -> RequiredLayout.yamlBlock(text, obj, entries)
         }
     }

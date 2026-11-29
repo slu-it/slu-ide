@@ -23,11 +23,12 @@ class SchemaWalkerEdgeTest {
         path: List<PathSegment> = emptyList(),
         instance: String? = null,
         vararg more: Pair<String, String>,
+        typing: Boolean = false,
     ): List<String> {
         val (store, ref) = FakeSchemas.single(schema, *more)
         val value = instance?.let { JsonTrees.json(it, JsonDialect.JSONC) { false }!!.single().root }
         val walker = SchemaWalker(checkNotNull(SchemaIndexes.of(store, ref)))
-        return walker.schemasAt(path, value).filterNot { it.annotationOnly }.mapNotNull {
+        return walker.schemasAt(path, value, typing).filterNot { it.annotationOnly }.mapNotNull {
             it.node.get("title")?.stringValue()
         }
     }
@@ -261,5 +262,123 @@ class SchemaWalkerEdgeTest {
             )
         assertEquals(listOf("Found"), titles(schema, listOf(key("a"))))
         assertEquals(listOf("Deep"), titles(schema, listOf(key("b"))))
+    }
+
+    private fun leaves(
+        schema: String,
+        path: List<PathSegment> = emptyList(),
+    ): List<SchemaScope> {
+        val (store, ref) = FakeSchemas.single(schema)
+        return SchemaWalker(checkNotNull(SchemaIndexes.of(store, ref))).schemasAt(path)
+    }
+
+    @Test
+    fun `a node that is no object is no schema`() {
+        assertEquals(0, leaves(j("""{'properties':{'a':true}}"""), listOf(key("a"))).size)
+        assertEquals(0, leaves(j("""{'properties':{'a':[{'title':'T'}]}}"""), listOf(key("a"))).size)
+        assertEquals(1, leaves(j("""{'allOf':[true,5,'x',{'title':'T'}]}""")).size - 1)
+    }
+
+    @Test
+    fun `allOf as an object and dependentSchemas or dependencies as an array hold no schemas`() {
+        val schema =
+            j(
+                """{'title':'R','allOf':{'k':{'title':'X'}},'dependentSchemas':[{'title':'Y'}],
+                'dependencies':[{'title':'Z'}]}""",
+            )
+        assertEquals(listOf("R"), titles(schema))
+    }
+
+    @Test
+    fun `a discriminator needs a string const or an enum list and a member that is a string`() {
+        val schema =
+            j(
+                """{'oneOf':[{'title':'A','properties':{'kind':{'const':'a'}}},
+                {'title':'O','properties':{'kind':{'enum':{'x':'o'}}}},
+                {'title':'B','properties':{'kind':{'const':'b'}}}]}""",
+            )
+        // an enum that is no list is no discriminator; a missing or non-scalar member does not narrow
+        assertEquals(listOf("O"), titles(schema, instance = j("""{'kind':'zz'}""")))
+        assertEquals(listOf("A", "O", "B"), titles(schema, instance = j("""{}""")))
+        assertEquals(listOf("A", "O", "B"), titles(schema, instance = j("""{'kind':{'x':1}}""")))
+        assertEquals(listOf("A", "O", "B"), titles(schema, instance = j("""{'kind':['a']}""")))
+    }
+
+    @Test
+    fun `the typed key is skipped only in the object that holds it`() {
+        val inner =
+            j(
+                """{'oneOf':[{'properties':{'kind':{'title':'KA','const':'a'}}},
+                {'properties':{'kind':{'title':'KB','const':'b'}}}]}""",
+            )
+        val schema =
+            j("""{'oneOf':[{'properties':{'kind':{'const':'a'},'o':""") + inner +
+                j(
+                    """}},{'properties':{'kind':{'const':'b'},'o':{'properties':{'kind':{'title':'KC','const':'c'}}}}}]}""",
+                )
+        val instance = j("""{'kind':'a','o':{'kind':'a'}}""")
+        val path = listOf(key("o"), key("kind"))
+        assertEquals(listOf("KA", "KB"), titles(schema, path, instance, typing = true))
+        // three levels down
+        val wrapped = j("""{'properties':{'x':""") + schema + "}}"
+        assertEquals(
+            listOf("KA", "KB"),
+            titles(wrapped, listOf(key("x")) + path, j("""{'x':""") + instance + "}", typing = true),
+        )
+    }
+
+    @Test
+    fun `a nested id in an array item registers and a draft-04 id or a dollar id wins over the other`() {
+        val schema =
+            j(
+                """{'allOf':[{'§id':'https://x.test/in.json','title':'In'}],
+                'properties':{'a':{'§ref':'https://x.test/in.json'},
+                'b':{'§id':'https://x.test/b1.json','id':'https://x.test/b2.json','title':'B1'},
+                'c':{'§ref':'https://x.test/b2.json'},'d':{'§ref':'https://x.test/b1.json'},
+                'n':{'id':5,'title':'N'}}}""",
+            )
+        assertEquals(listOf("In"), titles(schema, listOf(key("a"))))
+        assertEquals(listOf("B1"), titles(schema, listOf(key("d"))))
+        assertEquals(emptyList<String>(), titles(schema, listOf(key("c"))))
+        assertEquals(listOf("N"), titles(schema, listOf(key("n"))))
+    }
+
+    @Test
+    fun `an opaque root resolves its local references and an id makes its relative ones resolve`() {
+        val local = j("""{'properties':{'a':{'§ref':'#/definitions/t'}},'definitions':{'t':{'title':'T'}}}""")
+        val walker =
+            SchemaWalker(
+                checkNotNull(SchemaIndexes.of(FakeSchemas.store("urn:x:root" to local), FakeSchemas.ref("urn:x:root"))),
+            )
+        assertEquals(listOf("T"), walker.schemasAt(listOf(key("a"))).mapNotNull { it.node.get("title")?.stringValue() })
+        val identified =
+            j("""{'§id':'https://x.test/root.json','properties':{'p':{'§ref':'b.json'}}}""")
+        val store = FakeSchemas.store("urn:x:id" to identified, "https://x.test/b.json" to j("""{'title':'B'}"""))
+        val other = SchemaWalker(checkNotNull(SchemaIndexes.of(store, FakeSchemas.ref("urn:x:id"))))
+        assertEquals(listOf("B"), other.schemasAt(listOf(key("p"))).mapNotNull { it.node.get("title")?.stringValue() })
+    }
+
+    @Test
+    fun `a file that another name loaded is found under every name`() {
+        val root =
+            j(
+                """{'§id':'https://other.test/root.json','allOf':[{'§ref':'https://x.test/b.json'}],
+                'properties':{'p':{'§ref':'b.json'}}}""",
+            )
+        val b = j("""{'title':'B'}""")
+        assertEquals(listOf("B"), titles(root, listOf(key("p")), null, "https://x.test/b.json" to b))
+    }
+
+    @Test
+    fun `a ref with a catalog id reads its relative references against its address`() {
+        val schema = j("""{'properties':{'a':{'§ref':'b.json'}}}""")
+        val store =
+            FakeSchemas.store("https://x.test/root.json" to schema, "https://x.test/b.json" to j("""{'title':'B'}"""))
+        val ref = SchemaRef("catalog:fake", "Fake", "https://x.test/root.json", SchemaOrigin.BUNDLED)
+        val walker = SchemaWalker(checkNotNull(SchemaIndexes.of(store, ref)))
+        assertEquals(
+            listOf("B"),
+            walker.schemasAt(listOf(key("a"))).mapNotNull { it.node.get("title")?.stringValue() },
+        )
     }
 }

@@ -33,8 +33,7 @@ internal object HoverText {
                             }
                         if (member == null) return path
                         path += PathSegment.Key(member.key)
-                        // The offset is in the key or in the value, and a key comes first.
-                        if (offset < member.value.start) return path
+                        // In the key, the value holds no member or item at the offset: the loop ends with this path.
                         member.value
                     }
 
