@@ -15,9 +15,16 @@ import dev.sluide.githubactions.RemoteSources
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
+import dev.sluide.ide.codeintelligence.JsonSchemas
+import dev.sluide.ide.codeintelligence.ProjectSchemaChoices
+import dev.sluide.ide.codeintelligence.SchemaCopies
 import dev.sluide.ide.github.WindowWorkflowSources
 import dev.sluide.java.JdkSource
 import dev.sluide.jshell.JShellWindow
+import dev.sluide.jsonschema.DownloadResult
+import dev.sluide.jsonschema.SchemaCatalog
+import dev.sluide.jsonschema.SchemaChoice
+import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.languageservers.LanguageServers
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.settings.FontArea
@@ -71,6 +78,19 @@ import kotlin.test.assertTrue
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
 class MainWindowProjectUiTest : MainWindowUiFixture() {
+    /** Its schema choices live in the project data, which the explorer's moves and deletes re-key. */
+    override val jsonSchemas: JsonSchemas by lazy {
+        val catalog = SchemaCatalog()
+        JsonSchemas(
+            SchemaStore(settingsDir.resolve("schemas")),
+            catalog,
+            ProjectSchemaChoices(projectData, catalog),
+            SchemaCopies(settingsDir.resolve("schema-copies")),
+        ) { _, _ -> DownloadResult(false, "no") }
+    }
+
+    private fun packageJsonChoice() = SchemaChoice(jsonSchemas.catalog.entries().first { it.name == "package.json" })
+
     @Start
     fun start(stage: Stage) = startView(stage)
 
@@ -519,6 +539,9 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
         robot.interact { fileExplorer.onOpenFile(notes) }
         val renamed = project.resolve("todo.txt")
         val tools = project.resolve("tools")
+        jsonSchemas.choices.set(notes, packageJsonChoice())
+        assertEquals(packageJsonChoice(), jsonSchemas.choices[notes], "read once, so it is remembered")
+        assertNull(jsonSchemas.choices[renamed], "the target is read too: nothing is stored there yet")
 
         robot.interact {
             notes.moveTo(renamed)
@@ -535,6 +558,8 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
         assertEquals("[\"--x\"]", storedArguments(tools.resolve("run.sh")))
         assertNull(storedArguments(notes))
         assertNull(storedArguments(script))
+        assertEquals(packageJsonChoice(), jsonSchemas.choices[renamed], "the schema choice followed the file")
+        assertNull(jsonSchemas.choices[notes], "and the remembered one of the old path is gone")
     }
 
     @Test
@@ -550,6 +575,8 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
         robot.interact { projectService.open(project) }
         robot.interact { fileExplorer.onOpenFile(notes) }
         robot.interact { shownArea(robot).appendText("!") }
+        jsonSchemas.choices.set(notes, packageJsonChoice())
+        assertEquals(packageJsonChoice(), jsonSchemas.choices[notes], "read once, so it is remembered")
         robot.interact {
             fileExplorer.onOpenFile(todo)
             fileExplorer.onOpenFile(readme)
@@ -566,6 +593,7 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
         assertNull(storedArguments(notes))
         assertNull(storedArguments(script))
         assertEquals("[\"--x\"]", storedArguments(readme))
+        assertNull(jsonSchemas.choices[notes], "the schema choice below the deleted folder is gone too")
     }
 
     @Test

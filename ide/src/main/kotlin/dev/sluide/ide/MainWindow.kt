@@ -255,7 +255,8 @@ class MainWindow(
     internal val explorer = WindowExplorer(fileExplorer, backgroundTasks, editorArea)
 
     /** What the explorer's moves and deletions do to the per-file project data and the tabs (ADR 0091). */
-    private val explorerProjectData = ExplorerProjectData(fileExplorer, editorArea, projectData) { folder }
+    private val explorerProjectData =
+        ExplorerProjectData(fileExplorer, editorArea, projectData, { folder }, codeIntelligence::forgetSchemaChoices)
 
     /** The TODO panel at the right of the window and the View menu's TODOs item (ADR 0102). */
     private val todos = WindowTodos(todoPanel, editorArea, fontSettings) { openWebPage(it) }

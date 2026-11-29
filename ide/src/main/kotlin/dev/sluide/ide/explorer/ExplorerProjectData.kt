@@ -15,12 +15,16 @@ internal class ExplorerProjectData(
     private val editorArea: EditorArea,
     private val projectData: ProjectDataStore,
     private val folder: () -> Path?,
+    /** Tells the things that remember per-file data by path (the schema choices) that [Path] and below moved or went. */
+    private val forgetUnder: (Path) -> Unit,
 ) {
     fun wire() {
         // Re-keyed first, so a view that follows reads its data under the new path. Tabs follow instead of closing as
         // if they were deleted.
         fileExplorer.onMoved = { from, to ->
             projectData.moved(from, to, folder())
+            forgetUnder(from)
+            forgetUnder(to)
             editorArea.moved(from, to)
         }
         // Deleting warns about unsaved changes and, once done, forgets the per-file project data below the path and
@@ -28,6 +32,7 @@ internal class ExplorerProjectData(
         fileExplorer.unsavedUnder = editorArea::dirtyUnder
         fileExplorer.onDeleted = { path, unsaved ->
             projectData.deleted(path, folder())
+            forgetUnder(path)
             editorArea.closeUnder(path, unsaved)
         }
     }

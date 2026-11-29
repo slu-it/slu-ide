@@ -54,7 +54,7 @@ class CodeIntelligenceWiring(
     fileViewers: FileViewers,
     fontSettings: FontSettings,
     editorArea: EditorArea,
-    jsonSchemas: JsonSchemas,
+    private val jsonSchemas: JsonSchemas,
     backgroundTasks: BackgroundTasks,
 ) : AutoCloseable {
     /** The window's servers; servers trust-gate on the window's project trust (ADR 0053). */
@@ -145,6 +145,9 @@ class CodeIntelligenceWiring(
         intelligence.addStatusSource(json, JsonYamlSchemaStatus(jsonSchemas, folder, refresh, more))
         intelligence.addStatusSource(::isYamlFile, JsonYamlSchemaStatus(jsonSchemas, folder, refresh, more))
     }
+
+    /** The explorer moved or deleted [path]: the schema choices remembered below it are read again. */
+    internal fun forgetSchemaChoices(path: Path) = jsonSchemas.choices.forgetUnder(path)
 
     /** The extension that binds the window's code editors to the servers. */
     val editorExtension: CodeEditorExtension get() = intelligence
