@@ -1,0 +1,136 @@
+package dev.sluide.ide.codeintelligence
+
+import dev.sluide.jsonschema.DocumentHints
+import dev.sluide.jsonschema.DownloadResult
+import dev.sluide.jsonschema.SchemaCatalog
+import dev.sluide.jsonschema.SchemaChoice
+import dev.sluide.jsonschema.SchemaMatcher
+import dev.sluide.jsonschema.SchemaRef
+import dev.sluide.jsonschema.SchemaStore
+import dev.sluide.jsonyaml.JsonDocument
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.stereotype.Component
+import java.nio.file.Path
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** The longest text (in characters) that JSON and YAML editors check, complete, hover and report schemas for. */
+internal const val SCHEMA_TEXT_LIMIT = 5 * 1024 * 1024
+
+/** The per-file schema choices (ADR 0200); a choice of no schema is `SchemaChoice(null)`. */
+interface SchemaChoices {
+    operator fun get(file: Path): SchemaChoice?
+
+    /** Sets the choice of [file], removes it for null; tells the listeners. */
+    fun set(
+        file: Path,
+        choice: SchemaChoice?,
+    )
+
+    /** Calls [listener] with the file after each change until the handle is closed. */
+    fun addListener(listener: (Path) -> Unit): AutoCloseable
+}
+
+/** The choices kept in memory for the run of the app. */
+class InMemorySchemaChoices : SchemaChoices {
+    private val choices = ConcurrentHashMap<Path, SchemaChoice>()
+    private val listeners = CopyOnWriteArrayList<(Path) -> Unit>()
+
+    override fun get(file: Path): SchemaChoice? = choices[file]
+
+    override fun set(
+        file: Path,
+        choice: SchemaChoice?,
+    ) {
+        if (choice == null) choices.remove(file) else choices[file] = choice
+        listeners.forEach { it(file) }
+    }
+
+    override fun addListener(listener: (Path) -> Unit): AutoCloseable {
+        listeners += listener
+        return AutoCloseable { listeners -= listener }
+    }
+}
+
+/** How the download of one schema stands; a schema without a state is not being downloaded. */
+internal sealed interface DownloadState {
+    data object Running : DownloadState
+
+    data class Failed(
+        val message: String,
+    ) : DownloadState
+}
+
+/** The downloads started by a click, one per schema at a time, with their state for the banner. */
+internal class SchemaDownloads(
+    private val download: (SchemaRef, () -> Boolean) -> DownloadResult,
+) {
+    private val states = ConcurrentHashMap<String, DownloadState>()
+
+    fun stateOf(ref: SchemaRef): DownloadState? = states[ref.id]
+
+    /** Starts the download of [ref] on a virtual thread, calls [done] when it ended; nothing while one runs. */
+    fun start(
+        ref: SchemaRef,
+        done: () -> Unit,
+    ) {
+        var started = false
+        states.compute(ref.id) { _, old ->
+            if (old == DownloadState.Running) {
+                old
+            } else {
+                started = true
+                DownloadState.Running
+            }
+        }
+        if (!started) return
+        Thread.startVirtualThread {
+            val result =
+                try {
+                    download(ref) { false }
+                } catch (_: Exception) {
+                    DownloadResult(false, "The download failed.")
+                }
+            if (result.ok) states.remove(ref.id) else states[ref.id] = DownloadState.Failed(result.message)
+            done()
+        }
+    }
+}
+
+/**
+ * The JSON Schema state of the app (ADR 0200): the [store] with the bundle and `~/.sluide/schemas`, the catalog, the
+ * per-file [choices] and the downloads of the banners. [schemasFor] is the only place that decides which schema a
+ * document has; the diagnostics, completion, hover and status sources all ask it.
+ */
+@Component
+class JsonSchemas internal constructor(
+    val store: SchemaStore,
+    val catalog: SchemaCatalog,
+    val choices: SchemaChoices,
+    download: (SchemaRef, () -> Boolean) -> DownloadResult,
+) {
+    @Autowired
+    constructor() : this(SchemaStore(Path.of(System.getProperty("user.home"), ".sluide", "schemas")))
+
+    constructor(store: SchemaStore) : this(store, SchemaCatalog(), InMemorySchemaChoices(), store::download)
+
+    private val matcher = SchemaMatcher(catalog, store)
+
+    internal val downloads = SchemaDownloads(download)
+
+    /** The schema of each of [docs] of [file] (null: none), the choice of the file first. [root]: the project folder. */
+    fun schemasFor(
+        file: Path,
+        text: String,
+        docs: List<JsonDocument>,
+        root: Path?,
+    ): List<SchemaRef?> = schemasForHints(file, text, docs.map { DocumentHints.of(it) }, root)
+
+    /** As [schemasFor] for hints not read from trees: the text is too large or has no tree yet. */
+    internal fun schemasForHints(
+        file: Path,
+        text: String,
+        hints: List<DocumentHints>,
+        root: Path?,
+    ): List<SchemaRef?> = matcher.match(file, text, hints, choices[file], root)
+}
