@@ -71,6 +71,8 @@ internal class SchemaDownloads(
     private val states = ConcurrentHashMap<String, DownloadState>()
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
+    val listenerCount: Int get() = listeners.size
+
     /** Calls [listener] on the download thread each time one ends, until the handle is closed. */
     fun addListener(listener: () -> Unit): AutoCloseable {
         listeners += listener
@@ -131,6 +133,9 @@ class JsonSchemas internal constructor(
 
     /** Calls [listener] on a virtual thread each time a download ends, done or failed, until the handle is closed. */
     fun onDownloaded(listener: () -> Unit): AutoCloseable = downloads.addListener(listener)
+
+    /** How many listeners wait for a download to end (a window each); for the tests of the windows' lifecycle. */
+    internal val downloadListeners: Int get() = downloads.listenerCount
 
     /** The schema of each of [docs] of [file] (null: none), the choice of the file first. [root]: the project folder. */
     fun schemasFor(

@@ -77,11 +77,8 @@ class CodeIntelligenceWiring(
      */
     private val downloadsEnded =
         jsonSchemas.onDownloaded {
-            Platform.runLater {
-                editorArea.openPaths
-                    .filter { jsonDialectOf(it) != null || isYamlFile(it) }
-                    .forEach(intelligence::refreshSources)
-            }
+            // A file with no source of ours attached has nothing to run again.
+            Platform.runLater { editorArea.openPaths.forEach(intelligence::refreshSources) }
         }
 
     init {

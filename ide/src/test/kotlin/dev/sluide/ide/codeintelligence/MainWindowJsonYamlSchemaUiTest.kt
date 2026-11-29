@@ -235,6 +235,44 @@ class MainWindowJsonYamlSchemaUiTest : MainWindowUiFixture() {
     }
 
     @Test
+    fun `a txt editor gets no schema source, even with a schema chosen for it`(robot: FxRobot) {
+        val notes = project.resolve("notes.txt")
+        SchemaTestRefs.choosePackageJson(jsonSchemas, notes)
+        val area = open(robot, "notes.txt", "{\"name\": 5,}]")
+        robot.interact { area.moveTo(3) }
+
+        press(robot, area, KeyCode.SPACE, control = true)
+        press(robot, area, KeyCode.F1)
+
+        // No signal says that nothing comes: a short wait, longer than a source takes to answer.
+        WaitForAsyncUtils.sleep(700, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(null, statusLabel(robot), "no status")
+        assertTrue(!underlined(robot), "no warning")
+        assertTrue(!robot.lookup(".diagnostic-error").queryAll<Node>().isNotEmpty(), "no error")
+        assertEquals(emptyList(), completionItems(), "no completion")
+        assertEquals(emptyList(), hoverTexts(), "no hover")
+    }
+
+    @Test
+    fun `a schema path outside the folder of the file is read inside the window's project folder`(robot: FxRobot) {
+        project.resolve("s.json").writeText("{}")
+
+        open(robot, "sub/d.json", "{\"\$schema\": \"../s.json\"}")
+
+        eventually(robot) { assertEquals("Schema: s.json", statusLabel(robot)) }
+    }
+
+    @Test
+    fun `closing the window's code intelligence stops it listening for ended downloads`(robot: FxRobot) {
+        open(robot, "package.json", "{}")
+        assertEquals(1, jsonSchemas.downloadListeners)
+
+        WaitForAsyncUtils.asyncFx { codeIntelligences.single().close() }.get()
+
+        assertEquals(0, jsonSchemas.downloadListeners)
+    }
+
+    @Test
     fun `the status label names the schema of the file`(robot: FxRobot) {
         open(robot, ".github/workflows/ci.yml", "name: x\n")
 
