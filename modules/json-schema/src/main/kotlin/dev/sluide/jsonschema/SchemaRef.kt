@@ -1,5 +1,6 @@
 package dev.sluide.jsonschema
 
+import dev.sluide.jsonschema.store.SchemaDownloader
 import dev.sluide.jsonyaml.JsonDocument
 import dev.sluide.jsonyaml.JsonObject
 import dev.sluide.jsonyaml.JsonScalar
@@ -59,6 +60,12 @@ data class DocumentHints(
         }
     }
 }
+
+/**
+ * The host of this schema's address for messages, never its path, query or credentials; `the server` when it has no
+ * address or the address has no host.
+ */
+val SchemaRef.host: String get() = SchemaDownloader.hostOf(url.orEmpty())
 
 /** The outcome of a download or an update; [message] is for the user and names the host, never an address. */
 data class DownloadResult(

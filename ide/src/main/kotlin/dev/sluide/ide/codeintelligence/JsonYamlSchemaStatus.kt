@@ -8,8 +8,7 @@ import dev.sluide.jsonschema.DocumentHints
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
-import java.net.URI
-import java.net.URISyntaxException
+import dev.sluide.jsonschema.host
 import java.nio.file.Path
 
 /**
@@ -101,7 +100,7 @@ internal class JsonYamlSchemaStatus(
             }
 
             null -> {
-                val offer = "The JSON Schema for ${ref.name} is on ${hostOf(ref)}."
+                val offer = "The JSON Schema for ${ref.name} is on ${ref.host}."
                 SourceBanner(offer, listOf(download, StatusAction("No Schema") { setChoice(file, SchemaChoice(null)) }))
             }
         }
@@ -113,17 +112,6 @@ internal class JsonYamlSchemaStatus(
     ) {
         schemas.downloads.start(ref) { refresh(file) }
         refresh(file)
-    }
-
-    /** The host of the schema's address, never the address itself: it can carry credentials. */
-    private fun hostOf(ref: SchemaRef): String {
-        val host =
-            try {
-                ref.url?.let { URI(it).host }
-            } catch (_: URISyntaxException) {
-                null
-            }
-        return host ?: "a remote host"
     }
 
     private fun originOf(ref: SchemaRef): String =

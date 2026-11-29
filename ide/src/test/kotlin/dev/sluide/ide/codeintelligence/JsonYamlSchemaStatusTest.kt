@@ -302,7 +302,7 @@ class JsonYamlSchemaStatusTest {
 
         val banner = assertNotNull(source().status(file, "{}") { false }?.banner)
 
-        assertEquals("The JSON Schema for Remote X is on a remote host.", banner.message)
+        assertEquals("The JSON Schema for Remote X is on the server.", banner.message)
     }
 
     @Test
@@ -311,7 +311,7 @@ class JsonYamlSchemaStatusTest {
 
         val banner = assertNotNull(source().status(file, "{}") { false }?.banner)
 
-        assertEquals("The JSON Schema for Remote X is on a remote host.", banner.message)
+        assertEquals("The JSON Schema for Remote X is on the server.", banner.message)
     }
 
     @Test
