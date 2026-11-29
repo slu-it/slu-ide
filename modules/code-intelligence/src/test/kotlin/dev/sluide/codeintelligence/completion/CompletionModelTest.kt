@@ -7,6 +7,7 @@ import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.TestTimers
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.DocumentBinding
+import dev.sluide.fileviewers.TextChange
 import dev.sluide.languageservers.TrustGate
 import javafx.scene.control.IndexRange
 import org.eclipse.lsp4j.CompletionItem
@@ -582,12 +583,26 @@ internal class CompletionModelTest : CompletionModelFixture() {
         assertEquals(5, tracker.caret)
         assertEquals(null, tracker.firstChange)
 
-        tracker.changed(10)
+        tracker.changed(TextChange(10, "", "x"))
         assertEquals(10, tracker.firstChange)
-        tracker.changed(7)
+        tracker.changed(TextChange(7, "", "x"))
         assertEquals(7, tracker.firstChange)
-        tracker.changed(9)
+        tracker.changed(TextChange(9, "", "x"))
         assertEquals(7, tracker.firstChange)
+    }
+
+    @Test
+    fun `an offset of the request's text moves with the changes starting before it, not with one right at it`() {
+        val typed = ChangeTracker(5)
+        typed.changed(TextChange(5, "", "ab"))
+        assertEquals(listOf(4, 5, 8), listOf(4, 5, 6).map(typed::mapped), "typed at 5: only what lies behind 5 moves")
+        typed.changed(TextChange(6, "b", ""))
+        assertEquals(7, typed.mapped(6), "then one deleted before it: back by one")
+
+        val replaced = ChangeTracker(5)
+        replaced.changed(TextChange(3, "xyz", "Q"))
+        assertEquals(listOf(3, 3, 3, 4), listOf(3, 4, 5, 6).map(replaced::mapped), "inside the removal: at its start")
+        assertEquals(5, replaced.mapped(7))
     }
 
     @Test

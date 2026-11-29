@@ -201,18 +201,31 @@ internal class CompletionUiTest : EditorUiFixture() {
     }
 
     @Test
-    fun `an editor of a completion source shows its items on Ctrl+Space and Enter takes one`(robot: FxRobot) {
-        // Answers from another thread, as JShell's reader thread does.
+    fun `an editor of a completion source shows its items and docs on Ctrl+Space, Enter takes one to its end`(
+        robot: FxRobot,
+    ) {
+        // Answers from another thread, as JShell's reader thread does. The first item replaces the "()" behind the
+        // caret too.
         val source =
             CompletionSource { _, caret ->
                 CompletableFuture.supplyAsync {
-                    SourceCompletions(caret - 2, listOf(SourceCompletion("length()"), SourceCompletion("lengthy")))
+                    val length = SourceCompletion("length()", documentation = "The **length**", replaceEnd = caret + 2)
+                    SourceCompletions(caret - 2, listOf(length, SourceCompletion("lengthy")))
                 }
             }
-        val editor = setUp(robot, "\"abc\".le", file = "a.jsh", source = source)
+        val editor = setUp(robot, "\"abc\".le()", caret = 8, file = "a.jsh", source = source)
 
         pressControl(robot, KeyCode.SPACE)
         awaitTrue("shown") { shownLabels() == listOf("length()", "lengthy") }
+        val detail =
+            fx {
+                popups("caret-popup")
+                    .single()
+                    .content
+                    .single()
+                    .lookup(".caret-popup-detail") as StackPane
+            }
+        awaitTrue("docs shown") { fx { (detail.lookup(".markup-strong") as? Text)?.text } == "length" }
         press(robot, KeyCode.ENTER)
 
         assertEquals("\"abc\".length()", fx { editor.text })

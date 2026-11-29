@@ -21,6 +21,8 @@ internal class AcceptPlace(
     val requestCaret: Int?,
     val offsetsOf: (Range) -> IntRange,
     val positionOf: (Int) -> Position,
+    /** An offset of the request's text moved through the changes since, to the current text. */
+    val mapped: (Int) -> Int,
 )
 
 /** The edits that take a completion item, and how many of its additional edits had to be left out. */
@@ -37,9 +39,10 @@ internal data class AcceptEdits(
  * they are. Otherwise (typed on, or moved the caret within the word) the item's text replaces from the server's start,
  * if that lies before the first change (untouched text: `import os.pa` keeps the server's start at `os`), else from
  * the word's start, up to the caret for Enter and to the word's end for Tab, as it does for an item without a
- * `textEdit`. An additional edit is kept only if it ends before the first change, where the server's positions still
- * hold; additional edits that overlap the item's own are left out too. The additional edits come first in the list,
- * so an import inserted where the item's text starts goes before it.
+ * `textEdit`. A source's item with a [ReplaceEnd] ends there instead, with Enter and Tab, moved through the changes
+ * since ([AcceptPlace.mapped]) and never before the caret. An additional edit is kept only if it ends before the first
+ * change, where the server's positions still hold; additional edits that overlap the item's own are left out too. The
+ * additional edits come first in the list, so an import inserted where the item's text starts goes before it.
  */
 internal fun acceptEdits(
     item: CompletionItem,
@@ -62,7 +65,9 @@ internal fun acceptEdits(
             else -> textEdit.right.insert
         }
     val firstChange = place.firstChange?.let(place.positionOf)
-    val end = if (replace) place.wordEnd else place.caret
+    val replaceEnd = (item.data as? ReplaceEnd)?.offset
+    val end =
+        replaceEnd?.let { place.mapped(it).coerceAtLeast(place.caret) } ?: if (replace) place.wordEnd else place.caret
     val main =
         when {
             serverRange == null -> {

@@ -95,8 +95,8 @@ internal class CompletionModel(
 
     /** The editor's text changed (the caret already moved with it). */
     fun textChanged(change: TextChange) {
-        pendingChanges?.changed(change.start)
-        answeredChanges.changed(change.start)
+        pendingChanges?.changed(change)
+        answeredChanges.changed(change)
         val typedNow = keys.take(change)
         if (isOpen && !caretInWord()) close()
         if (isOpen) {
@@ -210,6 +210,7 @@ internal class CompletionModel(
                 requestCaret = changes.caret,
                 offsetsOf = backend::offsetsOf,
                 positionOf = backend::positionOf,
+                mapped = changes::mapped,
             )
         val edits = acceptEdits(chosen, replace, place)
         if (edits.droppedAdditional > 0) {
@@ -351,9 +352,27 @@ internal class ChangeTracker(
     var firstChange: Int? = null
         private set
 
-    fun changed(start: Int) {
-        firstChange = minOf(firstChange ?: start, start)
+    /** The changes since, in order, each as start, removed length and inserted length. */
+    private val changes = mutableListOf<IntArray>()
+
+    fun changed(change: TextChange) {
+        firstChange = minOf(firstChange ?: change.start, change.start)
+        changes += intArrayOf(change.start, change.removed.length, change.inserted.length)
     }
+
+    /**
+     * [offset] of the request's text in the current text: each change starting before it moves it by the characters
+     * inserted minus those removed, one removing around it puts it at the change's start, and one starting at or after
+     * it leaves it, so text another feature inserts right at it is never counted in.
+     */
+    fun mapped(offset: Int): Int =
+        changes.fold(offset) { at, (start, removed, inserted) ->
+            when {
+                start >= at -> at
+                at >= start + removed -> at + inserted - removed
+                else -> start
+            }
+        }
 }
 
 /**

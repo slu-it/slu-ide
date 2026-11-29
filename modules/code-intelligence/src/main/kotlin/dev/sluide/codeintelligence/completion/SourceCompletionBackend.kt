@@ -6,6 +6,8 @@ import dev.sluide.codeintelligence.binding.LineIndex
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import org.eclipse.lsp4j.CompletionItem
 import org.eclipse.lsp4j.CompletionTriggerKind
+import org.eclipse.lsp4j.MarkupContent
+import org.eclipse.lsp4j.MarkupKind
 import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.Range
 import org.eclipse.lsp4j.TextEdit
@@ -94,10 +96,19 @@ internal class SourceCompletionBackend(
 }
 
 /**
+ * The end of what a source's item replaces ([dev.sluide.codeintelligence.SourceCompletion.replaceEnd]), an offset into
+ * the text that was asked, in the item's `data`: source items are never resolved, so it goes to no server.
+ */
+internal data class ReplaceEnd(
+    val offset: Int,
+)
+
+/**
  * The items of a source's [completions] asked at [caret] of [text]: each replaces from the anchor (kept within the
- * caret's text) to [caret], sorted in the source's order. When the anchor lies before the word at the caret (the word
- * chars [rankCompletions] filters by), an item whose label starts with the fixed part between them (ignoring case;
- * from the caret's line start at most) filters by the rest of its label.
+ * caret's text) to [caret], or to its replace end (kept between [caret] and the text's end, also in its `data` as a
+ * [ReplaceEnd] for [acceptEdits]), sorted in the source's order, its documentation as Markdown. When the anchor lies
+ * before the word at the caret (the word chars [rankCompletions] filters by), an item whose label starts with the fixed
+ * part between them (ignoring case; from the caret's line start at most) filters by the rest of its label.
  */
 internal fun sourceItems(
     completions: SourceCompletions,
@@ -115,8 +126,14 @@ internal fun sourceItems(
             filterText =
                 fixed?.takeIf { item.label.startsWith(it, ignoreCase = true) }?.let { item.label.substring(it.length) }
             detail = item.detail
+            documentation = item.documentation?.let { Either.forRight(MarkupContent(MarkupKind.MARKDOWN, it)) }
             sortText = "%08d".format(index)
-            textEdit = Either.forLeft(TextEdit(range, item.insertText))
+            val replaceEnd = item.replaceEnd?.coerceIn(caret, text.length)
+            textEdit =
+                Either.forLeft(
+                    TextEdit(replaceEnd?.let { Range(range.start, positionIn(text, it)) } ?: range, item.insertText),
+                )
+            data = replaceEnd?.let(::ReplaceEnd)
         }
     }
 }

@@ -101,6 +101,35 @@ internal class SourceCompletionModelTest : CompletionModelFixture() {
     }
 
     @Test
+    fun `an item replacing the closing quote behind the caret still replaces it after typing on`() {
+        setUpSource("{\"na\"}")
+        bound.fx.onFx { bound.editor.moveCaret(4) }
+        bound.fx.onFx { model.invoke() }
+        answer(0, 1, SourceCompletion("\"name\"", "\"name\": ", replaceEnd = 5))
+        awaitTrue("shown") { lastShown() == listOf("\"name\"") }
+
+        type("m")
+        bound.fx.onFx { model.accept(model.shown.first(), replace = false) }
+
+        assertEquals("{\"name\": }", bound.fx.onFx { bound.editor.text })
+    }
+
+    @Test
+    fun `text another feature inserts right at an item's replace end, the caret left alone, is not replaced`() {
+        setUpSource("{\"na\"}")
+        bound.fx.onFx { bound.editor.moveCaret(4) }
+        bound.fx.onFx { model.invoke() }
+        answer(0, 1, SourceCompletion("\"name\"", "\"name\": ", replaceEnd = 5))
+        awaitTrue("shown") { lastShown() == listOf("\"name\"") }
+
+        // A reformat breaking the line behind the quote.
+        bound.fx.onFx { bound.editor.edit(5, 5, "\n") }
+        bound.fx.onFx { model.accept(model.shown.first(), replace = false) }
+
+        assertEquals("{\"name\": \n}", bound.fx.onFx { bound.editor.text })
+    }
+
+    @Test
     fun `items anchored before the word at the caret rank by how the word matches the rest of their label`() {
         // Anchored at the line's start, the word at the caret is "E": a prefix of "Encoding", a part start of
         // "Transfer-Encoding"; matched against the whole labels, both would be part-start matches in the source's

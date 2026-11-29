@@ -36,9 +36,22 @@ data class SourceCompletions(
     val items: List<SourceCompletion>,
 )
 
-/** One completion of a [CompletionSource]: [label] shows in the list, [insertText] is inserted, [detail] beside it. */
+/**
+ * One completion of a [CompletionSource]: [label] shows in the list, [insertText] is inserted, [detail] beside it, and
+ * [documentation] (Markdown) in the pane beside the list while it is selected.
+ */
 data class SourceCompletion(
     val label: String,
     val insertText: String = label,
     val detail: String? = null,
+    val documentation: String? = null,
+    /**
+     * A whole-document UTF-16 offset into the text that was asked, at or after its caret: taking the item replaces from
+     * the anchor up to here instead of up to the caret, with Enter and with Tab (an auto-closed `"` behind the caret).
+     * The text changed since the question moves it: a change starting before it shifts it by the characters inserted
+     * minus those removed, a removal around it puts it at the change's start, and a change starting at or after it
+     * (text inserted right at it) leaves it. It never ends before the caret. `null`: up to the caret (Enter) or the
+     * word's end (Tab).
+     */
+    val replaceEnd: Int? = null,
 )

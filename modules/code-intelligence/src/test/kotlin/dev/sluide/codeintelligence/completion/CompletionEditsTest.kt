@@ -29,6 +29,7 @@ class CompletionEditsTest {
         firstChange: Int? = null,
         caret: Int = 15,
         requestCaret: Int? = 15,
+        mapped: (Int) -> Int = { it },
     ) = AcceptPlace(
         wordStart = 13,
         caret = caret,
@@ -40,6 +41,7 @@ class CompletionEditsTest {
             start until offsetOf(range.end).coerceAtLeast(start)
         },
         positionOf = { offset -> TextPosition.of(text, offset).let { Position(it.line, it.column) } },
+        mapped = mapped,
     )
 
     private fun offsetOf(position: Position) = TextPosition(position.line, position.character).offsetIn(text)
@@ -133,6 +135,61 @@ class CompletionEditsTest {
         assertEquals(
             listOf(OffsetEdit(13, 15, "pathsep")),
             acceptEdits(item, replace = false, place(requestCaret = 14)).edits,
+        )
+    }
+
+    /** A source's item asked for [range] of line 1 that replaces up to [replaceEnd] of the request's text. */
+    private fun replacing(
+        range: Range,
+        replaceEnd: Int,
+    ) = CompletionItem("pathsep").apply {
+        textEdit = Either.forLeft(TextEdit(range, "pathsep"))
+        data = ReplaceEnd(replaceEnd)
+    }
+
+    @ParameterizedTest
+    @CsvSource("false", "true")
+    fun `typed on since, an item replacing past the caret ends where the text moved its end, with Enter and Tab`(
+        replace: Boolean,
+    ) {
+        // Asked for "os.pth" at 14 to replace up to 15; "a" typed at 14 since moved that end to 16.
+        val item = replacing(range(1, 3, 5), 15)
+        val typed = place(firstChange = 14, requestCaret = 14, mapped = { if (it >= 14) it + 1 else it })
+
+        assertEquals(listOf(OffsetEdit(13, 16, "pathsep")), acceptEdits(item, replace, typed).edits)
+    }
+
+    @Test
+    fun `a server item's own data is no replace end`() {
+        val item =
+            CompletionItem("pathsep").apply {
+                textEdit = Either.forLeft(TextEdit(range(1, 3, 5), "pathsep"))
+                data = "resolve-token"
+            }
+
+        assertEquals(
+            listOf(OffsetEdit(13, 15, "pathsep")),
+            acceptEdits(item, replace = false, place(requestCaret = 16)).edits,
+        )
+    }
+
+    @Test
+    fun `the text unchanged but the caret moved back, an item replacing past the caret still ends at its end`() {
+        val item = replacing(range(1, 3, 7), 17)
+
+        assertEquals(
+            listOf(OffsetEdit(13, 17, "pathsep")),
+            acceptEdits(item, replace = false, place(requestCaret = 16)).edits,
+        )
+    }
+
+    @Test
+    fun `an end the changes moved before the caret ends the item at the caret, also with Tab`() {
+        val item = replacing(range(1, 3, 5), 15)
+
+        assertEquals(
+            listOf(OffsetEdit(13, 15, "pathsep")),
+            acceptEdits(item, replace = true, place(firstChange = 14, mapped = { 14 })).edits,
         )
     }
 
