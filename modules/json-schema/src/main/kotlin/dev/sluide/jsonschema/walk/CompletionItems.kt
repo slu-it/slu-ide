@@ -32,15 +32,14 @@ internal object CompletionItems {
         val found = LinkedHashMap<String, MutableList<SchemaScope>>()
         for (leaf in scopes) {
             if (leaf.annotationOnly) continue
-            for ((key, schema) in leaf.node
-                .get("properties")
-                ?.properties()
-                .orEmpty()) {
-                if (key !in
-                    present
-                ) {
-                    found.getOrPut(key) { ArrayList() } += SchemaScope(schema, leaf.base, leaf.resource)
-                }
+            val declared =
+                leaf.node
+                    .get("properties")
+                    ?.properties()
+                    .orEmpty()
+            for ((key, schema) in declared) {
+                if (key in present) continue
+                found.getOrPut(key) { ArrayList() } += SchemaScope(schema, leaf.base, leaf.resource)
             }
         }
         val properties = found.map { (key, own) -> Property(key, own.flatMap { walker.expand(it) }) }

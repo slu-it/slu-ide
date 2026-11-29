@@ -22,24 +22,14 @@ internal object SchemaFacts {
             if (type.isString) {
                 declared += type.stringValue()
             } else {
-                type.values().filter { it.isString }.forEach {
-                    declared +=
-                        it.stringValue()
-                }
+                for (entry in type.values()) if (entry.isString) declared += entry.stringValue()
             }
         }
         if (declared.isNotEmpty()) return declared.toList()
         val inferred = LinkedHashSet<String>()
         for (node in nodes) {
-            if (listOf(
-                    "properties",
-                    "patternProperties",
-                    "additionalProperties",
-                ).any { node.get(it)?.isObject == true }
-            ) {
-                inferred +=
-                    "object"
-            }
+            val shaped = listOf("properties", "patternProperties", "additionalProperties")
+            if (shaped.any { node.get(it)?.isObject == true }) inferred += "object"
             if (listOf("items", "prefixItems").any { node.has(it) }) inferred += "array"
         }
         return inferred.toList()
