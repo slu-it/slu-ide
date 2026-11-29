@@ -1,6 +1,7 @@
 package dev.sluide.codeintelligence.navigation
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.StyledRange
 import javafx.scene.Cursor
 import javafx.scene.input.KeyEvent
@@ -78,22 +79,29 @@ internal class LinkModel(
 }
 
 /**
- * Shortcut+hover and Shortcut+click in one bound editor (ADR 0146): the name under the mouse is underlined with the
- * hand cursor while Shortcut is held ([LinkModel]); a primary Shortcut+click on a name goes to its definition
- * ([go]) instead of moving the caret, its drag and release taken too. On macOS Ctrl+click stays the context menu: Cmd
- * is Shortcut there. FX thread.
+ * Shortcut+hover and Shortcut+click in one editor (ADR 0146; a bound one, or one with a symbol source, ADR 0201): the
+ * name under the mouse ([linkAt]) is underlined with the hand cursor while Shortcut is held and go to definition is
+ * [enabled] ([LinkModel]); a primary Shortcut+click on a word goes to its definition ([go]) instead of moving the
+ * caret, its drag and release taken too. On macOS Ctrl+click stays the context menu: Cmd is Shortcut there. FX thread.
  */
 internal class DefinitionLink(
-    private val binding: DocumentBinding,
+    private val editor: ExtensibleCodeEditor,
+    private val enabled: () -> Boolean,
+    private val linkAt: (Int) -> IntRange?,
     private val go: (Int) -> Unit,
 ) : AutoCloseable {
-    private val editor = binding.editor
+    /** The link of [binding]'s editor: the word under the mouse while its server answers definitions. */
+    constructor(
+        binding: DocumentBinding,
+        go: (Int) -> Unit,
+    ) : this(binding.editor, { navigationBlocker(binding, DEFINITION) == null }, { binding.editor.wordAt(it) }, go)
+
     private val model =
         LinkModel(
             object : LinkView {
-                override fun enabled() = navigationBlocker(binding, DEFINITION) == null
+                override fun enabled() = enabled.invoke()
 
-                override fun wordAt(offset: Int) = editor.wordAt(offset)
+                override fun wordAt(offset: Int) = linkAt(offset)
 
                 override fun show(range: IntRange?) {
                     editor.overlay(
@@ -130,7 +138,7 @@ internal class DefinitionLink(
     private fun pressed(event: MouseEvent) {
         takingGesture = false
         if (event.button != MouseButton.PRIMARY || !event.isShortcutDown || event.isPopupTrigger) return
-        if (navigationBlocker(binding, DEFINITION) != null) return
+        if (!enabled()) return
         // Only on a name, as the underline shows it: a click on `(` or a space stays a click.
         val offset = editor.offsetAt(event)?.takeIf { editor.wordAt(it) != null } ?: return
         takingGesture = true

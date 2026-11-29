@@ -2,18 +2,30 @@ package dev.sluide.codeintelligence.navigation
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.SourcePosition
+import dev.sluide.fileviewers.ExtensibleCodeEditor
+import java.nio.file.Path
 
 /**
- * The list of places of one bound editor, shared by go to definition and find usages (ADR 0146): a note, a list
- * waiting for its answer, or the places to choose from, whose line texts come from the editor for its own file and
- * from disk off the FX thread for others ([LineReader]). Taking one jumps there ([Navigation.jump]). FX thread.
+ * The list of places of one editor, shared by go to definition and find usages (ADR 0146; of a bound editor, or of one
+ * with a symbol source, ADR 0201): a note, a list waiting for its answer, or the places to choose from, whose line
+ * texts come from the [editor] for its own [file] and from disk off the FX thread for others ([LineReader]). Taking one
+ * [jump]s there. FX thread.
  */
 internal class TargetChooser(
-    private val binding: DocumentBinding,
-    private val navigation: Navigation,
+    private val editor: ExtensibleCodeEditor,
+    private val file: () -> Path,
+    private val jump: (SourcePosition) -> Unit,
     private val view: TargetView,
     private val lines: LineReader,
 ) : AutoCloseable {
+    /** The list of [binding]'s editor, whose jumps go through the window's [navigation] ([Navigation.jump]). */
+    constructor(
+        binding: DocumentBinding,
+        navigation: Navigation,
+        view: TargetView,
+        lines: LineReader,
+    ) : this(binding.editor, { binding.file }, { navigation.jump(binding, it) }, view, lines)
+
     /** Told when the list hid, by any cause: the request on its way is not wanted any more. */
     var onHidden: () -> Unit = {}
 
@@ -23,7 +35,7 @@ internal class TargetChooser(
     private var previewed: SourcePosition? = null
 
     init {
-        view.onChoose = { target -> navigation.jump(binding, target.position) }
+        view.onChoose = { target -> jump(target.position) }
         view.onSelected = { target ->
             val position = target?.position
             // Not again for the same place: the line texts' update, or a reselect, must not reload the preview and
@@ -88,8 +100,8 @@ internal class TargetChooser(
 
     /** The trimmed text of [position]'s line if it is in the editor's own file (unsaved changes included). */
     private fun ownLine(position: SourcePosition): String? {
-        if (!sameFile(position.file, binding.file) || position.line !in 0 until binding.editor.lineCount) return null
-        return binding.editor.lineText(position.line).trim()
+        if (!sameFile(position.file, file()) || position.line !in 0 until editor.lineCount) return null
+        return editor.lineText(position.line).trim()
     }
 
     private fun stopReading() {

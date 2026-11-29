@@ -170,6 +170,23 @@ internal class NavigationUiTest : EditorUiFixture() {
     }
 
     @Test
+    fun `without the server's definitions Shortcut over a name links nothing and Shortcut+click stays a click`(
+        robot: FxRobot,
+    ) {
+        val editor = setUp(robot, supported = emptySet())
+        awaitTrue("laid out") { fx { editor.screenBounds(23, 24) } != null }
+        mouse(robot, editor, MouseEvent.MOUSE_MOVED, 23, shortcut = true)
+        // The cursor is set while the mouse event is handled, before any layout.
+        assertTrue(fx { area().cursor } != Cursor.HAND, "no hand cursor")
+
+        robot.interact { editor.moveCaret(0) }
+        mouse(robot, editor, MouseEvent.MOUSE_PRESSED, 23, shortcut = true)
+        mouse(robot, editor, MouseEvent.MOUSE_RELEASED, 23, shortcut = true)
+        assertTrue(fx { editor.caretOffset } != 0, "the press moved the caret as a plain click does")
+        assertEquals(emptyList(), popups("caret-popup"), "no note about Go to Definition")
+    }
+
+    @Test
     fun `Shortcut+click on a name jumps to its definition in the file instead of moving the caret there`(
         robot: FxRobot,
     ) {
