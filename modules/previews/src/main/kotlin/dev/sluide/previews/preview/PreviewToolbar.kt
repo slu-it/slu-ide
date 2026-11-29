@@ -77,6 +77,20 @@ internal class PreviewToolbar(
             }
         }
 
+    /** The toggles of the preview's own ([Preview.toggles]), after its other left controls. */
+    val toggleButtons: List<ToggleButton> =
+        preview.toggles.map { toggle ->
+            ToggleButton(toggle.label).apply {
+                styleClass += "preview-toggle"
+                tooltip = Tooltip(toggle.tooltip)
+                // A click leaves the focus where it is.
+                isFocusTraversable = false
+                selectedProperty().bindBidirectional(toggle.selected)
+                visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
+                managedProperty().bind(visibleProperty())
+            }
+        }
+
     /**
      * The items editor extensions added to the source ([contributed]), after the preview's own left controls. A group of
      * its own, set apart by a wider gap; without items it takes no room.
@@ -109,12 +123,13 @@ internal class PreviewToolbar(
                             tooltip = Tooltip("Run the page's scripts. They can read the files served with the page.")
                             selectedProperty().bindBidirectional(scripts)
                         },
+                        *toggleButtons.toTypedArray(),
                         contributedBox,
                     )
                 } else if (toc != null) {
-                    listOf(toc.button, contributedBox)
+                    listOf(toc.button) + toggleButtons + contributedBox
                 } else if (preview.zooms) {
-                    listOf(zoom.node, contributedBox)
+                    listOf(zoom.node) + toggleButtons + contributedBox
                 } else if (folds != null) {
                     folds.node.visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
                     folds.node.managedProperty().bind(folds.node.visibleProperty())
@@ -122,9 +137,9 @@ internal class PreviewToolbar(
                         copyNode.visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
                         copyNode.managedProperty().bind(copyNode.visibleProperty())
                     }
-                    listOfNotNull(folds.node, copy?.node, contributedBox)
+                    listOfNotNull(folds.node, copy?.node) + toggleButtons + contributedBox
                 } else {
-                    listOf(contributedBox)
+                    toggleButtons + contributedBox
                 }
         zoom.node.visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
         zoom.node.managedProperty().bind(zoom.node.visibleProperty())

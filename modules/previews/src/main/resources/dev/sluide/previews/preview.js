@@ -216,6 +216,8 @@
         nodeOffsetAt: function (x, y) {
             var element = document.elementFromPoint(x, y);
             var node = element ? element.closest('[data-offset]') : null;
+            // A copy of the resolved YAML view has no place in the source of its own: no menu for it.
+            if (node && node.closest('.copied')) return -1;
             return node ? parseInt(node.getAttribute('data-offset'), 10) : -1;
         },
         // Scrolls so that source line `line` (0-based) is at the top, interpolating between the blocks around it.

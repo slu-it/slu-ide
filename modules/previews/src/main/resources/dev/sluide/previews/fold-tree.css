@@ -31,6 +31,10 @@ body.fold-page { padding-left: 28px; }
 .fold-tree details:not([open]) > summary::before { content: "\25B8"; }
 .fold-tree .tail { display: none; color: #8c8c8c; }
 .fold-tree details:not([open]) > summary .tail { display: inline; }
+/* The resolved view of YAML: what a merge or alias copied is dimmer, with a small note of where it came from. */
+.fold-tree div.copied,
+.fold-tree details.copied > summary { opacity: 0.6; }
+.fold-tree .from { font-size: 0.85em; opacity: 0.75; }
 .fold-note, .fold-error { margin: 0 0 10px 0; padding: 6px 10px; }
 .fold-note { color: #59636e; }
 .fold-error { background: #ffebe9; color: #cf222e; border-left: 3px solid #cf222e; }

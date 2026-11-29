@@ -6,6 +6,7 @@ import dev.sluide.previews.preview.sourceArea
 import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.ToggleButton
 import javafx.scene.input.Clipboard
 import javafx.scene.input.ClipboardContent
 import javafx.scene.layout.StackPane
@@ -170,4 +171,131 @@ class YamlPreviewUiTest {
         )
         assertEquals("Copied", view.message())
     }
+
+    private val anchors = "a: &a\n  k: [1]\nb: *a\nc:\n  <<: *a\n"
+
+    private fun FxRobot.toggleResolved() =
+        interact { lookup(".preview-toggle").queryAs(ToggleButton::class.java).fire() }
+
+    private fun PreviewFileView.awaitScript(code: String) =
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { script(code) == true }
+
+    private fun PreviewFileView.copiedRows() = script("document.querySelectorAll('.copied').length")
+
+    @Test
+    fun `the Resolved toggle shows with the preview, keeps the focus and is off on open`(robot: FxRobot) {
+        val (_, view) = show(robot)
+        val toggle = robot.lookup(".preview-toggle").queryAs(ToggleButton::class.java)
+        robot.interact { view.focus() }
+
+        assertEquals("Resolved", toggle.text)
+        assertEquals("Show aliases and << merges expanded", toggle.tooltip.text)
+        assertEquals(false, toggle.isSelected)
+        assertEquals(false, toggle.isFocusTraversable)
+        assertTrue(WaitForAsyncUtils.asyncFx<Boolean> { toggle.isVisible }.get())
+        robot.interact { toggle.fire() }
+        assertSame(view.sourceArea, WaitForAsyncUtils.asyncFx<Any?> { container.scene.focusOwner }.get())
+        robot.interact { view.mode.set(PreviewMode.SOURCE) }
+        assertEquals(false, WaitForAsyncUtils.asyncFx<Boolean> { toggle.isVisible }.get())
+        assertEquals(false, WaitForAsyncUtils.asyncFx<Boolean> { toggle.isManaged }.get())
+    }
+
+    @Test
+    fun `each view has its own Resolved toggle`(robot: FxRobot) {
+        val (_, first) = show(robot, "one.yaml", anchors)
+        robot.toggleResolved()
+        first.awaitScript("document.querySelectorAll('.copied').length > 0")
+        val (_, second) = show(robot, "two.yaml", anchors)
+
+        assertEquals(0, second.copiedRows())
+    }
+
+    @Test
+    fun `clicking Resolved renders the expansion, its copies dimmer and their notes small`(robot: FxRobot) {
+        val (_, view) = show(robot, content = anchors)
+        assertEquals(0, view.copiedRows())
+
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+
+        val rowOpacity = view.script("getComputedStyle(document.querySelector('div.copied')).opacity")
+        val written =
+            view.script(
+                "getComputedStyle(document.querySelector('.fold-tree div:not(.copied):not(.children)')).opacity",
+            )
+        val noteSize = view.script("parseFloat(getComputedStyle(document.querySelector('span.from')).fontSize)")
+        val rowSize = view.script("parseFloat(getComputedStyle(document.querySelector('.fold-tree div')).fontSize)")
+        assertEquals("0.6", rowOpacity)
+        assertEquals("1", written)
+        assertTrue((noteSize as Number).toDouble() < (rowSize as Number).toDouble(), "$noteSize < $rowSize")
+        assertEquals("from *a", view.script("document.querySelector('span.from').textContent"))
+    }
+
+    @Test
+    fun `a fold closed in the resolved page stays closed when the source is saved`(robot: FxRobot) {
+        val (_, view) = show(robot, content = anchors)
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+        view.close("/0/b/~k")
+
+        view.save(anchors + "d: 1\n", robot)
+
+        assertEquals(false, view.isOpen("/0/b/~k"))
+        assertEquals(true, view.isOpen("/0/c/~k"))
+        assertTrue(view.copiedRows() as Int > 0, "still resolved")
+    }
+
+    @Test
+    fun `toggling back shows the written page with its own folds`(robot: FxRobot) {
+        val (_, view) = show(robot, content = anchors)
+        view.close("/0/a")
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+        assertEquals(true, view.isOpen("/0/a"), "the resolved page starts with its own folds")
+        view.close("/0/b/~k")
+
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length == 0")
+        assertEquals(false, view.isOpen("/0/a"))
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+
+        assertEquals(false, view.isOpen("/0/b/~k"))
+        assertEquals(true, view.isOpen("/0/a"))
+    }
+
+    @Test
+    fun `Copy Formatted with Resolved on copies the file as written`(robot: FxRobot) {
+        val (_, view) = show(robot, content = anchors)
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+
+        setClipboard("MARKER")
+        robot.fire(".preview-copy-formatted")
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertEquals("a: &a\n  k:\n    - 1\nb: *a\nc:\n  <<: *a\n", clipboardText())
+    }
+
+    @Test
+    fun `the page offers no node to a right-click on a copied row, and one on a written row`(robot: FxRobot) {
+        val (_, view) = show(robot, content = anchors)
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+
+        fun offsetAt(selector: String) =
+            view.script(
+                "(function(){var r=document.querySelector('$selector').getBoundingClientRect();" +
+                    "return sluide.nodeOffsetAt(r.left + 20, r.top + r.height / 2);})()",
+            )
+
+        assertEquals(-1, offsetAt("div.copied"))
+        assertEquals(-1, offsetAt("details.copied > summary"))
+        assertEquals(text(anchors, "b: *a"), offsetAt("details[data-path=\"/0/b\"] > summary"))
+    }
+
+    private fun text(
+        whole: String,
+        at: String,
+    ) = whole.indexOf(at)
 }

@@ -144,6 +144,13 @@ internal interface Preview {
     val actions: List<PreviewAction> get() = emptyList()
 
     /**
+     * Toggle buttons of the preview's own ([PreviewToggle]), on the left of the toolbar after the fold buttons and Copy
+     * Formatted, before the editor extensions' items, while the preview shows; asked once, when the view is created.
+     * The preview observes each [PreviewToggle.selected] and renders again ([attach]'s rerender) when it changes.
+     */
+    val toggles: List<PreviewToggle> get() = emptyList()
+
+    /**
      * Dropdowns of the preview's own ([PreviewChoice]), on the right of the toolbar before the [actions] and Export,
      * while the preview shows; asked once, when the view is created.
      */
