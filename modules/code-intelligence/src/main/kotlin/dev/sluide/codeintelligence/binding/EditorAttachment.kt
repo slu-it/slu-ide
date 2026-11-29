@@ -2,14 +2,17 @@ package dev.sluide.codeintelligence.binding
 
 import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.AttachedStatus
+import dev.sluide.codeintelligence.AttachedSymbols
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
 import dev.sluide.codeintelligence.FormatSourceEntry
 import dev.sluide.codeintelligence.HoverSourceEntry
 import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.codeintelligence.StatusSourceEntry
+import dev.sluide.codeintelligence.SymbolSourceEntry
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.LanguageServers
+import dev.sluide.textediting.TextPosition
 import java.nio.file.Path
 
 /**
@@ -19,8 +22,9 @@ import java.nio.file.Path
  * file, the completion of the [CompletionSource] that applies to it, if any (ADR 0145 amendment), the diagnostics of
  * the diagnostics source that applies to it, if any (ADR 0196), and the key paths of the key path source that applies
  * to it, if any (ADR 0197), the format actions of the format source that applies to it, if any (ADR 0198), and the
- * hover section and the status of the hover and status sources that apply to it, if any (ADR 0145 amendment), all but
- * the completion told of renames they stay for. [closed] is told once on [close]. FX thread.
+ * hover section and the status of the hover and status sources that apply to it, if any (ADR 0145 amendment), and the
+ * navigation and rename of the symbol source that applies to it, if any (ADR 0201), all but the completion told of
+ * renames they stay for. [closed] is told once on [close]. FX thread.
  */
 internal class EditorAttachment(
     private val editor: ExtensibleCodeEditor,
@@ -54,6 +58,10 @@ internal class EditorAttachment(
     statusSourceFor: (Path) -> StatusSourceEntry?,
     /** Shows a source's status in [editor] until the handle is closed. */
     attachStatusSource: (ExtensibleCodeEditor, StatusSourceEntry) -> AttachedStatus,
+    /** The window's symbol source of a file, for an editor no server serves. */
+    symbolSourceFor: (Path) -> SymbolSourceEntry?,
+    /** Gives [editor] the navigation and rename of a source until the handle is closed. */
+    attachSymbolSource: (ExtensibleCodeEditor, SymbolSourceEntry) -> AttachedSymbols,
     private val closed: () -> Unit,
 ) : AutoCloseable {
     /** The binding while the editor's file is served. */
@@ -81,12 +89,17 @@ internal class EditorAttachment(
     /** The status source whose item and banner the editor shows. */
     private val statuses = FollowedSource(statusSourceFor) { attachStatusSource(editor, it) }
 
+    /** The symbol source whose navigation and rename the editor has. */
+    private val symbols = FollowedSource(symbolSourceFor) { attachSymbolSource(editor, it) }
+
     // A provider per editor, not per binding: the editor's menu items cannot be removed, and a file renamed back and
     // forth binds again.
     init {
         editor.addContextMenuItems { target ->
-            binding?.menuItems(target).orEmpty() + diagnostics.attached?.menuItems().orEmpty() +
-                keyPaths.attached?.menuItems().orEmpty() + formats.attached?.menuItems().orEmpty()
+            val symbolItems = symbols.attached?.menuItems(editor.offsetOf(TextPosition(target.line, target.column)))
+            binding?.menuItems(target).orEmpty() + symbolItems.orEmpty() +
+                diagnostics.attached?.menuItems().orEmpty() + keyPaths.attached?.menuItems().orEmpty() +
+                formats.attached?.menuItems().orEmpty()
         }
     }
 
@@ -111,7 +124,7 @@ internal class EditorAttachment(
 
     /**
      * The window's sources changed: the editor gets the completion, diagnostics, key paths, format actions, hover
-     * section and status of those that apply now.
+     * section, status and symbols of those that apply now.
      */
     fun sourcesChanged() {
         if (isClosed) return
@@ -145,6 +158,7 @@ internal class EditorAttachment(
         formats.follow(file)
         hovers.follow(file)
         statuses.follow(file)
+        symbols.follow(file)
         if (crumbsAdded) statuses.attached?.keepLast()
     }
 
@@ -169,6 +183,7 @@ internal class EditorAttachment(
         formats.close()
         hovers.close()
         statuses.close()
+        symbols.close()
         binding?.close()
         binding = null
         closed()

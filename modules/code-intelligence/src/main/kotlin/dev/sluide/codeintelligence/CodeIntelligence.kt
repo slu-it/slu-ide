@@ -20,6 +20,7 @@ import dev.sluide.codeintelligence.navigation.REFERENCES
 import dev.sluide.codeintelligence.navigation.TargetPreviewTexts
 import dev.sluide.codeintelligence.navigation.navigationBlocker
 import dev.sluide.codeintelligence.server.hasStarted
+import dev.sluide.codeintelligence.sourcesymbols.SymbolSourceFeature
 import dev.sluide.codeintelligence.status.StatusFeature
 import dev.sluide.codeintelligence.symbols.DOCUMENT_SYMBOL
 import dev.sluide.codeintelligence.symbols.GoToSymbol
@@ -70,6 +71,8 @@ class CodeIntelligence internal constructor(
     private val hovers: SourceHoverFeature = SourceHoverFeature(),
     /** The status item and banner of the editors a [StatusSource] serves. */
     private val statuses: StatusFeature = StatusFeature(),
+    /** Navigation and rename in the editors a [SymbolSource] serves. */
+    private val sourceSymbols: SymbolSourceFeature = SymbolSourceFeature(),
     featuresOf: CodeIntelligence.(ObservableSet<String>) -> List<BindingFeature>,
 ) : CodeEditorExtension,
     AutoCloseable {
@@ -95,6 +98,7 @@ class CodeIntelligence internal constructor(
         FormatFeature(),
         SourceHoverFeature(),
         StatusFeature(),
+        SymbolSourceFeature(highlighter = highlighter, editorFont = editorFont),
         { notNow ->
             builtInFeatures(
                 notNow,
@@ -145,15 +149,18 @@ class CodeIntelligence internal constructor(
     /** Back and Forward of the window: the places navigation jumps left (ADR 0146). */
     val history = NavigationHistory()
 
-    internal val navigation = Navigation(history, { attachments.mapNotNull { it.binding } }, { lastHost })
+    internal val navigation =
+        Navigation(history, { attachments.mapNotNull { it.binding } }, { lastHost }) {
+            sourceSymbols.navigations.focused()
+        }
 
-    /** The texts of the preview under the lists of places: unsaved editor text, else the disk off the FX thread. */
-    internal val previewTexts: PreviewTexts =
-        TargetPreviewTexts(
-            { bindings().map { binding -> BoundText(binding.file) { binding.editor.text } } },
-            DiskLines.READER,
-            Platform::runLater,
-        )
+    /** The texts of the preview under the lists of places: [unsavedTexts], else the disk off the FX thread. */
+    internal val previewTexts: PreviewTexts = TargetPreviewTexts(::unsavedTexts, DiskLines.READER, Platform::runLater)
+
+    /** The editors whose text the preview reads instead of the disk: the bound ones and those with a symbol source. */
+    internal fun unsavedTexts(): List<BoundText> =
+        bindings().map { binding -> BoundText(binding.file) { binding.editor.text } } +
+            sourceSymbols.navigations.editors.map { editor -> BoundText(editor.file.value) { editor.text } }
 
     private val features = featuresOf(notNow)
     private val subscriptions = mutableListOf<AutoCloseable>()
@@ -196,6 +203,8 @@ class CodeIntelligence internal constructor(
                 { target, entry -> hovers.attach(target, entry.source) },
                 statusSources::sourceFor,
                 { target, entry -> statuses.attach(target, entry.source) },
+                symbolSources::sourceFor,
+                { target, entry -> sourceSymbols.attach(target, entry.source, history::record, previewTexts) },
             ) {
                 attachments -= attachment
                 keys.close()
@@ -295,6 +304,9 @@ class CodeIntelligence internal constructor(
 
     private val statusSources = StatusSources { attachments.toList().forEach { it.sourcesChanged() } }
 
+    /** The symbol sources ([addSymbolSource], ADR 0201). */
+    internal val symbolSources = SymbolSources { attachments.toList().forEach { it.sourcesChanged() } }
+
     /**
      * Gives editors whose file [appliesTo] (and that no language server serves) the status of [source] (ADR 0145
      * amendment): a label at the right end of the status bar with a menu of its actions, and a banner, until the handle
@@ -319,16 +331,21 @@ class CodeIntelligence internal constructor(
     val focusedBinding: DocumentBinding? get() = navigation.focused()
 
     /** Why Go to Definition cannot act now ("server starting"…), `null` if it can; for the Navigate menu. */
-    fun definitionBlocker(): String? = blocker(DEFINITION)
+    fun definitionBlocker(): String? = focusedBlocker(DEFINITION)
 
     /** Why Find Usages cannot act now, `null` if it can; for the Navigate menu. */
-    fun usagesBlocker(): String? = blocker(REFERENCES)
+    fun usagesBlocker(): String? = focusedBlocker(REFERENCES)
 
-    /** Go to Definition at the caret of the focused bound editor; `false` without one. */
-    fun goToDefinition(): Boolean = atCaret { actions, offset -> actions.goToDefinition(offset) }
+    /**
+     * Go to Definition at the caret of the focused bound editor, else of the focused one with a symbol source (ADR
+     * 0201); `false` without one.
+     */
+    fun goToDefinition(): Boolean =
+        atCaret { actions, offset -> actions.goToDefinition(offset) } || sourceSymbols.navigations.goToDefinition()
 
-    /** Find Usages at the caret of the focused bound editor; `false` without one. */
-    fun findUsages(): Boolean = atCaret { actions, offset -> actions.findUsages(offset) }
+    /** Find Usages at the caret of the focused bound editor, else of the focused one with a symbol source. */
+    fun findUsages(): Boolean =
+        atCaret { actions, offset -> actions.findUsages(offset) } || sourceSymbols.navigations.findUsages()
 
     /** Next Problem in the focused code editor, bound or not (ADR 0196); `false` without one that shows diagnostics. */
     fun nextProblem(): Boolean = problems.next()
@@ -410,6 +427,12 @@ class CodeIntelligence internal constructor(
         line: Int,
         column: Int,
     ): Boolean = navigation.open(start.from, SourcePosition(file, line, column))
+
+    /** Why [method] cannot be asked of the focused bound editor, else of the focused one with a symbol source. */
+    private fun focusedBlocker(method: String): String? {
+        val binding = focusedBinding ?: return sourceSymbols.navigations.blocker()
+        return navigationBlocker(binding, method)
+    }
 
     private fun blocker(method: String): String? {
         val binding = focusedBinding ?: return "no code editor focused"

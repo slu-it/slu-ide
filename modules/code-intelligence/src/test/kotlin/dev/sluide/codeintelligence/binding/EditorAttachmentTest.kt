@@ -168,7 +168,7 @@ class EditorAttachmentTest {
                 statusing -= entry
             }
         }
-    }, closed)
+    }, { null }, { _, _ -> error("no symbol source applies") }, closed)
 
     @Test
     fun `a rename or a change of the sources keeps the completion of the same source, another source replaces it`() {
@@ -269,6 +269,8 @@ class EditorAttachmentTest {
                     { _, _ -> error("no hover source applies") },
                     { null },
                     { _, _ -> error("no status source applies") },
+                    { null },
+                    { _, _ -> error("no symbol source applies") },
                     {},
                 )
             }

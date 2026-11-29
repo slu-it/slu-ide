@@ -84,8 +84,9 @@ internal class LinkModel(
 /**
  * Shortcut+hover and Shortcut+click in one editor (ADR 0146; a bound one, or one with a symbol source, ADR 0201): the
  * name under the mouse ([linkAt]) is underlined with the hand cursor while Shortcut is held and go to definition is
- * [enabled] ([LinkModel]); a primary Shortcut+click on a word goes to its definition ([go]) instead of moving the
- * caret, its drag and release taken too. On macOS Ctrl+click stays the context menu: Cmd is Shortcut there. FX thread.
+ * [enabled] ([LinkModel]); a primary Shortcut+click on a linked name or a word goes to its definition ([go]) instead
+ * of moving the caret, its drag and release taken too. On macOS Ctrl+click stays the context menu: Cmd is Shortcut
+ * there. FX thread.
  */
 internal class DefinitionLink(
     private val editor: ExtensibleCodeEditor,
@@ -142,8 +143,9 @@ internal class DefinitionLink(
         takingGesture = false
         if (event.button != MouseButton.PRIMARY || !event.isShortcutDown || event.isPopupTrigger) return
         if (!enabled()) return
-        // Only on a name, as the underline shows it: a click on `(` or a space stays a click.
-        val offset = editor.offsetAt(event)?.takeIf { editor.wordAt(it) != null } ?: return
+        // Only on a name: where the underline shows, or on a word before a source answered; a click on `(` or a space
+        // stays a click.
+        val offset = editor.offsetAt(event)?.takeIf { linkAt(it) != null || editor.wordAt(it) != null } ?: return
         takingGesture = true
         event.consume()
         go(offset)
