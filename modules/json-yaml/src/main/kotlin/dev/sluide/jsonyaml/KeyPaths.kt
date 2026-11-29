@@ -53,6 +53,9 @@ object KeyPaths {
             }
         } catch (e: YAMLException) {
             builder.truncate(yamlProblem(e, offsets, text.length).offset)
+        } catch (_: NumberFormatException) {
+            // SnakeYAML: an escape cut off at the end of the text, or a \U above 7FFFFFFF; the nodes before it count
+            builder.truncate(text.length)
         }
         return builder.index()
     }

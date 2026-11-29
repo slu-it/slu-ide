@@ -41,6 +41,45 @@ class YamlSyntaxErrorsTest {
     }
 
     @Test
+    fun `an escape cut off at the end of the text is a syntax error there`() {
+        for (text in listOf("\"\\x", "a: 1\nb: \"\\u", "{\"!bb& :a\\x")) {
+            val findings = check(text)
+            assertEquals(listOf("syntax@${text.length}-${text.length}"), findings.where(), text)
+            assertEquals(FindingSeverity.ERROR, findings.single().severity)
+            assertEquals("unfinished escape sequence at the end of the text", findings.single().message)
+        }
+    }
+
+    @Test
+    fun `a U escape above 7FFFFFFF is reported at the escape, wherever it stands`() {
+        for (hex in listOf("FFFFFFFF", "80000000", "ffffffff")) {
+            for (text in listOf("a: \"\\U$hex\"\nb: 1\n", "a: \"\\U$hex\"\n", "- 1\n- \"x\\U$hex")) {
+                val at = text.indexOf("\\U")
+                val findings = check(text)
+                assertEquals(listOf("syntax@$at-${at + 10}"), findings.where(), text)
+                assertEquals("the escape \\U$hex is beyond Unicode", findings.single().message, text)
+                assertEquals(FindingSeverity.ERROR, findings.single().severity)
+            }
+        }
+    }
+
+    @Test
+    fun `a U escape up to 7FFFFFFF and an escaped backslash before U are no error`() {
+        assertEquals(emptyList(), check("a: \"\\U0001F600 \\\\UFFFFFFFF\"\n"))
+        assertEquals(emptyList(), check("a: '\\U00000041'\n"))
+    }
+
+    @Test
+    fun `an escape letter after an odd run of backslashes is cut off, after an even run it is an unclosed quote`() {
+        val odd = check("a: \"\\\\\\x")
+        assertEquals(listOf("syntax@8-8"), odd.where())
+        assertEquals("unfinished escape sequence at the end of the text", odd.single().message)
+        val even = check("a: \"\\\\x")
+        assertEquals(listOf("syntax@7-7"), even.where())
+        assertTrue(even.single().message.startsWith("found unexpected end of stream"), even.single().message)
+    }
+
+    @Test
     fun `a bad indentation is marked at its character`() {
         val findings = check("a:\n  b: 1\n c: 2\n")
         assertEquals(1, findings.size)

@@ -40,7 +40,38 @@ object YamlChecks {
         } catch (e: YAMLException) {
             val problem = yamlProblem(e, offsets, text.length)
             walk.syntax(problem.offset, problem.message)
+        } catch (_: NumberFormatException) {
+            // Integer.parseInt of an escape's hex digits throws in two cases: a \U above 7FFFFFFF, or an escape letter
+            // (x, u, U) that is the last character of the text
+            val beyond = beyondUnicode(text)
+            if (beyond != null) {
+                val escape = text.substring(beyond.first, beyond.last + 1)
+                walk.findings.add(
+                    Finding(
+                        beyond.first,
+                        beyond.last + 1,
+                        FindingSeverity.ERROR,
+                        "the escape $escape is beyond Unicode",
+                        "syntax",
+                    ),
+                )
+            } else {
+                walk.syntax(text.length, "unfinished escape sequence at the end of the text")
+            }
         }
         return walk.findings.sortedBy { it.start }.take(JsonChecks.MAX_FINDINGS)
     }
+
+    /** `\U` and eight hex digits behind an even run of backslashes (an odd run in all makes the `\U` an escape). */
+    private val unicodeEscape = Regex("""(?<!\\)(?:\\\\)*(\\U[0-9a-fA-F]{8})""")
+
+    /**
+     * The range of the first `\U` escape of [text] with a value above `7FFFFFFF`, which SnakeYAML cannot read. It is
+     * found by the text alone: a copy of it in a single-quoted scalar or a comment before the real one is taken.
+     */
+    private fun beyondUnicode(text: String): IntRange? =
+        unicodeEscape
+            .findAll(text)
+            .mapNotNull { it.groups[1]?.range }
+            .firstOrNull { text.substring(it.first + 2, it.last + 1).toLong(16) > Int.MAX_VALUE }
 }

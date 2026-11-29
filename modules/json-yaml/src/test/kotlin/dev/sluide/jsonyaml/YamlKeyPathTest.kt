@@ -141,6 +141,14 @@ class YamlKeyPathTest {
     }
 
     @Test
+    fun `indexes the text before an escape cut off at the end`() {
+        val text = "a: 1\nb: \"\\x"
+        val index = checkNotNull(KeyPaths.yaml(text))
+        assertEquals(".a", KeyPathNotation.jq(index.at(0)!!.segments))
+        assertEquals(emptyList<PathSegment>(), index.at(text.length)?.segments)
+    }
+
+    @Test
     fun `marks a collection key and an alias key as not a string`() {
         val complex = index("? [a, b]\n: v").at(10)!!
         assertEquals(listOf<PathSegment>(PathSegment.Key("?", false)), complex.segments)
