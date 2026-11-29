@@ -10,9 +10,6 @@ import org.junit.jupiter.api.Test
 
 /** The schema nodes found at a path, through every combinator, on synthetic schemas. Nodes are named by `title`. */
 class SchemaWalkerTest {
-    /** Writes JSON with single quotes and `§` for the dollar sign, so that schemas stay short. */
-    private fun j(text: String) = text.replace('\'', '"').replace("§", "$")
-
     private fun key(name: String) = PathSegment.Key(name)
 
     private fun idx(i: Int) = PathSegment.Index(i)

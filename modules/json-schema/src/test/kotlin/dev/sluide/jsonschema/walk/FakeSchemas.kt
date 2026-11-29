@@ -77,3 +77,6 @@ internal object FakeSchemas {
         return Spot(text, place, doc)
     }
 }
+
+/** Writes JSON with single quotes and `§` for the dollar sign, so that schemas stay short in tests. */
+internal fun j(text: String) = text.replace('\'', '"').replace("§", "$")
