@@ -3,10 +3,8 @@ package dev.sluide.codeintelligence
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.EditorAttachment
-import dev.sluide.codeintelligence.binding.ServedFeatures
 import dev.sluide.codeintelligence.binding.SourcePosition
 import dev.sluide.codeintelligence.completion.CompletionFeature
-import dev.sluide.codeintelligence.diagnostics.DiagnosticsFeature
 import dev.sluide.codeintelligence.diagnostics.ProblemNavigations
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.format.FormatFeature
@@ -18,32 +16,19 @@ import dev.sluide.codeintelligence.navigation.BoundText
 import dev.sluide.codeintelligence.navigation.DEFINITION
 import dev.sluide.codeintelligence.navigation.DiskLines
 import dev.sluide.codeintelligence.navigation.Navigation
-import dev.sluide.codeintelligence.navigation.NavigationFeature
-import dev.sluide.codeintelligence.navigation.OccurrencesFeature
 import dev.sluide.codeintelligence.navigation.REFERENCES
 import dev.sluide.codeintelligence.navigation.TargetPreviewTexts
 import dev.sluide.codeintelligence.navigation.navigationBlocker
-import dev.sluide.codeintelligence.rename.RenameFeature
-import dev.sluide.codeintelligence.semantic.SemanticTokensFeature
-import dev.sluide.codeintelligence.server.RestartServerItem
-import dev.sluide.codeintelligence.server.ServerBannerFeature
 import dev.sluide.codeintelligence.server.hasStarted
-import dev.sluide.codeintelligence.signature.SignatureFeature
 import dev.sluide.codeintelligence.status.StatusFeature
 import dev.sluide.codeintelligence.symbols.DOCUMENT_SYMBOL
-import dev.sluide.codeintelligence.symbols.FileStructureFeature
 import dev.sluide.codeintelligence.symbols.GoToSymbol
 import dev.sluide.codeintelligence.symbols.WorkspaceSymbolRow
 import dev.sluide.codeintelligence.symbols.workspaceSymbolCell
-import dev.sluide.codeintelligence.ui.HoverFeature
 import dev.sluide.codeintelligence.ui.SearchAnchor
 import dev.sluide.codeintelligence.ui.SearchPopup
-import dev.sluide.codeintelligence.ui.ServerHoverFeature
 import dev.sluide.codeintelligence.ui.SourceHoverFeature
 import dev.sluide.codeintelligence.workspace.ConfigProblem
-import dev.sluide.codeintelligence.workspace.ConfigProblemsFeature
-import dev.sluide.codeintelligence.workspace.EnvironmentBannerFeature
-import dev.sluide.codeintelligence.workspace.WorkspaceStatusFeature
 import dev.sluide.fileviewers.CodeEditorExtension
 import dev.sluide.fileviewers.ConstantValue
 import dev.sluide.fileviewers.ExtensibleCodeEditor
@@ -483,51 +468,3 @@ private fun realPath(file: Path): Path? =
     } catch (_: IOException) {
         null
     }
-
-/**
- * The features of every binding, in order: the server banner, the project status line, the environment banner and the
- * configuration problems banner (always attached; for a document the server does not serve the server banner, the
- * status line and the config problems banner show nothing, and the environment banner shows the gate's reason),
- * then, only while the document is served ([ServedFeatures], ADR 0160): navigation, rename, file structure,
- * diagnostics and quick fixes, semantic tokens, completion, signature help, the server's hover, the hover popup, the
- * restart item last. Hover providers are asked and context menu items shown in the order their features attach.
- */
-internal fun builtInFeatures(
-    notNow: ObservableSet<String>,
-    environmentNotNow: ObservableSet<Path>,
-    configProblemsNotNow: ObservableMap<Path, List<ConfigProblem>>,
-    prompts: InstallPrompts,
-    navigation: Navigation,
-    libraryReadOnly: () -> Boolean,
-    revealInExplorer: (Path) -> Unit,
-    previewTexts: PreviewTexts = PreviewTexts { _, done -> done(null) },
-    highlighter: (Path, String) -> SyntaxHighlighter? = { _, _ -> null },
-    editorFont: ObservableValue<String> = ConstantValue(""),
-    runInTerminal: (folder: Path, name: String, command: String) -> Unit,
-): List<BindingFeature> =
-    listOf(
-        ServerBannerFeature(notNow, prompts),
-        WorkspaceStatusFeature(revealInExplorer),
-        EnvironmentBannerFeature(environmentNotNow, prompts, runInTerminal),
-        ConfigProblemsFeature(configProblemsNotNow),
-        ServedFeatures(
-            listOf(
-                NavigationFeature(
-                    navigation,
-                    previewTexts = previewTexts,
-                    highlighter = highlighter,
-                    editorFont = editorFont,
-                ),
-                OccurrencesFeature(),
-                RenameFeature(libraryReadOnly),
-                FileStructureFeature(navigation),
-                DiagnosticsFeature(libraryReadOnly),
-                SemanticTokensFeature(),
-                CompletionFeature(),
-                SignatureFeature(),
-                ServerHoverFeature(),
-                HoverFeature(),
-                RestartServerItem,
-            ),
-        ),
-    )
