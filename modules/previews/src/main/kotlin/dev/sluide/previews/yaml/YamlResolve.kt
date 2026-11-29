@@ -20,12 +20,16 @@ import java.util.IdentityHashMap
  * - Merging counts as nesting, like collections do, up to [YamlParser.MAX_DEPTH].
  */
 internal object YamlResolve {
-    /** The documents of [parsed] resolved within [budget] nodes, all documents together. */
+    /** The most characters of copied scalars, keys and notes a resolved page holds, besides the node cap. */
+    const val MAX_CHARS = 10_000_000
+
+    /** The documents of [parsed] resolved within [budget] nodes and [chars] characters, all documents together. */
     fun resolve(
         parsed: ParsedYaml,
         budget: Int,
+        chars: Int = MAX_CHARS,
     ): ParsedYaml {
-        val run = Run(budget)
+        val run = Run(budget, chars)
         val documents = ArrayList<YamlDocument>()
         for (document in parsed.documents) {
             if (run.stopped) break
@@ -33,6 +37,9 @@ internal object YamlResolve {
         }
         return ParsedYaml(documents, parsed.error ?: run.error, parsed.truncated || run.truncated)
     }
+
+    /** The characters of the `from *` that starts a note. */
+    private const val NOTE = 6
 
     /** Where a copy sits: the place of the alias that asked for it. */
     private class Pos(
@@ -60,6 +67,7 @@ internal object YamlResolve {
 
     private class Run(
         private var left: Int,
+        private var charsLeft: Int,
     ) {
         var truncated = false
         var error: String? = null
@@ -120,6 +128,16 @@ internal object YamlResolve {
             return true
         }
 
+        /** Takes [count] characters from the budget; false (and the cut) when they are not left. */
+        private fun chars(count: Int): Boolean {
+            if (count > charsLeft) {
+                truncated = true
+                return false
+            }
+            charsLeft -= count
+            return true
+        }
+
         private fun properties(
             node: YamlNode,
             pos: Pos?,
@@ -139,6 +157,7 @@ internal object YamlResolve {
                 return null
             }
             if (!charge()) return null
+            if (pos != null && source is YamlScalar && !chars(text(source))) return null
             active += source
             val line = pos?.line ?: source.line
             val offset = pos?.offset ?: source.offset
@@ -180,12 +199,17 @@ internal object YamlResolve {
             return out
         }
 
+        /** The characters a copy of [scalar] adds to the page. */
+        private fun text(scalar: YamlScalar) =
+            scalar.lines.sumOf { it.length } + scalar.properties.filterNot { it.startsWith("&") }.sumOf { it.length }
+
         /** An alias that stays one (nothing to copy, or recursive), counted as a node. */
         private fun keep(
             source: YamlAlias,
             pos: Pos?,
         ): YamlAlias? {
             if (!charge()) return null
+            if (pos != null && !chars(source.name.length + 1)) return null
             val out = YamlAlias(source.name, pos?.line ?: source.line, pos?.offset ?: source.offset)
             out.recursive = bindings[source] in active
             out.itemStart = pos?.itemStart ?: source.itemStart
@@ -200,6 +224,7 @@ internal object YamlResolve {
         ): YamlNode? {
             val target = bindings[source]
             if (target == null || target in active) return keep(source, pos)
+            if (!chars(source.name.length + NOTE)) return null
             val copy = node(target, pos ?: Pos(source), depth) ?: return null
             copy.origin = source.name
             return copy
@@ -222,9 +247,11 @@ internal object YamlResolve {
                 Blocked(source.entries.filterNot { isMergeKey(it.key) }.mapNotNullTo(HashSet(), ::keyId), blocked)
             }
             for (entry in source.entries) {
+                if (stopped) return
                 val sources = if (isMergeKey(entry.key)) mergeSources(entry.value) else null
                 if (sources != null) {
                     for ((alias, target) in sources) {
+                        if (stopped) return
                         if (depth >= YamlParser.MAX_DEPTH) {
                             error = tooDeep
                             return
@@ -239,10 +266,11 @@ internal object YamlResolve {
                     val id = keyId(entry)
                     if (id != null && (blocked.has(id) || !seen.add(id))) {
                         // A left-out entry costs as much as a copied one: a merge of a big mapping is bounded too.
-                        charge()
+                        if (!charge()) return
                         continue
                     }
                 }
+                if (merging != null && !chars(merging.length + NOTE)) return
                 out.entries += entry(entry, pos, depth, merging) ?: return
             }
         }
@@ -253,6 +281,8 @@ internal object YamlResolve {
             depth: Int,
             origin: String?,
         ): YamlEntry? {
+            // The paths of the folds under a copied key repeat it once per level.
+            if (pos != null && source.key is YamlScalar && !chars(text(source.key) * depth)) return null
             val key =
                 (if (source.key is YamlAlias) keep(source.key, pos) else node(source.key, pos, depth)) ?: return null
             val out = YamlEntry(key)
@@ -290,8 +320,7 @@ internal object YamlResolve {
             if (items.isEmpty()) return null
             val sources = ArrayList<Pair<YamlAlias, YamlMapping>>()
             for (item in items) {
-                // Past the budget the entries that follow fail on their own.
-                charge()
+                if (!charge()) return null
                 if (item !is YamlAlias) return null
                 sources += item to (bindings[item] as? YamlMapping ?: return null)
             }
