@@ -56,7 +56,10 @@ internal class FindingMapper(
     private fun memberOf(
         value: JsonValue,
         key: String?,
-    ): JsonMember? = (value as? JsonObject)?.members?.lastOrNull { it.key == key }
+    ): JsonMember? {
+        if (value !is JsonObject) return null
+        return value.members.lastOrNull { it.key == key }
+    }
 
     // The value at [loc]: an object step takes the last member of that name (as the library saw it), an array step an
     // index; null when the tree has no such place.

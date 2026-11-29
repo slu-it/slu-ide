@@ -55,29 +55,23 @@ class RawErrorTest {
     }
 
     @Test
-    fun `the key comes from the details first, then from the property of the error`() {
-        val both = builder().property("fromProperty").details(mapOf("property" to "fromDetails")).build()
-        val onlyProperty = builder().property("fromProperty").build()
-        val onlyDetails = builder().details(mapOf("property" to "fromDetails")).build()
-        val otherDetails = builder().details(mapOf("other" to "x")).build()
-        val neither = builder().build()
+    fun `the key of an error is its property, however it was given`() {
+        val onProperty = builder().property("fromProperty").build()
+        val inDetails = builder().details(mapOf("property" to "fromDetails")).build()
+        val none = builder().build()
 
-        assertEquals("fromDetails", RawError.of(both).property)
-        assertEquals("fromProperty", RawError.of(onlyProperty).property)
-        assertEquals("fromDetails", RawError.of(onlyDetails).property)
-        assertNull(RawError.of(otherDetails).property)
-        assertNull(RawError.of(neither).property)
+        assertEquals("fromProperty", RawError.of(onProperty).property)
+        assertEquals("fromDetails", RawError.of(inDetails).property)
+        assertNull(RawError.of(none).property)
     }
 
     @Test
-    fun `the key is the details' property, else the property, as text`() {
-        assertEquals("d", RawError.keyOf("p", mapOf("property" to "d")))
-        assertEquals("p", RawError.keyOf("p", mapOf("other" to "d")))
-        assertEquals("p", RawError.keyOf("p", null))
-        assertEquals("d", RawError.keyOf(null, mapOf("property" to "d")))
-        assertEquals("7", RawError.keyOf(null, mapOf("property" to 7)))
-        assertNull(RawError.keyOf(null, null))
-        assertNull(RawError.keyOf(null, emptyMap()))
+    fun `the key is the details' property as text`() {
+        assertEquals("d", RawError.keyOf(mapOf("property" to "d")))
+        assertEquals("7", RawError.keyOf(mapOf("property" to 7)))
+        assertNull(RawError.keyOf(mapOf("other" to "d")))
+        assertNull(RawError.keyOf(emptyMap()))
+        assertNull(RawError.keyOf(null))
     }
 
     @Test

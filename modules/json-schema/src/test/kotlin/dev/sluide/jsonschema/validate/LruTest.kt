@@ -45,6 +45,22 @@ class LruTest {
     }
 
     @Test
+    fun `a get of a missing key takes no place`() {
+        val lru = Lru<Int>(2)
+        lru["a"] = 1
+        lru["b"] = 2
+
+        assertNull(lru["x"])
+        lru["c"] = 3
+        assertEquals(2, lru["b"])
+        lru["d"] = 4
+
+        assertNull(lru["c"])
+        assertEquals(2, lru["b"])
+        assertEquals(4, lru["d"])
+    }
+
+    @Test
     fun `a put of a known key replaces the value and makes it the newest, without a push out`() {
         val lru = Lru<Int>(2)
         lru["a"] = 1
