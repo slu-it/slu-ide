@@ -73,9 +73,10 @@ attachment point must let each add its feature without editing the others' code.
   context menu restarts it, disabled with the reason (not started, not installed, project not trusted).
 - **Popups** (`ui`, internal to the module): `CaretPopup<T>` is a list in a `javafx.stage.Popup` at an anchor range,
   below it and above when it does not fit the screen (`popupPosition`), with a cell (label, secondary text, icon),
-  an optional detail pane beside the list, a placeholder ("Searching…", "No results") and items that may change while
-  it shows (an item the user chose with a moving key or a click stays selected if still there, else the first is; a
-  hide forgets the choice; `PopupListModel`, amendment 2026-11-28 (2)). The focus stays in the editor: Up/Down (wrapping), PageUp/PageDown, Home/End, Enter, Tab (optional) and Escape are editor key bindings
+  an optional detail pane beside the list, a placeholder ("Searching…", "No results", a note) that wraps onto as
+  many lines as its text needs, the popup growing to fit (placed again when it no longer fits below), and items that
+  may change while it shows (an item the user chose with a moving key or a click stays selected if still there, else
+  the first is; a hide forgets the choice; `PopupListModel`, amendment 2026-11-28 (2)). The focus stays in the editor: Up/Down (wrapping), PageUp/PageDown, Home/End, Enter, Tab (optional) and Escape are editor key bindings
   taken while it shows, a click selects and a double-click takes. `HoverPopup` stacks the sections of the binding's
   `HoverProvider`s (`fun hover(offset, done: (List<Node>?) -> Unit): AutoCloseable`, asynchronous, shown as they
   arrive in the providers' order) after the mouse rests on a character for 500 ms (`HoverModel`), and at the caret on

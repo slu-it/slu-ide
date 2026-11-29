@@ -55,7 +55,7 @@ the format, computed in the background, applied as a user edit.
     `jumpTo`); the focus stays in the editor. A request in an editor that cannot apply edits notes "The file is
     read-only." at once, without a snapshot or a run; `applyEdits` refusing (the editor turned read-only meanwhile)
     notes the same.
-  - **Notes** are a `CaretNote` at the caret, so they are caret overlays (ADR 0196) and replace a hover or a list.
+  - **Notes** are a `CaretNote` at the caret, so they are caret overlays (ADR 0196) and replace a hover or a list. A long note wraps (ADR 0145).
   - **Detach** (rename away, close, window close) cancels the run out and drops its result, removes the key binding,
     leaves the menu provider without items and hides the note.
 - **Window** (`format/FormatNavigations`, one per window like `KeyPathNavigations`): `format(action)` runs on the

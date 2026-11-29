@@ -13,12 +13,15 @@ import javafx.scene.control.ListView
 import javafx.scene.control.ScrollBar
 import javafx.scene.input.KeyCode
 import javafx.scene.layout.StackPane
+import javafx.scene.text.Text
 import javafx.stage.Screen
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -219,6 +222,121 @@ internal class CaretPopupUiTest : EditorUiFixture() {
         assertFalse(fx { popup.isShowing })
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "Already formatted,true",
+        "No results,true",
+        "Sort Keys would change the data; nothing was changed.,false",
+        "Sort Keys can't check aliases to self-referencing anchors; nothing was changed.,false",
+    )
+    fun `a placeholder shows whole, wrapped onto as many lines as it needs, the popup growing to fit`(
+        text: String,
+        oneRow: Boolean,
+        robot: FxRobot,
+    ) {
+        setUp(robot)
+        robot.interact {
+            popup.placeholder = text
+            popup.setItems(emptyList())
+            popup.show(13)
+        }
+        val shown = fx { list().lookupAll(".text").filterIsInstance<Text>().joinToString("") { it.text } }
+        assertEquals(text, shown, "the text is not cut off")
+        val height = fx { list().height }
+        if (oneRow) {
+            // A 16 px line plus 8 px padding is 26 here; macOS fonts may be a px or two taller.
+            assertTrue(height in 26.0..30.0, "one row: $height")
+        } else {
+            assertTrue(height > 26.0 + 10, "taller than one row: $height")
+        }
+    }
+
+    @Test
+    fun `the list is a row per item, one to three, once items replace a long note`(robot: FxRobot) {
+        setUp(robot)
+        robot.interact {
+            popup.placeholder = LONG_NOTE
+            popup.setItems(emptyList())
+            popup.show(13)
+        }
+        robot.interact { popup.setItems(listOf("path")) }
+        assertEquals(26.0, fx { list().height }, 0.5, "one item, one row")
+        robot.interact { popup.setItems(listOf("path", "sep", "getcwd")) }
+        assertEquals(74.0, fx { list().height }, 0.5, "three items, three rows")
+    }
+
+    @Test
+    fun `a popup shown with items shows a long note whole once its items are gone`(robot: FxRobot) {
+        setUp(robot)
+        robot.interact {
+            popup.setItems(listOf("path", "sep", "getcwd"))
+            popup.show(13)
+        }
+        assertEquals(74.0, fx { list().height }, 0.5, "three items, three rows")
+        robot.interact {
+            popup.placeholder = LONG_NOTE
+            popup.setItems(emptyList())
+        }
+        val shown = fx { list().lookupAll(".text").filterIsInstance<Text>().joinToString("") { it.text } }
+        assertEquals(LONG_NOTE, shown, "the text is not cut off")
+        assertTrue(fx { list().height } > 36.0, "taller than one row")
+    }
+
+    @Test
+    fun `items set before the first show are taken without error`(robot: FxRobot) {
+        setUp(robot)
+        fx { popup.setItems(emptyList()) }
+        fx { popup.setItems(listOf("path")) }
+        assertEquals(listOf("path"), fx { popup.selected?.let { listOf(it) } })
+    }
+
+    /** Moves the stage so that the anchor at 13 ends 34 px above the bottom of the screen. */
+    private fun anchorNearBottom(robot: FxRobot) {
+        val screen = fx { Screen.getPrimary().visualBounds }
+        robot.interact { stage.y += screen.maxY - 34.0 - bounds(editor, 13).maxY }
+    }
+
+    @Test
+    fun `a long note shown for the first time near the screen's bottom sits above the anchor`(robot: FxRobot) {
+        setUp(robot)
+        anchorNearBottom(robot)
+        robot.interact {
+            popup.placeholder = LONG_NOTE
+            popup.setItems(emptyList())
+            popup.show(13)
+        }
+        val anchor = bounds(editor, 13)
+        val window = popups("caret-popup").single()
+        assertTrue(
+            fx { window.y + window.height } <= anchor.minY + 1,
+            "above the caret: ${fx { window.y + window.height }} vs ${anchor.minY}",
+        )
+    }
+
+    @Test
+    fun `a placeholder that turns into a long note near the screen's bottom moves the popup above the anchor`(
+        robot: FxRobot,
+    ) {
+        setUp(robot)
+        anchorNearBottom(robot)
+        robot.interact {
+            popup.placeholder = "Searching…"
+            popup.setItems(emptyList())
+            popup.show(13)
+        }
+        val anchor = bounds(editor, 13)
+        val window = popups("caret-popup").single()
+        assertTrue(fx { window.y } >= anchor.maxY - 1, "Searching… fits below")
+        robot.interact {
+            popup.placeholder = LONG_NOTE
+            popup.setItems(emptyList())
+        }
+        assertTrue(
+            fx { window.y + window.height } <= anchor.minY + 1,
+            "above the caret: ${fx { window.y + window.height }} vs ${anchor.minY}",
+        )
+    }
+
     /** A popup with a footer of [height] under its list; the footer. */
     private fun withFooter(
         robot: FxRobot,
@@ -381,3 +499,5 @@ internal class CaretPopupUiTest : EditorUiFixture() {
         assertTrue(fx { area().isFocused }, "the editor keeps it")
     }
 }
+
+private const val LONG_NOTE = "Sort Keys can't check aliases to self-referencing anchors; nothing was changed."

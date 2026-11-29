@@ -33,9 +33,9 @@ internal data class PopupCell(
  * Home/End choose the item, Enter (and Tab if [acceptTab]) takes it, Escape closes, all through the editor's key
  * bindings, which come before the editor's own keys. A click selects, a double-click takes. [items][setItems] may change
  * while it shows (an item the user chose, by a key or a click, stays selected if it is still there; otherwise the
- * first is selected, the best match); without items it shows [placeholder] ("Searching…", "No results"). It hides on
- * Escape, a click outside, when the editor loses the focus or scrolls, and when its window moves or is minimized
- * ([EditorPopupWindow]). FX thread.
+ * first is selected, the best match); without items it shows [placeholder] ("Searching…", "No results"), wrapped onto
+ * as many lines as its text needs. It hides on Escape, a click outside, when the editor loses the focus or scrolls, and
+ * when its window moves or is minimized ([EditorPopupWindow]). FX thread.
  *
  * @param cell how an item shows.
  * @param onChoose gets the item taken, after the popup hid.
@@ -78,14 +78,21 @@ internal class CaretPopup<T>(
     var placeholder: String = "No results"
         set(value) {
             field = value
-            placeholderLabel?.text = value
+            placeholderLabel.text = value
         }
+
+    // Lazy: unit tests build a popup without a toolkit.
+    private val placeholderLabel by lazy {
+        Label(placeholder).apply {
+            styleClass += "caret-popup-placeholder"
+            isWrapText = true
+        }
+    }
 
     private val window = EditorPopupWindow(editor) { hidden() }
     private var keyBindings: List<AutoCloseable> = emptyList()
     private var syncing = false
 
-    private var placeholderLabel: Label? = null
     private var listView: ListView<T>? = null
     private var detailPane: StackPane? = null
     private var root: Region? = null
@@ -112,6 +119,10 @@ internal class CaretPopup<T>(
         sync()
         val wasShowing = isShowing
         if (!window.show(content, start, end)) return false
+        if (model.items.isEmpty()) {
+            fitPlaceholder()
+            window.relayout()
+        }
         if (!wasShowing) keyBindings = bindKeys()
         tellSelection(byIndex = false)
         return true
@@ -128,6 +139,7 @@ internal class CaretPopup<T>(
     ) {
         model.setItems(items, keepIndex)
         sync()
+        if (model.items.isEmpty()) fitPlaceholder()
         window.relayout()
         tellSelection(keepIndex)
     }
@@ -208,13 +220,11 @@ internal class CaretPopup<T>(
     }
 
     private fun build(): Region {
-        val placeholderNode = Label(placeholder).apply { styleClass += "caret-popup-placeholder" }
-        placeholderLabel = placeholderNode
         val list =
             ListView<T>().apply {
                 styleClass += "caret-popup-list"
                 isFocusTraversable = false
-                placeholder = placeholderNode
+                placeholder = placeholderLabel
                 setCellFactory { ItemCell() }
                 fixedCellSize = ROW_HEIGHT
                 prefWidth = listWidth
@@ -252,7 +262,7 @@ internal class CaretPopup<T>(
                 it.isVisible = model.items.isNotEmpty()
                 it.isManaged = model.items.isNotEmpty()
             }
-            list.prefHeight = model.items.size.coerceIn(1, visibleRows) * ROW_HEIGHT + 2
+            fitHeight(list)
             val index = model.selectedIndex
             if (index < 0) {
                 list.selectionModel.clearSelection()
@@ -264,6 +274,23 @@ internal class CaretPopup<T>(
             syncing = false
         }
         showDetail()
+    }
+
+    /** The list's height: its rows, or for the placeholder at least one row. */
+    private fun fitHeight(list: ListView<T>) {
+        list.prefHeight = model.items.size.coerceIn(1, visibleRows) * ROW_HEIGHT + 2
+    }
+
+    /**
+     * Sizes the empty list to the lines the placeholder wraps to in the list's width. The list is laid out first, so
+     * that its skin has put the placeholder into the scene (it does not while there are items), and the label is
+     * styled, for its padding and font count.
+     */
+    private fun fitPlaceholder() {
+        val list = listView ?: return
+        list.layout()
+        placeholderLabel.applyCss()
+        list.prefHeight = placeholderLabel.prefHeight(listWidth) + 2
     }
 
     private fun showDetail() {
