@@ -2,15 +2,21 @@ package dev.sluide.jsonschema.walk
 
 import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
+import dev.sluide.jsonschema.store.TestHttpsServer
 import dev.sluide.jsonyaml.JsonDialect
 import dev.sluide.jsonyaml.JsonTrees
 import dev.sluide.jsonyaml.PathSegment
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 
 /** Corners of the walker, the index and the scope that the main tests do not reach: odd keyword types and identity. */
 class SchemaWalkerEdgeTest {
@@ -199,23 +205,6 @@ class SchemaWalkerEdgeTest {
     // Index cache
 
     @Test
-    fun `a changed text builds a new index and an unchanged text keeps it`() {
-        val (store, files) = FakeSchemas.mutableStore("https://x.test/root.json" to j("""{'title':'one'}"""))
-        val ref = FakeSchemas.ref("https://x.test/root.json")
-        val first = checkNotNull(SchemaIndexes.of(store, ref))
-        assertSame(first, SchemaIndexes.of(store, ref))
-        files["f0.json"] = j("""{'title':'two'}""")
-        val second = checkNotNull(SchemaIndexes.of(store, ref))
-        assertNotSame(first, second)
-        assertEquals(
-            "two",
-            second.rootScope.node
-                .get("title")
-                .stringValue(),
-        )
-    }
-
-    @Test
     fun `a ref without an address resolves relative references against its id`() {
         val schema = j("""{'properties':{'a':{'§ref':'b.json'}}}""")
         val store =
@@ -401,5 +390,104 @@ class SchemaWalkerEdgeTest {
             emptyList<String>(),
             titles(schema, listOf(key("p")), null, "https://x.test/b.json" to j("""{'title':'B'}""")),
         )
+    }
+
+    @Test
+    fun `an index is reused until the store generation changes and then built from the new text`(
+        @TempDir cache: Path,
+    ) {
+        TestHttpsServer().use { server ->
+            server.json("/s.json", j("""{'title':'one'}"""))
+            val store = FakeSchemas.storeAt(cache, server::client)
+            val ref = SchemaRef("catalog:T", "T", server.base + "/s.json", SchemaOrigin.NOT_AVAILABLE)
+            assertNull(SchemaIndexes.of(store, ref))
+            store.download(ref) { false }
+            val first = checkNotNull(SchemaIndexes.of(store, ref))
+            assertSame(first, SchemaIndexes.of(store, ref))
+            assertEquals(
+                "one",
+                first.rootScope.node
+                    .get("title")
+                    .stringValue(),
+            )
+
+            server.json("/s.json", j("""{'title':'two'}"""))
+            store.download(ref) { false }
+            val second = checkNotNull(SchemaIndexes.of(store, ref))
+            assertNotSame(first, second)
+            assertEquals(
+                "two",
+                second.rootScope.node
+                    .get("title")
+                    .stringValue(),
+            )
+        }
+    }
+
+    @Test
+    fun `a part downloaded after a failed lookup is found once the generation changed`(
+        @TempDir cache: Path,
+    ) {
+        TestHttpsServer().use { server ->
+            val part = server.base + "/part.json"
+            val root = j("""{'properties':{'a':{'§ref':'$part'}}}""")
+            val store = FakeSchemas.storeAt(cache, server::client, "https://x.test/root.json" to root)
+            val rootRef = FakeSchemas.ref("https://x.test/root.json")
+
+            fun titles() =
+                SchemaWalker(checkNotNull(SchemaIndexes.of(store, rootRef)))
+                    .schemasAt(listOf(key("a")))
+                    .mapNotNull { it.node.get("title")?.stringValue() }
+            assertEquals(emptyList<String>(), titles())
+            server.json("/part.json", j("""{'title':'Part'}"""))
+            store.download(SchemaRef("catalog:P", "P", part, SchemaOrigin.NOT_AVAILABLE)) { false }
+            assertEquals(listOf("Part"), titles())
+        }
+    }
+
+    @Test
+    fun `an edited local schema file gets a new index by its size or its time`(
+        @TempDir cache: Path,
+    ) {
+        val file = cache.resolve("local.json")
+        Files.writeString(file, """{"title":"one"}""")
+        val ref = SchemaRef("file:$file", "local.json", null, SchemaOrigin.LOCAL_FILE)
+        val store = FakeSchemas.store()
+        val first = checkNotNull(SchemaIndexes.of(store, ref))
+        assertSame(first, SchemaIndexes.of(store, ref))
+        // another size
+        Files.writeString(file, """{"title":"three"}""")
+        val second = checkNotNull(SchemaIndexes.of(store, ref))
+        assertNotSame(first, second)
+        assertEquals(
+            "three",
+            second.rootScope.node
+                .get("title")
+                .stringValue(),
+        )
+        // the same size, another time
+        Files.setLastModifiedTime(file, FileTime.fromMillis(1_000_000L))
+        val third = checkNotNull(SchemaIndexes.of(store, ref))
+        assertNotSame(second, third)
+        Files.writeString(file, """{"title":"fives"}""")
+        Files.setLastModifiedTime(file, FileTime.fromMillis(2_000_000L))
+        val fourth = checkNotNull(SchemaIndexes.of(store, ref))
+        assertNotSame(third, fourth)
+        assertEquals(
+            "fives",
+            fourth.rootScope.node
+                .get("title")
+                .stringValue(),
+        )
+    }
+
+    @Test
+    fun `the text is not read again for an index that is cached`() {
+        val (store, files) = FakeSchemas.mutableStore("https://x.test/root.json" to j("""{'title':'one'}"""))
+        val ref = FakeSchemas.ref("https://x.test/root.json")
+        val first = checkNotNull(SchemaIndexes.of(store, ref))
+        files["f0.json"] = j("""{'title':'two'}""")
+        // the text behind a cached index is not read again, so a change that bumps no generation is not seen
+        assertSame(first, SchemaIndexes.of(store, ref))
     }
 }

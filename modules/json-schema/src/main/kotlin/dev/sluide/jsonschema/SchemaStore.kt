@@ -8,6 +8,7 @@ import dev.sluide.jsonschema.store.CacheIndex
 import dev.sluide.jsonschema.store.DownloadLimits
 import dev.sluide.jsonschema.store.SchemaDownloader
 import dev.sluide.jsonschema.validate.SchemaCompiler
+import dev.sluide.jsonschema.walk.IndexCache
 import java.net.http.HttpClient
 import java.nio.file.Path
 
@@ -37,6 +38,9 @@ class SchemaStore internal constructor(
 
     /** The compiled schemas of this store; they capture it, so they live and die with it. */
     internal val compiler = SchemaCompiler()
+
+    /** The schema indexes of completion and hover; they capture it, so they live and die with it. */
+    internal val indexes = IndexCache()
 
     /** Whether the text of [ref] can be read now: bundled, cached, or a readable local file. */
     fun isAvailable(ref: SchemaRef): Boolean =

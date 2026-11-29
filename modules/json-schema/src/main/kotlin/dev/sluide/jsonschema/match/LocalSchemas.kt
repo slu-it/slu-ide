@@ -52,6 +52,20 @@ internal object LocalSchemas {
         }
     }
 
+    /**
+     * What tells an edited file from an unchanged one in a cache key: `""` for a ref that is no local file, else the
+     * modification time and the size (`none` when the path is invalid, `gone` when the file cannot be read).
+     */
+    fun stamp(ref: SchemaRef): String {
+        if (ref.source != SchemaOrigin.LOCAL_FILE) return ""
+        val path = pathOf(ref) ?: return "none"
+        return try {
+            "${Files.getLastModifiedTime(path).toMillis()}/${Files.size(path)}"
+        } catch (_: IOException) {
+            "gone"
+        }
+    }
+
     fun isReadable(path: Path): Boolean {
         if (!Files.isRegularFile(path)) return false
         return try {

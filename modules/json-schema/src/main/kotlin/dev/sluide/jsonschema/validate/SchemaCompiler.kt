@@ -9,12 +9,9 @@ import com.networknt.schema.dialect.DefaultDialectRegistry
 import com.networknt.schema.dialect.Dialect
 import com.networknt.schema.dialect.DialectRegistry
 import com.networknt.schema.dialect.Draft7
-import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.jsonschema.match.LocalSchemas
-import java.io.IOException
-import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -70,19 +67,7 @@ internal class SchemaCompiler(
     private fun keyOf(
         store: SchemaStore,
         ref: SchemaRef,
-    ): String {
-        val stamp = if (ref.source == SchemaOrigin.LOCAL_FILE) localStamp(ref) else ""
-        return "${ref.id}\u0000${store.generation}\u0000$stamp"
-    }
-
-    private fun localStamp(ref: SchemaRef): String {
-        val path = LocalSchemas.pathOf(ref) ?: return "none"
-        return try {
-            "${Files.getLastModifiedTime(path).toMillis()}/${Files.size(path)}"
-        } catch (_: IOException) {
-            "gone"
-        }
-    }
+    ): String = "${ref.id}\u0000${store.generation}\u0000${LocalSchemas.stamp(ref)}"
 
     private fun build(
         store: SchemaStore,

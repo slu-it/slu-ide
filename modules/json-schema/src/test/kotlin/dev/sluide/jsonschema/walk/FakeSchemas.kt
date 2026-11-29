@@ -12,7 +12,9 @@ import dev.sluide.jsonyaml.JsonDialect
 import dev.sluide.jsonyaml.JsonDocument
 import dev.sluide.jsonyaml.JsonTrees
 import java.io.ByteArrayInputStream
+import java.net.http.HttpClient
 import java.nio.file.Files
+import java.nio.file.Path
 
 /** Stores built from texts by address, and the real bundled schemas by their catalog name. */
 internal object FakeSchemas {
@@ -22,7 +24,21 @@ internal object FakeSchemas {
     fun store(vararg files: Pair<String, String>): SchemaStore = mutableStore(*files).first
 
     /** Like [store], with the bundle's files by their name (`f0.json`, `f1.json`, ...) that a test may replace. */
-    fun mutableStore(vararg files: Pair<String, String>): Pair<SchemaStore, MutableMap<String, String>> {
+    fun mutableStore(vararg files: Pair<String, String>): Pair<SchemaStore, MutableMap<String, String>> =
+        build(dir, { error("no network") }, files)
+
+    /** Like [store], over its own cache folder and an HTTP client, so that a test can download into it. */
+    fun storeAt(
+        cacheDir: Path,
+        client: () -> HttpClient,
+        vararg files: Pair<String, String>,
+    ): SchemaStore = build(cacheDir, client, files).first
+
+    private fun build(
+        cacheDir: Path,
+        client: () -> HttpClient,
+        files: Array<out Pair<String, String>>,
+    ): Pair<SchemaStore, MutableMap<String, String>> {
         val rows =
             files.mapIndexedNotNull { i, (uri, _) ->
                 """{"file":"f$i.json","sha256":"x","bytes":0,"draft":"draft-07","uris":["$uri"],
@@ -48,7 +64,7 @@ internal object FakeSchemas {
                     )
             ).toMutableMap()
         val bundle = Bundle { path -> all[path]?.let { ByteArrayInputStream(it.toByteArray()) } }
-        return SchemaStore(dir, { error("no network") }, DownloadLimits(), bundle) to all
+        return SchemaStore(cacheDir, client, DownloadLimits(), bundle) to all
     }
 
     fun ref(uri: String) = SchemaRef(uri, "Fake", uri, SchemaOrigin.BUNDLED)
