@@ -86,6 +86,47 @@ class LruTest {
     }
 
     @Test
+    fun `values weighing exactly the limit stay, one more pushes out the oldest`() {
+        val lru = Lru<Int>(10, maxWeight = 10) { it.toLong() }
+
+        lru["a"] = 5
+        lru["b"] = 5
+        assertEquals(5, lru["a"])
+        assertEquals(5, lru["b"])
+        lru["c"] = 1
+
+        assertNull(lru["a"])
+        assertEquals(5, lru["b"])
+        assertEquals(1, lru["c"])
+    }
+
+    @Test
+    fun `the newest value stays alone even when it is heavier than the limit`() {
+        val lru = Lru<Int>(10, maxWeight = 10) { it.toLong() }
+        lru["a"] = 1
+
+        lru["b"] = 50
+
+        assertNull(lru["a"])
+        assertEquals(50, lru["b"])
+    }
+
+    @Test
+    fun `a heavier value pushes out as many old ones as it takes`() {
+        val lru = Lru<Int>(10, maxWeight = 10) { it.toLong() }
+        lru["a"] = 3
+        lru["b"] = 3
+        lru["c"] = 3
+
+        lru["d"] = 8
+
+        assertNull(lru["a"])
+        assertNull(lru["b"])
+        assertNull(lru["c"])
+        assertEquals(8, lru["d"])
+    }
+
+    @Test
     fun `threads putting and getting keep it consistent`() {
         val lru = Lru<Int>(8)
         val pool = Executors.newFixedThreadPool(8)

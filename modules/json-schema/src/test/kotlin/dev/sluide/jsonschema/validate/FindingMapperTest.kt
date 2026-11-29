@@ -153,6 +153,13 @@ class FindingMapperTest {
     }
 
     @Test
+    fun `a library message that ends in a period or an ellipsis gets no second one, an empty one gets a period`() {
+        assertEquals("Done already.", Messages.of(err(emptyList(), "multipleOf", library = "done already.")))
+        assertEquals("Cut…", Messages.of(err(emptyList(), "multipleOf", library = "cut…")))
+        assertEquals(".", Messages.of(err(emptyList(), "multipleOf", library = "")))
+    }
+
+    @Test
     fun `a pattern of exactly 100 characters is shown whole, one more is cut`() {
         fun pattern(length: Int) =
             RawError(emptyList(), emptyList(), "pattern", null, { "" }, factory.stringNode("p".repeat(length)), null)

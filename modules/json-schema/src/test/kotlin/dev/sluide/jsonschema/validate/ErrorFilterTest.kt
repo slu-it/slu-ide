@@ -139,6 +139,22 @@ class ErrorFilterTest {
     }
 
     @Test
+    fun `the summary made for an inner anyOf is an error of the branch around it, whatever the order of the errors`() {
+        val errors =
+            listOf(
+                err("", "oneOf/1/required", "required", property = "b"),
+                err("/a", "oneOf/0/properties/a/anyOf/0/type", "type"),
+                err("/a", "oneOf/0/properties/a/anyOf/1/type", "type"),
+                err("", "oneOf", "oneOf"),
+            )
+
+        val kept = ErrorFilter.prune(errors)
+
+        assertEquals(listOf("anyOf@/a"), names(kept))
+        assertTrue(kept.single().summary)
+    }
+
+    @Test
     fun `a oneOf with one branch keeps that branch's errors and drops its own`() {
         val errors = listOf(err("", "oneOf", "oneOf"), err("/a", "oneOf/0/properties/a/type", "type"))
 

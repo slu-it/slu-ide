@@ -16,8 +16,7 @@ internal class Ignored(
             (error.keyword == "required" && error.loc in merged) ||
             (error.keyword in RawError.UNKNOWN_KEYS && error.property == MERGE_KEY)
 
-    private fun atOrBelowUnknown(loc: List<String>): Boolean =
-        unknown.isNotEmpty() && (0..loc.size).any { loc.subList(0, it) in unknown }
+    private fun atOrBelowUnknown(loc: List<String>): Boolean = (0..loc.size).any { loc.subList(0, it) in unknown }
 
     companion object {
         const val MERGE_KEY = "<<"

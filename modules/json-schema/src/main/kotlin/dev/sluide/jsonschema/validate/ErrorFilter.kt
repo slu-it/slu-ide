@@ -81,7 +81,7 @@ internal object ErrorFilter {
             if (live.any { branch -> branch.all { ignored.ignores(all[it]) } }) {
                 // A branch whose only errors are at places we cannot judge may well match: the group stands as met.
                 live.forEach(gone::addAll)
-                group.head?.let(gone::add)
+                if (group.head != null) gone += group.head
                 continue
             }
             val best = clearlyBest(live.map { branch -> branch.map { all[it] } })
@@ -90,7 +90,7 @@ internal object ErrorFilter {
             }
             when {
                 best != null -> {
-                    group.head?.let(gone::add)
+                    if (group.head != null) gone += group.head
                 }
 
                 group.head != null -> {
@@ -101,8 +101,9 @@ internal object ErrorFilter {
                     // No error of the library to stand for the group: make one, and let the groups around it see it
                     // as an error of their branch before they are judged.
                     val summary = RawError.summaryOf(group.loc, group.eval)
+                    val index = all.size
                     all += summary
-                    join(groups, summary, all.lastIndex)
+                    join(groups, summary, index)
                 }
             }
         }

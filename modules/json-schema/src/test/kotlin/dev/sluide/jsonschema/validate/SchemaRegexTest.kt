@@ -191,6 +191,47 @@ class SchemaRegexTest {
     }
 
     @Test
+    fun `a match ends with the budget of the run even when the pattern would be given far more`() {
+        val regex = BoundedRegex(10_000) { timeouts.incrementAndGet() }.getRegularExpression("^(.*a){25}$")
+        val started = System.nanoTime()
+
+        PatternRun.around(PatternRun({ false }, 40)) { regex.matches("a".repeat(40) + "b") }
+
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 3000)
+        assertEquals(0, timeouts.get())
+    }
+
+    @Test
+    fun `a cancel that comes in the middle of a match ends it and does not skip the pattern`() {
+        val regex = BoundedRegex(10_000) { timeouts.incrementAndGet() }.getRegularExpression("^(.*a){25}$")
+        val started = System.nanoTime()
+
+        val during =
+            PatternRun.around(PatternRun({ System.nanoTime() - started > 40_000_000L }, 60_000)) {
+                regex.matches("a".repeat(40) + "b")
+            }
+
+        assertTrue(during)
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 3000)
+        assertFalse(regex.matches("short"))
+        assertEquals(0, timeouts.get())
+    }
+
+    @Test
+    fun `a run with no budget at all is over, one with a little left is not`() {
+        assertTrue(PatternRun({ false }, 0).exhausted())
+        val run = PatternRun({ false }, 1)
+        assertFalse(run.exhausted())
+        run.spend(999_999)
+        assertFalse(run.exhausted())
+        run.spend(1)
+        assertTrue(run.exhausted())
+        assertTrue(run.over())
+        assertTrue(PatternRun({ true }, 1000).over())
+        assertFalse(PatternRun({ false }, 1000).over())
+    }
+
+    @Test
     fun `a budget that is used up does not skip the pattern for later runs`() {
         val regex = BoundedRegex(200) { timeouts.incrementAndGet() }.getRegularExpression("^(.*a){25}$")
 

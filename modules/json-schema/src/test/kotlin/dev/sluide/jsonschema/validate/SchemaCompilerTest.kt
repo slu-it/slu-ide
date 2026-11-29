@@ -9,6 +9,8 @@ import dev.sluide.jsonschema.validate.SchemaFixtures.fakeRef
 import dev.sluide.jsonschema.validate.SchemaFixtures.fakeStore
 import dev.sluide.jsonschema.validate.SchemaFixtures.json
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -154,6 +156,66 @@ class SchemaCompilerTest {
         assertEquals(1, reads(2))
         load(0)
         assertEquals(2, reads(0))
+    }
+
+    @Test
+    fun `the parts a schema loaded count for the text cap`() {
+        val part = """{"type":"string"}""" + " ".repeat(100)
+        val store =
+            fakeStore(
+                cache,
+                mapOf(
+                    "a.json" to """{"${'$'}ref":"part.json"}""",
+                    "part.json" to part,
+                    "b.json" to """{"type":"string"}""",
+                ),
+                opened::add,
+            )
+        val compiler = SchemaCompiler(maxChars = 130)
+        val a = fakeRef("a.json")
+        val b = fakeRef("b.json")
+
+        // the library loads the part when the schema first runs
+        compiler.schema(store, a)!!.validate(
+            tools.jackson.databind.node.JsonNodeFactory.instance
+                .numberNode(1),
+        )
+        compiler.schema(store, b)
+        compiler.schema(store, a)
+
+        assertEquals(2, opened.count { it == "schemas/a.json" })
+    }
+
+    @Test
+    fun `a broken schema is no schema until its key changes, and others are not touched`() {
+        val store = fakeStore(cache, schemas(2), opened::add)
+        val compiler = SchemaCompiler()
+        assertNotNull(compiler.schema(store, fakeRef("s0.json")))
+        assertNotNull(compiler.schema(store, fakeRef("s1.json")))
+
+        compiler.markBroken(store, fakeRef("s0.json"))
+
+        assertNull(compiler.schema(store, fakeRef("s0.json")))
+        assertNotNull(compiler.schema(store, fakeRef("s1.json")))
+        compiler.markBroken(store, fakeRef("never-loaded.json"))
+        assertEquals(1, reads(0))
+    }
+
+    @Test
+    fun `a schema that is broken at its first run is no schema afterwards`() {
+        val store = fakeStore(cache, mapOf("s0.json" to """{"${'$'}ref":"https://elsewhere.test/x.json"}"""))
+
+        assertEquals(emptyList<SchemaFinding>(), validate(store, 0))
+
+        assertNull(store.compiler.schema(store, fakeRef("s0.json")))
+    }
+
+    @Test
+    fun `a local ref whose id names no file is no schema, and no failure`() {
+        val store = fakeStore(cache, emptyMap())
+        val ref = SchemaRef("nofile", "x", null, SchemaOrigin.LOCAL_FILE)
+
+        assertEquals(emptyList<SchemaFinding>(), check(store, ref, json("1"), "1"))
     }
 
     @Test

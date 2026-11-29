@@ -24,6 +24,13 @@ class TimedRegexTest {
     }
 
     @Test
+    fun `without a cancel a long match runs to its end`() {
+        val input = "a".repeat(10_000) + "b"
+
+        assertEquals(MatchOutcome.NO_MATCH, TimedRegex.find(Pattern.compile("^a*$"), input, roomy))
+    }
+
+    @Test
     fun `a pattern that takes minutes ends as timed out`() {
         assertEquals(MatchOutcome.TIMED_OUT, find("^(.*a){25}$", "a".repeat(40) + "b", budgetNanos = 50_000_000L))
     }

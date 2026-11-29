@@ -86,6 +86,22 @@ class SchemaStaleTest {
     }
 
     @Test
+    fun `an edited local schema of the same time is read again by its size`() {
+        val file = cache.resolve("local.json")
+        val time = FileTime.fromMillis(5_000_000L)
+        Files.writeString(file, """{"type":"string"}""")
+        Files.setLastModifiedTime(file, time)
+        val ref = SchemaRef("file:$file", "local.json", null, SchemaOrigin.LOCAL_FILE)
+        val store = fakeStore(cache, emptyMap())
+        assertEquals(listOf("string"), messages(store, ref, "1"))
+
+        Files.writeString(file, """{"type":"boolean" }""")
+        Files.setLastModifiedTime(file, time)
+
+        assertEquals(listOf("boolean"), messages(store, ref, "1"))
+    }
+
+    @Test
     fun `an unchanged local schema is read once`() {
         val file = cache.resolve("local.json")
         Files.writeString(file, """{"type":"string"}""")
