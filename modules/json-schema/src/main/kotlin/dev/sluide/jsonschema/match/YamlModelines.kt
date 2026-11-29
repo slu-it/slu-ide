@@ -10,7 +10,7 @@ package dev.sluide.jsonschema.match
  */
 internal object YamlModelines {
     private const val MARKER = "yaml-language-server"
-    private val MODELINE = Regex("^#\\s*yaml-language-server\\s*:\\s*\\\$schema\\s*=\\s*(.+?)\\s*$")
+    private const val SCHEMA_KEY = "\$schema"
 
     /**
      * The raw values of the modelines of documents 0..[lastDocument], by document index, in one pass over the text.
@@ -72,9 +72,35 @@ internal object YamlModelines {
         index: Int,
     ): String? = scanned[index] ?: scanned[0]
 
+    /** A linear parse of a trimmed [line] that starts with `#`: the marker, `:`, `$schema`, `=` and the value. */
     private fun modeline(line: String): String? {
-        val match = MODELINE.matchEntire(line.trim()) ?: return null
-        return unquote(match.groupValues[1]).takeIf { it.isNotEmpty() }
+        val text = line.trim()
+        var at = skipSpace(text, 1)
+        if (!text.startsWith(MARKER, at)) return null
+        at = skipSpace(text, at + MARKER.length)
+        if (!text.startsWith(":", at)) return null
+        at = skipSpace(text, at + 1)
+        if (!text.startsWith(SCHEMA_KEY, at)) return null
+        at = skipSpace(text, at + SCHEMA_KEY.length)
+        if (!text.startsWith("=", at)) return null
+        at = skipSpace(text, at + 1)
+        if (at == text.length) return null
+        val value = text.substring(at)
+        // The value ends at a line terminator, as the pattern's `.` did.
+        if (value.any { it.code == 0x85 || it.code == 0x2028 || it.code == 0x2029 }) return null
+        return unquote(value).takeIf { it.isNotEmpty() }
+    }
+
+    // The white space of the pattern's `\s`; a line holds no line break and its ends are trimmed.
+    private fun isSpace(c: Char) = c == ' ' || c == '\t' || c == '\u000B' || c == '\u000C'
+
+    private fun skipSpace(
+        text: String,
+        from: Int,
+    ): Int {
+        var at = from
+        while (at < text.length && isSpace(text[at])) at++
+        return at
     }
 
     private fun unquote(value: String): String {

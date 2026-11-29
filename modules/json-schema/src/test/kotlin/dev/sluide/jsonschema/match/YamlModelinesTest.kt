@@ -1,7 +1,9 @@
 package dev.sluide.jsonschema.match
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
+import java.time.Duration
 
 /** Where a `yaml-language-server` modeline counts and what its value is. */
 class YamlModelinesTest {
@@ -148,5 +150,47 @@ class YamlModelinesTest {
         assertEquals(null, YamlModelines.valueFor(emptyMap(), 0))
         assertEquals(null, YamlModelines.valueFor(mapOf(1 to "x"), 0))
         assertEquals(null, YamlModelines.valueFor(mapOf(1 to "x"), 2))
+    }
+
+    @Test
+    fun `tabs separate the parts of a modeline and trailing white space is cut`() {
+        assertEquals(mapOf(0 to "S"), scan("#\tyaml-language-server\t:\t\$schema\t=\tS\t\n"))
+        assertEquals(mapOf(0 to "S"), scan("#yaml-language-server:\$schema=S \t \n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server :\$schema\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-serverx: \$schema=S\n"))
+    }
+
+    @Test
+    fun `a long comment line is read in linear time`() {
+        val spaced = "# yaml-language-server: \$schema=a" + " ".repeat(1_000_000) + "b\n"
+        assertTimeoutPreemptively(Duration.ofSeconds(1)) { scan(spaced) }
+        val noSchema = "# yaml-language-server: " + "x".repeat(5 * 1024 * 1024) + "\n"
+        assertTimeoutPreemptively(Duration.ofSeconds(1)) { scan(noSchema) }
+        val manySpaces = "# yaml-language-server" + " ".repeat(5 * 1024 * 1024) + "x\n"
+        assertTimeoutPreemptively(Duration.ofSeconds(1)) { scan(manySpaces) }
+    }
+
+    @Test
+    fun `each part of the modeline must be there, also when the wrong text has the right length`() {
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-sarver: \$schema=S\n# yaml-language-server\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server; \$schema=S\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server: \$schemb=S\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server: \$schema:S\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server: \$schema\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server:\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server\n"))
+    }
+
+    @Test
+    fun `vertical tab and form feed count as white space between the parts`() {
+        assertEquals(mapOf(0 to "S"), scan("#\u000Byaml-language-server\u000C:\u000B\$schema\u000C=\u000BS\n"))
+    }
+
+    @Test
+    fun `a value with a Unicode line terminator is none`() {
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server: \$schema=a\u0085b\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server: \$schema=a\u2028b\n"))
+        assertEquals(emptyMap<Int, String>(), scan("# yaml-language-server: \$schema=a\u2029b\n"))
+        assertEquals(mapOf(0 to "a\u00A1b"), scan("# yaml-language-server: \$schema=a\u00A1b\n"))
     }
 }
