@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.code
 
+import org.fxmisc.richtext.model.PlainTextChange
 import org.fxmisc.richtext.model.StyleSpans
 import org.fxmisc.richtext.model.StyleSpansBuilder
 import org.fxmisc.richtext.model.StyledDocument
@@ -107,4 +108,29 @@ internal fun firstLongLine(
         start = end + 1
     }
     return null
+}
+
+/**
+ * The first of the lines that [changes] touched with more than [max] characters, or `null`. [changes] are one
+ * multi-change of this document as `multiPlainChanges` gives them: all after the last one was made, each with the
+ * offsets of the text the one before it left (`applyEdits` makes them from the end, undoing them reverses the order).
+ * Whatever their order, they leave the text before the smallest of their offsets untouched, and the text after the
+ * smallest of the rests behind their insertions (each counted in the text it left, from this document's length back).
+ * The lines between are measured, in one pass; for a single change, exactly the lines it touched.
+ */
+internal fun StyledDocument<*, *, *>.longLineTouchedBy(
+    changes: List<PlainTextChange>,
+    max: Int = MAX_WRAP_LINE,
+): LongLine? {
+    var lengthAfter = length()
+    var start = lengthAfter
+    var rest = lengthAfter
+    for (change in changes.asReversed()) {
+        start = minOf(start, change.position)
+        rest = minOf(rest, lengthAfter - change.insertionEnd)
+        lengthAfter -= change.netLength
+    }
+    val first = offsetToPosition(start, TwoDimensional.Bias.Forward).major
+    val last = offsetToPosition(length() - rest, TwoDimensional.Bias.Forward).major
+    return (first..last).firstOrNull { getParagraphLength(it) > max }?.let { LongLine(it, getParagraphLength(it)) }
 }

@@ -5,6 +5,8 @@ import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.StyledRange
 import dev.sluide.fileviewers.TextEditor
 import dev.sluide.fileviewers.press
+import dev.sluide.textediting.Selection
+import dev.sluide.textediting.TextEdit
 import javafx.event.Event
 import javafx.scene.Scene
 import javafx.scene.input.KeyCode
@@ -24,6 +26,7 @@ import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -103,15 +106,49 @@ class TextAreaEditorUiTest {
                 WaitForAsyncUtils.asyncFx<TextAreaEditor> { TextAreaEditor(CRLF_JSON, Highlighters.json) }.get()
             }
 
-        assertEquals(CRLF_JSON.replace("\r\n", "\n"), editor.text)
-        assertTrue(
-            "property" in
+        assertEquals(CRLF_JSON.replace("\r\n", "\n"), fx { editor.text })
+        val keyStyle =
+            fx {
                 editor.area
                     .getStyleSpans(10, 11)
                     .single()
-                    .style,
-            "the key of the second line",
-        )
+                    .style
+            }
+        assertTrue("property" in keyStyle, "the key of the second line")
+    }
+
+    @Test
+    fun `a line of more than 20,000 characters is not wrapped until it is shortened`(robot: FxRobot) {
+        val editor = open(robot, "short\n" + "x".repeat(20_001))
+        assertFalse(fx { editor.area.isWrapText })
+
+        robot.interact { editor.area.deleteText(6, 7) }
+
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) { fx { editor.area.isWrapText } }
+    }
+
+    @Test
+    fun `undoing edits applied as one, two of them at one offset, keeps the editor working`(robot: FxRobot) {
+        val editor = open(robot, "abc\nrest")
+        robot.interact {
+            editor.area.applyEdits(
+                listOf(TextEdit(0, 0, "import\n", Selection(0)), TextEdit(0, 3, "y".repeat(50), Selection(0))),
+                Selection(0),
+            )
+        }
+        assertEquals("import\n" + "y".repeat(50) + "\nrest", fx { editor.text })
+
+        var failure: Throwable? = null
+        robot.interact {
+            failure =
+                runCatching {
+                    editor.area.undo()
+                    editor.area.insertText(0, "z")
+                }.exceptionOrNull()
+        }
+
+        assertNull(failure)
+        assertEquals("zabc\nrest", fx { editor.text })
     }
 
     @Test

@@ -18,9 +18,10 @@ import org.fxmisc.wellbehaved.event.Nodes
 import java.time.Duration
 
 /**
- * An editor of a text in memory, wrapping long lines, without gutter or file: the editing keys of code views
- * ([editorKeys], indenting in [indentStyle]), plain-text undo (so highlighting is no undo step) and background
- * highlighting by [highlighter] once typing pauses for [highlightPause]. Tests shorten the pause.
+ * An editor of a text in memory, wrapping long lines (not while a line is too long to wrap, [LongLineWrap]), without
+ * gutter or file: the editing keys of code views ([editorKeys], indenting in [indentStyle]), plain-text undo (so
+ * highlighting is no undo step) and background highlighting by [highlighter] once typing pauses for [highlightPause].
+ * Tests shorten the pause.
  */
 internal class TextAreaEditor(
     text: String,
@@ -32,6 +33,9 @@ internal class TextAreaEditor(
     private val dispatch: (Runnable) -> Unit = Platform::runLater,
 ) {
     val area = CodeArea()
+
+    /** Unwraps the area while a line is too long to wrap (ADR 0199); created before the area gets its text. */
+    private val longLineWrap = LongLineWrap(area)
 
     val node: Node =
         VirtualizedScrollPane(area).apply {
@@ -104,7 +108,7 @@ internal class TextAreaEditor(
     private var overlayed: List<StyledRange> = emptyList()
 
     init {
-        area.isWrapText = true
+        area.wrapTextProperty().bind(longLineWrap.tooLong.not())
         // The default undo manager would also undo highlighting.
         area.undoManager = UndoUtils.plainTextUndoManager(area)
         area.replaceText(text)

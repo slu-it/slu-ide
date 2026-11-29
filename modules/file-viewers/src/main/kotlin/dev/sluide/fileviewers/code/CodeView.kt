@@ -79,7 +79,8 @@ import java.time.Duration
  * read-only, overlay layers over all other styles and activities shown as the view's [activity], and get what language
  * features need (ADR 0141): text changes, edits, positions, key bindings and saves. A view with
  * [ownToolbar] (one of its own, not embedded) always shows a row at the very top: the Soft Wrap toggle ([softWrap],
- * ADR 0130), then the toolbar items. An embedding view places [softWrapButton] in its own toolbar.
+ * ADR 0130), then the toolbar items. An embedding view places [softWrapButton] in its own toolbar. While a line has more
+ * than 20,000 characters, the view does not wrap and a banner says why ([LongLineWrap], ADR 0199).
  */
 internal class CodeView(
     initialFile: Path,
@@ -154,6 +155,13 @@ internal class CodeView(
             top = VBox(*listOfNotNull(additions.toolbar.row, banners, additions.banners).toTypedArray())
             stylesheets +=
                 checkNotNull(CodeView::class.java.getResource("/dev/sluide/fileviewers/code-view.css")).toExternalForm()
+        }
+
+    /** Holds soft wrap off while a line is too long to wrap, with a banner saying so (ADR 0199). */
+    private val longLineWrap =
+        LongLineWrap(area).apply {
+            softWrap.held.bind(tooLong)
+            showBanner(banners, softWrap.wrapping)
         }
 
     /** Finds in the text; shown above the banners. */
@@ -519,6 +527,7 @@ internal class CodeView(
         extensions.dispose()
         additions.dispose()
         contextMenu.dispose()
+        longLineWrap.dispose()
         softWrap.dispose()
     }
 

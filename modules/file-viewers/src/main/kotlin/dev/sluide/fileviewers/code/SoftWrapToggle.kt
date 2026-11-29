@@ -18,16 +18,19 @@ import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignW
 
 /**
- * Soft wrap of a code view's [area] (ADR 0130): [wrapping] decides whether its long lines wrap at the visible edge.
- * Off and local to the view until [attach]ed to a host whose window has the [SoftWrap] service; from then on it follows
- * the user-wide switch both ways, until [dispose]. The [button], the [menuItem] and the [keys] (Shortcut+Alt+Z) toggle
- * it. FX thread.
+ * Soft wrap of a code view's [area] (ADR 0130): [wrapping] decides whether its long lines wrap at the visible edge,
+ * unless [held] off. Off and local to the view until [attach]ed to a host whose window has the [SoftWrap] service; from
+ * then on it follows the user-wide switch both ways, until [dispose]. The [button], the [menuItem] and the [keys]
+ * (Shortcut+Alt+Z) toggle it. FX thread.
  */
 internal class SoftWrapToggle(
     private val area: CodeArea,
 ) {
     /** Whether the view wraps; bound both ways to the window's [SoftWrap.enabled] once attached. */
     val wrapping: BooleanProperty = SimpleBooleanProperty(false)
+
+    /** Holds the area unwrapped while [wrapping] is on, e.g. while a line is too long to wrap ([LongLineWrap]). */
+    val held: BooleanProperty = SimpleBooleanProperty(false)
 
     /** The shared switch followed, once attached. */
     private var shared: BooleanProperty? = null
@@ -57,7 +60,7 @@ internal class SoftWrapToggle(
     val keys: InputMap<KeyEvent> = InputMap.consume(keyPressed(KEY)) { wrapping.set(!wrapping.get()) }
 
     init {
-        area.wrapTextProperty().bind(wrapping)
+        area.wrapTextProperty().bind(wrapping.and(held.not()))
     }
 
     /** Follows the [SoftWrap] of [host]'s window, unless it follows one already, has none or was disposed. */

@@ -1,11 +1,15 @@
 package dev.sluide.fileviewers.code
 
 import dev.sluide.fileviewers.Highlighters
+import org.fxmisc.richtext.model.PlainTextChange
 import org.fxmisc.richtext.model.ReadOnlyStyledDocument
+import org.fxmisc.richtext.model.Replacement
 import org.fxmisc.richtext.model.SegmentOps
 import org.fxmisc.richtext.model.SimpleEditableStyledDocument
 import org.fxmisc.richtext.model.StyleSpans
 import org.fxmisc.richtext.model.StyleSpansBuilder
+import org.fxmisc.richtext.model.StyledDocument
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.lang.management.ManagementFactory
@@ -237,6 +241,112 @@ class LongLinesTest {
         assertEquals(styles(spans), styles(styles))
     }
 
+    /**
+     * The changes [replacements] (start, end, text; each in the text the one before left, from the end as `applyEdits`
+     * makes them) make in one multi-change of a document of [text], as `multiPlainChanges` gives them, and the document.
+     */
+    private fun multiChange(
+        text: String,
+        vararg replacements: Triple<Int, Int, String>,
+    ): Pair<StyledDocument<*, *, *>, List<PlainTextChange>> {
+        val doc = document(text, spans(listOf(none to text.length)))
+        var changes = emptyList<PlainTextChange>()
+        doc.multiPlainChanges().subscribe { changes = it }
+        doc.replaceMulti(
+            replacements.map { (start, end, inserted) ->
+                Replacement(
+                    start,
+                    end,
+                    ReadOnlyStyledDocument.fromString(inserted, none, none, SegmentOps.styledTextOps()),
+                )
+            },
+        )
+        return doc to changes
+    }
+
+    @Test
+    fun `a multi-change's earlier changes are measured where the later ones moved them`() {
+        val (doc, changes) = multiChange("aaaa\nb\nc", Triple(8, 8, "y".repeat(30)), Triple(0, 0, "x\n".repeat(20)))
+
+        assertEquals(LongLine(22, 31), doc.longLineTouchedBy(changes, max = 20))
+
+        // A later change at the same offset goes before the earlier one.
+        val (same, atStart) = multiChange("aaaa\nb\nc", Triple(0, 0, "y".repeat(30)), Triple(0, 0, "x\n".repeat(20)))
+        assertEquals(LongLine(20, 34), same.longLineTouchedBy(atStart, max = 20))
+
+        // Measured at the moved offset only: the later change ends before the earlier one's line break.
+        val (moved, apart) =
+            multiChange("aaaa\nb\nc", Triple(0, 0, "\n" + "y".repeat(30)), Triple(0, 0, "x\n".repeat(20)))
+        assertEquals(LongLine(21, 34), moved.longLineTouchedBy(apart, max = 20))
+
+        // A later change after the start of the text moves it as well.
+        val (inside, afterStart) =
+            multiChange(
+                "aaaa\nb\nc",
+                Triple(8, 8, "y".repeat(30)),
+                Triple(5, 5, "x\n".repeat(20)),
+            )
+        assertEquals(LongLine(22, 31), inside.longLineTouchedBy(afterStart, max = 20))
+    }
+
+    @Test
+    fun `the first of the long lines a multi-change touched is the one found`() {
+        val (doc, changes) = multiChange("aaaa\nb\nc", Triple(8, 8, "y".repeat(30)), Triple(0, 0, "z".repeat(25)))
+
+        assertEquals(LongLine(0, 29), doc.longLineTouchedBy(changes, max = 20))
+
+        // The other way round, as undoing it makes them.
+        val (again, ascending) = multiChange("aaaa\nb\nc", Triple(0, 0, "z".repeat(25)), Triple(33, 33, "y".repeat(30)))
+        assertEquals(LongLine(0, 29), again.longLineTouchedBy(ascending, max = 20))
+        val (later, below) = multiChange("a\nb\nc\nd\ne", Triple(2, 2, "z".repeat(25)), Triple(34, 34, "y".repeat(30)))
+        assertEquals(LongLine(1, 26), later.longLineTouchedBy(below, max = 20))
+    }
+
+    @Test
+    fun `a removed line break makes a long line of the two it joins`() {
+        val (doc, changes) = multiChange("a".repeat(12) + "\n" + "b".repeat(12), Triple(12, 13, ""))
+
+        assertEquals(LongLine(0, 24), doc.longLineTouchedBy(changes, max = 20))
+    }
+
+    @Test
+    fun `undoing a multi-change with two changes at one offset finds the line it made long and none after it`() {
+        // applyEdits of (0, 0, "import\n") and (0, 3, 50 y) on "abc\nrest", from the end; undo applies the inverses in
+        // reverse order.
+        val (done, edits) = multiChange("abc\nrest", Triple(0, 3, "y".repeat(50)), Triple(0, 0, "import\n"))
+        assertEquals(LongLine(1, 50), done.longLineTouchedBy(edits, max = 20))
+
+        val (undone, undo) =
+            multiChange("import\n" + "y".repeat(50) + "\nrest", Triple(0, 7, ""), Triple(0, 50, "abc"))
+        assertNull(assertDoesNotThrow { undone.longLineTouchedBy(undo, max = 20) })
+    }
+
+    @Test
+    fun `40,000 changes of one multi-change are measured in linear time`() {
+        // As Replace All makes them: every "a" of 40,000 lines becomes "bb", from the end.
+        val count = 40_000
+        val (doc, changes) =
+            multiChange(
+                "a\n".repeat(count),
+                *Array(count) { Triple(2 * (count - 1 - it), 2 * (count - 1 - it) + 1, "bb") },
+            )
+        assertEquals(count, changes.size)
+        repeat(3) { doc.longLineTouchedBy(changes, max = 20) }
+
+        val time = cpuTime { assertNull(doc.longLineTouchedBy(changes, max = 20)) }
+
+        assertTrue(time < TOUCHED_LIMIT, "${time / 1_000_000} ms")
+    }
+
+    @Test
+    fun `only the touched lines are measured, and none of exactly the limit counts`() {
+        val (doc, changes) = multiChange("x".repeat(30) + "\nb\nc", Triple(32, 32, "y".repeat(19)))
+        assertNull(doc.longLineTouchedBy(changes, max = 20))
+
+        val (before, atStart) = multiChange("b\nc\n" + "x".repeat(30), Triple(0, 0, "y".repeat(5)))
+        assertNull(before.longLineTouchedBy(atStart, max = 20), "a long line after the change")
+    }
+
     @Test
     fun `finds no long line in short lines, nor one of exactly the limit`() {
         assertNull(firstLongLine("ab\ncde\n\nf", max = 3))
@@ -275,3 +385,6 @@ internal fun minifiedJson(size: Int): String {
     }
     return json.append(']').toString()
 }
+
+/** Measuring the lines 40,000 changes touched took about 8 ms of CPU time in the sandbox (before the region: 4.7 s). */
+private const val TOUCHED_LIMIT = 80_000_000L
