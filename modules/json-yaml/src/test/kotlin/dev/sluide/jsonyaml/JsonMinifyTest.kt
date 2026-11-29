@@ -172,6 +172,7 @@ class JsonMinifyTest {
             Stream.of(
                 Arguments.of("object", "{\n  \"a\": [ 1, 2 ],\n  \"b\" : { }\n}\n", "{\"a\":[1,2],\"b\":{}}\n"),
                 Arguments.of("no final newline", "{ \"a\" : 1 }", "{\"a\":1}"),
+                Arguments.of("a file of comments without a final newline", "/* c */", ""),
                 Arguments.of("line comment dropped", "[1, // c\n2]", "[1,2]"),
                 Arguments.of("block comment dropped", "[1, /* c */ 2]", "[1,2]"),
                 Arguments.of("comments around the root", "// a\n[1] /* b */\n// c\n", "[1]\n"),
@@ -180,7 +181,7 @@ class JsonMinifyTest {
                 Arguments.of("comma before comments and next item kept", "[1 // c\n, /* d */ 2]", "[1,2]"),
                 Arguments.of("scalars verbatim", "[ \"\\u00e9\\/\" , 1.0E3 ]", "[\"\\u00e9\\/\",1.0E3]"),
                 Arguments.of("spaces in strings kept", "[\"a  b\"]", "[\"a  b\"]"),
-                Arguments.of("only comments", "// a\n", ""),
+                Arguments.of("only comments keep the final newline", "// a\n", "\n"),
             )
 
         @JvmStatic

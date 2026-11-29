@@ -82,7 +82,7 @@ internal class JsonFormatEngine(
         } else if (!JsonCompact(text, builder, false, request.cancelled).write(from, end)) {
             return null
         }
-        if (span == null && builder.length > 0 && endsWithLineBreak(text)) builder.append(lineBreakOf(text))
+        if (span == null && endsWithLineBreak(text)) builder.append(lineBreakOf(text))
         val body = builder.toString()
         val built = if (span == null && bom > 0) text.substring(0, bom) + body else body
         return finish(request, start, end, built, lines = false)
