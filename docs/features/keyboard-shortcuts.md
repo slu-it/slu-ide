@@ -39,6 +39,7 @@ Accelerators of the menu bar ([open-folder.md](open-folder.md), [settings.md](se
 | Shortcut+Alt+Shift+G (Cmd+Option+Shift+G on macOS) | Navigate → Go to JSON/YAML Path… (the field of the focused JSON or YAML editor, disabled without one; see [Code intelligence](#code-intelligence)) |
 | F2 / Shift+F2 (F2 may need Fn on a Mac whose F keys control the Mac) | Navigate → Next Problem / Previous Problem in the focused code editor that shows diagnostics ([code-intelligence.md](code-intelligence.md); the editors' own bindings take the key first; F2 keeps its meaning in the explorer, the branch tree, the games and tables, which consume it before the accelerator; a focused terminal gives F2 to the shell) |
 | Shortcut+Shift+F | Navigate → Find in Files… (the popup over the files of the window; scoped to the folder selected in the focused explorer tree, searches the selection of a focused editor; also in a focused terminal; [find-in-files.md](find-in-files.md), see [Find in Files](#find-in-files)) |
+| Shortcut+Alt+L (Cmd+Option+L on macOS) | Code → Reformat File ([json-yaml-format.md](json-yaml-format.md); the editor's own binding takes the key first; on GNOME, Ctrl+Alt+L locks the screen by default, so use the Code menu or the context menu there) |
 | Shortcut+K | Git → Commit… |
 | Shortcut+Shift+K | Git → Push… |
 | Shortcut+Shift+R | Git → Review Branch (the review window of the checked-out branch; disabled without a repository; [code-review.md](code-review.md)) |
@@ -105,6 +106,7 @@ taken only while it shows, before the editor's own; otherwise they do what the t
 | F2 / Shift+F2 | Next / previous problem (error or warning) of the file, wrapping around: the caret moves to its start and the hover opens there; "No problems shown in this file" at the caret when there is none (Navigate → Next Problem / Previous Problem show it; the editor's binding takes the key first). Not taken in an editor without diagnostics |
 | Shortcut+Alt+Shift+C (Cmd+Option+Shift+C on macOS) | In JSON and YAML editors: copy the key path at the caret in the jq / yq notation, with a "Copied …" note at the caret (the Copy JSON / YAML Path submenu of the context menu offers the other notations) |
 | Shortcut+Alt+Shift+G (Cmd+Option+Shift+G on macOS) | In JSON and YAML editors: Go to JSON / YAML Path…, a field at the top of the editor (Enter jumps, Escape closes; Navigate → Go to JSON/YAML Path… shows it) |
+| Shortcut+Alt+L (Cmd+Option+L on macOS) | Reformat File or Selection in editors with a format source: JSON, JSONC, JSON Lines and YAML ([json-yaml-format.md](json-yaml-format.md); Code → Reformat File shows it) |
 | Shortcut+Alt+Shift+O | Go to Symbol… (Menus table above; search popup over the project's symbols) |
 | Escape (hover popup shown) | Hide the hover popup |
 | Escape (signature help shown) | Close the signature help (first, when the completion shows too) |

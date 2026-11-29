@@ -224,6 +224,7 @@ last path stays, dimmed, and its crumbs do not jump. Where the caret is on no va
 the bar stays and shows nothing, so the text does not move.
 
 ## Reformat, Minify and Sort Keys
+The JSON and YAML sources: [json-yaml-format.md](json-yaml-format.md).
 - **Format sources** ([ADR 0198](../adr/0198-format-sources.md)): editors no server serves can get Reformat, Minify and
   Sort Keys from a `FormatSource` inside the app (`CodeIntelligence.addFormatSource`; the first registered that
   applies). The context menu has one item per action the source offers, after the other features' items: **Reformat

@@ -39,6 +39,8 @@ YAML files show their highlighted source with a formatted, foldable view beside 
   so unsaved edits are not included, and there is no node limit. If the saved file is invalid or empty (or holds only
   comments) nothing is copied and "Not copied: <reason>" (the error notice's text, or "The file is empty") shows beside
   the button; "Copied" and the message go away after 3 seconds, on the next click and when the file is rendered again.
+- **Reformat in the source** (Code menu, Shortcut+Alt+L) lays out the text of the editor and keeps comments, unlike
+  Copy Formatted: [json-yaml-format.md](json-yaml-format.md).
 - **Scroll sync:** in Split the preview scrolls with the source like the other previews (an entry is placed at its
   key's line).
 - **Updates on save**, not while typing. A byte order mark is ignored.
