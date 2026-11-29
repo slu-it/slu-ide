@@ -80,6 +80,7 @@ internal class YamlLinePlan(
 internal class YamlReformat(
     private val scan: YamlScan,
     private val unit: Int,
+    private val cancelled: () -> Boolean,
 ) {
     private val text = scan.text
     private val lines = scan.lines
@@ -98,9 +99,14 @@ internal class YamlReformat(
 
     private val frames = ArrayList<Frame>()
 
-    fun run(): YamlLinePlan {
+    /** The plan, or null once [cancelled] says true (asked every 1024 steps). */
+    fun run(): YamlLinePlan? {
         var i = 0
-        while (i < scan.kind.size) i = step(i)
+        var steps = 0
+        while (i < scan.kind.size) {
+            if (++steps % CANCEL_INTERVAL == 0 && cancelled()) return null
+            i = step(i)
+        }
         finish()
         return plan
     }
@@ -154,7 +160,7 @@ internal class YamlReformat(
         setLead(start, col)
         setLead(content, col)
         if (start < text.length && (text[start] == '&' || text[start] == '!')) gapsInProperties(start)
-        if (scan.kind[i] == YamlEv.SCALAR) markScalar(i, parent)
+        markScalar(i, parent)
         var next = i + 1
         var nodeEnd = scan.end[i]
         if (block) {
@@ -164,27 +170,57 @@ internal class YamlReformat(
             nodeEnd = scan.end[next - 1]
             layoutFlow(i, next, nodeEnd)
         }
-        keyColon(nodeEnd)
+        keyColon(nodeEnd, scan.kind[i] == YamlEv.ALIAS)
         return next
     }
 
-    private fun flowEnd(event: Int) = scan.flags[event] and YamlEv.FLOW != 0
+    /**
+     * An empty node that no token introduced: SnakeYAML gives it the mark of the next token, in a later line. An empty
+     * node after a `?`, a `:` or a `-` has its mark at the end of that one-character token.
+     */
+    private fun missingNode(event: Int): Boolean {
+        val start = scan.start[event]
+        return start == scan.end[event] &&
+            !tokenAt(scan.questions, start - 1) && !tokenAt(scan.colons, start - 1) && !tokenAt(scan.dashes, start - 1)
+    }
+
+    private fun tokenAt(
+        tokens: YamlInts,
+        offset: Int,
+    ): Boolean {
+        val index = tokens.lastBelow(offset + 1)
+        return index >= 0 && tokens[index] == offset
+    }
 
     /** The offset of the `?` that starts the entry whose key is event [i], or -1 for a key without one. */
     private fun explicitQuestion(i: Int): Int {
         val index = scan.questions.lastBelow(scan.start[i])
         if (index < 0) return -1
         val question = scan.questions[index]
-        var p = question + 1
-        while (p < scan.start[i]) {
-            when {
-                text[p] == '#' && text[p - 1].isWhitespace() -> while (p < scan.start[i] && text[p] != '\n') p++
-                text[p].isWhitespace() -> p++
-                else -> return -1
+        // a `?` before the end of the entry laid out last is inside that entry
+        if (question < laidOutEnd) return -1
+        // the blanks and comments after a `?` are walked once, however many keys follow it
+        if (question != checkedQuestion) {
+            checkedQuestion = question
+            var p = question + 1
+            while (p < text.length) {
+                when {
+                    text[p] == '#' && text[p - 1].isWhitespace() -> while (p < text.length && text[p] != '\n') p++
+                    text[p].isWhitespace() -> p++
+                    else -> break
+                }
             }
+            blanksEnd = p
         }
-        return question
+        return if (scan.start[i] == question + 1 || scan.start[i] == blanksEnd) question else -1
     }
+
+    private var checkedQuestion = -1
+
+    /** The end of the explicit entry laid out last: the keys after it belong to the mapping, not to that entry. */
+    private var laidOutEnd = 0
+
+    private var blanksEnd = 0
 
     /**
      * An entry with a `?` key: its lines are kept as written and move together with their mapping. Returns the index
@@ -206,20 +242,23 @@ internal class YamlReformat(
                     YamlEv.END -> depth--
                 }
                 if (scan.kind[next] == YamlEv.SCALAR) {
-                    protectScalar(next)
-                    if (scan.flags[next] and YamlEv.BLOCK_SCALAR != 0 && scan.end[next] > scan.content[next]) {
+                    if (scan.flags[next] and YamlEv.BLOCK_SCALAR == 0) protectScalar(next)
+                    if (scan.flags[next] and YamlEv.BLOCK_SCALAR != 0) {
                         val from = lines.lineOf(scan.content[next])
                         for (line in from + 1..lines.lineOf(scan.end[next] - 1)) shiftLine(line, delta, 0, true)
                     }
                 }
                 val kind = scan.kind[next]
-                if (kind == YamlEv.SCALAR || kind == YamlEv.ALIAS || (kind == YamlEv.END && flowEnd(next))) {
-                    end = maxOf(end, scan.end[next])
+                // a block collection's end has no width and is skipped as a missing node; a flow one ends at its
+                // bracket
+                if (kind == YamlEv.SCALAR || kind == YamlEv.ALIAS || kind == YamlEv.END) {
+                    if (!missingNode(next)) end = maxOf(end, scan.end[next])
                 }
                 next++
             } while (depth > 0)
         }
         frame.expectKey = true
+        laidOutEnd = end
         for (line in lines.lineOf(question)..lines.lineOf(end - 1)) {
             if (plan.lead[line] < 0 && plan.mode[line] == YamlLinePlan.NORMAL) shiftLine(line, delta, 0, false)
         }
@@ -315,7 +354,6 @@ internal class YamlReformat(
         val from = lines.lineOf(scan.content[event])
         val to = lines.lineOf(scan.end[event] - 1)
         for (line in from until to) plan.keepEol[line] = true
-        for (line in from + 1..to) plan.keepBlank[line] = true
     }
 
     /** A flow collection on one line gets normalized spacing; one over several lines moves with its first line. */
@@ -352,12 +390,16 @@ internal class YamlReformat(
     }
 
     /** After a key ending at [keyEnd]: no gap before its colon, one space after it. */
-    private fun keyColon(keyEnd: Int) {
+    private fun keyColon(
+        keyEnd: Int,
+        alias: Boolean,
+    ) {
         val index = scan.colons.firstAtLeast(keyEnd)
         if (index >= scan.colons.size) return
         val colon = scan.colons[index]
         if (!onlyBlanks(keyEnd, colon)) return
-        if (colon > keyEnd) plan.edits.add(keyEnd, colon, "")
+        // `*x:` would be read as the alias `x:`
+        if (colon > keyEnd && !alias) plan.edits.add(keyEnd, colon, "")
         gapAfter(colon + 1)
     }
 
@@ -373,7 +415,7 @@ internal class YamlReformat(
     private fun gapAfter(from: Int) {
         var p = from
         while (p < text.length && text[p] == ' ') p++
-        if (p == from || p >= text.length || text[p] == '\n' || text[p] == '\r' || text[p] == '#') return
+        if (p == from || (p < text.length && text[p] == '#')) return
         if (p - from != 1) plan.edits.add(from, p, " ")
     }
 
@@ -420,7 +462,8 @@ internal class YamlReformat(
 
     /**
      * The indentation of the own-line comment [line] between the content lines [previous] and [next] (-1: none): the
-     * next line's, except at the end of a block, where the comment is no deeper than the block's last line.
+     * next line's, except at the end of a block (the next line is shallower than both the comment and the last line),
+     * where the comment is no shallower than the block's last line and takes its indentation.
      */
     private fun commentLead(
         line: Int,
@@ -429,7 +472,13 @@ internal class YamlReformat(
     ): Int {
         val depth = lines.indent(line)
         val nextDepth = if (next >= 0) lines.indent(next) else 0
-        if (nextDepth < depth && previous >= 0 && depth >= lines.indent(previous)) return plan.lead[previous]
+        if (previous >= 0 && depth >= lines.indent(previous) && nextDepth < lines.indent(previous)) {
+            return plan.lead[previous]
+        }
         return if (next >= 0) plan.lead[next] else 0
+    }
+
+    private companion object {
+        const val CANCEL_INTERVAL = 1024
     }
 }

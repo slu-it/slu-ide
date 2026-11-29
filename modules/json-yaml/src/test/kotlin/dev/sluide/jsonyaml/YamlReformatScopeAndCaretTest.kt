@@ -113,6 +113,21 @@ internal class YamlReformatScopeAndCaretTest {
                     y("¦# c\n¦a: 1"),
                 ),
                 MarkedRow(
+                    "a selection in a multi-line flow collection formats its lines",
+                    y("¦b:\n¦    c: [\n¦        «1,\n¦        2»\n¦    ]··\n¦d:    4"),
+                    y("¦b:\n¦    c: [\n¦        1,\n¦        2\n¦    ]\n¦d:    4"),
+                ),
+                MarkedRow(
+                    "the first document with an indented comment before the marker",
+                    y("¦  «#» c\n¦  a:    1\n¦---\n¦b: 2"),
+                    y("¦# c\n¦a: 1\n¦---\n¦b: 2"),
+                ),
+                MarkedRow(
+                    "a byte order mark before a scope on a later line",
+                    "\uFEFF" + y("¦a:\n¦    b:    «1»\n¦c:    2"),
+                    "\uFEFF" + y("¦a:\n¦    b: 1\n¦c:    2"),
+                ),
+                MarkedRow(
                     "a scalar at the end of its line formats that line only",
                     y("¦a:     «1»\n¦b:    2"),
                     y("¦a: 1\n¦b:    2"),
@@ -147,6 +162,12 @@ internal class YamlReformatScopeAndCaretTest {
         @JvmStatic
         fun carets() =
             listOf(
+                MarkedRow("at the very end without a final line break", yNoEol("¦a:    1‸"), yNoEol("¦a: 1‸")),
+                MarkedRow(
+                    "between two characters the caret stays before the second",
+                    y("¦a: [1,‸2]"),
+                    y("¦a: [1, ‸2]"),
+                ),
                 MarkedRow("on a key", y("¦a:\n¦    ‸b: 1"), y("¦a:\n¦  ‸b: 1")),
                 MarkedRow("inside a scalar", y("¦a:    he‸llo world"), y("¦a: he‸llo world")),
                 MarkedRow("inside a comment", y("¦a:    1 # my ‸note"), y("¦a: 1 # my ‸note")),

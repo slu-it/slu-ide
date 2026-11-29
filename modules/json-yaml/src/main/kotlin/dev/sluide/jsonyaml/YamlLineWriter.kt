@@ -48,7 +48,13 @@ internal class YamlLineWriter(
             }
 
             YamlLinePlan.BLANK_SHIFT -> {
-                if (end > start) builder.appendRepeated(" ", maxOf(0, end - start + plan.delta[line]))
+                // spaces shift; a tab or other whitespace after them is content and stays
+                val spaces = lines.indent(line)
+                val rest = start + spaces
+                if (end > start) {
+                    builder.appendRepeated(" ", maxOf(0, spaces + plan.delta[line]))
+                    builder.append(text, rest, end)
+                }
             }
 
             YamlLinePlan.SHIFT -> {

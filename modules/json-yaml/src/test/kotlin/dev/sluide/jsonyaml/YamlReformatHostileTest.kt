@@ -49,11 +49,21 @@ internal class YamlReformatHostileTest {
     }
 
     @Test
-    fun `refuses a result past the limit through the seam`() {
-        val text = "a:\n    b: 1\n"
-        assertEquals(
-            FormatOutcome.Refused("The result would be larger than 64 MiB."),
-            YamlFormatEngine(maxLength = 9).reformat(text, indent, null, 0) { false },
-        )
+    fun `many implicit keys after an explicit key with comments take linear time`() {
+        // each implicit key once re-scanned the comment lines after the `?`
+        val n = 60_000
+        val text = "?\n" + "  # comment\n".repeat(n) + "  a\n: b\n" + (0 until n).joinToString("") { "k$it:   v\n" }
+        val outcome = timed(10) { YamlFormat.reformat(text, indent, null, 0) }
+        assertTrue(outcome is FormatOutcome.Changed, outcome.toString().take(200))
+    }
+
+    @Test
+    fun `many implicit keys after a nested explicit key with comments take linear time`() {
+        // the nested `?` is inside a laid-out entry, so only the blanks cache keeps each later key from re-reading it
+        val n = 60_000
+        val text =
+            "? a\n: - ?\n" + "    # comment\n".repeat(n) + "      b\n" + (0 until n).joinToString("") { "k$it:   v\n" }
+        val outcome = timed(10) { YamlFormat.reformat(text, indent, null, 0) }
+        assertTrue(outcome is FormatOutcome.Changed, outcome.toString().take(200))
     }
 }

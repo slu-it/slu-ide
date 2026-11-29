@@ -24,7 +24,7 @@ internal class YamlFormatEngine(
                 is YamlScanResult.SyntaxError -> return FormatRefusals.syntaxError(text, result.offset)
                 is YamlScanResult.Ok -> result.scan
             }
-        val plan = YamlReformat(scan, indent.size.coerceAtLeast(1)).run()
+        val plan = YamlReformat(scan, indent.size.coerceAtLeast(1), cancelled).run() ?: return null
         val lines = scan.lines
         val range = scope.effective(text.length)?.let { YamlScope.find(scan, it) }
         val first = range?.first ?: 0
@@ -45,8 +45,9 @@ internal class YamlFormatEngine(
                     tamper(builder.toString()),
                     caret,
                     keepsData = {
-                        val meaning = YamlFingerprint.of(text.substring(0, start) + it + text.substring(end), cancelled)
-                        stopped = meaning == null && cancelled()
+                        val spliced = text.substring(0, start) + it + text.substring(end)
+                        val meaning = YamlFingerprint.of(spliced, cancelled)
+                        stopped = meaning === YamlFingerprint.CANCELLED
                         stopped || meaning == scan.fingerprint.meaning()
                     },
                     anchor = { anchorOf(text, start, it) },

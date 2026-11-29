@@ -193,7 +193,7 @@ internal object YamlScanner {
                                 end < text.length && text[end] == '-' -> end
                                 else -> end - 1
                             }
-                        if (!flow && !mapping && role != null && role.mapping && !role.expectedKey) {
+                        if (!flow && !mapping && role != null && !role.expectedKey) {
                             val dash = scan.lines.column(content)
                             if (dash == role.column) {
                                 compact++
@@ -212,7 +212,7 @@ internal object YamlScanner {
                     }
 
                     is CollectionEndEvent -> {
-                        val flow = frames.removeLastOrNull()?.flow == true
+                        val flow = frames.removeLast().flow
                         scan.add(YamlEv.END, start, end, start, if (flow) YamlEv.FLOW else 0)
                     }
 
@@ -228,7 +228,6 @@ internal object YamlScanner {
 
     /** What [advance] tells about the parent of a node that starts. */
     private class Parent(
-        val mapping: Boolean,
         val column: Int,
         val expectedKey: Boolean,
     )
@@ -236,7 +235,7 @@ internal object YamlScanner {
     /** Notes that a node starts in the innermost collection; returns that collection, or null at the root. */
     private fun advance(frames: ArrayList<Frame>): Parent? {
         val frame = frames.lastOrNull() ?: return null
-        val parent = Parent(frame.mapping, frame.column, frame.expectKey)
+        val parent = Parent(frame.column, frame.expectKey)
         if (frame.mapping) frame.expectKey = !frame.expectKey
         return parent
     }

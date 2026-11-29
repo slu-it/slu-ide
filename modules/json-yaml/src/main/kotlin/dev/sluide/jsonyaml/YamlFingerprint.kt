@@ -25,7 +25,8 @@ internal data class YamlMeaning(
  * Builds the [YamlMeaning] of a text from its events: kinds, scalar values and styles, implicit flags, tags, anchors,
  * aliases, collection styles and document markers (the events part); comment texts in order, each with the number of
  * nodes that start before it (the comments part). Comments are the `#` that starts a line or follows whitespace
- * (also inside scalars, where the same text lies on both sides of a layout change). Two layouts of the same data have the same meaning, so the re-check of a format compares them.
+ * (also inside scalars, where the same text lies on both sides of a layout change). Two layouts of the same data have
+ * the same meaning, so the re-check of a format compares them.
  */
 internal class YamlFingerprint(
     private val text: String,
@@ -102,7 +103,10 @@ internal class YamlFingerprint(
                 }
             }
 
-        /** The meaning of [text]; null when it does not parse or [cancelled] says true. */
+        /** What [of] answers when [cancelled] says true. */
+        val CANCELLED = YamlMeaning("cancelled", "cancelled")
+
+        /** The meaning of [text]; null when it does not parse, [CANCELLED] when [cancelled] says true. */
         fun of(
             text: String,
             cancelled: () -> Boolean,
@@ -112,7 +116,7 @@ internal class YamlFingerprint(
             try {
                 var count = 0
                 for (event in Yaml(YamlChecks.options()).parse(StringReader(text))) {
-                    if (++count % CANCEL_INTERVAL == 0 && cancelled()) return null
+                    if (++count % CANCEL_INTERVAL == 0 && cancelled()) return CANCELLED
                     fingerprint.add(event, offsets.offset(event.startMark))
                 }
             } catch (_: YAMLException) {

@@ -131,6 +131,42 @@ internal object YamlReformatTables {
                 y("¦--- |\n¦  text\n¦---\n¦>\n¦  folded"),
                 y("¦--- |\n¦  text\n¦---\n¦>\n¦  folded"),
             ),
+            YamlRow("a tag then a scalar has one space", y("¦a: !t    x"), y("¦a: !t x")),
+            YamlRow("an anchor and a tag then a scalar", y("¦a: &x    !t    v"), y("¦a: &x !t v")),
+            YamlRow(
+                "an inline mapping after an indented dash with unit 4",
+                y("¦a:\n¦    -   b: 1\n¦        c: 2"),
+                y("¦a:\n¦    - b: 1\n¦      c: 2"),
+                size = 4,
+            ),
+            YamlRow(
+                "an alias key keeps the space before its colon",
+                y("¦a: &x    1\n¦*x : 2"),
+                y("¦a: &x 1\n¦*x : 2"),
+            ),
+            YamlRow("compact dashes stay with a flow after them", y("¦a:\n¦- 1\n¦b: [2]"), y("¦a:\n¦- 1\n¦b: [2]")),
+            YamlRow(
+                "a compact sequence after an indented mapping",
+                y("¦a:\n¦  b: 1\n¦c:\n¦- 1"),
+                y("¦a:\n¦  b: 1\n¦c:\n¦- 1"),
+            ),
+            YamlRow("a sequence in a compact sequence", y("¦a:\n¦- - x"), y("¦a:\n¦- - x")),
+            YamlRow(
+                "trailing spaces on the first line before a flow with a quoted scalar",
+                y("¦a: 1··\n¦b: [\n¦  \"x··\n¦\n¦  y\"]"),
+                y("¦a: 1\n¦b: [\n¦  \"x··\n¦\n¦  y\"]"),
+            ),
+            YamlRow(
+                "a sequence as an explicit key does not count as a sequence under a key",
+                y("¦a:\n¦- 1\n¦? - x\n¦: y"),
+                y("¦a:\n¦- 1\n¦? - x\n¦: y"),
+            ),
+            YamlRow(
+                "a mapping on the line after a dash that is not at column 0",
+                y("¦k:\n¦  -\n¦      a: 1"),
+                y("¦k:\n¦  -\n¦    a: 1"),
+            ),
+            YamlRow("a sequence in a sequence under a compact key", y("¦a:\n¦- x\n¦- - 1"), y("¦a:\n¦- x\n¦- - 1")),
         )
 
     val kubernetes =
@@ -205,6 +241,8 @@ internal object YamlReformatTables {
                 y("¦a:\n¦    b: \"x\n¦→  y\""),
                 y("¦a:\n¦  b: \"x\n¦···→  y\""),
             ),
+            YamlRow("a last line of spaces without a break", yNoEol("¦a:    1\n¦   "), y("¦a: 1")),
+            YamlRow("a comment ends at a lone carriage return", "a:  # c\r    b: 1\r", "a:  # c\r  b: 1\r"),
         )
 
     val comments =
@@ -267,6 +305,16 @@ internal object YamlReformatTables {
                 y("¦a:   1 # c\n¦b: 2").replace("\n", "\r\n"),
                 y("¦a: 1 # c\n¦b: 2").replace("\n", "\r\n"),
             ),
+            YamlRow(
+                "two comments in a row at the same depth",
+                y("¦a:\n¦    # one\n¦    # two\n¦    b: 1"),
+                y("¦a:\n¦  # one\n¦  # two\n¦  b: 1"),
+            ),
+            YamlRow(
+                "a deep comment before a deeper line goes with that line",
+                y("¦a:\n¦        # c\n¦    b: 1"),
+                y("¦a:\n¦  # c\n¦  b: 1"),
+            ),
         )
 
     val blockScalars =
@@ -301,6 +349,17 @@ internal object YamlReformatTables {
                 y("¦-     |\n¦        text\n¦-     a: >\n¦          folded"),
                 y("¦- |\n¦        text\n¦- a: >\n¦      folded"),
             ),
+            YamlRow(
+                "a tab inside a whitespace-only line of a block scalar is content",
+                y("¦a:\n¦    b: |\n¦        x\n¦        →\n¦        y"),
+                y("¦a:\n¦  b: |\n¦      x\n¦      →\n¦      y"),
+            ),
+            YamlRow("a tab line at the root level", y("¦a: |\n¦  x\n¦  →·\n¦  y"), y("¦a: |\n¦  x\n¦  →·\n¦  y")),
+            YamlRow(
+                "an empty line inside a block scalar stays empty",
+                y("¦a:\n¦ b: |\n¦   x\n¦\n¦   y"),
+                y("¦a:\n¦  b: |\n¦    x\n¦\n¦    y"),
+            ),
         )
 
     val multiLine =
@@ -324,6 +383,11 @@ internal object YamlReformatTables {
                 "a whitespace-only line in a quoted scalar is kept as written",
                 y("¦a:\n¦    b: \"one\n¦·····\n¦        two\""),
                 y("¦a:\n¦  b: \"one\n¦·····\n¦      two\""),
+            ),
+            YamlRow(
+                "a whitespace-only line with a tab in a quoted scalar is kept",
+                y("¦a:\n¦    b: \"x\n¦    →\n¦    y\""),
+                y("¦a:\n¦  b: \"x\n¦    →\n¦   y\""),
             ),
         )
 
@@ -374,6 +438,20 @@ internal object YamlReformatTables {
                 y("¦a: [k: 1, l: 2, \"m\": 3]"),
             ),
             YamlRow("closing brackets in a row", y("¦a: {b: {c: 1} }\n¦d: [ [1] ]"), y("¦a: {b: {c: 1}}\n¦d: [[1]]")),
+            YamlRow("a plain scalar with inner spaces in a flow", y("¦a: [x   y,  z]"), y("¦a: [x   y, z]")),
+            YamlRow("an empty value in a flow mapping", y("¦a: {k: ,  l: 1}"), y("¦a: {k:, l: 1}")),
+            YamlRow(
+                "trailing spaces after a quoted scalar that ends a line in a flow",
+                y("¦a: [\n¦  \"x\n¦  y\"··\n¦]"),
+                y("¦a: [\n¦  \"x\n¦  y\"\n¦]"),
+            ),
+            YamlRow(
+                "spaces after an anchor and a tag in a flow",
+                y("¦a: [&x   one,  !t   two]"),
+                y("¦a: [&x one, !t two]"),
+            ),
+            YamlRow("an alias before a comma in a flow", y("¦z: &x 1\n¦a: [*x,  b]"), y("¦z: &x 1\n¦a: [*x, b]")),
+            YamlRow("an alias directly before a comma", y("¦z: &x 1\n¦a: [*x,b]"), y("¦z: &x 1\n¦a: [*x, b]")),
         )
 
     val explicitKeys =
@@ -420,18 +498,117 @@ internal object YamlReformatTables {
             ),
             YamlRow(
                 "a block sequence as the value of an explicit key",
-                y("¦x:\n¦    ? a\n¦    : - p\n¦        - q\n¦    y: 1"),
+                y("¦x:\n¦    ? a\n¦    : - p\n¦        - q\n¦    y:    1"),
                 y("¦x:\n¦  ? a\n¦  : - p\n¦      - q\n¦  y: 1"),
             ),
             YamlRow(
                 "a multi-line flow value ends the explicit entry",
-                y("¦x:\n¦    ? a\n¦    : [1,\n¦        2]\n¦    y: 1"),
+                y("¦x:\n¦    ? a\n¦    : [1,\n¦        2]\n¦    y:    1"),
                 y("¦x:\n¦  ? a\n¦  : [1,\n¦      2]\n¦  y: 1"),
             ),
             YamlRow(
                 "the last line of a block scalar in an explicit entry and its blank lines",
                 y("¦x:\n¦    ? a\n¦    : |\n¦        t··\n¦·····\n¦\n¦        u··\n¦    y: 1"),
                 y("¦x:\n¦  ? a\n¦  : |\n¦      t··\n¦···\n¦\n¦      u··\n¦  y: 1"),
+            ),
+            YamlRow(
+                "a multi-line flow value closed on its own line",
+                y("¦x:\n¦    ? a\n¦    : [1,\n¦        2\n¦    ]\n¦    y:    1"),
+                y("¦x:\n¦  ? a\n¦  : [1,\n¦      2\n¦  ]\n¦  y: 1"),
+            ),
+            YamlRow(
+                "an entry after a block scalar in an explicit entry",
+                y("¦x:\n¦    ? a\n¦    : |··\n¦        t\n¦    y:    1"),
+                y("¦x:\n¦  ? a\n¦  : |\n¦      t\n¦  y: 1"),
+            ),
+            YamlRow(
+                "an explicit key without a value in a nested mapping",
+                y("¦a:\n¦    b:\n¦        ? x\n¦    c:    1"),
+                y("¦a:\n¦  b:\n¦    ? x\n¦  c: 1"),
+            ),
+            YamlRow(
+                "an explicit key without a value after a dash",
+                y("¦k:\n¦    -   ? x\n¦    -   y"),
+                y("¦k:\n¦  - ? x\n¦  - y"),
+            ),
+            YamlRow(
+                "an explicit key without a value before a comment line",
+                y("¦k:\n¦    -   ? x\n¦    # c\n¦    -   y"),
+                y("¦k:\n¦  - ? x\n¦  # c\n¦  - y"),
+            ),
+            YamlRow(
+                "an explicit key without a value before an entry",
+                y("¦x:\n¦    ? a\n¦    b:    1"),
+                y("¦x:\n¦  ? a\n¦  b: 1"),
+            ),
+            YamlRow(
+                "a set of explicit keys",
+                y("¦s: !!set\n¦    ? a\n¦    ? b\n¦t:   1"),
+                y("¦s: !!set\n¦  ? a\n¦  ? b\n¦t: 1"),
+            ),
+            YamlRow(
+                "a multi-line plain value ends the explicit entry",
+                y("¦x:\n¦    ? a\n¦    : one\n¦        two\n¦    y:    1"),
+                y("¦x:\n¦  ? a\n¦  : one\n¦      two\n¦  y: 1"),
+            ),
+            YamlRow(
+                "an alias on its own line ends the explicit entry",
+                y("¦z: &p 1\n¦x:\n¦    ? a\n¦    :\n¦        *p\n¦    y:    1"),
+                y("¦z: &p 1\n¦x:\n¦  ? a\n¦  :\n¦      *p\n¦  y: 1"),
+            ),
+            YamlRow(
+                "trailing spaces after a multi-line plain key go",
+                y("¦x:\n¦    ? one\n¦      two··\n¦    : v"),
+                y("¦x:\n¦  ? one\n¦    two\n¦  : v"),
+            ),
+            YamlRow(
+                "a colon with an empty value ends the explicit entry",
+                y("¦x:\n¦    ? a\n¦    :\n¦    y:    1"),
+                y("¦x:\n¦  ? a\n¦  :\n¦  y: 1"),
+            ),
+            YamlRow("an empty explicit key without a value", y("¦x:\n¦    ?\n¦    y:    1"), y("¦x:\n¦  ?\n¦  y: 1")),
+            YamlRow("an empty explicit key with a value", y("¦x:\n¦    ?\n¦    : v"), y("¦x:\n¦  ?\n¦  : v")),
+            YamlRow("a lone question mark at the end of the text", yNoEol("¦?"), yNoEol("¦?")),
+            YamlRow("a comment after the question mark at the end", yNoEol("¦? # c"), yNoEol("¦? # c")),
+            YamlRow(
+                "a comment right after the question mark without a space",
+                y("¦x:\n¦    ? #why\n¦      a\n¦    : b"),
+                y("¦x:\n¦  ? #why\n¦    a\n¦  : b"),
+            ),
+            YamlRow(
+                "an explicit key inside the value of an explicit entry",
+                y("¦x:\n¦    ? a\n¦    : - ? b\n¦        : c\n¦    y:    1"),
+                y("¦x:\n¦  ? a\n¦  : - ? b\n¦      : c\n¦  y: 1"),
+            ),
+            YamlRow(
+                "an empty explicit key after a complete entry",
+                y("¦x:\n¦    a: 1\n¦    ?\n¦    y:    1"),
+                y("¦x:\n¦  a: 1\n¦  ?\n¦  y: 1"),
+            ),
+            YamlRow(
+                "an empty item at the end of an explicit value",
+                y("¦x:\n¦    ? a\n¦    : - b\n¦      -\n¦y: 1"),
+                y("¦x:\n¦  ? a\n¦  : - b\n¦    -\n¦y: 1"),
+            ),
+            YamlRow(
+                "an empty explicit key as the value of an explicit entry",
+                y("¦x:\n¦    ? a\n¦    : ?\n¦y: 1"),
+                y("¦x:\n¦  ? a\n¦  : ?\n¦y: 1"),
+            ),
+            YamlRow(
+                "an entry after a nested explicit key",
+                y("¦x:\n¦    ? a\n¦    : ?\n¦    d:    1"),
+                y("¦x:\n¦  ? a\n¦  : ?\n¦  d: 1"),
+            ),
+            YamlRow(
+                "a block scalar of one line with trailing spaces in an explicit entry",
+                y("¦x:\n¦    ? a\n¦    : |\n¦        t··\n¦    y: 1"),
+                y("¦x:\n¦  ? a\n¦  : |\n¦      t··\n¦  y: 1"),
+            ),
+            YamlRow(
+                "an implicit key after a flow mapping with a question mark",
+                y("¦a: {?  x : y}\n¦b:    2"),
+                y("¦a: {? x: y}\n¦b: 2"),
             ),
         )
 }

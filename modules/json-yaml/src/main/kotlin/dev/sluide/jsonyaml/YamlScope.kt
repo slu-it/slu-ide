@@ -29,7 +29,7 @@ internal object YamlScope {
         val documentLines = {
             val first = lines.lineOf(docs[doc])
             val last = if (doc + 1 < docs.size) lines.lineOf(docs[doc + 1]) - 1 else lines.count - 1
-            if (first == 0 && last == lines.count - 1) null else YamlScopeLines(first, last, false)
+            YamlScopeLines(first, last, false)
         }
         val node = smallestNode(scan, docEvents[doc], selection) ?: return documentLines()
         return YamlScopeLines(lines.lineOf(node.start), lines.lineOf(maxOf(node.end - 1, node.start)), true)
@@ -82,8 +82,8 @@ internal object YamlScope {
         end: Int,
         selection: FormatScope,
     ): Span? {
-        if (start > selection.start || end < selection.end) return best
-        if (best != null && best.end - best.start <= end - start) return best
+        // the nodes that cover a selection nest, and a node is left after the ones inside it: the first is the smallest
+        if (best != null || start > selection.start || end < selection.end) return best
         return Span(start, end)
     }
 
