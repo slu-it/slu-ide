@@ -207,6 +207,14 @@ class YamlResolveTest {
     }
 
     @Test
+    fun `a local tag makes another key than none, a verbatim tag the same as its short form`() {
+        val base = "b: &b {x: q}\nd:\n  <<: *b\n"
+
+        assertEquals(2, (value(base + "  !local x: local\n", 1) as YamlMapping).entries.size)
+        assertEquals(2, (value(base + "  !<!local> x: local\n  !local x: other\n", 1) as YamlMapping).entries.size - 1)
+    }
+
+    @Test
     fun `a quoted key that a local plain key overrides is left out`() {
         val text = "b: &b {\"x\": q, y: 1}\nd:\n  <<: *b\n  x: local\n"
 

@@ -263,7 +263,6 @@ internal object YamlResolve {
                 val sources = if (isMergeKey(entry.key)) mergeSources(entry.value) else null
                 if (sources != null) {
                     for ((alias, target) in sources) {
-                        if (stopped) return
                         if (depth >= YamlParser.MAX_DEPTH) {
                             error = tooDeep
                             return
@@ -277,8 +276,9 @@ internal object YamlResolve {
                 if (merging != null) {
                     val id = keyId(entry)
                     if (id != null && (blocked.has(id) || !seen.add(id))) {
-                        // A left-out entry costs as much as a copied one: a merge of a big mapping is bounded too.
-                        if (!charge()) return
+                        // A left-out entry costs as much as a copied one: a merge of a big mapping is bounded too; the
+                        // next entry sees the cut.
+                        charge()
                         continue
                     }
                 }
@@ -356,7 +356,7 @@ internal object YamlResolve {
         private fun tagName(written: String): String =
             when {
                 written.startsWith("!!") -> Tag.PREFIX + written.removePrefix("!!")
-                written.startsWith("!<") && written.endsWith(">") -> written.substring(2, written.length - 1)
+                written.startsWith("!<") -> written.substring(2, written.length - 1)
                 else -> written
             }
     }
