@@ -191,6 +191,27 @@ class JsonSchemasTest {
     }
 
     @Test
+    fun `a choice listener hears each change until its handle is closed, which counts once however often it closes`() {
+        val schemas = JsonSchemas(SchemaStore(cache), SchemaTestRefs.copies())
+        val file = cache.resolve("a.json")
+        val told = CopyOnWriteArrayList<Path>()
+
+        val first = schemas.onChoiceChanged { told.add(it) }
+        val second = schemas.onChoiceChanged { }
+        assertEquals(2, schemas.choiceListeners)
+        schemas.choices.set(file, SchemaChoice(null))
+        assertEquals(listOf(file), told.toList())
+
+        first.close()
+        first.close()
+        assertEquals(1, schemas.choiceListeners, "closing twice counts once")
+        schemas.choices.set(file, null)
+        assertEquals(listOf(file), told.toList(), "a closed handle hears nothing")
+        second.close()
+        assertEquals(0, schemas.choiceListeners)
+    }
+
+    @Test
     fun `the default update is the store's, which has nothing to update in an empty cache`() {
         val schemas = JsonSchemas(SchemaStore(cache), SchemaTestRefs.copies())
 
