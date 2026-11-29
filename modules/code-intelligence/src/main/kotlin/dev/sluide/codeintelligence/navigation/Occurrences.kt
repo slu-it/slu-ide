@@ -14,7 +14,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /** The overlay layer of the occurrences of the name at the caret. */
 internal const val OCCURRENCE_LAYER = "ci-occurrence"
 
-private val OCCURRENCE_CSS: String =
+internal val OCCURRENCE_CSS: String =
     checkNotNull(OccurrencesFeature::class.java.getResource("occurrences.css")).toExternalForm()
 
 /** What an [OccurrenceModel] needs of the editor and the server. */

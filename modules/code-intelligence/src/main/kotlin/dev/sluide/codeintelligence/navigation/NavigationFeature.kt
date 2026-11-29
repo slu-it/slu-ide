@@ -87,7 +87,7 @@ internal class NavigationFeature(
 }
 
 /** A context menu item showing [keys] (bound by the editor, not installed here), disabled with [blocker] if any. */
-private fun menuItem(
+internal fun menuItem(
     label: String,
     keys: KeyCombination,
     blocker: String?,
