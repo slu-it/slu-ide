@@ -72,11 +72,14 @@ The written view still never expands aliases. A per-tab **Resolved** toggle (`Pr
 preview is per view through `newPreview()`) renders the same parse with `YamlResolve` applied: aliases replaced by
 copies of their anchored nodes, `<<` merges applied, recursive aliases kept. The expansion is built top-down against the
 parser's 100 000-node cap and depth 200, charging every node, every alias of a merge and every merged entry it leaves
-out, and against a 10 000 000-character budget for copied scalars, keys and notes (a merge bomb, or a long scalar
-copied thousands of times, ends before its expansion exists; no full expansion is ever built). Merge keys are compared
-as SnakeYAML's composer does, by resolved tag and text. Copies carry their origin for the layout (a dimmer row class,
-a `from *name` note); folds are kept per mode, copied paths use `~2` segments (a written pointer segment never starts
-so), and Copy Formatted and the formatted text stay the written file's.
+out, so a merge bomb ends before its expansion exists (no full expansion is ever built); copies share the strings they
+copy. Fold paths repeat every key above them, so a long key under many folds could still make a huge page: both views
+stop writing a page at 20 000 000 characters of tree (`HtmlSink` counts what it appends, attributes and paths
+included) and end it with a note. Merge keys are compared by resolved tag and text, which is not SnakeYAML's rule
+(constructed values: `0x1F` and `31`, `yes` and `true` and equal collection keys are one key there, not here). Copies
+carry their origin for the layout (a dimmer row class, a `from *name` note); folds are kept per mode, copied paths use
+`~2` segments (a written pointer segment never starts so), and Copy Formatted and the formatted text stay the written
+file's.
 
 ## Consequences
 - YAML opens in Split with the source focused, like JSON and XML; workflows keep their graph viewer.

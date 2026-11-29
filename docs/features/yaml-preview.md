@@ -55,8 +55,10 @@ YAML files show their highlighted source with a formatted, foldable view beside 
   - A `<<` key (plain, untagged) with an alias of a mapping, or a sequence of such aliases, is replaced by those
     mappings' entries, at its place: local keys win, in a sequence earlier mappings win over later ones, overridden
     keys are left out, and merges inside a merged mapping apply too. Any other `<<` entry stays as written, its
-    value too (aliases in it are not replaced). Keys are the same as in SnakeYAML's composer: by tag and text, so a
-    quoted `"x"` and a plain `x` are one key, `"on"` and `on` are not (`on` is a boolean); `0x1F` and `31` stay two.
+    value too (aliases in it are not replaced). Keys are the same by tag and text: a quoted
+    `"x"` and a plain `x` are one key, `"on"` and `on` are not (a plain `on` is a boolean). Unlike in SnakeYAML, whose
+    composer compares constructed values, `0x1F` and `31`, `yes` and `true`, and equal collection keys count as
+    different keys.
   - An alias inside the node it refers to, directly or through other aliases, stays `*name` and shows "(recursive)".
   - Alias keys (`*a : v`) stay as written. Anchors stay where they are defined; copies do not repeat them (tags stay).
   - Copied content is dimmer and the first line of each copied entry or item (or of a key whose value is an alias)
@@ -67,13 +69,15 @@ YAML files show their highlighted source with a formatted, foldable view beside 
   - The caps below count the expansion, so a YAML bomb ends before it exists (a billion-laughs file in milliseconds).
     Every copied node counts towards the 100 000 nodes, and so does every alias of a merge and every entry a merge
     leaves out. Merging counts as nesting: a chain of merges deeper than 200 is an error.
-  - Besides, at most 10 000 000 characters of copied scalar text, keys and `from` notes are shown (a copied key counts
-    once per nesting level, as the fold paths under it repeat it). Either cap ends the page at the note "Showing the
-    first 100 000 nodes." (the size cap shows the same note); the source and the written view show everything.
+  - The page cap below holds for the expansion too, so copies of a long scalar or key end at it. The node cap ends the
+    page at the note "Showing the first 100 000 nodes."
   - **Copy Formatted always copies the file as written**, never the resolved form.
 - **Safe by design:** tags never create objects, and aliases are only expanded in the Resolved view, within the node
   cap, so YAML bombs and type gadgets do nothing.
 - **Large files:** at most 100 000 nodes are shown (in the Resolved view the expanded ones too), and nesting deeper
-  than 200 levels is an error; a note or notice says so. The source always shows everything.
+  than 200 levels is an error; a note or notice says so. A page, written or resolved, also holds at most 20 000 000
+  characters of tree (rows, attributes and fold paths, which repeat the keys above them): the row that would pass
+  that is left out with all after it, and the note "Showing the first part of the page: its size limit was reached."
+  shows. The source always shows everything.
 
 YAML content that is not on disk (`ContentFileViewer`, e.g. a decrypted file) is shown by the same preview; its path is virtual and never read.
