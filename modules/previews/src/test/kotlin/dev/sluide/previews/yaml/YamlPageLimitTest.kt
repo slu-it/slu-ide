@@ -101,7 +101,11 @@ class YamlPageLimitTest {
     }
 
     private val mixed =
-        "k1:\n  - 1\nk2: x\n? [a, [b]]\n: [y]\n${"long".repeat(60)}: 1\nk4:\n  - 4\nk5: z\n"
+        "k1:\n  - 1\nk2: x\n? [a, [b]]\n: [y]\n" +
+            // A complex key whose own row is long, so that what follows it would still fit where it was cut.
+            "? &${"a".repeat(400)} [a]\n: [y]\n? &${"b".repeat(400)} [a]\n: x\n" +
+            "ml: |\n  ${"m".repeat(300)}\n  s\n" +
+            "${"long".repeat(60)}: 1\nk4:\n  - 4\nk5: z\n"
 
     /** The rows of the tree: what the sink wrote, between its opening `div` and the closing one (before the note). */
     private fun rows(html: String): String {

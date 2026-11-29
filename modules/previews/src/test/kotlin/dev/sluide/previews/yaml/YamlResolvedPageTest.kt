@@ -6,6 +6,7 @@ import org.jsoup.nodes.Element
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The page of the resolved view ([YamlRenderer.render] with `resolved`), laid out by [YamlLayout]. */
@@ -227,6 +228,7 @@ class YamlResolvedPageTest {
     fun `an empty or blank text is an empty file also when resolved`() {
         assertEquals("Empty file", page("").selectFirst("p.fold-note")?.text())
         assertEquals("Empty file", page(" \n").selectFirst("p.fold-note")?.text())
+        assertNull(page("").getElementById("fold-state"))
     }
 
     @Test
