@@ -83,8 +83,8 @@ internal class YamlAnchorWalk(
                 var end = offsets.offset(event.endMark)
                 // a block scalar's end mark is behind its trailing line breaks
                 while (end > start && text[end - 1].isWhitespace()) end--
-                // the empty value of a `? key` has its marks at the next token: it does not extend the node (an empty scalar
-                // always has a `?`, `:`, `-` or `---` before it, so start is above 0)
+                // the empty value of a `? key` has its marks at the next token: it does not extend the node
+                // (an empty scalar always has a `?`, `:`, `-` or `---` before it, so start is above 0)
                 if (end > start || !text[start - 1].isWhitespace()) lastEnd = end
                 if (event.anchor != null) define(event.anchor, start, end)
             }
