@@ -390,7 +390,11 @@ class RequiredFixTest {
             "{\n  \"k\": 1, /* c */ \"j\": 2,\n  \"n\": 0\n}",
             fix("{\"k\": 1, /* c */ \"j\": 2}", a("n")),
         )
-        // members that stand on lines of their own stay
+        // members that stand on lines of their own keep their lines, blank lines and indentation
+        assertEquals(
+            "{\n \"a\": 1,\n\n    \"b\": 2,\n  \"q\": 3,\n  \"n\": 0\n}",
+            fix("{\n \"a\": 1,\n\n    \"b\": 2,\n  \"q\": 3\n}", a("n")),
+        )
         assertEquals(
             "{\n  \"k\": 1,\n  \"j\": 2,\n  \"n\": 0\n}",
             fix("{\n  \"k\": 1,\n  \"j\": 2\n}", a("n")),
