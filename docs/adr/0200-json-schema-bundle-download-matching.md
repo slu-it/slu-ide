@@ -152,6 +152,39 @@ through a thread-local set around the library call; neither case skips a pattern
 compile passes. A schema the library cannot load or run gives no findings. Remote loading is off in the registry; a
 `$ref` to a file or a web address is never read.
 
+### Completion and hover
+The walker (`walk/`, internal) reads the raw schema JSON (Jackson tree), not the validator's model, which the library
+does not expose. A `SchemaIndex` per schema (cached per store and `ref.id`, 12 entries, rebuilt when the text changes)
+finds `$id` (also nested ones) and `$anchor`, resolves `$ref` by `#/pointer`, anchor, absolute or relative address,
+loading other files through `SchemaTexts` only (at most 100 files; never the network; a relative ref in a local
+schema file is not followed). `schemasAt(path, instance)` descends through `properties`, `patternProperties`,
+`additionalProperties`, `items`/`prefixItems`/`additionalItems` and expands each node through `$ref`, `allOf`,
+`anyOf`/`oneOf` (union), `if`/`then`/`else` (all three) and `dependentSchemas`/`dependencies`; a visited set of
+(node, base), a depth of 64 and 2000 nodes bound it. Draft-07 and older ignore the siblings of a `$ref` for structure
+(2019-09 and 2020-12 keep them), but the title, description and default beside it still document the property
+(the bundled workflow schema puts them there). With the document's tree a `oneOf`/`anyOf` branch whose string
+`const`/`enum` discriminator differs from the instance is left out; if that leaves no branch, all stay.
+
+Insert rules. KEY: JSON `"key": ` always in full (the replace range of the place covers the typed quote and an
+auto-closed one); YAML `key: `. A scalar `default` (string, number, boolean) follows: JSON-encoded, in YAML plain where
+it reads back as the same string, double-quoted otherwise (`yes`, `1`, `2020-01-02`, a leading indicator, `: `, ` #`).
+A YAML key whose schema is only an object, or only an array, and has no scalar default inserts `key:`, a line break,
+the member indent and two spaces (`- ` added for an array); JSON inserts `"key": ` only. YAML keys are quoted only when
+plain would not parse. Items: properties in schema order, `deprecated` last, detail the types (`enum` for a limited
+value). VALUE: `enum`/`const` scalars, `true`/`false` for a boolean type, `null` for a null type, a scalar default
+(not `""`) first. Scalar-item rule: a KEY place whose path ends in an index and that has no keys yet also offers the
+VALUE items of that index's schema after the keys (`on: [pu` in a workflow); an empty list item (`- `) is a VALUE
+place and offers values only.
+
+Hover: the innermost key, value or item at the offset gives bold title (else the key), description, `Type:`,
+`Default:`, `Allowed:` (first 20) and `Schema: <name>`; the root needs a title or description. "Add required keys"
+inserts one line per missing key (placeholder: default, first enum value, `""`/`0`/`false`/`{}`/`[]`/`null` by the
+first type) at the end of the object in its layout: JSON commas, a trailing comma kept, member indentation of the
+existing members (parent plus one unit for an empty object), comments at the end of the line stay, a one-line object
+becomes multi-line; YAML block: below the last member at its column; YAML flow: inside the braces. Line breaks follow
+the text. Limits: a `patternProperties` regex is run unbounded on a key (short); line breaks inserted by completion
+are `\n`.
+
 ## Rejected
 - **Language servers** (the YAML and JSON servers of VS Code): Node, a process per window, their own fetching of
   schemas (no control of hosts) and no seam for our hover and completion documentation.
