@@ -14,6 +14,9 @@ package dev.sluide.jsonyaml
  * that item yet (`- na‸`, `[na‸`, `on: [pu‸`), is also the scalar item itself: the word being typed may be an item
  * value, so a consumer offers the item schema's enum, const and boolean values there as well as its keys.
  *
+ * [flow] is true for a YAML place inside a flow collection (`{...}` or `[...]`): there a key cannot start a block
+ * line, and `,`, `[`, `]`, `{` and `}` end a plain scalar. Always false for JSON.
+ *
  * Known limit (JSON): a new key after the last member, before the comma is typed (`{"a": 1 "‸`), gives no place.
  */
 data class CompletionPlace(
@@ -25,6 +28,7 @@ data class CompletionPlace(
     val presentKeys: Set<String>,
     val quoted: Boolean,
     val indent: String,
+    val flow: Boolean = false,
 ) {
     enum class Role { KEY, VALUE }
 }

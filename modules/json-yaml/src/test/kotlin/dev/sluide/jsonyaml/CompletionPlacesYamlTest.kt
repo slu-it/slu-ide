@@ -358,4 +358,36 @@ class CompletionPlacesYamlTest {
             )
         assertEquals(setOf("k"), found?.presentKeys)
     }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+        delimiter = '|',
+        quoteCharacter = '`',
+        value = [
+            """‸|false""",
+            """ke‸|false""",
+            """a: ‸|false""",
+            """- ‸|false""",
+            """- na‸|false""",
+            """a:\n  b: {x: 1}\n  ‸|false""",
+            """a: [1, 2]\nb: ‸|false""",
+            """a: [‸|true""",
+            """a: {‸|true""",
+            """a: {x: ‸|true""",
+            """a: {x: 1, ‸|true""",
+            """a: [b, ‸|true""",
+            """a: [\n  b,\n  ‸|true""",
+            """a: {x: [‸|true""",
+            """a: {"k‸|true""",
+        ],
+    )
+    fun `a place knows whether it stands in a flow collection`(
+        marked: String,
+        flow: Boolean,
+    ) {
+        val raw = unescape(marked)
+        val caret = raw.indexOf('‸')
+        val found = CompletionPlaces.at(raw.removeRange(caret, caret + 1), caret, true, null)
+        assertEquals(flow, found?.flow, marked)
+    }
 }

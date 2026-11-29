@@ -43,6 +43,7 @@ internal object YamlCompletionPlaces {
         val start: Int,
         val quoted: Boolean,
         val indent: String,
+        val flow: Boolean = false,
     )
 
     fun at(
@@ -142,7 +143,7 @@ internal object YamlCompletionPlaces {
                     return null
                 }
             }
-        return Target(role, start, quoteStart >= 0, text.substring(lineStart, indentEnd))
+        return Target(role, start, quoteStart >= 0, text.substring(lineStart, indentEnd), flow = true)
     }
 
     private fun placeOf(
@@ -176,6 +177,7 @@ internal object YamlCompletionPlaces {
             keys,
             target.quoted,
             target.indent,
+            target.flow,
         )
     }
 
