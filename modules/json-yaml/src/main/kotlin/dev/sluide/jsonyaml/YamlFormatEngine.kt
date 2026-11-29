@@ -16,11 +16,11 @@ internal class YamlFormatEngine(
         cancelled: () -> Boolean,
     ): FormatOutcome? {
         if (cancelled()) return null
-        if (isBlank(text)) return FormatOutcome.Unchanged
+        if (isBlankText(text)) return FormatOutcome.Unchanged
         val scan =
             when (val result = YamlScanner.scan(text, cancelled)) {
                 YamlScanResult.Cancelled -> return null
-                YamlScanResult.TooDeep -> return FormatOutcome.Refused(TOO_DEEP)
+                YamlScanResult.TooDeep -> return FormatOutcome.Refused(FormatRefusals.TOO_DEEP)
                 is YamlScanResult.SyntaxError -> return FormatRefusals.syntaxError(text, result.offset)
                 is YamlScanResult.Ok -> result.scan
             }
@@ -56,11 +56,6 @@ internal class YamlFormatEngine(
         return if (stopped) null else outcome
     }
 
-    private fun isBlank(text: String): Boolean {
-        for (i in JsonLines.bomLength(text) until text.length) if (!text[i].isWhitespace()) return false
-        return true
-    }
-
     /**
      * The caret counted in significant characters from [start]; right after a character it stays right after it
      * (not on the next token, which is on another line when the whitespace in between goes).
@@ -74,9 +69,5 @@ internal class YamlFormatEngine(
         val afterCharacter =
             caret > start && !text[caret - 1].isWhitespace() && (caret == text.length || text[caret].isWhitespace())
         return if (afterCharacter) CaretAnchor(count - 1, 1) else CaretAnchor(count)
-    }
-
-    private companion object {
-        const val TOO_DEEP = "The text is nested deeper than 200 levels."
     }
 }

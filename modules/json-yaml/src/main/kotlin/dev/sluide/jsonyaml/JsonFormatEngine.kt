@@ -47,15 +47,10 @@ internal class JsonFormatEngine(
         dialect: JsonDialect,
     ): FormatOutcome? {
         if (request.cancelled()) return null
-        if (isBlank(request.text)) return FormatOutcome.Unchanged
+        if (isBlankText(request.text)) return FormatOutcome.Unchanged
         return FormatFinish.guarded {
             if (dialect == JsonDialect.LINES) lines(request) else document(request, dialect == JsonDialect.STRICT)
         }
-    }
-
-    private fun isBlank(text: String): Boolean {
-        for (i in JsonLines.bomLength(text) until text.length) if (!text[i].isWhitespace()) return false
-        return true
     }
 
     private fun document(

@@ -4,6 +4,9 @@ package dev.sluide.jsonyaml
 internal object FormatRefusals {
     const val TOO_LARGE = "The result would be larger than 64 MiB."
 
+    /** YAML nested deeper than [YamlChecks.MAX_DEPTH] levels. */
+    val TOO_DEEP = "The text is nested deeper than ${YamlChecks.MAX_DEPTH} levels."
+
     /** "Line N has a syntax error." for the error at [offset] of [text] (N is 1-based). */
     fun syntaxError(
         text: String,

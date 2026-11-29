@@ -38,3 +38,9 @@ internal fun FormatScope?.effective(length: Int): FormatScope? {
     val to = end.coerceIn(0, length)
     return if (to > from) FormatScope(from, to) else null
 }
+
+/** Whether [text] holds nothing but whitespace (after a byte order mark): there is nothing to format. */
+internal fun isBlankText(text: String): Boolean {
+    for (i in JsonLines.bomLength(text) until text.length) if (!text[i].isWhitespace()) return false
+    return true
+}

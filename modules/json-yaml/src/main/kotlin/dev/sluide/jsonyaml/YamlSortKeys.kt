@@ -42,9 +42,7 @@ internal class YamlSortKeys(
             return FormatRefusals.syntaxError(text, yamlProblem(e, offsets, text.length).offset)
         }
         if (model.tooDeep) {
-            return FormatOutcome.Refused(
-                "The text is nested deeper than ${YamlChecks.MAX_DEPTH} levels.",
-            )
+            return FormatOutcome.Refused(FormatRefusals.TOO_DEEP)
         }
         var start = 0
         var end = text.length
