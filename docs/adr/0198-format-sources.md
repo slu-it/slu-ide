@@ -105,7 +105,9 @@ the format, computed in the background, applied as a user edit.
     stays where it is, because the indentation before a moved comment stays in its slot and would land on another key;
     separators, commas and blank lines stay by position; YAML `<<` stays first, mappings with non-scalar keys keep their
     order, flow mappings and every document are sorted, and an `*alias` that would come before its `&anchor` refuses the
-    action.
+    action ("Sorting would put *name before &name."), as does an alias that reads a collection holding an alias to one
+    of its own open ancestors ("Sort Keys can't check aliases to self-referencing anchors; nothing was changed."), whose
+    fingerprint says only relatively where it points.
 
 Rejected:
 - **Copy Formatted's or the converters' writers:** they parse into Jackson trees and lose comments, flow style and
