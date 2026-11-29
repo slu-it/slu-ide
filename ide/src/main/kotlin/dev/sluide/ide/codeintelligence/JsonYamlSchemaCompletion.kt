@@ -1,0 +1,73 @@
+package dev.sluide.ide.codeintelligence
+
+import dev.sluide.codeintelligence.CompletionSource
+import dev.sluide.codeintelligence.SourceCompletion
+import dev.sluide.codeintelligence.SourceCompletions
+import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.jsonschema.DocumentHints
+import dev.sluide.jsonschema.SchemaCompletion
+import dev.sluide.jsonyaml.CompletionPlaces
+import dev.sluide.jsonyaml.isYamlFile
+import dev.sluide.jsonyaml.jsonDialectOf
+import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
+
+/**
+ * Completion of JSON and YAML editors from the schema of the document at the caret (ADR 0200): keys and enum values.
+ * Reads the text and caret on the FX thread, where it is called; the answer comes from a virtual thread. The future
+ * always completes normally, with no items on any failure.
+ */
+internal class JsonYamlSchemaCompletionSource(
+    private val schemas: JsonSchemas,
+    private val projectFolder: () -> Path?,
+    private val yaml: Boolean,
+) : CompletionSource {
+    override val triggerCharacters: List<String> get() = if (yaml) super.triggerCharacters else listOf("\"")
+
+    override fun complete(
+        editor: ExtensibleCodeEditor,
+        caret: Int,
+    ): CompletableFuture<SourceCompletions> {
+        val file = editor.file.value
+        val text = editor.text
+        val folder = projectFolder()
+        val future = CompletableFuture<SourceCompletions>()
+        Thread.startVirtualThread { future.complete(schemaCompletions(schemas, file, text, caret, folder)) }
+        return future
+    }
+}
+
+/** The items at [caret] of [text] of [file], never failing: none for a text over [SCHEMA_TEXT_LIMIT] or without a schema. */
+internal fun schemaCompletions(
+    schemas: JsonSchemas,
+    file: Path,
+    text: String,
+    caret: Int,
+    root: Path?,
+): SourceCompletions {
+    val none = SourceCompletions(caret, emptyList())
+    if (text.length > SCHEMA_TEXT_LIMIT) return none
+    return try {
+        val yaml = isYamlFile(file)
+        val place = CompletionPlaces.at(text, caret, yaml, jsonDialectOf(file)) ?: return none
+        // the tree may be empty while typing: the schema is then found from the file alone, and no document narrows it
+        val docs = schemaTrees(file, text) { false }
+        val refs =
+            if (docs.isEmpty()) {
+                schemas.schemasForHints(file, text, List(place.document + 1) { NO_HINTS }, root)
+            } else {
+                schemas.schemasFor(file, text, docs, root)
+            }
+        val ref = refs.getOrNull(place.document) ?: return none
+        val doc = docs.getOrNull(place.document)
+        val items =
+            SchemaCompletion.items(schemas.store, ref, doc, place, yaml).map {
+                SourceCompletion(it.label, it.insert, it.detail, it.doc, place.replaceEnd)
+            }
+        SourceCompletions(place.replaceStart, items)
+    } catch (_: Exception) {
+        none
+    }
+}
+
+private val NO_HINTS = DocumentHints(null, null, null)
