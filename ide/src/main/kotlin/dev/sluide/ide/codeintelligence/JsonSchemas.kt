@@ -5,7 +5,6 @@ import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaMatcher
-import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.jsonyaml.JsonDocument
@@ -250,16 +249,6 @@ class JsonSchemas internal constructor(
         choice: SchemaChoice? = choices[file],
     ): List<SchemaRef?> {
         val inside = root?.takeIf { file.toAbsolutePath().normalize().startsWith(it.toAbsolutePath().normalize()) }
-        return matcher.match(file, text, hints, choice?.let(::downloadedNow), inside)
-    }
-
-    /** A chosen catalog entry stored as not available is downloaded now when the cache holds it. */
-    private fun downloadedNow(choice: SchemaChoice): SchemaChoice {
-        val ref = choice.ref ?: return choice
-        return if (ref.source == SchemaOrigin.NOT_AVAILABLE && store.isAvailable(ref)) {
-            SchemaChoice(ref.copy(source = SchemaOrigin.DOWNLOADED))
-        } else {
-            choice
-        }
+        return matcher.match(file, text, hints, choice, inside)
     }
 }

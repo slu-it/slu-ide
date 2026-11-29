@@ -254,6 +254,16 @@ class SchemaMatcherTest {
         assertEquals(renovate.copy(source = SchemaOrigin.DOWNLOADED), one("a.json", hint = withSchema(renovate.url!!)))
     }
 
+    @Test
+    fun `a chosen catalog entry whose file is in the cache is a downloaded ref`() {
+        val renovate = entry("Renovate")
+        assertEquals(renovate, one("a.json", choice = SchemaChoice(renovate)))
+        seedCache(renovate.url!!, """{"title":"Renovate"}""")
+
+        assertEquals(renovate.copy(source = SchemaOrigin.DOWNLOADED), one("a.json", choice = SchemaChoice(renovate)))
+        assertNull(one("a.json", choice = SchemaChoice(null)))
+    }
+
     private fun seedCache(
         url: String,
         text: String,

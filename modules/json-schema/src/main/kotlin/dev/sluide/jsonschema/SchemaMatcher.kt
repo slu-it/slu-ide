@@ -28,7 +28,7 @@ class SchemaMatcher(
         choice: SchemaChoice?,
         root: Path?,
     ): List<SchemaRef?> {
-        if (choice != null) return hints.map { choice.ref }
+        if (choice != null) return hints.map { choice.ref?.let(::withCache) }
         val modelines = YamlModelines.scan(text, hints.size - 1)
         val byPath by lazy { catalog.forPath(file.toAbsolutePath().normalize().toString())?.let(::withCache) }
         return hints.mapIndexed { index, hint ->
@@ -67,6 +67,7 @@ class SchemaMatcher(
             }
         }
 
+    /** A catalog entry stored as not available is downloaded now when the cache holds its file. */
     private fun withCache(ref: SchemaRef): SchemaRef =
         if (ref.source == SchemaOrigin.NOT_AVAILABLE && store.isAvailable(ref)) {
             ref.copy(source = SchemaOrigin.DOWNLOADED)
