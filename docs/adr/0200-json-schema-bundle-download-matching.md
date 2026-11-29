@@ -98,6 +98,38 @@ JSON at 1-3 ms against package.json's schema and 20-40 ms against the worst case
 `^(.*a){25}$`), and its draft support covers 04 to 2020-12. Completion and hover walk the schema in our own code.
 P3 owns the dependency; its first use is the validation.
 
+### Validation
+`SchemaValidation.validate(store, ref, doc, text, cancelled)` (package `validate/`) turns our value tree into a Jackson
+node iteratively (an `ALIAS` becomes a null node and every error at that place is dropped afterwards, so it "validates
+as anything" without failing `required`; a number we cannot read, `.inf`, is treated the same), runs the compiled schema
+(cached per `SchemaRef.id` in the store's compiler, 32 at most, least recently used out first, thread-safe) and maps
+what is left to `SchemaFinding`s: ranges by the value's offsets (a key for an unknown property, the first character of
+the object for missing keys, one finding per object listing them), messages in our words for type, required, enum,
+const, unknown keys, min/max, lengths, counts and `pattern`, the library's message cut at 200 characters otherwise,
+never the library's text for an enum (its message embeds the whole list: ours shows ten values and "…"). The library
+reports every failed branch, so the errors are filtered by exact rules, in this order:
+
+1. **`oneOf`/`anyOf`**, deepest groups first. Per application of the keyword, the branch that got furthest stays: the
+   one whose deepest error is at the deepest instance location (an unknown key counts one step below its object),
+   then the one with the fewest errors; its errors replace the head's. When the best two are equal on both counts, the
+   branch errors go and one summary stands at the value, "Does not match any of the allowed forms". `oneOf` reports a
+   head error of its own, `anyOf` does not: its applications are told apart by the instance location the evaluation
+   path leads to (`properties`, `items` and the like are one step, combinators and `$ref` none).
+2. **`unevaluatedProperties`/`unevaluatedItems`** are dropped when any other error lies below that object or array:
+   the failing sibling made the library forget the keys it had evaluated (compose-spec reports valid keys that way).
+   The cost: a real unknown key beside such a failure shows once the other mistake is fixed.
+3. **Repeats**: one error per instance location, keyword and key.
+
+Limits: 50 million evaluation steps (a 5 MB text of plain objects validates in about 0.1 s warm; the library has no
+cancel hook, so the step budget bounds how long a cancel waits and `cancelled` is asked before the work, after the
+tree and after the check), evaluation depth 1000 (a recursive schema costs two per nesting level, so the 200 levels a
+text may nest fit; a `$ref` loop ends here with `ValidationLimitExceededException`, the `StackOverflowError` is
+caught as well), each `pattern` match 200 ms through a `CharSequence` that reads the clock every 4096 reads (a pattern
+that runs out passes from then on and is logged once, without pattern or text; a pattern the JDK cannot compile
+passes), at most 1000 findings (the first in the text). A schema the library cannot load or run (a part that is
+neither bundled nor cached, a loop, a budget) gives no findings. Remote loading is off in the registry; a `$ref` to a
+file or a web address is never read.
+
 ## Rejected
 - **Language servers** (the YAML and JSON servers of VS Code): Node, a process per window, their own fetching of
   schemas (no control of hosts) and no seam for our hover and completion documentation.
