@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 /** Corners of the walker, the index and the scope that the main tests do not reach: odd keyword types and identity. */
 class SchemaWalkerEdgeTest {
@@ -223,5 +225,41 @@ class SchemaWalkerEdgeTest {
             listOf("B"),
             walker.schemasAt(listOf(key("a"))).mapNotNull { it.node.get("title")?.stringValue() },
         )
+    }
+
+    @Test
+    fun `a draft-04 id opens a resource like a dollar id`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'id':'https://x.test/sub.json','definitions':{'in':{'title':'Inner'}},
+                'properties':{'p':{'§ref':'#/definitions/in'}}},'b':{'§ref':'https://x.test/sub.json'}},
+                'definitions':{'in':{'title':'Outer'}}}""",
+            )
+        assertEquals(listOf("Inner"), titles(schema, listOf(key("a"), key("p"))))
+        assertEquals(listOf("Inner"), titles(schema, listOf(key("b"), key("p"))))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["enum", "const", "default", "examples"])
+    fun `an id or anchor inside a value is data and registers nothing`(keyword: String) {
+        val data =
+            """{'i':{'§id':'https://x.test/real.json','title':'Shadow'},'n':{'§anchor':'x','title':'ShadowAnchor'}}"""
+        val value = if (keyword == "enum" || keyword == "examples") "[$data]" else data
+        val schema =
+            j("""{'properties':{'a':{'§ref':'#x'},'b':{'§ref':'https://x.test/real.json'}},'$keyword':$value}""")
+        val real = "https://x.test/real.json" to j("""{'title':'Real'}""")
+        assertEquals(emptyList<String>(), titles(schema, listOf(key("a")), null, real))
+        assertEquals(listOf("Real"), titles(schema, listOf(key("b")), null, real))
+    }
+
+    @Test
+    fun `a property named like a data keyword is still a schema position`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'§ref':'#x'},'default':{'§anchor':'x','title':'Found'},
+                'enum':{'properties':{'deep':{'§anchor':'y','title':'Deep'}}},'b':{'§ref':'#y'}}}""",
+            )
+        assertEquals(listOf("Found"), titles(schema, listOf(key("a"))))
+        assertEquals(listOf("Deep"), titles(schema, listOf(key("b"))))
     }
 }

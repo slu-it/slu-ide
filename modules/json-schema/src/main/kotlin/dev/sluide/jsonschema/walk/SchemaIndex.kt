@@ -34,7 +34,7 @@ internal class SchemaIndex private constructor(
         base: String,
         node: JsonNode,
     ): String {
-        val id = node.get("\$id")?.takeIf { it.isString }?.stringValue() ?: return base
+        val id = idOf(node) ?: return base
         return if (id.startsWith("#")) base else resolveUri(base, id) ?: base
     }
 
@@ -109,21 +109,28 @@ internal class SchemaIndex private constructor(
         return null
     }
 
+    /** A node of the scan: [names] when it is a map from names to schemas, not a schema (`properties`, `$defs`, ...). */
+    private data class Scan(
+        val node: JsonNode,
+        val base: String,
+        val names: Boolean,
+    )
+
     // Call under the lock, or from the constructor.
     private fun register(resource: SchemaResource): SchemaScope {
         val rootScope = SchemaScope(resource.root, resource.uri, resource)
         registry.putIfAbsent(strip(resource.uri), rootScope)
-        val stack = ArrayDeque<Pair<JsonNode, String>>()
-        stack.add(resource.root to resource.uri)
+        val stack = ArrayDeque<Scan>()
+        stack.add(Scan(resource.root, resource.uri, false))
         while (stack.isNotEmpty()) {
-            val (node, base) = stack.removeLast()
-            if (node.isArray) {
-                node.values().forEach { if (it.isContainer) stack.add(it to base) }
+            val (node, base, names) = stack.removeLast()
+            if (node.isArray || names) {
+                node.values().forEach { if (it.isContainer) stack.add(Scan(it, base, false)) }
                 continue
             }
             val own = SchemaScope(node, base, resource)
             var inner = base
-            val id = node.get("\$id")?.takeIf { it.isString }?.stringValue()
+            val id = idOf(node)
             if (id != null && id.startsWith("#")) {
                 registry.putIfAbsent(strip(base) + id, own)
             } else if (id != null) {
@@ -134,12 +141,14 @@ internal class SchemaIndex private constructor(
             }
             for (key in ANCHORS) {
                 node
-                    .get(
-                        key,
-                    )?.takeIf { it.isString }
+                    .get(key)
+                    ?.takeIf { it.isString }
                     ?.let { registry.putIfAbsent(strip(inner) + "#" + it.stringValue(), own) }
             }
-            node.values().forEach { if (it.isContainer) stack.add(it to inner) }
+            // what lies below a data keyword is a value of the instance, not a schema
+            for ((key, value) in node.properties()) {
+                if (value.isContainer && key !in DATA) stack.add(Scan(value, inner, key in NAME_MAPS))
+            }
         }
         return rootScope
     }
@@ -147,6 +156,14 @@ internal class SchemaIndex private constructor(
     companion object {
         private const val MAX_FILES = 100
         private val ANCHORS = listOf("\$anchor", "\$dynamicAnchor")
+        private val DATA = setOf("enum", "const", "default", "examples")
+        private val NAME_MAPS =
+            setOf("properties", "patternProperties", "\$defs", "definitions", "dependentSchemas", "dependencies")
+
+        /** The `$id` of a schema node, or the `id` of a draft-04 one; null when it is no string. */
+        private fun idOf(node: JsonNode): String? =
+            (node.get("\$id")?.takeIf { it.isString } ?: node.get("id")?.takeIf { it.isString })?.stringValue()
+
         private val mapper = JsonMapper()
 
         /** The index of [text] (the schema of [uri]), or null when it is no JSON object. */
