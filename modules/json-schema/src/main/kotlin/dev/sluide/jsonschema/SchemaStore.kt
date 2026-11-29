@@ -113,7 +113,13 @@ class SchemaStore internal constructor(
                 failedHosts += failure.host ?: SchemaDownloader.hostOf(url)
             }
         }
-        if (failedHosts.isEmpty()) return DownloadResult(true, "Updated $updated downloaded schemas.", files)
+        if (failedHosts.isEmpty()) {
+            return DownloadResult(
+                true,
+                "Updated $updated downloaded ${if (updated == 1) "schema" else "schemas"}.",
+                files,
+            )
+        }
         val message =
             "Updated $updated of ${roots.size} downloaded schemas. The old files are kept for those that could not " +
                 "be fetched from ${failedHosts.joinToString(", ")}."

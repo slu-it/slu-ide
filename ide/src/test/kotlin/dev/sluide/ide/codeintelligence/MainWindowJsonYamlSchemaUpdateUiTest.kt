@@ -49,7 +49,7 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
                 release.await(10, TimeUnit.SECONDS)
                 // A schema the update changed on disk: the open editor only sees it when it is told to read again.
                 schemaFile.writeText("""{"type": "object", "required": ["a"]}""")
-                DownloadResult(true, "Updated 1 downloaded schemas.", 1)
+                DownloadResult(true, "Updated 1 downloaded schema.", 1)
             },
         ) { _, _ -> error("no download") }
     }
@@ -105,7 +105,7 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
         eventually(robot) { assertTrue(item(robot).isDisable, "disabled while it runs") }
         release.countDown()
         assertTrue(shown.await(10, TimeUnit.SECONDS), "the window shows the result")
-        assertEquals(listOf("Updated 1 downloaded schemas."), messages.toList())
+        assertEquals(listOf("Updated 1 downloaded schema."), messages.toList())
         eventually(robot) { assertTrue(!item(robot).isDisable, "enabled again") }
         eventually(robot) {
             assertTrue(
@@ -161,7 +161,7 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
         robot.interact {
             assertEquals("Update Downloaded Schemas", window.title)
             assertEquals(null, dialog.headerText)
-            assertEquals("Updated 1 downloaded schemas.", dialog.contentText)
+            assertEquals("Updated 1 downloaded schema.", dialog.contentText)
             assertEquals(stage, window.owner)
             assertEquals(
                 listOf(javafx.scene.control.ButtonType.OK),

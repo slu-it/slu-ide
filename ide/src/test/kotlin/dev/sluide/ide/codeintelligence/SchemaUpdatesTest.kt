@@ -27,7 +27,7 @@ class SchemaUpdatesTest {
     private val sawCancel = AtomicBoolean()
     private val shown = CopyOnWriteArrayList<String>()
     private var shownDone = CountDownLatch(1)
-    private var result = DownloadResult(true, "Updated 1 downloaded schemas.", 1)
+    private var result = DownloadResult(true, "Updated 1 downloaded schema.", 1)
     private val tasks = BackgroundTasks.forTests()
 
     private fun schemas() =
@@ -67,7 +67,7 @@ class SchemaUpdatesTest {
         assertTrue(shownDone.await(10, TimeUnit.SECONDS))
 
         assertEquals(1, calls.get(), "one update, not two")
-        assertEquals(listOf("Updated 1 downloaded schemas."), shown.toList())
+        assertEquals(listOf("Updated 1 downloaded schema."), shown.toList())
         assertFalse(updates.running.get())
         assertEquals(emptyList(), tasks.shown.toList(), "the row is gone")
     }
@@ -96,14 +96,13 @@ class SchemaUpdatesTest {
     }
 
     @Test
-    fun `an empty message becomes a plain one, and a new update can start after one ended`() {
-        result = DownloadResult(true, "")
+    fun `a new update can start after one ended`() {
         val updates = updates()
         release.countDown()
 
         updates.start(null)
         assertTrue(shownDone.await(10, TimeUnit.SECONDS))
-        assertEquals(listOf("No downloaded schemas to update."), shown.toList())
+        assertEquals(listOf("Updated 1 downloaded schema."), shown.toList())
 
         shownDone = CountDownLatch(1)
         updates.start(null)

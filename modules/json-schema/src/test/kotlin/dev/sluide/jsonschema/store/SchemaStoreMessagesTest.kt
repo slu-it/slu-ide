@@ -121,6 +121,15 @@ class SchemaStoreMessagesTest {
     }
 
     @Test
+    fun `an update of one schema says schema in the singular`() {
+        server.json("/a.json", "{}")
+        val store = store()
+        store.download(ref("/a.json"), { false })
+
+        assertEquals(DownloadResult(true, "Updated 1 downloaded schema.", 1), store.updateAll { false })
+    }
+
+    @Test
     fun `an update that works says how many schemas it updated and how many files that was`() {
         server.json("/a.json", """{"${'$'}ref":"b.json"}""")
         server.json("/b.json", "{}")

@@ -53,7 +53,7 @@ internal class SchemaUpdates(
             task.close()
             onFx {
                 runningWrapper.set(false)
-                if (ownerShowing()) showResult(owner, result.message.ifBlank { "No downloaded schemas to update." })
+                if (ownerShowing()) showResult(owner, result.message)
             }
         }
     }
