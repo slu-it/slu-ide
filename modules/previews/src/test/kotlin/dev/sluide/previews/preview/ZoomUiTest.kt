@@ -1,5 +1,6 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.fileviewers.zoom.ZoomSteps
 import dev.sluide.previews.image.ImageFileView
 import dev.sluide.previews.image.ImageFileViewer
@@ -163,6 +164,19 @@ class ZoomUiTest {
             assertEquals(0.75, view.scale(), "$code")
             assertEquals(300.0, view.webView.imageWidth(), "$code")
         }
+    }
+
+    @Test
+    fun `the zoom controls of an SVG sit on the left of the toolbar, after Soft Wrap`(robot: FxRobot) {
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"></svg>"""
+        val view = fx { SvgFileViewer().open(dir.resolve("logo.svg").apply { writeText(svg) }) as PreviewFileView }
+        robot.interact { container.children.setAll(view.node) }
+        awaitLoaded(view.webView)
+
+        val leading = fx { (view.node.lookup(".preview-toolbar") as WrappingToolbar).leading.toList() }
+
+        assertSame(view.source.softWrapButton, leading[0])
+        assertSame(view.zoom.node, leading[1])
     }
 
     @Test

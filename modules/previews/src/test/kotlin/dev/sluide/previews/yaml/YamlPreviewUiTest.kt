@@ -196,6 +196,10 @@ class YamlPreviewUiTest {
         val leading = robot.lookup(".preview-toolbar").queryAs(WrappingToolbar::class.java).leading
         assertEquals(leading.indexOf(checkNotNull(view.copyFormatted).node) + 1, leading.indexOf(toggle))
         assertTrue(WaitForAsyncUtils.asyncFx<Boolean> { toggle.isVisible }.get())
+        // The fold buttons and Copy Formatted show with the toggle while the preview does.
+        for (node in listOf(checkNotNull(view.folds).node, checkNotNull(view.copyFormatted).node)) {
+            assertEquals(true, WaitForAsyncUtils.asyncFx<Boolean> { node.isVisible }.get())
+        }
         robot.interact { toggle.fire() }
         // A fired toggle moves no focus itself; what keeps a click from taking it is that it is not focus traversable.
         assertSame(view.sourceArea, WaitForAsyncUtils.asyncFx<Any?> { container.scene.focusOwner }.get())

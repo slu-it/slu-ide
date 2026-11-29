@@ -26,7 +26,7 @@ internal class YamlPreview : Preview {
     override val toggles = listOf(PreviewToggle("Resolved", "Show aliases and << merges expanded", resolved))
 
     /** The closed folds of the written (`false`) and the resolved (`true`) page. */
-    private val collapsed = mutableMapOf(false to emptySet<String>(), true to emptySet<String>())
+    private val collapsed = mutableMapOf<Boolean, Set<String>>()
 
     /** Whether the page in the view was rendered resolved; null before the first. */
     private var shown: Boolean? = null
@@ -58,7 +58,7 @@ internal class YamlPreview : Preview {
         // The page in the engine is the one before this render, in the mode it was rendered in.
         collapsed[shown ?: now] = FoldState.read(engine)
         shown = now
-        engine.loadPage(YamlRenderer.render(text, dark, collapsed.getValue(now), now))
+        engine.loadPage(YamlRenderer.render(text, dark, collapsed[now].orEmpty(), now))
     }
 
     override val syncsScroll get() = true

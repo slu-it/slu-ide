@@ -278,6 +278,10 @@ class DocumentZoomUiTest {
         val html = showAtOnce(robot, kinds[2])
         val first = fx { html.toolbar().leading[1] }
         assertTrue(first is ToggleButton && first.text == "Scripts", "Scripts after Soft Wrap")
+        assertEquals(
+            "Run the page's scripts. They can read the files served with the page.",
+            fx { (first as ToggleButton).tooltip.text },
+        )
         assertFalse(html.scripts.get(), "scripts are off by default")
     }
 
