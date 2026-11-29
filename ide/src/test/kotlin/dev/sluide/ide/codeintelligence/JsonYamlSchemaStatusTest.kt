@@ -342,4 +342,44 @@ class JsonYamlSchemaStatusTest {
         assertEquals("Schema: s.json", inProject.status(json, jsonText) { false }?.label)
         assertEquals("Schema: s.json", inProject.status(yaml, yamlText) { false }?.label)
     }
+
+    @Test
+    fun `the label and the banner stay while the text is invalid`() {
+        SchemaTestRefs.schemaFile(cache, "s.json", "{}")
+        val local = status("d.json", "{\"${'$'}schema\": \"./s.json\", \"na\"}")
+        val remote = status("r.json", "{\"${'$'}schema\": \"https://example.invalid/s.json\", \"na\"}")
+        val manifest = status("d.yaml", "apiVersion: apps/v1\nkind: Deployment\nspec:\n  replicas: 1\n  te")
+
+        assertEquals("Schema: s.json", local?.label)
+        assertNotNull(remote?.banner)
+        assertEquals("Schema: Deployment (apps/v1)", manifest?.label)
+    }
+
+    @Test
+    fun `a yaml document names its schema by a schema key, which only the tree reads`() {
+        SchemaTestRefs.schemaFile(cache, "s.json", "{}")
+
+        val status = status("d.yaml", "\$schema: ./s.json\na: 1\n")
+
+        assertEquals("Schema: s.json", status?.label)
+    }
+
+    @Test
+    fun `a json lines file has no status, also while it is read without a tree`() {
+        SchemaTestRefs.schemaFile(cache, "s.json", "{}")
+
+        assertNull(status("x.jsonl", "{\"${'$'}schema\": \"./s.json\"}\n"))
+    }
+
+    @Test
+    fun `a text too large to read still finds the modeline, within the project folder`() {
+        SchemaTestRefs.schemaFile(cache, "s.json", "{}")
+        val sub = cache.resolve("sub").also { it.toFile().mkdirs() }
+        val text = "# yaml-language-server: \$schema=../s.json\n" + " ".repeat(SCHEMA_TEXT_LIMIT)
+        val inProject = JsonYamlSchemaStatus(schemas, { cache }, { refreshed.add(it) })
+
+        assertNull(source().status(sub.resolve("d.yaml"), text) { false })
+        val label = inProject.status(sub.resolve("d.yaml"), text) { false }?.label
+        assertEquals("Schema: s.json (not checked: file too large)", label)
+    }
 }

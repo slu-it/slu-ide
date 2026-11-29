@@ -8,6 +8,9 @@ import dev.sluide.jsonschema.SchemaMatcher
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.jsonyaml.JsonDocument
+import dev.sluide.jsonyaml.RootHints
+import dev.sluide.jsonyaml.isYamlFile
+import dev.sluide.jsonyaml.jsonDialectOf
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.nio.file.Path
@@ -126,7 +129,25 @@ class JsonSchemas internal constructor(
         root: Path?,
     ): List<SchemaRef?> = schemasForHints(file, text, docs.map { DocumentHints.of(it) }, root)
 
-    /** As [schemasFor] for hints not read from trees: the text is too large or has no tree yet. */
+    /**
+     * As [schemasFor] for a text without a tree (typed text is usually invalid): the hints are read from the text
+     * itself, the `$schema` of JSON and the `apiVersion` and `kind` of each YAML document.
+     */
+    internal fun schemasWithoutTree(
+        file: Path,
+        text: String,
+        root: Path?,
+    ): List<SchemaRef?> {
+        val hints =
+            if (isYamlFile(file)) {
+                RootHints.yaml(text).map { (apiVersion, kind) -> DocumentHints(null, apiVersion, kind) }
+            } else {
+                listOf(DocumentHints(RootHints.json(text, jsonDialectOf(file)), null, null))
+            }
+        return schemasForHints(file, text, hints, root)
+    }
+
+    /** As [schemasFor] for given hints: for a text too large to read. */
     internal fun schemasForHints(
         file: Path,
         text: String,

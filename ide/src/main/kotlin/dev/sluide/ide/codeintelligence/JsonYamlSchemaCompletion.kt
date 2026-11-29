@@ -4,7 +4,6 @@ import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.SourceCompletion
 import dev.sluide.codeintelligence.SourceCompletions
 import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.jsonschema.DocumentHints
 import dev.sluide.jsonschema.SchemaCompletion
 import dev.sluide.jsonyaml.CompletionPlaces
 import dev.sluide.jsonyaml.isYamlFile
@@ -54,7 +53,7 @@ internal fun schemaCompletions(
         val docs = schemaTrees(file, text) { false }
         val refs =
             if (docs.isEmpty()) {
-                schemas.schemasForHints(file, text, List(place.document + 1) { NO_HINTS }, root)
+                schemas.schemasWithoutTree(file, text, root)
             } else {
                 schemas.schemasFor(file, text, docs, root)
             }
@@ -69,5 +68,3 @@ internal fun schemaCompletions(
         none
     }
 }
-
-private val NO_HINTS = DocumentHints(null, null, null)

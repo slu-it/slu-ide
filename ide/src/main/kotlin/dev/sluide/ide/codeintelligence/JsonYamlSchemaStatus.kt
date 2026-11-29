@@ -31,14 +31,7 @@ internal class JsonYamlSchemaStatus(
     ): SourceStatus? {
         val choice = schemas.choices[file]
         val large = text.length > SCHEMA_TEXT_LIMIT
-        // Without a tree (too large, or a syntax error while typing) the file's name, modeline and choice still decide.
-        val docs = if (large) emptyList() else schemaTrees(file, text, cancelled)
-        val refs =
-            if (docs.isEmpty()) {
-                schemas.schemasForHints(file, text, listOf(DocumentHints(null, null, null)), projectFolder())
-            } else {
-                schemas.schemasFor(file, text, docs, projectFolder())
-            }
+        val refs = if (large) tooLarge(file, text) else refsOf(file, text, cancelled)
         val found = refs.filterNotNull().distinctBy { it.id }
         if (found.isEmpty()) {
             return choice?.let { SourceStatus(OFF_LABEL, OFF_TOOLTIP, menu(file, found, choice), null) }
@@ -49,6 +42,26 @@ internal class JsonYamlSchemaStatus(
                 (if (large) " (not checked: file too large)" else "")
         val tooltip = found.joinToString("\n") { "${it.name} (${originOf(it)})" }
         return SourceStatus(label, tooltip, menu(file, found, choice), banner(file, found))
+    }
+
+    /** Too large to read a tree: the file's name, modeline and choice still decide. */
+    private fun tooLarge(
+        file: Path,
+        text: String,
+    ) = schemas.schemasForHints(file, text, listOf(DocumentHints(null, null, null)), projectFolder())
+
+    /** From the tree, or from the text itself while it has none (a syntax error while typing). */
+    private fun refsOf(
+        file: Path,
+        text: String,
+        cancelled: () -> Boolean,
+    ): List<SchemaRef?> {
+        val docs = schemaTrees(file, text, cancelled)
+        return if (docs.isEmpty()) {
+            schemas.schemasWithoutTree(file, text, projectFolder())
+        } else {
+            schemas.schemasFor(file, text, docs, projectFolder())
+        }
     }
 
     private fun menu(

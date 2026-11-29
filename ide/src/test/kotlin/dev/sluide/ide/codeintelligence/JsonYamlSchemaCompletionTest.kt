@@ -215,4 +215,51 @@ class JsonYamlSchemaCompletionTest {
 
         assertEquals(listOf("x"), offered)
     }
+
+    @Test
+    fun `a started key in invalid json still completes from the schema key of the document`() {
+        SchemaTestRefs.schemaFile(cache, "s.json", nameSchema)
+        val file = cache.resolve("d.json")
+        val started = "{\"${'$'}schema\": \"./s.json\", \"na\"}"
+        val empty = "{\"${'$'}schema\": \"./s.json\", \"\"}"
+
+        assertEquals(listOf("name"), labels(file, started, started.indexOf("na") + 2))
+        assertEquals(listOf("name"), labels(file, empty, empty.lastIndexOf('"')))
+    }
+
+    @Test
+    fun `a deployment with a half typed key under spec completes the spec keys`() {
+        val text = "apiVersion: apps/v1\nkind: Deployment\nspec:\n  replicas: 1\n  te"
+
+        val offered = labels(cache.resolve("d.yaml"), text, text.length)
+
+        assertTrue("template" in offered && "selector" in offered, offered.toString())
+    }
+
+    @Test
+    fun `a manifest with an error behind the caret completes from the kind of the caret's document`() {
+        val first = "apiVersion: apps/v1\nkind: Deployment\n---\n"
+        val text = first + "apiVersion: v1\nkind: Service\nspec:\n  type: ClusterIP\n  po\n  x: [\n"
+
+        val offered = labels(cache.resolve("m.yaml"), text, text.indexOf("po") + 2)
+
+        assertTrue("ports" in offered && "replicas" !in offered, offered.toString())
+    }
+
+    @Test
+    fun `a long yaml text keeps its tree, so the schema key of the document still decides`() {
+        SchemaTestRefs.schemaFile(cache, "s.json", nameSchema)
+        val keys = (1..2000).joinToString("") { "k$it: 1\n" }
+        val text = "\$schema: ./s.json\n${keys}na: 1\n"
+
+        assertEquals(listOf("name"), labels(cache.resolve("d.yaml"), text, text.lastIndexOf("na") + 2))
+    }
+
+    @Test
+    fun `a yaml document with a schema key completes from it`() {
+        SchemaTestRefs.schemaFile(cache, "s.json", nameSchema)
+        val text = "\$schema: ./s.json\nna: 1\n"
+
+        assertEquals(listOf("name"), labels(cache.resolve("d.yaml"), text, text.lastIndexOf("na") + 2))
+    }
 }
