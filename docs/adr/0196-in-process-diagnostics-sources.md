@@ -5,7 +5,9 @@
   accessor, a registry of each editor's diagnostics); amended by [0197](0197-key-paths-at-the-caret.md) (the scheduling
   moved into
   `SourceRunner`, placing off the FX thread, `AttachedDiagnostics` became `AttachedSource`) and
-  [0198](0198-format-sources.md) (a source closed with its editor gives the menu no items); see
+  [0198](0198-format-sources.md) (a source closed with its editor gives the menu no items) and
+  [0145](0145-code-intelligence-module.md) (amendment 2026-11-29: the hover popup shared with a hover source's section,
+  `refreshSources` running the analysis again at once); see
   [0195](0195-http-file-completion.md),
   [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-28

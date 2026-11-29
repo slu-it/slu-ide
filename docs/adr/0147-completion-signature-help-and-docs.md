@@ -1,7 +1,8 @@
 # 0147. Completion, signature help and hover docs from the language server
 
 - Status: accepted; amends [0145](0145-code-intelligence-module.md) (`CaretPopup` Tab callback, popups above their
-  anchor); see [0141](0141-editor-api-for-language-features.md), [0142](0142-language-server-foundation.md),
+  anchor); amended below (documentation and a replace end of source completion items, 2026-11-29); see
+  [0141](0141-editor-api-for-language-features.md), [0142](0142-language-server-foundation.md),
   [0144](0144-python-via-ty.md), [0084](0084-testability-logic-out-of-controls.md), [0012](0012-file-icons.md)
 - Date: 2026-11-08
 
@@ -104,3 +105,26 @@ Rejected:
 - An item taken after the text changed above the request's place loses its additional edits (logged).
 - Trigger characters a server registers dynamically are not followed.
 - Listed in [../index.md](../index.md).
+
+## Amendment 2026-11-29: documentation and a replace end of source completion items
+JSON Schema completion inserts `"key": ` where the user typed `"na` and the editor already closed the quote behind the
+caret, and its keys have descriptions. The completion sources of ADR 0145 (amendment 2026-11-21) could neither show
+docs nor replace past the caret.
+- **`SourceCompletion.documentation`** (Markdown, default `null`): `sourceItems` sets it as the item's
+  `MarkupContent` (`markdown`), so the detail pane shows it as a server item's documentation (`docBlocks`, `MarkupView`).
+- **`SourceCompletion.replaceEnd`** (a whole-document offset into the asked text at or after the caret, default
+  `null`): `sourceItems` clamps it between the caret and the text's end, ends the item's `textEdit` there and keeps the
+  offset in the item's `data` (`ReplaceEnd`; source items are never resolved, so `data` goes to no server). Taking the
+  item replaces `[anchor, replaceEnd)` with Enter and with Tab, instead of up to the caret (Enter) or the word's end
+  (Tab). Unchanged text and caret: the range as sent. Otherwise `acceptEdits` ends the edit at the offset moved
+  through the changes since the request (`ChangeTracker.mapped`, the changes kept as start, removed and inserted
+  lengths): a change starting before it shifts it by the characters inserted minus those removed, a removal around it
+  puts it at the change's start (so undoing such a removal, which inserts at that start, leaves the end there and a
+  restored closing quote stays in place), and a change starting at or after it leaves it; never before the caret. So
+  `"na|"` asked at the caret, then `m` typed, still replaces the closing quote (`"nam"` → `"name": `), a caret moved
+  back within the word does not shorten the replaced range, and text another feature inserts right behind the quote
+  while the list shows (a reformat's line break) is never replaced. The same holds for Backspace, Delete, typing over a
+  selection, paste, undo and redo. Items without it and server items are unchanged.
+
+Rejected: an `InsertReplaceEdit` for these items (Enter would use the insert range, and after typing its positions
+no longer hold); a replace end counted from the caret (a caret moved back within the word would leave the quote).

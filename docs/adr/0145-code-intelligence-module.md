@@ -9,10 +9,12 @@
   [0196](0196-in-process-diagnostics-sources.md) (diagnostics sources beside the completion sources, the hover popup
   without a binding), [0197](0197-key-paths-at-the-caret.md) (key path sources, a third kind of in-process source),
   [0198](0198-format-sources.md) (format sources, a fourth kind of in-process source), and below (completion sources, 2026-11-21; trigger characters per source and filtering after a
-  fixed part, 2026-11-28); amends
+  fixed part, 2026-11-28; hover and status sources, their banner and `refreshSources`, 2026-11-29); amends
   [0142](0142-language-server-foundation.md) (`ServerInstaller.toolName`, `ServerAvailability.Failed.canRetry`),
   [0141](0141-editor-api-for-language-features.md) (`popupOwner`),
-  [0108](0108-code-editor-extensions-and-context-menu.md) (`CodeEditorExtensions.extensions` public); see
+  [0108](0108-code-editor-extensions-and-context-menu.md) (`CodeEditorExtensions.extensions` public),
+  [0196](0196-in-process-diagnostics-sources.md) (2026-11-29: the source hover popup shared with a hover source,
+  `refreshSources`); see
   [0141](0141-editor-api-for-language-features.md), [0144](0144-python-via-ty.md),
   [0108](0108-code-editor-extensions-and-context-menu.md), [0070](0070-window-services.md),
   [0101](0101-shared-data-file.md), [0084](0084-testability-logic-out-of-controls.md),
@@ -185,3 +187,43 @@ Enter inserted `Content-Disposition`. Language servers showed the same after `fo
   `selectForApp`, the app's choice: it does not stay across the next `setItems`; the view passes it again.
 - `keepIndex` (`TargetPopup` updates) is unchanged. `CompletionFeature.refreshDetail` sets the same items again
   without it: the user's choice stays, else the first, which is what was selected.
+
+## Amendment 2026-11-29: hover and status sources, their banner, `refreshSources`
+JSON Schema support (round 4 of the JSON/YAML work) needs, in editors no server serves, documentation of the key under
+the mouse, a crumb naming the schema with a menu (choose another, none), a banner offering a download, and a way to run
+the checks again when the schema changes while the text does not. `code-intelligence` stays free of JSON and schemas:
+two more kinds of in-process source, each registered and followed through renames like the others (`FollowedSource`,
+the first registered that applies, detached by a rename to a served file or one no source applies to, told of a rename
+it stays for).
+- **Hover source** (`HoverSource.hover(file, text, offset, cancelled): String?`, Markdown or `null`;
+  `addHoverSource(appliesTo, source)`, the list in `HoverSources`): a `SourceHoverProvider` takes a snapshot on the FX
+  thread, asks the source on a virtual thread and renders the answer with `MarkupView`/`markdownBlocks` (ADR 0147);
+  blank Markdown and a failure (logged with the exception's class only) answer nothing. A change of the text, a rename,
+  the detach and closing the question (the mouse moved on) set its `cancelled()` and drop the answer.
+- **One hover popup per source editor** (`ui/SourceHoverPopups`): the diagnostics source's provider and the hover
+  source's share it, the diagnostics' section first (`SourceHoverSection`) whichever attached first; it is attached
+  with the first provider and closed with the last. So an editor with only a hover source has the popup (F1, the
+  mouse's rest) too, and one with both has one F1 binding.
+- **Status source** (`StatusSource.status(file, text, cancelled): SourceStatus?`; `SourceStatus(label, tooltip,
+  actions, banner)`, `StatusAction(label, run)` with `run(editor)` on the FX thread, `SourceBanner(message, actions)`;
+  `addStatusSource`, the list in `StatusSources`): run by a `SourceRunner` like the key paths (at once, `sourceDelay`
+  after the last change, single flight, a result for an older text dropped, a failure counting as `null`); what shows
+  stays while a newer text waits. `status/SourceStatusItem` (behind `StatusView`, so tests without a scene leave it
+  out) shows the label as a status item that grows over the rest of the bar with the label at its right end, so it sits
+  at the right end of the key path crumbs' row; when a key path source attaches anew its crumbs would land behind it,
+  so `EditorAttachment` then calls `AttachedStatus.keepLast()`, which adds the item again at the end. A left-click on
+  the label opens a `ContextMenu` of the actions; the tooltip is the status's. `null` takes the item out of the bar
+  (with no key path source the bar then hides) and the banner away.
+- **Banner:** one editor banner per status source (`editor-banner`, `code-intelligence-banner`, as the server banners
+  above), the message wrapping and a button per action that takes no focus. The same message and action labels keep
+  the shown banner, its buttons running the newest actions, so a click or the hover is not lost to a rebuild.
+- **`CodeIntelligence.refreshSources(file)`** (FX thread): every editor showing that file (paths compared
+  normalized) runs its diagnostics and status sources again at once, without the delay (`SourceRunner.rerun`, the
+  version raised, what shows kept until the result), and its hover source drops the answers out and asks again for the
+  place the popup shows or was asked for (`HoverModel.refresh`: hidden until the providers answer).
+  `AttachedSource.refresh()` does nothing for key path and format sources.
+
+Rejected: a hover section from the diagnostics source (a source of documentation is not one of findings; the two may
+come from different modules); a status item next to the crumbs inside the key path item (an editor with a schema and
+no key paths would have no row); an editor API for ordered status items (a change in `file-viewers` for one case that
+the re-add covers); rebuilding the banner on every run (it reruns after each pause in typing).

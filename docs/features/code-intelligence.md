@@ -223,6 +223,25 @@ checks (at once, then 0.3 s after the last change, longer on big files); while a
 last path stays, dimmed, and its crumbs do not jump. Where the caret is on no value (blank text, after a syntax error)
 the bar stays and shows nothing, so the text does not move.
 
+## Hover, status and completion sources
+For editors no server serves ([ADR 0145](../adr/0145-code-intelligence-module.md), amendment 2026-11-29; nothing
+registers them yet, the JSON Schema support of round 4 will):
+- **Hover sources** (`CodeIntelligence.addHoverSource`; the first registered that applies): Markdown about the place
+  under the mouse or at the caret (F1), rendered like a server's hover docs, as a section after the diagnostics'
+  section of a diagnostics source. It is asked in the background on a snapshot; an answer for a text that changed
+  since, or after the mouse moved on, is dropped. An editor with a hover source and no diagnostics source gets the
+  hover popup too.
+- **Status sources** (`CodeIntelligence.addStatusSource`): a label at the right end of the status bar below the text,
+  behind the key path crumbs (alone when there are none), with a tooltip; a click on it opens a menu of the source's
+  actions. The source runs as the key paths do (at once, then 0.3 s after the last change, longer on big files, one run
+  at a time; what showed stays meanwhile); no status takes the label out of the bar. A status may bring a banner above
+  the text with a button per action, gone when the next status has none.
+- **Completion items of a source** ([ADR 0147](../adr/0147-completion-signature-help-and-docs.md), amendment
+  2026-11-29) may carry Markdown documentation for the pane beside the list, and an end behind the caret that Enter and
+  Tab replace up to (an auto-closed `"`), which moves with what is typed before it while the list filters.
+- `CodeIntelligence.refreshSources(file)` runs the diagnostics, status and hover sources of the file's editors again
+  at once, for a change the text does not show (another schema chosen, a download finished).
+
 ## Reformat, Minify and Sort Keys
 The JSON and YAML sources: [json-yaml-format.md](json-yaml-format.md).
 - **Format sources** ([ADR 0198](../adr/0198-format-sources.md)): editors no server serves can get Reformat, Minify and
