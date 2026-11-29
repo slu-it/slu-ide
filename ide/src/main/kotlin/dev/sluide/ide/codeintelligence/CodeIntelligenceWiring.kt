@@ -72,8 +72,9 @@ class CodeIntelligenceWiring(
         )
 
     /**
-     * A download that ends in any window runs the sources of this window's open JSON and YAML files again: the schema
-     * may be here now for editors that did not click it. Ended with the window.
+     * A download that ends in any window runs the sources of this window's open files again (a file with none of ours
+     * attached has nothing to run): the schema may be here now for editors that did not click it. Ended with the
+     * window.
      */
     private val downloadsEnded =
         jsonSchemas.onDownloaded {
