@@ -210,25 +210,41 @@ class SchemaCompilerTest {
     }
 
     @Test
-    fun `only a missing part marks a schema broken, any other failure is let through`() {
+    fun `a schema with a reference to nowhere in itself gives no findings, now and later`() {
+        val store = fakeStore(cache, mapOf("s0.json" to """{"properties":{"a":{"${'$'}ref":"#/definitions/nope"}}}"""))
+
+        assertEquals(emptyList<SchemaFinding>(), check(store, fakeRef("s0.json"), json("""{"a":1}"""), """{"a":1}"""))
+        assertEquals(emptyList<SchemaFinding>(), check(store, fakeRef("s0.json"), json("""{"a":1}"""), """{"a":1}"""))
+        assertNull(store.compiler.schema(store, fakeRef("s0.json")))
+    }
+
+    @Test
+    fun `a missing part or an invalid schema marks a schema broken, any other failure is let through`() {
         val missing = com.networknt.schema.SchemaException(java.io.FileNotFoundException("part.json"))
         val other = com.networknt.schema.SchemaException(IllegalStateException("disk gone"))
         val plain = com.networknt.schema.SchemaException("text only")
+        val invalid =
+            com.networknt.schema.InvalidSchemaException(
+                com.networknt.schema.Error
+                    .builder()
+                    .keyword("x")
+                    .build(),
+            )
 
         assertEquals(
             true,
             dev.sluide.jsonschema.SchemaValidation
-                .isMissingPart(missing),
+                .refusesSchema(missing),
         )
         assertEquals(
             false,
             dev.sluide.jsonschema.SchemaValidation
-                .isMissingPart(other),
+                .refusesSchema(other),
         )
         assertEquals(
             false,
             dev.sluide.jsonschema.SchemaValidation
-                .isMissingPart(plain),
+                .refusesSchema(plain),
         )
     }
 

@@ -214,6 +214,18 @@ class SchemaNoiseTest {
     }
 
     @Test
+    fun `the summary of an inner anyOf loses to a deeper branch around it`() {
+        val schema =
+            """{"oneOf":[{"properties":{"a":{"anyOf":[{"type":"string"},{"type":"integer"}]}}},""" +
+                """{"properties":{"b":{"properties":{"c":{"type":"integer"}}}}}]}"""
+        val text = """{"a": true, "b": {"c": "x"}}"""
+
+        val found = findings(schema, text)
+
+        assertEquals(listOf("\"x\""), underlined(found, text))
+    }
+
+    @Test
     fun `a oneOf inside the best branch is judged on its own`() {
         val schema =
             """{"oneOf":[{"type":"string"},{"type":"object","properties":{"a":""" +

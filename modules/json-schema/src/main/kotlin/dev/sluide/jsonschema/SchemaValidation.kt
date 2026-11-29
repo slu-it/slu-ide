@@ -1,6 +1,7 @@
 package dev.sluide.jsonschema
 
 import com.networknt.schema.ExecutionContext
+import com.networknt.schema.InvalidSchemaException
 import com.networknt.schema.SchemaException
 import com.networknt.schema.ValidationLimitExceededException
 import dev.sluide.jsonschema.validate.ErrorFilter
@@ -73,10 +74,10 @@ object SchemaValidation {
                 // The text is too much for the budget; the schema is fine for the next one.
                 return emptyList()
             } catch (failure: SchemaException) {
-                // A schema part that is neither in the bundle nor in the cache refuses the whole schema (the library
-                // loads parts on first use): that entry is broken until a download or an edit makes a new one. Any
-                // other failure is ours to see.
-                if (!isMissingPart(failure)) throw failure
+                // A schema part that is neither in the bundle nor in the cache, or a reference to nowhere, refuses
+                // the whole schema (the library loads parts on first use): that entry is broken until a download or
+                // an edit makes a new one. Any other failure is ours to see.
+                if (!refusesSchema(failure)) throw failure
                 compiled.markBroken()
                 return emptyList()
             } catch (_: StackOverflowError) {
@@ -88,6 +89,10 @@ object SchemaValidation {
         return findings.sortedWith(compareBy({ it.start }, { it.end })).take(limits.maxFindings)
     }
 
-    /** Whether the library failed because a part of the schema is nowhere (its loader found no text for it). */
-    internal fun isMissingPart(failure: SchemaException): Boolean = failure.cause is FileNotFoundException
+    /**
+     * Whether the library failed because of the schema, not of us: a part of it is nowhere (its loader found no text
+     * for it) or it is invalid (a reference to nowhere inside it).
+     */
+    internal fun refusesSchema(failure: SchemaException): Boolean =
+        failure is InvalidSchemaException || failure.cause is FileNotFoundException
 }
