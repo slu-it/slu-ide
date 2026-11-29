@@ -51,7 +51,16 @@ internal object YamlCompletionPlaces {
         caret: Int,
     ): CompletionPlace? {
         if (caret < 0 || caret > text.length) return null
-        val lineStart = lineStart(text, caret)
+        val firstLine = lineStart(text, caret)
+        // The first line starts after a byte order mark, so a replace range never takes it in.
+        val lineStart =
+            if (firstLine == 0 &&
+                caret >= JsonLines.bomLength(text)
+            ) {
+                JsonLines.bomLength(text)
+            } else {
+                firstLine
+            }
         var i = lineStart
         while (i < caret && (text[i] == ' ' || text[i] == '\t')) i++
         if (i == lineStart && isDocumentMarker(text, lineStart)) return null

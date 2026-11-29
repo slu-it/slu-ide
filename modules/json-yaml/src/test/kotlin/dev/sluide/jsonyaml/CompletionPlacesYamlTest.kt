@@ -390,4 +390,13 @@ class CompletionPlacesYamlTest {
         val found = CompletionPlaces.at(raw.removeRange(caret, caret + 1), caret, true, null)
         assertEquals(flow, found?.flow, marked)
     }
+
+    @Test
+    fun `the replace range of the first line starts after a byte order mark`() {
+        assertEquals(1, CompletionPlaces.at("\uFEFFna", 3, true, null)?.replaceStart)
+        assertEquals(1, CompletionPlaces.at("\uFEFF", 1, true, null)?.replaceStart)
+        // A caret in front of the mark starts where it is.
+        assertEquals(0, CompletionPlaces.at("\uFEFFna", 0, true, null)?.replaceStart)
+        assertEquals("\uFEFF«na»;0 KEY - keys= q=false i=[]", place("\uFEFFna‸"))
+    }
 }
