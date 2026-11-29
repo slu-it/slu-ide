@@ -64,7 +64,7 @@ where every line is parsed on its own and gets its own error.
 - **Schema warnings:** when a JSON Schema applies to the file, its findings follow the checks above as warnings with
   the code `schema: <name>` (hover: `YAML · schema: GitHub Workflow`), only while the text has no syntax error and is
   at most 5 MiB; a missing required key offers the fix **Add required keys**. JSON Lines files get none. Which schema
-  applies and the rest: ADR 0200.
+  applies, the status item, choosing and downloading: [json-yaml-schemas.md](json-yaml-schemas.md).
 - **Next / Previous Problem:** F2 and Shift+F2 move between the problems of the file
   ([code-intelligence.md](code-intelligence.md#diagnostics-quick-fixes-and-semantic-highlighting));
   without any, the message reads "No problems shown in this file".

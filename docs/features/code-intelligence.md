@@ -224,8 +224,8 @@ last path stays, dimmed, and its crumbs do not jump. Where the caret is on no va
 the bar stays and shows nothing, so the text does not move.
 
 ## Hover, status and completion sources
-For editors no server serves ([ADR 0145](../adr/0145-code-intelligence-module.md), amendment 2026-11-29; nothing
-registers them yet, the JSON Schema support of round 4 will):
+For editors no server serves ([ADR 0145](../adr/0145-code-intelligence-module.md), amendment 2026-11-29; the JSON
+Schema support of JSON and YAML editors registers them, [json-yaml-schemas.md](json-yaml-schemas.md)):
 - **Hover sources** (`CodeIntelligence.addHoverSource`; the first registered that applies): Markdown about the place
   under the mouse or at the caret (F1), rendered like a server's hover docs, as a section after the diagnostics'
   section of a diagnostics source. It is asked in the background on a snapshot; an answer for a text that changed
@@ -235,7 +235,9 @@ registers them yet, the JSON Schema support of round 4 will):
   behind the key path crumbs (alone when there are none), with a tooltip; a click on it opens a menu of the source's
   actions. The source runs as the key paths do (at once, then 0.3 s after the last change, longer on big files, one run
   at a time; what showed stays meanwhile); no status takes the label out of the bar. A status may bring a banner above
-  the text with a button per action, gone when the next status has none.
+  the text with a button per action, gone when the next status has none. A menu entry can open a search popup at the
+  editor through `showSourceChooser(editor, choices, selected, placeholder, onChoose)` (root package, a list of
+  `SourceChoice(label, detail)` filtered by a case-insensitive part of the label; the schema chooser uses it).
 - **Completion items of a source** ([ADR 0147](../adr/0147-completion-signature-help-and-docs.md), amendment
   2026-11-29) may carry Markdown documentation for the pane beside the list, and an end behind the caret that Enter and
   Tab replace up to (an auto-closed `"`), which moves with what is typed before it while the list filters.

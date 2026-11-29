@@ -206,6 +206,26 @@ there; the CRLF handling of the required-keys edits matters only for callers out
 then on, for that index; `$dynamicRef` and `$recursiveRef` are not followed (completion inside the nested schemas of a
 2020-12 schema file gives nothing).
 
+### The schema UI in `ide`
+- **Choices** are kept by `ProjectSchemaChoices` over `ProjectDataStore.fileData`: the file's field `jsonSchema` holds
+  `{"id": "<ref.id>"}` or `{"none": true}`; Use Automatic removes it. They are read from the store on every `get`
+  (no cache: the store re-keys per-file data when the explorer moves or deletes a file), by id among the catalog
+  entries and Kubernetes kinds; an unknown id is no choice and stays in the file. The project of a file is the deepest
+  folder that a window registered (`addProjectFolder`, closed with the window); a file inside none keeps its choice in
+  memory for the run of the app, nothing is written (not `shared.json`). Every window listens for choices and runs
+  the sources of that file again, so a choice made in one window shows in the others. A chosen catalog entry that
+  has been downloaded since counts as downloaded when the matcher is asked.
+- **Choose Schema…** is `showSourceChooser` (code-intelligence, a public entry onto the internal search popup): the
+  bundled and downloaded catalog entries, then the Kubernetes kinds; a not downloaded entry is not listed.
+- **Open Schema** opens a schema file the document names as it is, and a bundled or downloaded schema as a copy in
+  `~/.sluide/schema-copies/` (`SchemaStore.text` is public for this): named by the schema's name with characters
+  outside `A-Za-z0-9._-` replaced by `_` (80 at most; an empty name is `schema`), written through a temp file and
+  `ATOMIC_MOVE`, replaced without asking since the app owns the folder, opened read-only with a banner
+  (`SchemaCopyExtension` locks every file under the folder).
+- **Update Downloaded Schemas** (Code menu) runs `JsonSchemas.updateAll` on a virtual thread as a task row with a
+  cancel and tells the same listeners as a download, so every window refreshes its open editors; the window shows the
+  result's message in a dialog.
+
 ## Rejected
 - **Language servers** (the YAML and JSON servers of VS Code): Node, a process per window, their own fetching of
   schemas (no control of hosts) and no seam for our hover and completion documentation.
