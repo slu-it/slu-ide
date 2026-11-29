@@ -419,6 +419,7 @@ class SortKeysScopeAndCaretTest {
                 Arguments.of("in a nested member", "b:\n  y: 1\n  x: 2|\na: 0\n", "a: 0\nb:\n  x: 2|\n  y: 1\n"),
                 Arguments.of("in a blank line stays in it", "b: 1\n|\na: 2\n", "a: 2\n|\nb: 1\n"),
                 Arguments.of("at the end", "b: 1\na: 2\n|", "a: 2\nb: 1\n|"),
+                Arguments.of("in leading blank lines stays at the start", "|\n\nb: 1\na: 2\n", "|\n\na: 2\nb: 1\n"),
                 Arguments.of(
                     "on a comment that stays between members of different length",
                     "zebra: 1\n\n\n# lo|ose\n\nalpha_long_key: 2\n",
