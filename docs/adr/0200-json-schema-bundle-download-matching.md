@@ -154,48 +154,53 @@ compile passes. A schema the library cannot load or run gives no findings. Remot
 
 ### Completion and hover
 The walker (`walk/`, internal) reads the raw schema JSON (Jackson tree), not the validator's model, which the library
-does not expose. A `SchemaIndex` per schema (held by the `SchemaStore` in an `IndexCache`, 12 entries, keyed by `ref.id`, the store's generation and, for a local file, its modification time and size, so a download or update, or an edit, makes the next call build a new index and a cache hit reads no text)
-finds `$id` (the draft-04 `id` too, also nested ones) and `$anchor` at schema positions only (not inside `enum`, `const`, `default` or `examples` values), resolves `$ref` by `#/pointer`, anchor, absolute or relative address,
-loading other files through `SchemaTexts` only (at most 100 files; never the network; a relative ref in a local
-schema file is not followed). `schemasAt(path, instance)` descends through `properties`, `patternProperties`,
-`additionalProperties`, `items`/`prefixItems`/`additionalItems` and expands each node through `$ref`, `allOf`,
-`anyOf`/`oneOf` (union), `if`/`then`/`else` (all three) and `dependentSchemas`/`dependencies`; a visited set of
-(node, base), a depth of 64 and 2000 nodes bound it. Draft-07 and older ignore the siblings of a `$ref` for structure
-(2019-09 and 2020-12 keep them), but the title, description and default beside it still document the property
-(the bundled workflow schema puts them there). With the document's tree a `oneOf`/`anyOf` branch whose string
-`const`/`enum` discriminator differs from the instance is left out; if that leaves no branch, all stay. Only what a
-branch requires counts as its discriminator: the properties it reaches through `$ref` and `allOf`, never those under
-`if`/`then`/`else`, a nested `anyOf`/`oneOf` or `dependentSchemas` (conditions and alternatives, not requirements).
-While a value is being typed the member of that key is not a discriminator (`kind: b‸` still offers `a` and `ab`).
-`additionalItems` applies only beside an `items` array.
+does not expose. A `SchemaIndex` per schema (held by the `SchemaStore` in an `IndexCache`, 12 entries, keyed by
+`ref.id`, the store's generation and, for a local file, its modification time and size, so a download or update, or an
+edit, makes the next call build a new index and a cache hit reads no text) finds `$id` (also nested ones; the draft-04
+`id` too, in a resource that is not 2019-09 or 2020-12) and `$anchor` at schema positions only (not inside `enum`,
+`const`, `default` or `examples` values), resolves `$ref` by `#/pointer`, anchor, absolute or relative address, loading
+other files through `SchemaTexts` only (at most 100 files; never the network; a relative ref in a local schema file is
+not followed). `schemasAt(path, instance)` descends through `properties`, `patternProperties`, `additionalProperties`,
+`items`/`prefixItems`/`additionalItems` and expands each node through `$ref`, `allOf`, `anyOf`/`oneOf` (union),
+`if`/`then`/`else` (all three) and `dependentSchemas`/`dependencies`; a visited set of (node, base), a depth of 64 and
+2000 nodes bound it. Draft-07 and older ignore the siblings of a `$ref` for structure (2019-09 and 2020-12 keep them),
+but the title, description and default beside it still document the property (the bundled workflow schema puts them
+there). With the document's tree a `oneOf`/`anyOf` branch whose string `const`/`enum` discriminator differs from the
+instance is left out; if that leaves no branch, all stay. Only what a branch requires counts as its discriminator: the
+properties it reaches through `$ref` and `allOf`, never those under `if`/`then`/`else`, a nested `anyOf`/`oneOf` or
+`dependentSchemas` (conditions and alternatives, not requirements). While a value is being typed the member of that key
+is not a discriminator (`kind: b‸` still offers `a` and `ab`). `additionalItems` applies only beside an `items` array.
 
 Insert rules. KEY: JSON `"key": ` always in full (the replace range of the place covers the typed quote and an
 auto-closed one); YAML `key: `. A scalar `default` (string, number, boolean) follows: JSON-encoded, in YAML plain where
 it reads back as the same string, double-quoted otherwise (`yes`, `1`, `2020-01-02`, a leading indicator, `: `, ` #`).
-An empty-string default is left out for keys as for values. A YAML key whose schema is only an object, or only an
-array, and has no scalar default inserts `key:`, a line break, the member indent and two spaces (`- ` added for an
-array); JSON inserts `"key": ` only. YAML keys are quoted only when plain would not parse. Inside a YAML flow
-collection (`CompletionPlace.flow`) an object or array key inserts `key: ` only (a block line break is invalid there)
-and keys and values with `,`, `[`, `]`, `{` or `}` are quoted. Items: properties in schema order, `deprecated` last, detail the types (`enum` for a limited
-value). VALUE: `enum`/`const` scalars, `true`/`false` for a boolean type, `null` only for a type that is nothing else
-(the Kubernetes `[X, "null"]` types offer none), a scalar default (not `""`) first. Scalar-item rule: a KEY place whose path ends in an index and that has no keys yet also offers the
-VALUE items of that index's schema after the keys (`on: [pu` in a workflow); an empty list item (`- `, a VALUE place) in a block sequence offers the keys of the item first (their
-member indent is two columns right of the dash) and then its values; in JSON and in a flow sequence it offers values
-only, since no key can start there.
+An empty-string default is left out for keys as for values. A YAML key whose schema is only an object, or only an array,
+and has no scalar default inserts `key:`, a line break, the member indent and two spaces (`- ` added for an array); JSON
+inserts `"key": ` only. YAML keys are quoted only when plain would not parse. Inside a YAML flow collection
+(`CompletionPlace.flow`) an object or array key inserts `key: ` only (a block line break is invalid there) and keys and
+values with `,`, `[`, `]`, `{` or `}` are quoted. Items: properties in schema order, `deprecated` last, detail the types
+(`enum` for a limited value). VALUE: `enum`/`const` scalars, `true`/`false` for a boolean type, `null` only for a type
+that is nothing else (the Kubernetes `[X, "null"]` types offer none), a scalar default (not `""`) first. Scalar-item
+rule: a KEY place whose path ends in an index and that has no keys yet also offers the VALUE items of that index's
+schema after the keys (`on: [pu` in a workflow); an empty list item (`- `, a VALUE place) in a block sequence offers the
+keys of the item first (their member indent is two columns right of the dash) and then its values; in JSON and in a flow
+sequence it offers values only, since no key can start there.
 
-A `description` is plain text: its `<` is escaped (`\<job_id>` must not read as a tag); a `markdownDescription` is
-kept as given (the Markdown view drops HTML itself); the hover's bold title is escaped as Markdown.
+A `description` is plain text: its `<` is escaped (`\<job_id>` must not read as a tag); a `markdownDescription` is kept
+as given (the Markdown view drops HTML itself); the hover's bold title is escaped as Markdown.
 
-Hover: the innermost key, value or item at the offset gives bold title (else the key), description, `Type:`,
-`Default:`, `Allowed:` (first 20) and `Schema: <name>`; the root needs a title or description. "Add required keys"
-inserts one line per missing key (placeholder: default, first enum value, `""`/`0`/`false`/`{}`/`[]`/`null` by the
-first type) at the end of the object in its layout: JSON commas, a trailing comma kept, member indentation of the
-last member (parent plus one unit for an empty object), comments at the end of the line stay, a one-line object
-becomes multi-line (a first member on the brace line moves down); YAML block: below the last member at its column; YAML flow: inside the braces (text with `,[]{}` quoted); an implicit pair of a flow sequence (`[a: 1]`) gets no
-edits. Line breaks follow the text. The editor area always holds `\n` (ADR 0020), so the `\n` of completion is never a
-mismatch there; the CRLF handling of the required-keys edits matters only for callers outside the editor.
-Limits: a `patternProperties` regex gets 30 ms per key through the same timed search and one that runs out matches nothing from then on, for that index; `$dynamicRef` and `$recursiveRef` are not
-followed (completion inside the nested schemas of a 2020-12 schema file gives nothing).
+Hover: the innermost key, value or item at the offset gives bold title (else the key), description, `Type:`, `Default:`,
+`Allowed:` (first 20) and `Schema: <name>`; the root needs a title or description. "Add required keys" inserts one line
+per missing key (placeholder: default, first enum value, `""`/`0`/`false`/`{}`/`[]`/`null` by the first type) at the end
+of the object in its layout: JSON commas, a trailing comma kept, member indentation of the last member (parent plus one
+unit for an empty object), comments at the end of the line stay, a one-line object becomes multi-line (every member that
+shares a line behind a bare comma moves to a line of its own); YAML block: below the last member at its column; YAML
+flow: inside the braces (text with `,[]{}` quoted); an implicit pair of a flow sequence (`[a: 1]`) gets no edits. Line
+breaks follow the text. The editor area always holds `\n` (ADR 0020), so the `\n` of completion is never a mismatch
+there; the CRLF handling of the required-keys edits matters only for callers outside the editor. Limits: a
+`patternProperties` regex gets 30 ms per key through the same timed search and one that runs out matches nothing from
+then on, for that index; `$dynamicRef` and `$recursiveRef` are not followed (completion inside the nested schemas of a
+2020-12 schema file gives nothing).
 
 ## Rejected
 - **Language servers** (the YAML and JSON servers of VS Code): Node, a process per window, their own fetching of
