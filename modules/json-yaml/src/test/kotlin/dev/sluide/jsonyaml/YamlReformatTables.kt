@@ -315,6 +315,36 @@ internal object YamlReformatTables {
                 y("¦a:\n¦        # c\n¦    b: 1"),
                 y("¦a:\n¦  # c\n¦  b: 1"),
             ),
+            YamlRow(
+                "a comment deeper than the next line stays at the child level of its block",
+                y("¦z:\n¦  b:\n¦    c: 1\n¦  # end of z\n¦d: 1"),
+                y("¦z:\n¦  b:\n¦    c: 1\n¦  # end of z\n¦d: 1"),
+            ),
+            YamlRow(
+                "the same re-indented",
+                y("¦z:\n¦    b:\n¦        c: 1\n¦    # end of z\n¦d: 1"),
+                y("¦z:\n¦  b:\n¦    c: 1\n¦  # end of z\n¦d: 1"),
+            ),
+            YamlRow(
+                "a commented-out job after the last step stays inside jobs",
+                y(
+                    "¦name: CI\n¦jobs:\n¦  build:\n¦    steps:\n¦      - run: make\n¦  # deploy:\n" +
+                        "¦  #   runs-on: ubuntu-latest\n¦on: push",
+                ),
+                y(
+                    "¦name: CI\n¦jobs:\n¦  build:\n¦    steps:\n¦      - run: make\n¦  # deploy:\n" +
+                        "¦  #   runs-on: ubuntu-latest\n¦on: push",
+                ),
+            ),
+            YamlRow(
+                "a comment after a blank line at the end of a service stays in it",
+                y(
+                    "¦services:\n¦  web:\n¦    image: nginx\n¦\n¦    # TODO: add healthcheck\n¦  db:\n¦    image: postgres",
+                ),
+                y(
+                    "¦services:\n¦  web:\n¦    image: nginx\n¦\n¦    # TODO: add healthcheck\n¦  db:\n¦    image: postgres",
+                ),
+            ),
         )
 
     val blockScalars =

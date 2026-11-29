@@ -91,9 +91,21 @@ internal class YamlReformat(
         val mapping: Boolean,
         val newCol: Int,
         val oldCol: Int,
+        val level: Level,
     ) {
         var expectKey = true
     }
+
+    /** A block collection as the comments see it: the lines `[first, last]` it covers, at its old and new column. */
+    private class Level(
+        val first: Int,
+        val oldCol: Int,
+        val newCol: Int,
+    ) {
+        var last = Int.MAX_VALUE
+    }
+
+    private val levels = ArrayList<Level>()
 
     private enum class Role { ROOT, KEY, VALUE, ITEM }
 
@@ -118,7 +130,7 @@ internal class YamlReformat(
             }
 
             YamlEv.END -> {
-                frames.removeLastOrNull()
+                frames.removeLastOrNull()?.level?.last = lastLineBefore(scan.start[i])
             }
 
             else -> {
@@ -164,7 +176,9 @@ internal class YamlReformat(
         var next = i + 1
         var nodeEnd = scan.end[i]
         if (block) {
-            frames.add(Frame(scan.kind[i] == YamlEv.MAP, col, lines.column(content)))
+            val level = Level(lines.lineOf(content), lines.column(content), col)
+            levels.add(level)
+            frames.add(Frame(scan.kind[i] == YamlEv.MAP, col, level.oldCol, level))
         } else if (scan.kind[i] == YamlEv.MAP || scan.kind[i] == YamlEv.SEQ) {
             next = skipFlow(i)
             nodeEnd = scan.end[next - 1]
@@ -183,6 +197,9 @@ internal class YamlReformat(
         return start == scan.end[event] &&
             !tokenAt(scan.questions, start - 1) && !tokenAt(scan.colons, start - 1) && !tokenAt(scan.dashes, start - 1)
     }
+
+    /** The last line before the token at [offset], where a block collection ended. */
+    private fun lastLineBefore(offset: Int) = if (offset >= text.length) lines.count - 1 else lines.lineOf(offset) - 1
 
     private fun tokenAt(
         tokens: YamlInts,
@@ -451,29 +468,36 @@ internal class YamlReformat(
             if (!comments[line] && !lines.isBlank(line)) following = line
         }
         var previous = -1
+        val open = ArrayList<Level>()
+        var opening = 0
         for (line in 0 until count) {
             if (comments[line]) {
-                plan.lead[line] = commentLead(line, previous, next[line])
+                plan.lead[line] = commentLead(line, previous, next[line], open)
             } else if (!lines.isBlank(line)) {
                 previous = line
+                while (opening < levels.size && levels[opening].first <= line) open.add(levels[opening++])
+                while (open.isNotEmpty() && open.last().last < line) open.removeLast()
             }
         }
     }
 
     /**
      * The indentation of the own-line comment [line] between the content lines [previous] and [next] (-1: none): the
-     * next line's, except at the end of a block (the next line is shallower than both the comment and the last line),
-     * where the comment is no shallower than the block's last line and takes its indentation.
+     * next line's, except at the end of a block (the next line is shallower than the last one) when the comment is
+     * deeper than the next line: it stays in the deepest block that was open at the last line and began no right of
+     * the comment, at that block's new indentation.
      */
     private fun commentLead(
         line: Int,
         previous: Int,
         next: Int,
+        open: List<Level>,
     ): Int {
         val depth = lines.indent(line)
         val nextDepth = if (next >= 0) lines.indent(next) else 0
-        if (previous >= 0 && depth >= lines.indent(previous) && nextDepth < lines.indent(previous)) {
-            return plan.lead[previous]
+        if (previous >= 0 && nextDepth < depth && nextDepth < lines.indent(previous)) {
+            val level = open.lastOrNull { it.oldCol <= depth }
+            if (level != null) return level.newCol
         }
         return if (next >= 0) plan.lead[next] else 0
     }
