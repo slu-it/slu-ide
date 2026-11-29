@@ -11,7 +11,9 @@ package dev.sluide.jsonschema.validate
  *    Heads inside a branch are judged first, so a branch is compared on what is left of it.
  * 2. `unevaluatedProperties`/`unevaluatedItems` errors are dropped for an object or array that has an error somewhere
  *    below it: the failing sibling made the library forget which keys it had evaluated.
- * 3. An error repeats nothing: one per instance location, keyword and key.
+ * 3. Errors at places we cannot judge are dropped, but only after 1 and 2: a branch whose errors all lie there counts
+ *    as matched (its group goes), and such a place counts as an error below for 2. See [Ignored].
+ * 4. An error repeats nothing: one per instance location, keyword and key.
  */
 internal object ErrorFilter {
     private val BRANCHING = setOf("oneOf", "anyOf")
@@ -40,7 +42,10 @@ internal object ErrorFilter {
     private val NAME_MAPS =
         setOf("properties", "patternProperties", "definitions", "\$defs", "dependentSchemas", "dependencies")
 
-    fun filter(errors: List<RawError>): List<RawError> = dedupe(dropUnevaluated(prune(errors)))
+    fun filter(
+        errors: List<RawError>,
+        ignored: Ignored = Ignored.NONE,
+    ): List<RawError> = dedupe(dropIgnored(dropUnevaluated(prune(errors, ignored), ignored), ignored))
 
     // One application of a `oneOf`/`anyOf` at the instance [loc]: [head] is the index of the library's own error for it
     // (`oneOf` has one, `anyOf` none), the branches map a branch number to the indexes of its errors.
@@ -52,49 +57,75 @@ internal object ErrorFilter {
         val branches = sortedMapOf<Int, MutableList<Int>>()
     }
 
-    internal fun prune(errors: List<RawError>): List<RawError> {
+    internal fun prune(
+        errors: List<RawError>,
+        ignored: Ignored = Ignored.NONE,
+    ): List<RawError> {
+        val all = errors.toMutableList()
         val groups = HashMap<Pair<List<String>, List<String>>, Group>()
         for ((index, error) in errors.withIndex()) {
             if (error.keyword in BRANCHING) {
                 groups[error.eval to error.loc] = Group(index, error.eval, error.loc)
             }
         }
-        for ((index, error) in errors.withIndex()) {
-            for (position in error.eval.indices) {
-                val branch = branchAt(error.eval, position) ?: continue
-                val group = groupOf(groups, error, position) ?: continue
-                group.branches.getOrPut(branch) { mutableListOf() } += index
-            }
-        }
-        val gone = BooleanArray(errors.size)
-        val summaries = mutableListOf<RawError>()
+        for ((index, error) in errors.withIndex()) join(groups, error, index)
+        val gone = HashSet<Int>()
         val summarised = HashSet<Int>()
         for (group in groups.values.sortedByDescending { it.eval.size }) {
             val live =
                 group.branches
                     .values
-                    .map { members -> members.filter { !gone[it] } }
+                    .map { members -> members.filter { it !in gone } }
                     .filter { it.isNotEmpty() }
             if (live.isEmpty()) continue
-            val best = clearlyBest(live.map { branch -> branch.map { errors[it] } })
+            if (live.any { branch -> branch.all { ignored.ignores(all[it]) } }) {
+                // A branch whose only errors are at places we cannot judge may well match: the group stands as met.
+                live.forEach(gone::addAll)
+                group.head?.let(gone::add)
+                continue
+            }
+            val best = clearlyBest(live.map { branch -> branch.map { all[it] } })
             for ((number, members) in live.withIndex()) {
-                if (number != best) members.forEach { gone[it] = true }
+                if (number != best) gone.addAll(members)
             }
             when {
-                best != null -> group.head?.let { gone[it] = true }
-                group.head != null -> summarised += group.head
-                else -> summaries += RawError.summaryOf(group.loc, group.eval)
-            }
-        }
-        val kept =
-            errors.mapIndexedNotNull { index, error ->
-                when {
-                    gone[index] -> null
-                    index in summarised -> error.asSummary()
-                    else -> error
+                best != null -> {
+                    group.head?.let(gone::add)
+                }
+
+                group.head != null -> {
+                    summarised += group.head
+                }
+
+                else -> {
+                    // No error of the library to stand for the group: make one, and let the groups around it see it
+                    // as an error of their branch before they are judged.
+                    val summary = RawError.summaryOf(group.loc, group.eval)
+                    all += summary
+                    join(groups, summary, all.lastIndex)
                 }
             }
-        return kept + summaries
+        }
+        return all.mapIndexedNotNull { index, error ->
+            when {
+                index in gone -> null
+                index in summarised -> error.asSummary()
+                else -> error
+            }
+        }
+    }
+
+    // Makes the error at [index] a member of the branch of every group around it.
+    private fun join(
+        groups: MutableMap<Pair<List<String>, List<String>>, Group>,
+        error: RawError,
+        index: Int,
+    ) {
+        for (position in error.eval.indices) {
+            val branch = branchAt(error.eval, position) ?: continue
+            val group = groupOf(groups, error, position) ?: continue
+            group.branches.getOrPut(branch) { mutableListOf() } += index
+        }
     }
 
     // The group a branch error at [position] of its evaluation path belongs to: the head's, else one made for the
@@ -166,14 +197,26 @@ internal object ErrorFilter {
     private fun depth(error: RawError) =
         error.loc.size + if (error.keyword in RawError.UNKNOWN_KEYS && error.property != null) 1 else 0
 
-    private fun dropUnevaluated(errors: List<RawError>): List<RawError> {
+    // An error below an object or array also makes it "have an error below": so does a place we cannot judge.
+    private fun dropUnevaluated(
+        errors: List<RawError>,
+        ignored: Ignored,
+    ): List<RawError> {
         val above = HashSet<List<String>>()
         for (error in errors) {
             if (error.keyword in UNEVALUATED) continue
             for (length in 0 until error.loc.size) above += error.loc.subList(0, length)
         }
+        for (place in ignored.unknown) {
+            for (length in 0 until place.size) above += place.subList(0, length)
+        }
         return errors.filter { it.keyword !in UNEVALUATED || it.loc !in above }
     }
+
+    private fun dropIgnored(
+        errors: List<RawError>,
+        ignored: Ignored,
+    ): List<RawError> = errors.filter { !ignored.ignores(it) }
 
     private fun dedupe(errors: List<RawError>): List<RawError> {
         val seen = HashSet<Triple<List<String>, String, String?>>()

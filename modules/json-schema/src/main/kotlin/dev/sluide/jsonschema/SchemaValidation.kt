@@ -4,6 +4,7 @@ import com.networknt.schema.ExecutionContext
 import com.networknt.schema.ValidationLimitExceededException
 import dev.sluide.jsonschema.validate.ErrorFilter
 import dev.sluide.jsonschema.validate.FindingMapper
+import dev.sluide.jsonschema.validate.Ignored
 import dev.sluide.jsonschema.validate.PatternRun
 import dev.sluide.jsonschema.validate.RawError
 import dev.sluide.jsonschema.validate.TreeConverter
@@ -48,7 +49,7 @@ object SchemaValidation {
                             }
                         }
                     }
-                val errors = ErrorFilter.filter(raw.map(RawError::of).filter { it.loc !in tree.unknown })
+                val errors = ErrorFilter.filter(raw.map(RawError::of), Ignored(tree.unknown, tree.merged))
                 FindingMapper(root).map(errors)
             } catch (_: ValidationLimitExceededException) {
                 // The text is too much for the budget; the schema is fine for the next one.

@@ -12,13 +12,14 @@ import java.math.BigInteger
 
 /**
  * The library's input for a document: [node] and the instance paths (as the names of the steps from the root) of the
- * values that cannot be judged, [unknown]. A YAML alias is not expanded, so it is a null node whose own findings are
+ * values that cannot be judged, [unknown], and those of the objects with a `<<` member, [merged]. A YAML alias is not expanded, so it is a null node whose own findings are
  * dropped afterwards: "validates as anything" (a missing node would instead fail `required`). A number the tree
  * keeps as written but we cannot read (`.inf`, `.nan`) is treated the same.
  */
 internal class ConvertedTree(
     val node: JsonNode,
     val unknown: Set<List<String>>,
+    val merged: Set<List<String>>,
 )
 
 internal object TreeConverter {
@@ -42,6 +43,7 @@ internal object TreeConverter {
     /** Converts [root] without recursion: a deep document cannot overflow the stack. */
     fun convert(root: JsonValue): ConvertedTree {
         val unknown = mutableSetOf<List<String>>()
+        val merged = mutableSetOf<List<String>>()
         var result: JsonNode? = null
         val stack = ArrayDeque<Work>()
         stack.addLast(Work(root, null) { result = it })
@@ -51,6 +53,7 @@ internal object TreeConverter {
                 is JsonObject -> {
                     val node = factory.objectNode()
                     work.attach(node)
+                    if (value.members.any { it.key == Ignored.MERGE_KEY }) merged += work.steps?.toList().orEmpty()
                     for (member in value.members.asReversed()) {
                         stack.addLast(Work(member.value, Steps(member.key, work.steps)) { node.set(member.key, it) })
                     }
@@ -71,7 +74,7 @@ internal object TreeConverter {
                 }
             }
         }
-        return ConvertedTree(checkNotNull(result), unknown)
+        return ConvertedTree(checkNotNull(result), unknown, merged)
     }
 
     private fun scalar(value: JsonScalar): JsonNode? =

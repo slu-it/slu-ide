@@ -202,6 +202,18 @@ class SchemaNoiseTest {
     }
 
     @Test
+    fun `an anyOf inside a branch that ties is summarised and the deeper branch wins around it`() {
+        val schema =
+            """{"oneOf":[{"properties":{"a":{"anyOf":[{"type":"string"},{"type":"integer"}]}}},{"required":["b"]}]}"""
+        val text = """{"a": true}"""
+
+        val found = findings(schema, text)
+
+        assertEquals(listOf("Does not match any of the allowed forms"), found.map { it.message })
+        assertEquals(listOf("true"), underlined(found, text))
+    }
+
+    @Test
     fun `a oneOf inside the best branch is judged on its own`() {
         val schema =
             """{"oneOf":[{"type":"string"},{"type":"object","properties":{"a":""" +
