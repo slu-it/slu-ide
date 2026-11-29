@@ -396,4 +396,12 @@ class RequiredFixTest {
             fix("{\n  \"k\": 1,\n  \"j\": 2\n}", a("n")),
         )
     }
+
+    @Test
+    fun `JSON a line comment after the last of several members does not hide that no comma follows it`() {
+        assertEquals(
+            "{\n  \"k\": 1,\n  \"j\": 2, // c\n  \"n\": 0\n}",
+            fix("{\"k\": 1, \"j\": 2 // c\n}", a("n")),
+        )
+    }
 }
