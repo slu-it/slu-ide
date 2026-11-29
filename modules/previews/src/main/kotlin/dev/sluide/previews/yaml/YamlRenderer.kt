@@ -27,17 +27,20 @@ internal object YamlRenderer {
         text: String,
         dark: Boolean,
         collapsed: Set<String> = emptySet(),
-    ): String = render(text, dark, collapsed, MAX_NODES)
+        resolved: Boolean = false,
+    ): String = render(text, dark, collapsed, MAX_NODES, resolved)
 
     internal fun render(
         text: String,
         dark: Boolean,
         collapsed: Set<String>,
         maxNodes: Int,
+        resolved: Boolean = false,
     ): String {
         // Editors may save a byte order mark.
         val source = text.removePrefix("\uFEFF")
-        val parsed = if (source.isBlank()) null else YamlParser.parse(source, maxNodes, text.length - source.length)
+        val written = if (source.isBlank()) null else YamlParser.parse(source, maxNodes, text.length - source.length)
+        val parsed = if (resolved && written != null) YamlResolve.resolve(written, maxNodes) else written
         return HtmlPage.render(
             dark,
             listOf(stylesheet, treeStylesheet),
@@ -73,6 +76,12 @@ internal object YamlRenderer {
         /** Per open block: whether it is a fold (`<details>`). */
         private val folds = ArrayList<Boolean>()
 
+        private var copied = false
+
+        override fun copied(on: Boolean) {
+            copied = on
+        }
+
         override fun line(
             parts: List<YamlPart>,
             line: Int?,
@@ -80,6 +89,7 @@ internal object YamlRenderer {
             end: String,
         ) {
             out.append("<div")
+            if (copied) out.append(" class=\"copied\"")
             if (line != null) out.append(" data-line=\"").append(line).append('"')
             if (offset != null) out.append(" data-offset=\"").append(offset).append('"')
             out.append('>')
@@ -103,6 +113,7 @@ internal object YamlRenderer {
                 return
             }
             out.append("<details")
+            if (copied) out.append(" class=\"copied\"")
             if (path !in collapsed) out.append(" open")
             out
                 .append(" data-path=\"")
