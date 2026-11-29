@@ -1,5 +1,6 @@
 package dev.sluide.jsonschema.store
 
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.SerializationFeature
 import tools.jackson.databind.json.JsonMapper
 import java.io.IOException
@@ -46,6 +47,9 @@ internal class CacheIndex(
     fun snapshot(): Map<String, CacheEntry> =
         loaded ?: synchronized(writeLock) { loaded ?: read().also { loaded = it } }
 
+    /** Whether [url] is cached and its file is there (a cheap check, the content is not read). */
+    fun has(url: String): Boolean = snapshot()[url]?.let { Files.exists(filesDir.resolve(it.file)) } == true
+
     /** The checked text of the cached [url], or null. */
     fun readText(url: String): String? {
         val entry = snapshot()[url] ?: return null
@@ -72,7 +76,8 @@ internal class CacheIndex(
                 val merged = before.toMutableMap()
                 for (file in staged) {
                     val old = merged[file.entry.url]
-                    merged[file.entry.url] = file.entry.copy(root = file.entry.root || old?.root == true)
+                    val rootBefore = old?.root ?: false
+                    merged[file.entry.url] = file.entry.copy(root = file.entry.root || rootBefore)
                 }
                 Files.writeString(tmp, mapper.writeValueAsString(toJson(merged.values)))
                 move(tmp, indexFile)
@@ -107,28 +112,30 @@ internal class CacheIndex(
             } catch (_: RuntimeException) {
                 return emptyMap()
             }
-        val entries = root?.get("entries")?.takeIf { it.isArray } ?: return emptyMap()
+        val entries = root.get("entries")?.takeIf { it.isArray } ?: return emptyMap()
         return buildMap {
             for (node in entries.values()) {
-                val entry = runCatching { entryOf(node) }.getOrNull() ?: continue
+                val entry = entryOf(node) ?: continue
                 put(entry.url, entry)
             }
         }
     }
 
-    private fun entryOf(node: tools.jackson.databind.JsonNode): CacheEntry? {
-        val file = node.get("file").stringValue()
+    private fun entryOf(node: JsonNode): CacheEntry? {
+        val file = node.string("file") ?: return null
         // Only names this class makes: an index entry can never point out of the folder.
         if (!FILE_NAME.matches(file)) return null
         return CacheEntry(
-            url = node.get("url").stringValue(),
+            url = node.string("url") ?: return null,
             file = file,
-            fetched = node.get("fetched").stringValue(),
-            sha256 = node.get("sha256").stringValue(),
-            bytes = node.get("bytes").asLong(),
-            root = node.get("root").booleanValue(),
+            fetched = node.string("fetched") ?: return null,
+            sha256 = node.string("sha256") ?: return null,
+            bytes = node.get("bytes")?.takeIf { it.isNumber }?.asLong() ?: return null,
+            root = node.get("root")?.takeIf { it.isBoolean }?.booleanValue() ?: return null,
         )
     }
+
+    private fun JsonNode.string(name: String): String? = get(name)?.takeIf { it.isString }?.stringValue()
 
     private fun toJson(entries: Collection<CacheEntry>): Map<String, Any> =
         mapOf(
@@ -153,7 +160,11 @@ internal class CacheIndex(
     ) {
         val kept = after.values.map { it.file }.toSet()
         before.values.map { it.file }.filter { it !in kept }.forEach {
-            runCatching { Files.deleteIfExists(filesDir.resolve(it)) }
+            try {
+                Files.deleteIfExists(filesDir.resolve(it))
+            } catch (_: IOException) {
+                // Left behind; the next replacement of that name tries again.
+            }
         }
     }
 

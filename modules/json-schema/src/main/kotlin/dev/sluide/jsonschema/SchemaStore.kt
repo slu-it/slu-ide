@@ -2,14 +2,13 @@ package dev.sluide.jsonschema
 
 import dev.sluide.jsonschema.bundle.Bundle
 import dev.sluide.jsonschema.bundle.SchemaTexts
+import dev.sluide.jsonschema.match.LocalSchemas
+import dev.sluide.jsonschema.match.SchemaUris
 import dev.sluide.jsonschema.store.CacheIndex
 import dev.sluide.jsonschema.store.DownloadLimits
 import dev.sluide.jsonschema.store.SchemaDownloader
 import java.net.http.HttpClient
-import java.nio.file.Files
-import java.nio.file.InvalidPathException
 import java.nio.file.Path
-import java.time.Duration
 
 /**
  * The text of schemas: the bundled ones, the cache under [cacheDir] and the one network entry point, [download]
@@ -32,15 +31,23 @@ class SchemaStore internal constructor(
     /** Whether the text of [ref] can be read now: bundled, cached, or a readable local file. */
     fun isAvailable(ref: SchemaRef): Boolean =
         when (ref.source) {
-            SchemaOrigin.BUNDLED -> bundle.holds(ref.url ?: ref.id)
-            SchemaOrigin.LOCAL_FILE -> localPath(ref)?.let(::isReadableLocal) == true
-            SchemaOrigin.DOWNLOADED, SchemaOrigin.NOT_AVAILABLE -> text(ref) != null
+            SchemaOrigin.BUNDLED -> {
+                bundle.holds(ref.url ?: ref.id)
+            }
+
+            SchemaOrigin.LOCAL_FILE -> {
+                LocalSchemas.pathOf(ref)?.let(LocalSchemas::isReadable) == true
+            }
+
+            SchemaOrigin.DOWNLOADED, SchemaOrigin.NOT_AVAILABLE -> {
+                ref.url?.let(SchemaUris::normalize)?.let(index::has) == true
+            }
         }
 
     /** The text of [ref], or null when it is not available. Off the FX thread. */
     internal fun text(ref: SchemaRef): String? =
         when (ref.source) {
-            SchemaOrigin.LOCAL_FILE -> localPath(ref)?.let(::readLocal)
+            SchemaOrigin.LOCAL_FILE -> LocalSchemas.pathOf(ref)?.let(LocalSchemas::read)
             else -> texts.read(ref.url ?: ref.id)
         }
 
@@ -59,7 +66,7 @@ class SchemaStore internal constructor(
             val noun = if (files == 1) "file" else "files"
             DownloadResult(true, "Downloaded the schema from ${SchemaDownloader.hostOf(url)} ($files $noun).", files)
         } catch (failure: SchemaDownloader.Failure) {
-            DownloadResult(false, failure.message.orEmpty())
+            DownloadResult(false, failure.text)
         }
     }
 
@@ -80,7 +87,7 @@ class SchemaStore internal constructor(
         var files = 0
         val failedHosts = linkedSetOf<String>()
         for (url in roots) {
-            if (cancelled()) return cancelledUpdate(updated, roots.size, files)
+            // A stop is seen by the fetch itself: it fails as cancelled before it asks for anything.
             try {
                 files += downloader.fetch(url, refetch = true, cancelled)
                 updated++
@@ -102,38 +109,8 @@ class SchemaStore internal constructor(
         files: Int,
     ) = DownloadResult(false, "Update cancelled after $updated of $total downloaded schemas.", files)
 
-    private fun localPath(ref: SchemaRef): Path? {
-        if (!ref.id.startsWith(FILE_PREFIX)) return null
-        return try {
-            Path.of(ref.id.removePrefix(FILE_PREFIX))
-        } catch (_: InvalidPathException) {
-            null
-        }
-    }
-
-    private fun isReadableLocal(path: Path): Boolean =
-        Files.isRegularFile(path) && runCatching { Files.size(path) <= MAX_LOCAL_BYTES }.getOrDefault(false)
-
-    private fun readLocal(path: Path): String? {
-        if (!isReadableLocal(path)) return null
-        return try {
-            // Read one byte more than allowed: a file that grew since the size check is refused too.
-            val bytes = Files.newInputStream(path).use { it.readNBytes(MAX_LOCAL_BYTES.toInt() + 1) }
-            if (bytes.size > MAX_LOCAL_BYTES) null else bytes.decodeToString()
-        } catch (_: java.io.IOException) {
-            null
-        }
-    }
-
     private companion object {
-        const val FILE_PREFIX = "file:"
-        const val MAX_LOCAL_BYTES = 5L * 1024 * 1024
-
-        fun defaultClient(): HttpClient =
-            HttpClient
-                .newBuilder()
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .connectTimeout(Duration.ofSeconds(10))
-                .build()
+        // The JDK client follows no redirect unless told to: the downloader follows them itself, https only.
+        fun defaultClient(): HttpClient = HttpClient.newHttpClient()
     }
 }
