@@ -343,13 +343,15 @@ internal object YamlResolve {
         private fun keyId(entry: YamlEntry): String? {
             val key = entry.key
             if (key !is YamlScalar) return null
+            val written = key.properties.firstOrNull { it.startsWith("!") }
             val tag =
-                key.properties.firstOrNull { it.startsWith("!") }?.let(::tagName)
-                    ?: if (key.style == ScalarStyle.PLAIN) {
-                        resolver.resolve(NodeId.scalar, key.value, true).value
-                    } else {
-                        Tag.STR.value
-                    }
+                if (written != null) {
+                    tagName(written)
+                } else if (key.style == ScalarStyle.PLAIN) {
+                    resolver.resolve(NodeId.scalar, key.value, true).value
+                } else {
+                    Tag.STR.value
+                }
             return tag + " " + key.value
         }
 
