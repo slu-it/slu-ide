@@ -50,7 +50,6 @@ internal class SchemaWalker(
                     for (expanded in expand(child, value)) if (next.none { it.node === expanded.node }) next += expanded
                 }
             }
-            if (next.isEmpty()) return emptyList()
             current = next.take(MAX_LEAVES)
         }
         return current
@@ -217,7 +216,7 @@ internal class SchemaWalker(
                     NEVER
                 }
             }
-        return regex !== NEVER && regex.containsMatchIn(name)
+        return regex.containsMatchIn(name)
     }
 
     private companion object {

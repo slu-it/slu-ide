@@ -187,4 +187,102 @@ class SchemaWalkerLimitsTest {
         val (storeB, _) = FakeSchemas.single("""{"title":"A"}""")
         assertNotSame(SchemaIndexes.of(storeA, ref), SchemaIndexes.of(storeB, ref))
     }
+
+    @Test
+    fun `the depth cap is exactly 64 levels`() {
+        val wrap: (String) -> String = { inner -> """{"allOf":[$inner]}""" }
+        assertEquals(listOf("Deep"), titlesAt(nested(wrap, 64)))
+        assertEquals(emptyList<String>(), titlesAt(nested(wrap, 65)))
+    }
+
+    @Test
+    fun `siblings of a draft-07 ref are not followed down a path or used to narrow branches`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'§ref':'#/definitions/t','properties':{'ignored':{'title':'No'}}}},
+                'definitions':{'t':{'title':'T'}}}""",
+            )
+        assertEquals(emptyList<String>(), titlesAt(schema, listOf(PathSegment.Key("a"), PathSegment.Key("ignored"))))
+        val narrowing =
+            j(
+                """{'oneOf':[{'title':'A','properties':{'t':{'const':'a'}}},
+                {'§ref':'#/definitions/r','properties':{'t':{'const':'b'}}}],'definitions':{'r':{'title':'R'}}}""",
+            )
+        val (store, ref) = FakeSchemas.single(narrowing)
+        val instance = JsonTrees.json(j("""{'t':'a'}"""), JsonDialect.JSONC) { false }!!.single().root
+        val walker = SchemaWalker(checkNotNull(SchemaIndexes.of(store, ref)))
+        val titles =
+            walker
+                .schemasAt(emptyList(), instance)
+                .filterNot {
+                    it.annotationOnly
+                }.mapNotNull { it.node.get("title")?.stringValue() }
+        assertEquals(listOf("A", "R"), titles)
+    }
+
+    @Test
+    fun `unevaluatedProperties applies when additionalProperties is no schema`() {
+        val key = listOf(PathSegment.Key("x"))
+        assertEquals(listOf("U"), titlesAt(j("""{'unevaluatedProperties':{'title':'U'}}"""), key))
+        assertEquals(
+            listOf("U"),
+            titlesAt(j("""{'additionalProperties':true,'unevaluatedProperties':{'title':'U'}}"""), key),
+        )
+        assertEquals(
+            listOf("A"),
+            titlesAt(j("""{'additionalProperties':{'title':'A'},'unevaluatedProperties':{'title':'U'}}"""), key),
+        )
+        assertEquals(emptyList<String>(), titlesAt(j("""{'unevaluatedProperties':false}"""), key))
+    }
+
+    @Test
+    fun `array items that are no schema give nothing`() {
+        val one = listOf(PathSegment.Index(1))
+        assertEquals(emptyList<String>(), titlesAt(j("""{'items':true}"""), one))
+        assertEquals(emptyList<String>(), titlesAt(j("""{'items':[{'title':'T0'}],'additionalItems':false}"""), one))
+        assertEquals(emptyList<String>(), titlesAt(j("""{'additionalItems':false}"""), one))
+        assertEquals(listOf("Extra"), titlesAt(j("""{'additionalItems':{'title':'Extra'}}"""), one))
+        assertEquals(listOf("Rest"), titlesAt(j("""{'prefixItems':[{'title':'P'}],'items':{'title':'Rest'}}"""), one))
+        assertEquals(emptyList<String>(), titlesAt(j("""{'prefixItems':[{'title':'P'}]}"""), one))
+        assertEquals(emptyList<String>(), titlesAt(j("""{'prefixItems':5,'items':true}"""), one))
+    }
+
+    @Test
+    fun `a node reached twice at a path is listed once`() {
+        val schema =
+            j(
+                """{'allOf':[{'§ref':'#/definitions/d'},{'§ref':'#/definitions/d'}],
+                'definitions':{'d':{'properties':{'x':{'title':'X'}}}}}""",
+            )
+        assertEquals(listOf("X"), titlesAt(schema, listOf(PathSegment.Key("x"))))
+    }
+
+    @Test
+    fun `the instance narrows branches below the root along its path`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'oneOf':[{'title':'A1','properties':{'t':{'const':'one'}}},
+                {'title':'A2','properties':{'t':{'const':'two'}}}]},
+                'l':{'type':'array','items':{'oneOf':[{'title':'L1','properties':{'t':{'const':'one'}}},
+                {'title':'L2','properties':{'t':{'const':'two'}}}]}}}}""",
+            )
+        val (store, ref) = FakeSchemas.single(schema)
+        val walker = SchemaWalker(checkNotNull(SchemaIndexes.of(store, ref)))
+        val instance =
+            JsonTrees
+                .json(j("""{'a':{'t':'two'},'l':[{'t':'one'},{'t':'two'}]}"""), JsonDialect.JSONC) { false }!!
+                .single()
+                .root
+
+        fun titles(vararg path: PathSegment) =
+            walker
+                .schemasAt(path.toList(), instance)
+                .filterNot {
+                    it.annotationOnly
+                }.mapNotNull { it.node.get("title")?.stringValue() }
+        assertEquals(listOf("A2"), titles(PathSegment.Key("a")))
+        assertEquals(listOf("L1"), titles(PathSegment.Key("l"), PathSegment.Index(0)))
+        assertEquals(listOf("L2"), titles(PathSegment.Key("l"), PathSegment.Index(1)))
+        assertEquals(listOf("L1", "L2"), titles(PathSegment.Key("l"), PathSegment.Index(2)))
+    }
 }

@@ -32,7 +32,8 @@ internal object HoverText {
                             }
                         if (member == null) return path
                         path += PathSegment.Key(member.key)
-                        if (offset in member.keyStart until member.keyEnd) return path
+                        // The offset is in the key or in the value, and a key comes first.
+                        if (offset < member.value.start) return path
                         member.value
                     }
 
@@ -60,7 +61,6 @@ internal object HoverText {
         path: List<PathSegment>,
         schemaName: String,
     ): String? {
-        if (scopes.isEmpty()) return null
         val title = SchemaFacts.title(scopes)
         val key = path.filterIsInstance<PathSegment.Key>().lastOrNull()?.name
         val parts = ArrayList<String>()

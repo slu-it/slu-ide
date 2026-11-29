@@ -159,4 +159,11 @@ class SchemaHoverTest {
         assertEquals("Item.\n\nSchema: Fake", hover(j("""{'items':{'description':'Item.'}}"""), j("""[‸1]""")))
         assertEquals("**T**\n\nSchema: Fake", hover(j("""{'properties':{'a':{'title':'T'}}}"""), j("""{'a‸':1}""")))
     }
+
+    @Test
+    fun `an offset just before the root is outside and the first character of the root is inside`() {
+        val schema = j("""{'title':'Config'}""")
+        assertNull(hover(schema, j("""‸ {}""")))
+        assertEquals("**Config**\n\nSchema: Fake", hover(schema, j(""" ‸{}""")))
+    }
 }
