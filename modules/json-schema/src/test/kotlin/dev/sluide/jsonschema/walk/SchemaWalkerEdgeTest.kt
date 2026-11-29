@@ -135,7 +135,7 @@ class SchemaWalkerEdgeTest {
                 'oneOf':[{'title':'N','properties':{'k':{'const':'n'}}}]}}}}}""",
             )
         assertEquals(listOf("B", "N"), titles(schema, listOf(key("a"), key("b")), j("""{'a':[1]}""")))
-        assertEquals(listOf("I"), titles(schema, listOf(key("a"), idx(0)), j("""{'a':{}}""")))
+        assertEquals(listOf("I"), titles(schema, listOf(key("a"), idx(0)), j("""{'a':{'x':1}}""")))
     }
 
     // Scope: legacy or not
@@ -379,6 +379,27 @@ class SchemaWalkerEdgeTest {
         assertEquals(
             listOf("B"),
             walker.schemasAt(listOf(key("a"))).mapNotNull { it.node.get("title")?.stringValue() },
+        )
+    }
+
+    @Test
+    fun `an items array that ends gives nothing and a property without discriminator does not narrow`() {
+        val tuple = j("""{'items':[{'title':'T0'}]}""")
+        assertEquals(emptyList<String>(), titles(tuple, listOf(idx(1))))
+        val plain =
+            j(
+                """{'oneOf':[{'title':'A','properties':{'x':{'type':'string'},'kind':{'const':'a'}}},
+                {'title':'B','properties':{'y':{}}}]}""",
+            )
+        assertEquals(listOf("A", "B"), titles(plain, instance = j("""{'x':'s','y':1,'kind':'a'}""")))
+    }
+
+    @Test
+    fun `an id that is no address for relative references leaves them unresolved`() {
+        val schema = j("""{'§id':'urn:x:y','properties':{'p':{'§ref':'b.json'}}}""")
+        assertEquals(
+            emptyList<String>(),
+            titles(schema, listOf(key("p")), null, "https://x.test/b.json" to j("""{'title':'B'}""")),
         )
     }
 }

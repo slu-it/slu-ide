@@ -182,6 +182,20 @@ class SchemaWalkerLimitsTest {
     }
 
     @Test
+    fun `a schema that gives no index takes no place in the cache`() {
+        val docs =
+            Array(12) { "https://x.test/s$it.json" to """{"title":"S$it"}""" } + ("https://x.test/bad.json" to "[1]")
+        val store = FakeSchemas.store(*docs)
+
+        fun index(name: String) = SchemaIndexes.of(store, FakeSchemas.ref("https://x.test/$name.json"))
+        val first = index("s0")
+        for (i in 1..10) index("s$i")
+        assertEquals(null, index("bad"))
+        index("s11")
+        assertSame(first, index("s0"))
+    }
+
+    @Test
     fun `two stores do not share indexes`() {
         val (storeA, ref) = FakeSchemas.single("""{"title":"A"}""")
         val (storeB, _) = FakeSchemas.single("""{"title":"A"}""")
