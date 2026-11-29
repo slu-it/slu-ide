@@ -87,7 +87,7 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   and external entities off (`XmlTree`, `EpubXml`).
 - A relative `$schema` path or YAML modeline value of a JSON or YAML document is read only when it names a regular
   file of at most 5 MiB whose real path (symlinks resolved) is inside the project folder, or inside the file's own
-  folder when there is no project; `..` out of that folder, links out, absolute paths and `//host` spellings give
+  folder when the file is outside any project; `..` out of that folder, links out, absolute paths and `//host` spellings give
   nothing, and remote values are never fetched without a click (`LocalSchemas.refFor`, ADR 0200).
 - PlantUML sources (files, fences) are drawn by the bundled library in its SANDBOX profile: no URL is fetched, only
   the stdlib inside the jar is included, and no local file is read except one known gap (a missing stdlib JSON makes

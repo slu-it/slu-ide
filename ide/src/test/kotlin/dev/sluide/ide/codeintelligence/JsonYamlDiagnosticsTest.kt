@@ -269,6 +269,22 @@ class JsonYamlDiagnosticsTest {
     }
 
     @Test
+    fun `a file outside the project folder reads the schema next to it`() {
+        val other = cache.resolve("other").also { it.toFile().mkdirs() }
+        SchemaTestRefs.schemaFile(other, "s.json", """{"type": "object", "required": ["a"]}""")
+        val project = cache.resolve("project").also { it.toFile().mkdirs() }
+        val text = """{"${'$'}schema": "./s.json"}"""
+
+        val diagnostics =
+            jsonDiagnosticsSource
+                .withSchemas(schemas) {
+                    project
+                }.analyze(other.resolve("d.json"), text) { false }
+
+        assertEquals(listOf("schema: s.json"), diagnostics.map { it.code })
+    }
+
+    @Test
     fun `only a document with a schema is checked, the others of the file are not`() {
         SchemaTestRefs.schemaFile(cache, "s.json", """{"type": "object", "required": ["z"]}""")
         val text = "a: 1\n---\n# yaml-language-server: \$schema=./s.json\nb: 2\n"

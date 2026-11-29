@@ -68,7 +68,7 @@ What a `$schema` or modeline value may name: `https://` (a bundled alias, else t
 carries the address), `http://` only when the bundle holds that address (the meta-schema URLs), a relative path (a
 regular
 file of at most 5 MiB whose real path, symlinks resolved, lies inside the project folder, or inside the file's own
-folder when there is no project; `..` that stays inside is fine, one that leaves, a link out, an absolute path or a
+folder when the file is outside any project; `..` that stays inside is fine, one that leaves, a link out, an absolute path or a
 system file such as `/proc/self/environ` gives nothing; no network), and nothing else. Case variants of the scheme,
 `//host`, backslashes, escapes in the host, user info, non-ASCII or control characters, ports out of range,
 `file:`, `data:`, `javascript:`, absolute paths and over-long values are ignored: only a plain lower-case `https://`

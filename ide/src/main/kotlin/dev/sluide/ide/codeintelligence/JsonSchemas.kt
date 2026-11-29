@@ -147,11 +147,17 @@ class JsonSchemas internal constructor(
         return schemasForHints(file, text, hints, root)
     }
 
-    /** As [schemasFor] for given hints: for a text too large to read. */
+    /**
+     * As [schemasFor] for given hints: for a text too large to read. [root] counts only for a file inside it; a file
+     * outside the project folder (or any project) reads the schema next to it, as without a project.
+     */
     internal fun schemasForHints(
         file: Path,
         text: String,
         hints: List<DocumentHints>,
         root: Path?,
-    ): List<SchemaRef?> = matcher.match(file, text, hints, choices[file], root)
+    ): List<SchemaRef?> {
+        val inside = root?.takeIf { file.toAbsolutePath().normalize().startsWith(it.toAbsolutePath().normalize()) }
+        return matcher.match(file, text, hints, choices[file], inside)
+    }
 }
