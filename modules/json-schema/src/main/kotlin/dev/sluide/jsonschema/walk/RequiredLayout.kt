@@ -1,0 +1,199 @@
+package dev.sluide.jsonschema.walk
+
+import dev.sluide.jsonschema.SchemaEdit
+import dev.sluide.jsonyaml.JsonObject
+
+/**
+ * Where and how the lines `key: value` of new members are written into an existing object, in its layout: the line
+ * break of the text, the indentation of its members, JSON commas (also a trailing one) and comments at the end of the
+ * object. Every function returns edits sorted by start that never overlap.
+ */
+internal object RequiredLayout {
+    /** [entries] are the finished members (`"a": 1` or `a: 1`) to append to [obj], a JSON object. */
+    fun json(
+        text: String,
+        obj: JsonObject,
+        entries: List<String>,
+    ): List<SchemaEdit> {
+        val newline = newline(text)
+        val open = obj.start
+        val close = obj.end - 1
+        val parentIndent = indentOf(text, open)
+        val unit = if ('\t' in parentIndent) "\t" else "  "
+        val first = obj.members.firstOrNull()
+        val memberIndent =
+            if (first != null && blankBefore(text, first.keyStart)) {
+                indentOf(text, first.keyStart)
+            } else {
+                parentIndent + unit
+            }
+        val braceOwnLine = blankBefore(text, close)
+        val last = obj.members.lastOrNull()
+        val gapStart = last?.value?.end ?: (open + 1)
+        val comma = last?.let { findComma(text, gapStart, close) } ?: -1
+        val trailing = comma >= 0
+        val body =
+            if (trailing) {
+                entries.joinToString("") { "$newline$memberIndent$it," }
+            } else {
+                entries.joinToString(",") { "$newline$memberIndent$it" }
+            }
+        if (last == null && text.substring(open + 1, close).isBlank() && !braceOwnLine) {
+            return listOf(SchemaEdit(open + 1, close, body + newline + parentIndent))
+        }
+        val base = if (trailing) comma + 1 else gapStart
+        val at = if (commentOnlyRest(text, base)) lineEnd(text, base) else base
+        val edits = ArrayList<SchemaEdit>()
+        if (last != null && !trailing) edits += SchemaEdit(gapStart, gapStart, ",")
+        edits += SchemaEdit(at, at, body)
+        if (!braceOwnLine) edits += SchemaEdit(close, close, newline + parentIndent)
+        return merge(edits)
+    }
+
+    /** [entries] are `key: value` members to append to [obj], a YAML mapping in flow style (`{a: 1}`). */
+    fun yamlFlow(
+        text: String,
+        obj: JsonObject,
+        entries: List<String>,
+    ): List<SchemaEdit> {
+        val close = obj.end - 1
+        val last =
+            obj.members.lastOrNull() ?: return listOf(SchemaEdit(obj.start + 1, close, entries.joinToString(", ")))
+        val comma = text.indexOf(',', last.value.end).takeIf { it in 0 until close }
+        return if (comma == null) {
+            listOf(SchemaEdit(last.value.end, last.value.end, entries.joinToString("") { ", $it" }))
+        } else {
+            listOf(SchemaEdit(comma + 1, comma + 1, entries.joinToString("") { " $it," }))
+        }
+    }
+
+    /** [entries] are `key: value` members to append below the last member of [obj], a YAML block mapping. */
+    fun yamlBlock(
+        text: String,
+        obj: JsonObject,
+        entries: List<String>,
+    ): List<SchemaEdit> {
+        val newline = newline(text)
+        val first = obj.members.first()
+        val indent = " ".repeat(first.keyStart - lineStart(text, first.keyStart))
+        val end =
+            obj.members
+                .last()
+                .value.end
+        // A block scalar's range may end after its last line break: the new lines then start right there.
+        if (end > 0 && text[end - 1] == '\n') {
+            return listOf(SchemaEdit(end, end, entries.joinToString("") { "$indent$it$newline" }))
+        }
+        val at = lineEnd(text, end)
+        return listOf(SchemaEdit(at, at, entries.joinToString("") { "$newline$indent$it" }))
+    }
+
+    private fun merge(edits: List<SchemaEdit>): List<SchemaEdit> {
+        val merged = ArrayList<SchemaEdit>()
+        for (edit in edits) {
+            val previous = merged.lastOrNull()
+            if (previous != null && previous.end == edit.start) {
+                merged[merged.size - 1] = SchemaEdit(previous.start, edit.end, previous.text + edit.text)
+            } else {
+                merged += edit
+            }
+        }
+        return merged
+    }
+
+    private fun newline(text: String): String {
+        val at = text.indexOf('\n')
+        return if (at > 0 && text[at - 1] == '\r') "\r\n" else "\n"
+    }
+
+    private fun lineStart(
+        text: String,
+        index: Int,
+    ) = text.lastIndexOf('\n', index - 1) + 1
+
+    private fun lineEnd(
+        text: String,
+        index: Int,
+    ): Int {
+        val at = text.indexOf('\n', index)
+        return when {
+            at < 0 -> text.length
+            at > index && text[at - 1] == '\r' -> at - 1
+            else -> at
+        }
+    }
+
+    private fun indentOf(
+        text: String,
+        index: Int,
+    ): String {
+        val start = lineStart(text, index)
+        return text.substring(start).takeWhile { it == ' ' || it == '\t' }
+    }
+
+    private fun blankBefore(
+        text: String,
+        index: Int,
+    ) = text.substring(lineStart(text, index), index).isBlank()
+
+    /** The first comma in `[from, to)` that is not inside a `//` or `/* */` comment, or -1. */
+    private fun findComma(
+        text: String,
+        from: Int,
+        to: Int,
+    ): Int {
+        var i = from
+        while (i < to) {
+            when {
+                text.startsWith("//", i) -> {
+                    i = lineEnd(text, i)
+                }
+
+                text.startsWith("/*", i) -> {
+                    val end = text.indexOf("*/", i + 2)
+                    i = if (end < 0) to else end + 2
+                }
+
+                text[i] == ',' -> {
+                    return i
+                }
+
+                else -> {
+                    i++
+                }
+            }
+        }
+        return -1
+    }
+
+    /** Whether only blanks and comments that end on this line follow [from] up to the end of its line. */
+    private fun commentOnlyRest(
+        text: String,
+        from: Int,
+    ): Boolean {
+        val end = lineEnd(text, from)
+        var i = from
+        while (i < end) {
+            when {
+                text[i] == ' ' || text[i] == '\t' -> {
+                    i++
+                }
+
+                text.startsWith("//", i) -> {
+                    return true
+                }
+
+                text.startsWith("/*", i) -> {
+                    val close = text.indexOf("*/", i + 2)
+                    if (close < 0 || close + 2 > end) return false
+                    i = close + 2
+                }
+
+                else -> {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+}
