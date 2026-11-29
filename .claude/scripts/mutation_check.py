@@ -199,13 +199,16 @@ def mutant_key(m):
 
 
 def merge_stages(unit, ui):
-    """A mutant keeps its unit-stage status unless the UI stage killed it."""
-    killed = {mutant_key(m): m for m in ui if m.status == "KILLED"}
+    """A mutant keeps its unit-stage status unless the UI stage killed it, or ran it without a kill where no unit test
+    reached it: that one survived, it is not uncovered."""
+    by_key = {mutant_key(m): m for m in ui}
     merged = []
     for m in unit:
-        k = killed.get(mutant_key(m))
-        if m.status != "KILLED" and k is not None:
-            m = dataclasses.replace(m, status="KILLED", killing_test=k.killing_test, by_ui=True)
+        u = by_key.get(mutant_key(m))
+        if m.status != "KILLED" and u is not None and u.status == "KILLED":
+            m = dataclasses.replace(m, status="KILLED", killing_test=u.killing_test, by_ui=True)
+        elif m.status == "NO_COVERAGE" and u is not None and u.status == "SURVIVED":
+            m = dataclasses.replace(m, status="SURVIVED")
         merged.append(m)
     return merged
 

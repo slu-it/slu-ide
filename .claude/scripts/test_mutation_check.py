@@ -251,6 +251,13 @@ class MergeTest(unittest.TestCase):
             [(m.status, m.by_ui, m.killing_test, m.line) for m in merged],
         )
 
+    def test_a_mutant_no_unit_test_reaches_that_the_ui_stage_ran_and_did_not_kill_is_survived(self):
+        uncovered = mutant(status="NO_COVERAGE", indexes=(1,))
+        unreached = mutant(status="NO_COVERAGE", indexes=(2,))
+        ui = [mutant(status="SURVIVED", indexes=(1,)), mutant(status="NO_COVERAGE", indexes=(2,))]
+        merged = mc.merge_stages([uncovered, unreached], ui)
+        self.assertEqual(["SURVIVED", "NO_COVERAGE"], [m.status for m in merged])
+
     def test_mutants_are_matched_by_class_method_descriptor_mutator_and_indexes_not_by_line(self):
         base = mutant()
         others = [
