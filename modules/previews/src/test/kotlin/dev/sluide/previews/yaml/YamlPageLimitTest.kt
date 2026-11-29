@@ -98,4 +98,47 @@ class YamlPageLimitTest {
                 .contains("Showing the first part"),
         )
     }
+
+    private val mixed =
+        "k1:\n  - 1\nk2: x\n? [a, [b]]\n: y\n${"long".repeat(60)}: 1\nk4:\n  - 4\nk5: z\n"
+
+    /** The rows of the tree: what the sink wrote, between its opening `div` and the closing one (before the note). */
+    private fun rows(html: String): String {
+        val tree = html.substringAfter("<div class=\"fold-tree\">")
+        val end = listOf("</div><p", "</div>\n<script>").map { tree.indexOf(it) }.filter { it >= 0 }.min()
+        return tree.substring(0, end)
+    }
+
+    private fun lines(html: String) =
+        Regex("data-line=\"(\\d+)\"").findAll(rows(html)).map { it.groupValues[1] }.toList()
+
+    @Test
+    fun `at every limit the page is a balanced prefix of the whole one, cut exactly where the rows pass it`() {
+        val whole = limited(mixed, 10_000_000)
+        val wholeLines = lines(whole)
+        val fitting = rows(whole).length
+
+        for (limit in 0..fitting + 3) {
+            val html = limited(mixed, limit)
+            val prefix = lines(html)
+
+            assertEquals(wholeLines.take(prefix.size), prefix, "limit $limit")
+            for (tag in listOf("details", "div")) {
+                assertEquals(
+                    Regex("<$tag[ >]").findAll(rows(html)).count(),
+                    Regex("</$tag>").findAll(rows(html)).count(),
+                    "$tag at limit $limit",
+                )
+            }
+            assertEquals(limit < fitting, html.contains("Showing the first part of the page"), "note at limit $limit")
+        }
+    }
+
+    @Test
+    fun `a cut page that is incomplete keeps its folds once, one that has none gives none`() {
+        val invalid = limited(many + "z: [\n", 1000, collapsed = setOf("/0/k40"))
+
+        assertEquals(1, Regex("id=\"fold-state\"").findAll(invalid).count())
+        assertNull(Jsoup.parse(limited(many, 1000)).getElementById("fold-state"))
+    }
 }
