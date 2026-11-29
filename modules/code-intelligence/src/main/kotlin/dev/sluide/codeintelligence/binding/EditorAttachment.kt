@@ -4,6 +4,7 @@ import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.DiagnosticsSourceEntry
 import dev.sluide.codeintelligence.FormatSourceEntry
+import dev.sluide.codeintelligence.HoverSourceEntry
 import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.LanguageServers
@@ -15,8 +16,9 @@ import java.nio.file.Path
  * within its language), and the one context menu provider that shows the binding's items. While no server serves the
  * file, the completion of the [CompletionSource] that applies to it, if any (ADR 0145 amendment), the diagnostics of
  * the diagnostics source that applies to it, if any (ADR 0196), and the key paths of the key path source that applies
- * to it, if any (ADR 0197), and the format actions of the format source that applies to it, if any (ADR 0198), the
- * last three told of renames they stay for. [closed] is told once on [close]. FX thread.
+ * to it, if any (ADR 0197), the format actions of the format source that applies to it, if any (ADR 0198), and the
+ * hover section of the hover source that applies to it, if any (ADR 0145 amendment), all but the completion told of
+ * renames they stay for. [closed] is told once on [close]. FX thread.
  */
 internal class EditorAttachment(
     private val editor: ExtensibleCodeEditor,
@@ -42,6 +44,10 @@ internal class EditorAttachment(
     formatSourceFor: (Path) -> FormatSourceEntry?,
     /** Gives [editor] the format actions of a source until the handle is closed. */
     attachFormatSource: (ExtensibleCodeEditor, FormatSourceEntry) -> AttachedSource,
+    /** The window's hover source of a file, for an editor no server serves. */
+    hoverSourceFor: (Path) -> HoverSourceEntry?,
+    /** Gives [editor]'s hover the section of a source until the handle is closed. */
+    attachHoverSource: (ExtensibleCodeEditor, HoverSourceEntry) -> AttachedSource,
     private val closed: () -> Unit,
 ) : AutoCloseable {
     /** The binding while the editor's file is served. */
@@ -62,6 +68,9 @@ internal class EditorAttachment(
 
     /** The format source whose actions the editor has. */
     private val formats = FollowedSource(formatSourceFor) { attachFormatSource(editor, it) }
+
+    /** The hover source whose section the editor's hover shows. */
+    private val hovers = FollowedSource(hoverSourceFor) { attachHoverSource(editor, it) }
 
     // A provider per editor, not per binding: the editor's menu items cannot be removed, and a file renamed back and
     // forth binds again.
@@ -106,6 +115,7 @@ internal class EditorAttachment(
         diagnostics.follow(file)
         keyPaths.follow(file)
         formats.follow(file)
+        hovers.follow(file)
     }
 
     /** Gives the editor the completion of the source that applies to [file] (none for `null`), if not already. */
@@ -127,6 +137,7 @@ internal class EditorAttachment(
         diagnostics.close()
         keyPaths.close()
         formats.close()
+        hovers.close()
         binding?.close()
         binding = null
         closed()

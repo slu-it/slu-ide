@@ -4,6 +4,8 @@ import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.DiagnosticsSource
 import dev.sluide.codeintelligence.quickfix.SourceQuickFixes
 import dev.sluide.codeintelligence.ui.HoverFeature
+import dev.sluide.codeintelligence.ui.SourceHoverPopups
+import dev.sluide.codeintelligence.ui.SourceHoverSection
 import dev.sluide.codeintelligence.ui.fxDelay
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import javafx.application.Platform
@@ -12,9 +14,9 @@ import kotlin.time.Duration
 
 /**
  * The diagnostics of an editor no language server serves, from a [DiagnosticsSource] (ADR 0196), shown as a server's
- * are (ADR 0148): underlined ([SourceDiagnosticsRunner]), in the editor's one gutter column ([gutterOf]) and in a hover
- * popup whose only provider is the diagnostics' ([diagnosticHover]); the runner is the editor's owner in
- * [EditorDiagnostics]. FX thread.
+ * are (ADR 0148): underlined ([SourceDiagnosticsRunner]), in the editor's one gutter column ([gutterOf]) and as the
+ * first section of the editor's one source hover popup ([diagnosticHover], [SourceHoverPopups]); the runner is the
+ * editor's owner in [EditorDiagnostics]. FX thread.
  *
  * @param executor runs each analysis; a virtual thread per analysis by default.
  * @param dispatch brings a result back to the FX thread.
@@ -37,8 +39,8 @@ internal class SourceDiagnosticsFeature(
         val runner = SourceDiagnosticsRunner(editor, name, source, executor, dispatch, schedule) { gutter.changed() }
         gutter.show { runner.diagnostics() to { offset: Int -> editor.positionOf(offset).line } }
         val owner = EditorDiagnostics.own(editor, runner)
-        val providers = listOf(diagnosticHover(runner::diagnostics, DIAGNOSTICS_CSS))
-        val popup = hover.attach(editor) { providers }
+        val provider = diagnosticHover(runner::diagnostics, DIAGNOSTICS_CSS)
+        val popup = SourceHoverPopups.add(editor, SourceHoverSection.DIAGNOSTICS, hover, provider)
         val quickFixes = SourceQuickFixes(editor, runner)
         return object : AttachedSource {
             override fun fileChanged() = runner.fileChanged()

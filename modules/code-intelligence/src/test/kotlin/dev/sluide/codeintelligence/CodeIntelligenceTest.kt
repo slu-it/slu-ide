@@ -11,10 +11,14 @@ import dev.sluide.codeintelligence.keypath.KeyPathFeature
 import dev.sluide.codeintelligence.keypath.KeyPathShown
 import dev.sluide.codeintelligence.keypath.KeyPathStatus
 import dev.sluide.codeintelligence.ui.CaretOverlays
+import dev.sluide.codeintelligence.ui.SourceHoverFeature
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.languageservers.ServerAvailability
 import dev.sluide.languageservers.ServerState
 import javafx.collections.FXCollections
+import javafx.scene.Group
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -202,6 +206,75 @@ class CodeIntelligenceTest {
         fx.onFx { second.close() }
         assertNull(shownBy(json))
         assertNull(shownBy(txt))
+    }
+
+    /** Code intelligence with diagnostics and hover sections from sources, asked at once on the FX thread. */
+    private fun hovering(spec: PySpec): CodeIntelligence {
+        fx = FxServers(folder, spec)
+        return fx.onFx {
+            CodeIntelligence(
+                fx.servers,
+                FXCollections.observableSet(),
+                CompletionFeature(),
+                sourceDiagnostics(),
+                hovers = SourceHoverFeature(Runnable::run, Runnable::run, { Group() }),
+            ) { emptyList() }
+        }
+    }
+
+    /** The names of the hover sources asked, in order; none answers. */
+    private val hoversAsked: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    private fun hoverSource(name: String) =
+        HoverSource { _, _, _, _ ->
+            hoversAsked += name
+            null
+        }
+
+    /** The hover sources [editor]'s hover asks at its first character, as F1 there would. */
+    private fun hoverAsks(editor: ExtensibleCodeEditor): List<String> {
+        hoversAsked.clear()
+        fx.onFx { EditorDiagnostics.showHoverAt(editor, 0) }
+        return hoversAsked.toList()
+    }
+
+    @Test
+    fun `a hover source reaches the editors no server serves, the first registered that applies, live`() {
+        val intelligence = hovering(PySpec())
+        val py = editor("a.py", "x")
+        val json = editor("a.json", "{}")
+        val txt = editor("a.txt", "t")
+        fx.onFx { listOf(py, json, txt).forEach { intelligence.extend(it) } }
+
+        val first = fx.onFx { intelligence.addHoverSource({ it.toString().endsWith(".json") }, hoverSource("A")) }
+        assertEquals(listOf("A"), hoverAsks(json))
+        assertEquals(emptyList(), hoverAsks(txt))
+
+        val second = fx.onFx { intelligence.addHoverSource({ true }, hoverSource("B")) }
+        assertEquals(listOf("A"), hoverAsks(json), "the first registered wins")
+        assertEquals(listOf("B"), hoverAsks(txt))
+        assertEquals(emptyList(), hoverAsks(py), "a served file asks its server only")
+
+        fx.onFx { first.close() }
+        assertEquals(listOf("B"), hoverAsks(json))
+
+        fx.onFx { second.close() }
+        assertEquals(emptyList(), hoverAsks(json))
+        assertEquals(emptyList(), fx.onFx { json.featureKeyBindings.toList() }, "no hover popup is left")
+    }
+
+    @Test
+    fun `an editor's diagnostics source and hover source share its one hover popup, whichever comes and goes first`() {
+        val intelligence = hovering(PySpec())
+        val json = editor("a.json", "{}")
+        fx.onFx { intelligence.extend(json) }
+
+        fx.onFx { intelligence.addHoverSource({ true }, hoverSource("A")) }
+        val diagnostics = fx.onFx { intelligence.addDiagnosticsSource({ true }, "JSON", firstChar) }
+        assertEquals(1, fx.onFx { json.keyBindings.count { it == KeyCodeCombination(KeyCode.F1) } }, "one popup")
+
+        fx.onFx { diagnostics.close() }
+        assertEquals(listOf("A"), hoverAsks(json), "the hover stays with the hover source")
     }
 
     /**

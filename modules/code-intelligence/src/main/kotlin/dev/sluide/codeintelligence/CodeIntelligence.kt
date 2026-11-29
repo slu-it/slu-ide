@@ -38,6 +38,7 @@ import dev.sluide.codeintelligence.ui.HoverFeature
 import dev.sluide.codeintelligence.ui.SearchAnchor
 import dev.sluide.codeintelligence.ui.SearchPopup
 import dev.sluide.codeintelligence.ui.ServerHoverFeature
+import dev.sluide.codeintelligence.ui.SourceHoverFeature
 import dev.sluide.codeintelligence.workspace.ConfigProblem
 import dev.sluide.codeintelligence.workspace.ConfigProblemsFeature
 import dev.sluide.codeintelligence.workspace.EnvironmentBannerFeature
@@ -79,6 +80,8 @@ class CodeIntelligence internal constructor(
     private val keyPaths: KeyPathFeature = KeyPathFeature(),
     /** Reformat, Minify and Sort Keys in the editors a [FormatSource] serves. */
     private val formats: FormatFeature = FormatFeature(),
+    /** The hover section of the editors a [HoverSource] serves. */
+    private val hovers: SourceHoverFeature = SourceHoverFeature(),
     featuresOf: CodeIntelligence.(ObservableSet<String>) -> List<BindingFeature>,
 ) : CodeEditorExtension,
     AutoCloseable {
@@ -102,6 +105,7 @@ class CodeIntelligence internal constructor(
         SourceDiagnosticsFeature(),
         KeyPathFeature(),
         FormatFeature(),
+        SourceHoverFeature(),
         { notNow ->
             builtInFeatures(
                 notNow,
@@ -199,6 +203,8 @@ class CodeIntelligence internal constructor(
                 { target, entry -> keyPaths.attach(target, entry.name, entry.source, history::record) },
                 formatSources::sourceFor,
                 { target, entry -> formats.attach(target, entry.source) },
+                hoverSources::sourceFor,
+                { target, entry -> hovers.attach(target, entry.source) },
             ) {
                 attachments -= attachment
                 keys.close()
@@ -283,6 +289,18 @@ class CodeIntelligence internal constructor(
 
     /** The label of [action] for the focused editor ("Reformat Selection" with a selection), else the "File" form. */
     fun formatLabel(action: FormatAction): String = formatNavigations.label(action)
+
+    private val hoverSources = HoverSources { attachments.toList().forEach { it.sourcesChanged() } }
+
+    /**
+     * Gives editors whose file [appliesTo] (and that no language server serves) a hover section from [source], after
+     * the diagnostics' section, until the handle is closed (ADR 0145 amendment). The first registered that applies
+     * wins. FX thread.
+     */
+    fun addHoverSource(
+        appliesTo: (Path) -> Boolean,
+        source: HoverSource,
+    ): AutoCloseable = hoverSources.add(appliesTo, source)
 
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source

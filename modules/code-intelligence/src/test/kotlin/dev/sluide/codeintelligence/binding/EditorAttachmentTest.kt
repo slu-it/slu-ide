@@ -9,6 +9,7 @@ import dev.sluide.codeintelligence.FormatRequest
 import dev.sluide.codeintelligence.FormatSource
 import dev.sluide.codeintelligence.FormatSourceEntry
 import dev.sluide.codeintelligence.FxServers
+import dev.sluide.codeintelligence.HoverSourceEntry
 import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitTrue
@@ -71,12 +72,17 @@ class EditorAttachmentTest {
     /** The items a format source's handle gives the editor's context menu. */
     private var formatItems = emptyList<MenuItem>()
 
+    /** The hover sources attached now, and how often one was told that the file was renamed. */
+    private val hovering = mutableListOf<HoverSourceEntry>()
+    private var hoverRenamesTold = 0
+
     private fun attachment(
         editor: FakeCodeEditor,
         sourceFor: (Path) -> CompletionSource? = { null },
         diagnosticsFor: (Path) -> DiagnosticsSourceEntry? = { null },
         keyPathsFor: (Path) -> KeyPathSourceEntry? = { null },
         formatsFor: (Path) -> FormatSourceEntry? = { null },
+        hoversFor: (Path) -> HoverSourceEntry? = { null },
         closed: () -> Unit,
     ) = EditorAttachment(editor, fx.servers, emptyList(), { null }, { emptyList() }, sourceFor, { _, source ->
         attached += source
@@ -121,6 +127,19 @@ class EditorAttachmentTest {
 
             override fun close() {
                 formatting -= entry
+            }
+        }
+    }, hoversFor, { _, entry ->
+        hovering += entry
+        object : AttachedSource {
+            override fun fileChanged() {
+                hoverRenamesTold++
+            }
+
+            override fun menuItems() = emptyList<MenuItem>()
+
+            override fun close() {
+                hovering -= entry
             }
         }
     }, closed)
@@ -220,6 +239,8 @@ class EditorAttachmentTest {
                     { _, _ -> error("no key path source applies") },
                     { null },
                     { _, _ -> error("no format source applies") },
+                    { null },
+                    { _, _ -> error("no hover source applies") },
                     {},
                 )
             }
@@ -339,6 +360,32 @@ class EditorAttachmentTest {
         fx.onFx { editor.fileProperty.set(folder.resolve("c.yaml")) }
         fx.onFx { attachment.close() }
         assertEquals(emptyList(), formatting, "closing takes it away")
+    }
+
+    private val hover = HoverSourceEntry({ it.toString().endsWith(".yaml") }) { _, _, _, _ -> null }
+
+    @Test
+    fun `a hover source attaches while the file applies and no server serves it, told of renames it stays for`() {
+        fx = FxServers(folder, spec)
+        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
+        val attachment =
+            fx.onFx { attachment(editor, hoversFor = { path -> hover.takeIf { hover.appliesTo(path) } }) {} }
+        assertEquals(listOf(hover), hovering)
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.py")) }
+        assertEquals(emptyList(), hovering, "a served file has none")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("a.yaml")) }
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.yaml")) }
+        assertEquals(listOf(hover), hovering, "the same source stays")
+        assertEquals(1, hoverRenamesTold, "and is told the new name")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("b.txt")) }
+        assertEquals(emptyList(), hovering, "no source applies")
+
+        fx.onFx { editor.fileProperty.set(folder.resolve("c.yaml")) }
+        fx.onFx { attachment.close() }
+        assertEquals(emptyList(), hovering, "closing takes it away")
     }
 
     @Test

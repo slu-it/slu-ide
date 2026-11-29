@@ -25,6 +25,7 @@ import javafx.scene.control.Separator
 import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.scene.text.Text
 import javafx.stage.Stage
 import org.eclipse.lsp4j.CodeAction
 import org.eclipse.lsp4j.Diagnostic
@@ -602,6 +603,37 @@ internal class DiagnosticsUiTest : EditorUiFixture() {
                 popup.content.flatMap { (it as Parent).lookupAll(".caret-popup-label") }.map { (it as Label).text }
             }
         }
+
+    @Test
+    fun `a hover source's Markdown shows rendered on F1 after a source's diagnostic`(robot: FxRobot) {
+        val duplicate =
+            DiagnosticsSource { _, _, _ ->
+                listOf(SourceDiagnostic(9, 12, SourceSeverity.WARNING, "Duplicate key \"a\"", "duplicate-key"))
+            }
+        jsonIntelligence(duplicate)
+        fx { intelligence.addHoverSource({ true }) { _, _, offset, _ -> "The **key** at $offset" } }
+        val editor = open(robot, dir.resolve("a.json"), "{\"a\": 1, \"a\": 2}\n", listOf(intelligence))
+        awaitTrue("underlined") { styled(".diagnostic-warning").isNotEmpty() }
+
+        robot.interact { editor.moveCaret(10) }
+        press(robot, KeyCode.F1)
+
+        val sections = {
+            fx {
+                popups("hover-popup").singleOrNull()?.let { popup ->
+                    (popup.content.single().lookup(".hover-sections") as Parent)
+                        .childrenUnmodifiable
+                        .filter { it !is Separator }
+                }
+            }
+        }
+        awaitTrue("both sections") { sections()?.size == 2 }
+        val (diagnostic, source) = sections().orEmpty()
+        assertEquals(true, "diagnostic-hover" in diagnostic.styleClass)
+        val texts = fx { source.lookupAll(".markup-text").map { (it as Text).text } }
+        assertEquals(listOf("The ", "key", " at 10"), texts)
+        assertEquals("key", fx { (source.lookup(".markup-strong") as Text).text })
+    }
 
     @Test
     fun `the hover shows the diagnostic before the other sections`(robot: FxRobot) {
