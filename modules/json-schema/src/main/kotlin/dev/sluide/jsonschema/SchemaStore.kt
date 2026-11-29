@@ -59,11 +59,14 @@ class SchemaStore internal constructor(
         }
 
     /** The text of [ref], or null when it is not available. Off the FX thread. */
-    internal fun text(ref: SchemaRef): String? =
+    fun text(ref: SchemaRef): String? =
         when (ref.source) {
             SchemaOrigin.LOCAL_FILE -> LocalSchemas.pathOf(ref)?.let(LocalSchemas::read)
             else -> texts.read(ref.url ?: ref.id)
         }
+
+    /** The file of a [SchemaOrigin.LOCAL_FILE] ref, null for any other ref or an invalid path. */
+    fun localFile(ref: SchemaRef): Path? = if (ref.source == SchemaOrigin.LOCAL_FILE) LocalSchemas.pathOf(ref) else null
 
     /**
      * The only place that reaches the network (ADR 0200), called from a click only: fetches the schema of [ref] and

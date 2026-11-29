@@ -43,6 +43,18 @@ class SchemaStoreCacheTest {
     // Availability and text
 
     @Test
+    fun `localFile is the path of a local ref and null for any other`() {
+        val store = store()
+        val file = cache.resolve("my.schema.json")
+        val local = SchemaRef("file:$file", "my.schema.json", null, SchemaOrigin.LOCAL_FILE)
+        assertEquals(file, store.localFile(local))
+        assertNull(store.localFile(local.copy(source = SchemaOrigin.BUNDLED)))
+        assertNull(store.localFile(catalog.entries().first { it.name == "package.json" }))
+        assertNull(store.localFile(catalog.kubernetesKinds().first()))
+        assertNull(store.localFile(SchemaRef("file:a\u0000b", "x", null, SchemaOrigin.LOCAL_FILE)))
+    }
+
+    @Test
     fun `a bundled schema and a Kubernetes kind are available and readable`() {
         val store = store()
         val packageJson = catalog.entries().first { it.name == "package.json" }
