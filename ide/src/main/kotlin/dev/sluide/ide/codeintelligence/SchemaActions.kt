@@ -9,12 +9,11 @@ import java.nio.file.Path
 
 /**
  * The entries Choose Schema… and Open Schema of the schema status menu (ADR 0200), for [JsonYamlSchemaStatus]'s
- * `moreActions`. A choice is set for the file and its sources run again through [refresh] (any thread).
+ * `moreActions`. A choice is set for the file; the window's listener for choices runs its sources again.
  */
 internal class SchemaActions(
     private val schemas: JsonSchemas,
     private val opener: SchemaOpener,
-    private val refresh: (Path) -> Unit,
 ) {
     /**
      * Choose Schema…, then Open Schema for each of [found] that can be read now. [choice] is the file's as the status
@@ -44,7 +43,6 @@ internal class SchemaActions(
         val selected = items.indexOfFirst { it.ref.id == current }.takeIf { it >= 0 }
         showSourceChooser(editor, items.map { it.choice }, selected, "No schemas") { index ->
             schemas.choices.set(file, SchemaChoice(items[index].ref))
-            refresh(file)
         }
     }
 }

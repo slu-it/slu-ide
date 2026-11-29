@@ -141,7 +141,7 @@ class CodeIntelligenceWiring(
                     }
                 },
             )
-        val more = SchemaActions(jsonSchemas, opener, refresh)::actions
+        val more = SchemaActions(jsonSchemas, opener)::actions
         intelligence.addStatusSource(json, JsonYamlSchemaStatus(jsonSchemas, folder, refresh, more))
         intelligence.addStatusSource(::isYamlFile, JsonYamlSchemaStatus(jsonSchemas, folder, refresh, more))
     }

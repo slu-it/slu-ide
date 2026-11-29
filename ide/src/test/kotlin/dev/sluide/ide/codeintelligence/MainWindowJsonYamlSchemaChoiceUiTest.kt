@@ -46,7 +46,11 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
 
     private val copiesFolder get() = settingsDir.resolve("schema-copies")
 
+    /** A catalog entry that is not bundled and is in the download cache from the start. */
+    private val downloaded = SchemaTestRefs.notBundled(catalog)
+
     override val jsonSchemas: JsonSchemas by lazy {
+        SchemaTestRefs.installDownloaded(settingsDir.resolve("schemas"), downloaded, "{}")
         JsonSchemas(
             SchemaStore(settingsDir.resolve("schemas")),
             catalog,
@@ -224,6 +228,58 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
         val read = ProjectSchemaChoices(later, catalog).also { it.addProjectFolder { project } }
         val file = project.resolve("package.json")
         assertEquals("GitHub Workflow", read[file]?.ref?.name)
+    }
+
+    private fun openChooser(robot: FxRobot) {
+        clickStatus(robot)
+        fireMenuItem(robot, "Choose Schema…")
+        eventually(robot) { assertNotNull(chooserPopup(), "the chooser shows") }
+    }
+
+    private fun secondaryTexts(): List<String> =
+        WaitForAsyncUtils
+            .asyncFx<List<String>> {
+                checkNotNull(
+                    chooserPopup(),
+                ).content.single().lookupAll(".caret-popup-secondary").map { (it as Label).text }
+            }.get()
+
+    @Test
+    fun `the chooser lists a downloaded schema next to the bundled ones, marked as downloaded`(robot: FxRobot) {
+        open(robot, "package.json", "{\"name\": \"a\"}")
+        eventually(robot) { assertEquals("Schema: package.json", statusLabel(robot)) }
+        openChooser(robot)
+
+        typeInChooser(robot, downloaded.name)
+
+        eventually(robot) { assertTrue(downloaded.name in chooserLabels(), "listed: ${chooserLabels()}") }
+        assertEquals("downloaded", secondaryTexts()[chooserLabels().indexOf(downloaded.name)])
+        typeInChooser(robot, "package.json")
+        eventually(robot) { assertEquals("bundled", secondaryTexts()[chooserLabels().indexOf("package.json")]) }
+        pressInChooser(robot, KeyCode.ESCAPE)
+    }
+
+    @Test
+    fun `the chooser opens after No Schema and selects the first row again once it was chosen`(robot: FxRobot) {
+        open(robot, "package.json", "{\"name\": \"a\"}")
+        eventually(robot) { assertEquals("Schema: package.json", statusLabel(robot)) }
+        clickStatus(robot)
+        fireMenuItem(robot, "No Schema")
+        eventually(robot) { assertEquals("Schema: none", statusLabel(robot)) }
+
+        openChooser(robot)
+        assertTrue(chooserLabels().isNotEmpty(), "the chooser lists the schemas with schemas turned off")
+        // The first row of the list is ".eslintrc": choosing it and opening again selects row 0, not "no selection".
+        typeInChooser(robot, ".eslintrc")
+        eventually(robot) { assertEquals(".eslintrc", chooserLabels().firstOrNull()) }
+        pressInChooser(robot, KeyCode.ENTER)
+        eventually(robot) { assertEquals("Schema: .eslintrc", statusLabel(robot)) }
+
+        openChooser(robot)
+        eventually(robot) { assertEquals(".eslintrc", selectedLabel(), "the current choice is the first row") }
+        typeInChooser(robot, "package")
+        eventually(robot) { assertEquals("package.json", selectedLabel()) }
+        pressInChooser(robot, KeyCode.ESCAPE)
     }
 
     @Test

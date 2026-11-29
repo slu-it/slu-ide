@@ -27,7 +27,7 @@ class SchemaActionsTest {
         }
 
     private fun actions(schemas: JsonSchemas) =
-        SchemaActions(schemas, SchemaOpener(schemas.store, SchemaCopies(dir.resolve("copies")), {}, {}), {})
+        SchemaActions(schemas, SchemaOpener(schemas.store, SchemaCopies(dir.resolve("copies")), {}, {}))
 
     private fun labels(
         schemas: JsonSchemas,

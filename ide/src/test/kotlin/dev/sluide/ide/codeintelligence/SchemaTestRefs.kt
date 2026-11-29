@@ -1,5 +1,6 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
@@ -38,8 +39,11 @@ internal object SchemaTestRefs {
     ): Path = folder.resolve(name).also { it.writeText(json) }
 
     /** A catalog entry that is not bundled, on a SchemaStore address without a query. */
-    fun notBundled(schemas: JsonSchemas): SchemaRef =
-        schemas.catalog.entries().first {
+    fun notBundled(schemas: JsonSchemas): SchemaRef = notBundled(schemas.catalog)
+
+    /** A catalog entry that is not bundled, on a SchemaStore address without a query. */
+    fun notBundled(catalog: SchemaCatalog): SchemaRef =
+        catalog.entries().first {
             it.source == SchemaOrigin.NOT_AVAILABLE &&
                 it.url!!.matches(Regex("https://(www|json)\\.schemastore\\.org/[\\w.-]+"))
         }
