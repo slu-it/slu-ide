@@ -20,9 +20,9 @@ class SchemaCatalogTest {
     @Test
     fun `the catalog has every entry of the pinned SchemaStore catalog with its fields`() {
         val entries = catalog.catalogEntries()
-        assertEquals(1622, entries.size)
-        assertEquals(1622, catalog.entries().size)
-        assertEquals(1622, entries.map { it.ref.name }.toSet().size)
+        assertEquals(1619, entries.size)
+        assertEquals(1619, catalog.entries().size)
+        assertEquals(1619, entries.map { it.ref.name }.toSet().size)
         val workflow = entries.singleOrNull { it.ref.name == "GitHub Workflow" } ?: fail("no workflow entry")
         assertEquals("catalog:GitHub Workflow", workflow.ref.id)
         assertEquals("https://www.schemastore.org/github-workflow.json", workflow.ref.url)
@@ -49,8 +49,17 @@ class SchemaCatalogTest {
         assertEquals(SchemaOrigin.BUNDLED, entry("JSON Schema Draft 7").source)
         assertEquals(SchemaOrigin.NOT_AVAILABLE, entry("Renovate").source)
         assertEquals(SchemaOrigin.NOT_AVAILABLE, entry("Cargo Manifest").source)
-        // An address that points into a file (a fragment) is not that file.
-        assertEquals(SchemaOrigin.NOT_AVAILABLE, entry("Ansible Tasks File").source)
+    }
+
+    @Test
+    fun `an entry whose address points into a file is left out, so no file matches it`() {
+        val names = catalog.entries().map { it.name }
+        listOf("Ansible Tasks File", "Ansible Playbook", "app-definition.yaml").forEach { assertTrue(it !in names, it) }
+        assertTrue(catalog.entries().none { '#' in it.url.orEmpty() && it.url.orEmpty().substringAfter('#') != "" })
+        assertNull(catalog.forPath("/p/roles/web/tasks/main.yml"))
+        assertNull(catalog.forPath("/p/roles/web/handlers/main.yaml"))
+        assertNull(catalog.forPath("/p/playbook.yml"))
+        assertNull(catalog.forPath("/p/playbooks/site.yml"))
     }
 
     @Test

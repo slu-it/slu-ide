@@ -50,7 +50,7 @@ class SchemaUrisTest {
     fun `a plain https URL is remote and normalized`() {
         assertEquals(
             SchemaValue.Remote("https://www.schemastore.org/x.json", plainHttp = false),
-            SchemaUris.classify("https://JSON.schemastore.org/x.json#frag"),
+            SchemaUris.classify("https://JSON.schemastore.org/x.json#"),
         )
         assertEquals(
             SchemaValue.Remote("https://host.example:8080/a%20b.json", plainHttp = false),
@@ -59,6 +59,16 @@ class SchemaUrisTest {
         assertEquals(
             SchemaValue.Remote("https://127.0.0.1/a.json", plainHttp = false),
             SchemaUris.classify("https://127.0.0.1/a.json"),
+        )
+    }
+
+    @Test
+    fun `a URL with a pointer fragment is unusable, an empty fragment is not`() {
+        assertEquals(SchemaValue.Ignored, SchemaUris.classify("https://example.com/s.json#/definitions/x"))
+        assertEquals(SchemaValue.Ignored, SchemaUris.classify("https://example.com/s.json#anchor"))
+        assertEquals(
+            SchemaValue.Remote("https://example.com/s.json", plainHttp = false),
+            SchemaUris.classify("https://example.com/s.json#"),
         )
     }
 

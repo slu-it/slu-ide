@@ -6,7 +6,7 @@ import dev.sluide.jsonschema.match.SchemaUris
 import tools.jackson.databind.json.JsonMapper
 
 /** One entry of the SchemaStore catalog: [ref] with the entry's description and `fileMatch` globs. */
-class CatalogEntry(
+internal class CatalogEntry(
     val ref: SchemaRef,
     val description: String?,
     val fileMatch: List<String>,
@@ -32,7 +32,7 @@ class SchemaCatalog internal constructor(
 
     private val items: List<Item> by lazy {
         val catalog = bundle.read(Bundle.CATALOG)?.let { JsonMapper().readTree(it) } ?: error("no ${Bundle.CATALOG}")
-        catalog.get("schemas").values().map { node ->
+        catalog.get("schemas").values().mapNotNull { node ->
             val name = node.get("name").stringValue()
             val url = node.get("url").stringValue()
             val fileMatch =
@@ -41,15 +41,16 @@ class SchemaCatalog internal constructor(
                     ?.values()
                     .orEmpty()
                     .map { it.stringValue() }
-            // An address into a file (`…#/$defs/x`) is not the whole file the bundle holds under it.
-            val wholeFile = url.substringAfter('#', "").isEmpty()
-            val bundled = wholeFile && bundle.schemaFor(url) != null
+            // An address into a file (`…#/$defs/x`) is not the whole file: validation and hover work on whole files,
+            // so such an entry is left out until pointers are supported.
+            if (url.substringAfter('#', "").isNotEmpty()) return@mapNotNull null
+            val bundled = bundle.schemaFor(url) != null
             val source = if (bundled) SchemaOrigin.BUNDLED else SchemaOrigin.NOT_AVAILABLE
             val ref = SchemaRef("catalog:$name", name, url, source)
             val description = node.get("description")?.takeIf { it.isString }?.stringValue()
             Item(
                 CatalogEntry(ref, description, fileMatch),
-                url.takeIf { wholeFile }?.let(SchemaUris::normalize),
+                SchemaUris.normalize(url),
                 GlobSet(fileMatch),
             )
         }
@@ -67,11 +68,11 @@ class SchemaCatalog internal constructor(
             .sortedBy { it.name }
     }
 
-    /** All catalog entries in catalog order. */
+    /** All catalog entries in catalog order, except those whose address points into a file (a fragment). */
     fun entries(): List<SchemaRef> = items.map { it.entry.ref }
 
     /** The same entries with description and `fileMatch`. */
-    fun catalogEntries(): List<CatalogEntry> = items.map { it.entry }
+    internal fun catalogEntries(): List<CatalogEntry> = items.map { it.entry }
 
     /** The bundled Kubernetes kinds, named like `Deployment (apps/v1)`. */
     fun kubernetesKinds(): List<SchemaRef> = kinds

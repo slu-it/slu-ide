@@ -51,7 +51,10 @@ internal object SchemaUris {
         if (text.isEmpty() || text.length > MAX_LENGTH) return SchemaValue.Ignored
         if (text.any { it.code <= 0x1f || it.code == 0x7f || it == '\\' }) return SchemaValue.Ignored
         if (text.startsWith("/")) return SchemaValue.Ignored
-        if (SCHEME.containsMatchIn(text)) return remote(text)
+        if (SCHEME.containsMatchIn(text)) {
+            // A pointer into the file would need the schema cut out of it: not supported, so not one.
+            return if (text.substringAfter('#', "").isEmpty()) remote(text) else SchemaValue.Ignored
+        }
         return SchemaValue.Relative(text)
     }
 

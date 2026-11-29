@@ -47,4 +47,20 @@ class SchemaChooserItemsTest {
 
         assertTrue(asked.none { id -> bundled.any { it.id == id } }, "bundled entries are readable by definition")
     }
+
+    @Test
+    fun `no entry whose address points into a file is offered, even when it counts as available`() {
+        val items = schemaChooserItems(catalog) { true }
+
+        assertTrue(
+            items.none {
+                it.ref.url
+                    ?.substringAfter('#', "")
+                    ?.isNotEmpty() == true
+            },
+        )
+        assertTrue(
+            items.none { it.ref.name in listOf("Ansible Tasks File", "Ansible Playbook", "app-definition.yaml") },
+        )
+    }
 }

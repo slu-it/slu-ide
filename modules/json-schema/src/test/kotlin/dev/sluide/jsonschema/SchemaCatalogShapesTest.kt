@@ -63,11 +63,9 @@ class SchemaCatalogShapesTest {
                 "Odd",
                 "Two A",
                 "Two B",
-                "Fragment",
                 "Same Url 1",
                 "Same Url 2",
                 "Gone",
-                "Pointer",
             ),
             catalog.entries().map {
                 it.name
@@ -92,9 +90,10 @@ class SchemaCatalogShapesTest {
     }
 
     @Test
-    fun `an address with a fragment is not the bundled file and does not stand for it`() {
+    fun `an entry whose address has a fragment is left out and does not stand for the bundled file`() {
         // frag.json is bundled under its plain address, the catalog entry points into it.
-        assertEquals(SchemaOrigin.NOT_AVAILABLE, entry("Fragment").source)
+        assertNull(catalog.entries().firstOrNull { it.name == "Fragment" })
+        assertNull(catalog.catalogEntries().firstOrNull { it.ref.name == "Fragment" })
         val ref = catalog.refForUrl("https://x.test/frag.json")
         assertEquals(SchemaOrigin.BUNDLED, ref.source)
         assertEquals("https://x.test/frag.json", ref.id)
@@ -103,7 +102,7 @@ class SchemaCatalogShapesTest {
 
     @Test
     fun `an address that only a fragment entry points into is not that entry`() {
-        assertEquals(SchemaOrigin.NOT_AVAILABLE, entry("Pointer").source)
+        assertNull(catalog.entries().firstOrNull { it.name == "Pointer" })
         val ref = catalog.refForUrl("https://x.test/nofile.json")
         assertEquals(
             SchemaRef(
@@ -181,7 +180,8 @@ class SchemaCatalogShapesTest {
         assertEquals(entry("Alpha"), catalog.forPath("/p/a.json"))
         assertEquals(entry("Alpha"), catalog.forPath("/p/a/x.json"))
         assertEquals(entry("Two A"), catalog.forPath("/p/two.json"))
-        assertEquals(entry("Fragment"), catalog.forPath("/p/frag.json"))
+        assertNull(catalog.forPath("/p/frag.json"))
+        assertNull(catalog.forPath("/p/pointer.json"))
         assertEquals(entry("Same Url 2"), catalog.forPath("/p/same2.json"))
         assertNull(catalog.forPath("/p/plain.json"))
         assertNull(catalog.forPath("/p/odd.json"))

@@ -68,6 +68,12 @@ class SchemaMatcherTest {
     }
 
     @Test
+    fun `a catalog entry that points into a file matches no path`() {
+        assertNull(one("roles/web/tasks/main.yml"))
+        assertNull(one("playbook.yml"))
+    }
+
+    @Test
     fun `a relative path and a path outside any project match the same way`() {
         assertEquals(
             entry("package.json"),
@@ -167,6 +173,19 @@ class SchemaMatcherTest {
         assertEquals(
             entry("JSON Schema Draft 7"),
             one("a.json", hint = withSchema("https://json-schema.org/draft-07/schema")),
+        )
+    }
+
+    @Test
+    fun `a schema value with a pointer fragment gives no schema, a bare hash still names the schema`() {
+        assertNull(one("a.json", hint = withSchema("https://example.com/s.json#/definitions/x")))
+        assertNull(one("a.json", hint = withSchema("https://www.schemastore.org/package.json#/definitions/x")))
+        assertNull(
+            one("a.json", text = "# yaml-language-server: \$schema=https://example.com/s.json#/definitions/x\n"),
+        )
+        assertEquals(
+            entry("JSON Schema Draft 7"),
+            one("a.json", hint = withSchema("http://json-schema.org/draft-07/schema#")),
         )
     }
 
@@ -386,8 +405,8 @@ class SchemaMatcherTest {
     }
 
     @Test
-    fun `an https address with a fragment, a port and a query is kept as a plain download address`() {
-        val ref = one("a.json", hint = withSchema("https://Example.com:8443/s/a.json?v=1#frag"))
+    fun `an https address with an empty fragment, a port and a query is kept as a plain download address`() {
+        val ref = one("a.json", hint = withSchema("https://Example.com:8443/s/a.json?v=1#"))
         assertEquals("https://example.com:8443/s/a.json?v=1", ref?.url)
         assertEquals(SchemaOrigin.NOT_AVAILABLE, ref?.source)
     }
