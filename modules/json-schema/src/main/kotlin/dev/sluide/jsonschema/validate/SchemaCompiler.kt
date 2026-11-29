@@ -9,35 +9,93 @@ import com.networknt.schema.dialect.DefaultDialectRegistry
 import com.networknt.schema.dialect.Dialect
 import com.networknt.schema.dialect.DialectRegistry
 import com.networknt.schema.dialect.Draft7
+import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
-import java.util.Collections
-import java.util.WeakHashMap
+import dev.sluide.jsonschema.match.LocalSchemas
+import java.io.IOException
+import java.nio.file.Files
+import java.util.concurrent.atomic.AtomicLong
 
 /**
- * The compiled schemas of one [SchemaStore], at most [CAPACITY] of them, least recently used out first. Thread-safe:
- * two threads that miss at the same time both compile and the later one's result stays, which costs time, not
- * correctness. A schema is cached under its [SchemaRef.id]: a download or update shows after the app restarts.
+ * The compiled schemas of one [SchemaStore] (it holds its compiler): at most [capacity] of them and [maxChars]
+ * characters of schema text (the root and every part it loaded), least recently used out first. Thread-safe: two
+ * threads that miss at the same time both compile and the later one's result stays, which costs time, not
+ * correctness.
+ *
+ * An entry is keyed by the schema's id and the store's generation, so a download or an update (which raise it) makes
+ * the next validation compile the new text; the parts a compiled schema loads lazily sit inside the entry, so the
+ * same key covers them. A local file adds its modification time and size. A schema the library refuses is kept as
+ * refused under the same key and not parsed again until that changes.
  */
-internal class SchemaCompiler {
-    private val cache = Lru<Schema>(CAPACITY)
+internal class SchemaCompiler(
+    capacity: Int = CAPACITY,
+    maxChars: Long = MAX_CHARS,
+) {
+    // The compiled schema (null: the library refused its text), the characters of text it was built from and
+    // whether the library refused a part of it when it first ran.
+    private class Compiled(
+        val schema: Schema?,
+        val chars: AtomicLong,
+    ) {
+        @Volatile
+        var broken = false
+    }
+
+    private val cache = Lru<Compiled>(capacity, maxChars) { it.chars.get() }
 
     /** The compiled schema of [ref], or null when its text is not available or the library refuses it. */
     fun schema(
         store: SchemaStore,
         ref: SchemaRef,
     ): Schema? {
-        cache[ref.id]?.let { return it }
+        val key = keyOf(store, ref)
+        val compiled = cache[key] ?: build(store, ref, key) ?: return null
+        return compiled.schema.takeUnless { compiled.broken }
+    }
+
+    /** Marks the compiled schema of [ref] as broken: the library refused one of its parts when it first ran. */
+    fun markBroken(
+        store: SchemaStore,
+        ref: SchemaRef,
+    ) {
+        cache[keyOf(store, ref)]?.broken = true
+    }
+
+    private fun keyOf(
+        store: SchemaStore,
+        ref: SchemaRef,
+    ): String {
+        val stamp = if (ref.source == SchemaOrigin.LOCAL_FILE) localStamp(ref) else ""
+        return "${ref.id}\u0000${store.generation}\u0000$stamp"
+    }
+
+    private fun localStamp(ref: SchemaRef): String {
+        val path = LocalSchemas.pathOf(ref) ?: return "none"
+        return try {
+            "${Files.getLastModifiedTime(path).toMillis()}/${Files.size(path)}"
+        } catch (_: IOException) {
+            "gone"
+        }
+    }
+
+    private fun build(
+        store: SchemaStore,
+        ref: SchemaRef,
+        key: String,
+    ): Compiled? {
         val text = store.text(ref) ?: return null
-        val schema = compile(store, ref, text) ?: return null
-        cache[ref.id] = schema
-        return schema
+        val chars = AtomicLong(text.length.toLong())
+        val compiled = Compiled(compile(store, ref, text, chars), chars)
+        cache[key] = compiled
+        return compiled
     }
 
     private fun compile(
         store: SchemaStore,
         ref: SchemaRef,
         text: String,
+        chars: AtomicLong,
     ): Schema? =
         try {
             val config =
@@ -54,7 +112,7 @@ internal class SchemaCompiler {
                     .schemaRegistryConfig(config)
                     // Remote loading stays at the library's default, off: SchemaCompilerTest reads a file and a web
                     // address through a `$ref` and fails if either is fetched.
-                    .schemas { uri -> store.texts.read(uri) }
+                    .schemas { uri -> store.texts.read(uri)?.also { chars.addAndGet(it.length.toLong()) } }
                     .build()
             registry.getSchema(SchemaLocation.of(ref.url ?: ref.id), text, InputFormat.JSON)
         } catch (_: Exception) {
@@ -80,11 +138,6 @@ internal class SchemaCompiler {
 
     companion object {
         const val CAPACITY = 32
-
-        private val compilers = Collections.synchronizedMap(WeakHashMap<SchemaStore, SchemaCompiler>())
-
-        /** The compiler that belongs to [store]. */
-        fun of(store: SchemaStore): SchemaCompiler =
-            synchronized(compilers) { compilers.getOrPut(store) { SchemaCompiler() } }
+        const val MAX_CHARS = 64L * 1024 * 1024
     }
 }

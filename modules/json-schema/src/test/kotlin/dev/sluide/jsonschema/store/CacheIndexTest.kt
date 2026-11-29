@@ -45,6 +45,22 @@ class CacheIndexTest {
     private fun indexOf(index: CacheIndex = CacheIndex(cache)) = index.snapshot()
 
     @Test
+    fun `each successful commit raises the generation, a failed one does not`() {
+        val index = CacheIndex(cache)
+        assertEquals(0L, index.generation)
+
+        index.commit(listOf(stage("https://x.test/a.json", "{}")))
+        assertEquals(1L, index.generation)
+        index.commit(listOf(stage("https://x.test/a.json", "{\"a\":1}")))
+        assertEquals(2L, index.generation)
+
+        val broken = stage("https://x.test/b.json", "{}")
+        Files.delete(broken.path)
+        runCatching { index.commit(listOf(broken)) }
+        assertEquals(2L, index.generation)
+    }
+
+    @Test
     fun `the digest is the lower-case sha256 hex of the bytes`() {
         val abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         val empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

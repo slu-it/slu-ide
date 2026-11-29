@@ -43,6 +43,12 @@ internal class CacheIndex(
     @Volatile
     private var loaded: Map<String, CacheEntry>? = null
 
+    /** Counts the successful commits: what was cached before a change is stale after it. */
+    val generation: Long get() = commits
+
+    @Volatile
+    private var commits = 0L
+
     /** The index as it is now; never partly written. */
     fun snapshot(): Map<String, CacheEntry> =
         loaded ?: synchronized(writeLock) { loaded ?: read().also { loaded = it } }
@@ -82,6 +88,7 @@ internal class CacheIndex(
                 Files.writeString(tmp, mapper.writeValueAsString(toJson(merged.values)))
                 move(tmp, indexFile)
                 loaded = merged
+                commits++
                 removeReplaced(before, merged)
             } catch (e: IOException) {
                 created.forEach { Files.deleteIfExists(it) }

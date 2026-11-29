@@ -136,6 +136,39 @@ class SchemaCompilerTest {
     }
 
     @Test
+    fun `the cache also holds at most 150 characters of schema text, the newest stays`() {
+        val padded = """{"type":"string"}""" + " ".repeat(53)
+        val store = fakeStore(cache, (0 until 4).associate { "s$it.json" to padded }, opened::add)
+        val compiler = SchemaCompiler(maxChars = 150)
+
+        fun load(index: Int) = compiler.schema(store, fakeRef("s$index.json"))
+
+        load(0)
+        load(1)
+        assertEquals(1, reads(0))
+        load(2)
+        load(1)
+        load(2)
+
+        assertEquals(1, reads(1))
+        assertEquals(1, reads(2))
+        load(0)
+        assertEquals(2, reads(0))
+    }
+
+    @Test
+    fun `a schema bigger than the whole text cap is still cached alone`() {
+        val big = """{"type":"string"}""" + " ".repeat(300)
+        val store = fakeStore(cache, mapOf("s0.json" to big), opened::add)
+        val compiler = SchemaCompiler(maxChars = 150)
+
+        compiler.schema(store, fakeRef("s0.json"))
+        compiler.schema(store, fakeRef("s0.json"))
+
+        assertEquals(1, reads(0))
+    }
+
+    @Test
     fun `a reference to another schema of the store is followed`() {
         val store =
             fakeStore(

@@ -1,10 +1,10 @@
 package dev.sluide.jsonschema
 
 import com.networknt.schema.ExecutionContext
+import com.networknt.schema.ValidationLimitExceededException
 import dev.sluide.jsonschema.validate.ErrorFilter
 import dev.sluide.jsonschema.validate.FindingMapper
 import dev.sluide.jsonschema.validate.RawError
-import dev.sluide.jsonschema.validate.SchemaCompiler
 import dev.sluide.jsonschema.validate.TreeConverter
 import dev.sluide.jsonschema.validate.ValidationLimits
 import dev.sluide.jsonyaml.JsonDocument
@@ -34,7 +34,7 @@ object SchemaValidation {
     ): List<SchemaFinding>? {
         if (cancelled()) return null
         val root = doc.root ?: return emptyList()
-        val schema = SchemaCompiler.of(store).schema(store, ref) ?: return emptyList()
+        val schema = store.compiler.schema(store, ref) ?: return emptyList()
         val tree = TreeConverter.convert(root)
         if (cancelled()) return null
         val findings =
@@ -47,7 +47,11 @@ object SchemaValidation {
                     }
                 val errors = ErrorFilter.filter(raw.map(RawError::of).filter { it.loc !in tree.unknown })
                 FindingMapper(root).map(errors)
+            } catch (_: ValidationLimitExceededException) {
+                // The text is too much for the budget; the schema is fine for the next one.
+                emptyList()
             } catch (_: RuntimeException) {
+                store.compiler.markBroken(store, ref)
                 // A schema part that is neither in the bundle nor in the cache refuses the whole schema (the library
                 // loads parts on first use), and so does a schema that goes past the depth or step budget.
                 emptyList()

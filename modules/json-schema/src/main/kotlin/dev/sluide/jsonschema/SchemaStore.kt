@@ -7,6 +7,7 @@ import dev.sluide.jsonschema.match.SchemaUris
 import dev.sluide.jsonschema.store.CacheIndex
 import dev.sluide.jsonschema.store.DownloadLimits
 import dev.sluide.jsonschema.store.SchemaDownloader
+import dev.sluide.jsonschema.validate.SchemaCompiler
 import java.net.http.HttpClient
 import java.nio.file.Path
 
@@ -27,6 +28,15 @@ class SchemaStore internal constructor(
     private val downloader = SchemaDownloader(cacheDir, clientFactory, limits, bundle, index)
 
     internal val texts = SchemaTexts(bundle, index)
+
+    /**
+     * Counts the successful commits to the cache (a download or an update): a compiled schema or an index built from
+     * what was cached before is stale once this changes. Not a lock: read it before the text it guards.
+     */
+    internal val generation: Long get() = index.generation
+
+    /** The compiled schemas of this store; they capture it, so they live and die with it. */
+    internal val compiler = SchemaCompiler()
 
     /** Whether the text of [ref] can be read now: bundled, cached, or a readable local file. */
     fun isAvailable(ref: SchemaRef): Boolean =
