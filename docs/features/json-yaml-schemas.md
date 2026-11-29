@@ -23,11 +23,14 @@ The first match wins; one function decides for all four features (`SchemaMatcher
    addresses as `$schema` of a schema file validate the file as a schema. Everything else is ignored and the next rule
    decides: an address with credentials (`https://user:pass@host/...`), an `http://` address (it works only for an
    address the bundle holds, such as the meta-schemas), an absolute path, `file:`, `data:` and any other scheme,
-   backslashes, control characters, and values that are too long.
+   backslashes, control characters, values that are too long, and an address with a pointer fragment
+   (`...schema.json#/definitions/x`; a bare `#` at the end is fine).
 3. **Kubernetes**, by `apiVersion` and `kind` of each YAML document (a manifest with `---` documents has one schema
    per document).
 4. **The SchemaStore catalog**, by the `fileMatch` globs against the file's path (`package.json`,
-   `.github/workflows/*.yml`, `docker-compose*.yml`, ...).
+   `.github/workflows/*.yml`, `docker-compose*.yml`, ...). Entries whose address points into a file (a fragment: the
+   Ansible tasks file and playbook, app-definition.yaml) are left out: they match no file and are not offered in
+   Choose Schema….
 
 ## The bundle
 Offline, pinned to one SchemaStore commit: the common schemas (package.json, tsconfig/jsconfig, ESLint, Prettier,
@@ -36,7 +39,7 @@ CI, CircleCI, Azure Pipelines, docker-compose, devcontainer, Helm Chart, kustomi
 workspace, Claude Code settings, commitlint, stylelint), the JSON Schema meta-schemas (draft-04 to 2020-12) and 26
 Kubernetes kinds of one version (Deployment, StatefulSet, DaemonSet, Pod, Service, ConfigMap, Secret, Ingress, Job,
 CronJob, Role, ClusterRole, NetworkPolicy, HorizontalPodAutoscaler and more), plus the whole SchemaStore catalog of
-1622 names so that the others can be matched and offered. The exact list and sizes are in the ADR and the bundle's
+1619 names so that the others can be matched and offered. The exact list and sizes are in the ADR and the bundle's
 `manifest.json`; the bundle is updated with the app (the `update-external-artifacts` skill).
 
 ## Completion and hover

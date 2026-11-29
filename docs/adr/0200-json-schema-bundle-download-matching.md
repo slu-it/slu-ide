@@ -12,10 +12,13 @@ and the Kubernetes schemas (package.json, GitHub workflow, docker-compose, Deplo
 
 ## Decision
 ### The module
-`modules/json-schema` is a plain library (no Spring bean, no JavaFX) in the family of `json-yaml`. It has no
-dependency on `json-yaml`: the matcher takes plain per-document hints (`DocumentHints`: the `$schema` value,
-`apiVersion`, `kind`), so the editors' modules fill them from their own trees. Root package: the API (`SchemaRef`,
-`SchemaCatalog`, `SchemaMatcher`, `SchemaStore`, `DownloadResult`); `bundle/`, `match/` and `store/` are internal.
+`modules/json-schema` is a plain library (no Spring bean, no JavaFX) in the family of `json-yaml`, and depends on it
+(`implementation`): validation, completion and hover read json-yaml's value tree (`JsonDocument`, `JsonValue`), its
+completion places and `PathSegment`, and `DocumentHints.of(JsonDocument)` fills the matcher's plain per-document hints
+(`DocumentHints`: the `$schema` value, `apiVersion`, `kind`) from a tree; the editors fill them from `RootHints` when
+there is no tree. Root package: the API (`SchemaRef`, `SchemaCatalog`, `SchemaMatcher`, `SchemaStore`,
+`DownloadResult`, the validation, completion, hover and required-fix entry points); `bundle/`, `match/`, `store/`,
+`validate/`, `walk/` and `regex/` are internal.
 
 ### The bundle (offline, pinned)
 - **What:** about 60 files from SchemaStore (the common ones: package.json, tsconfig/jsconfig, eslintrc, prettierrc,
@@ -23,7 +26,8 @@ dependency on `json-yaml`: the matcher takes plain per-document hints (`Document
   Azure Pipelines, docker-compose, devcontainer, Helm Chart, kustomization, mkdocs, pre-commit, pnpm workspace, Claude
   Code settings, commitlint, stylelint), the JSON Schema meta-schemas (draft-04 to 2020-12, with their vocabularies),
   26 Kubernetes kinds of one version (yannh/kubernetes-json-schema, `-standalone-strict`, v1.37.3) and the pinned
-  SchemaStore `catalog.json` with all 1622 entries (bundled or not: a not bundled one is offered for download).
+  SchemaStore `catalog.json` with 1622 entries, of which the 1619 that name a whole file are read (bundled or not: a
+  not bundled one is offered for download).
   Sizes: 4.2 MiB of plain schemas (budget 15 MiB), 5.6 MiB Kubernetes (plain files: far below the size at which a zip
   would pay), 0.55 MiB catalog.
 - **Closed under `$ref`.** networknt fails a whole schema on one unresolvable ref, so the build fetches the whole
@@ -54,15 +58,19 @@ dependency on `json-yaml`: the matcher takes plain per-document hints (`Document
    before the first content of the document (a modeline at the top of the text applies to every document that has none
    of its own, one right after a `---` line to that document; every `---` starts a document, except one that only
    blank lines, comments and directives precede; what follows a `...` is a new document too). The key wins over the
-   modeline. A value that is unusable
-   is ignored and the next rule decides.
+   modeline. A value that is unusable is ignored and the next rule decides. A value with a pointer fragment
+   (`https://host/s.json#/definitions/x`) is unusable too: the schema would have to be cut out of the file, which
+   is not supported; a bare `#` at the end (`http://json-schema.org/draft-07/schema#`) is no fragment.
 3. Kubernetes, by `apiVersion` + `kind` of the document.
 4. The catalog's `fileMatch` globs on the path: `*`, `**`, `?`, classes, `{a,b}`, `!(x)` and a `!` in front of a whole
    pattern (a list matches when a pattern does and no `!` pattern does). A pattern matches from the start of the path
    or right after a `/` and must reach the end of the path, so `package.json` and `.github/workflows/*.yml` match at
    any depth; a leading `/` makes it match from the start only. It is matched against the absolute path,
    so a file inside and outside a project match the same way (the project root plays no part). Catalog order settles
-   ties; the matcher is linear in pattern and path (memoised), so no catalog pattern or path takes long.
+   ties; the matcher is linear in pattern and path (memoised), so no catalog pattern or path takes long. A catalog
+   entry whose URL has a pointer fragment (Ansible Tasks File, Ansible Playbook, app-definition.yaml) is left out of
+   the catalog: it matches no file and Choose Schema… does not offer it, because validation and hover would read the
+   whole file under that URL. Pointer support is on the tracker.
 
 Typed text is usually invalid and then has no tree. The editors still get the hints: `RootHints` (json-yaml) reads the
 root `$schema` of JSON and the `apiVersion` and `kind` of each YAML document from the text in one tolerant pass, so
@@ -70,25 +78,24 @@ completion and the status keep their schema while a key is half typed. A text ov
 
 What a `$schema` or modeline value may name: `https://` (a bundled alias, else the cache, else a ref to download that
 carries the address), `http://` only when the bundle holds that address (the meta-schema URLs), a relative path (a
-regular
-file of at most 5 MiB whose real path, symlinks resolved, lies inside the project folder, or inside the file's own
-folder when the file is outside any project; `..` that stays inside is fine, one that leaves, a link out, an
-absolute path or a system file such as `/proc/self/environ` gives nothing; no network), and nothing else. Case
-variants of the scheme, `//host`, backslashes, escapes in the host, user info, non-ASCII or control characters, ports out of range,
-`file:`, `data:`, `javascript:`, absolute paths and over-long values are ignored: only a plain lower-case `https://`
-URL with an ASCII host ever becomes a fetchable address.
+regular file of at most 5 MiB whose real path, symlinks resolved, lies inside the project folder, or inside the file's
+own folder when the file is outside any project; `..` that stays inside is fine, one that leaves, a link out, an
+absolute path or a system file such as `/proc/self/environ` gives nothing; no network), and nothing else. Case variants
+of the scheme, `//host`, backslashes, escapes in the host, user info, non-ASCII or control characters, ports out of
+range, `file:`, `data:`, `javascript:`, absolute paths and over-long values are ignored: only a plain lower-case
+`https://` URL with an ASCII host ever becomes a fetchable address.
 
 ### The network: one exception, a click
+
 Fetching is an explicit action (ADR 0043, 0076) and this is a decided exception **only in the sense that the click is
-the
-explicit action**: nothing fetches on open, on a file change or in the background. `SchemaStore.download(ref,
+the explicit action**: nothing fetches on open, on a file change or in the background. `SchemaStore.download(ref,
 cancelled)` is the only entry point, called from the banner's Download button; `updateAll` (Code, Update Downloaded
 Schemas) refetches what was downloaded, also on a click only. A download fetches the schema and its remote `$ref`s in
 one go: https only (a redirect to http is refused), 10 s per file, 5 MiB per file counted on what arrives, at most 50
-files, a redirect limit of 5, no credentials in addresses, staged in a folder and moved into `~/.sluide/schemas/` in
-one commit (`index.json`: URL, file, fetch time, sha256, replaced atomically; files named by their sha256 and checked
-on every read). On any failure nothing is kept; `updateAll` keeps the old files of what fails. Messages name the host
-only, never the address (credentials, `docs/safety.md`). `docs/safety.md` gets a line in its Network section.
+files, a redirect limit of 5, no credentials in addresses, staged in a folder and moved into `~/.sluide/schemas/` in one
+commit (`index.json`: URL, file, fetch time, sha256, replaced atomically; files named by their sha256 and checked on
+every read). On any failure nothing is kept; `updateAll` keeps the old files of what fails. Messages name the host only,
+never the address (credentials, `docs/safety.md`). `docs/safety.md` gets a line in its Network section.
 
 ### The engine
 `com.networknt:json-schema-validator:3.0.9` (Apache-2.0), run on the project's Jackson 3 and slf4j-api (its other
@@ -138,8 +145,9 @@ The library reports every failed branch, so the errors are filtered by exact rul
    reports valid keys that way). The cost: a real unknown key beside such a failure shows once the other mistake is
    fixed.
 3. **Places we cannot judge** are dropped, after 1 and 2: errors at a YAML alias (it "validates as anything" without
-   failing `required`), and, in an object of a YAML document with a `<<` merge key, its `required` errors and the unknown-key error for
-   `<<` itself (a `<<` key in JSON is an ordinary key: the caller says which it is, `validate(..., yaml, ...)`). This is the merge-key limit: merged keys are not expanded, so what a merge may bring is never held
+   failing `required`), and, in an object of a YAML document with a `<<` merge key, its `required` errors and the
+   unknown-key error for `<<` itself (a `<<` key in JSON is an ordinary key: the caller says which it is, `validate(...,
+   yaml, ...)`). This is the merge-key limit: merged keys are not expanded, so what a merge may bring is never held
    against the object (anchors and aliases are not expanded either).
 4. **Repeats**: one error per instance location, keyword and key.
 
@@ -208,16 +216,16 @@ then on, for that index; `$dynamicRef` and `$recursiveRef` are not followed (com
 
 ### The schema UI in `ide`
 - **Choices** are kept by `ProjectSchemaChoices` over `ProjectDataStore.fileData`: the file's field `jsonSchema` holds
-  `{"id": "<ref.id>"}` or `{"none": true}`; Use Automatic removes it. A file's choice is read from the store once
-  (it scans and parses every project file under its lock, and the sources ask on every edit) and then remembered,
-  also "nothing stored"; `set` updates it, and the explorer's moves and deletes call `SchemaChoices.forgetUnder`
-  because the store re-keys per-file data then. What was read is remembered per project file (the project of a file
-  changes as windows open and close), and a `set` is never overwritten by a slower read. It is read by id among the
-  catalog entries and Kubernetes kinds; an unknown id is no choice and stays in the file. The project of a file is the
-  deepest folder that a window registered (`addProjectFolder`, closed with the window); a file inside none keeps its choice in
-  memory for the run of the app, nothing is written (not `shared.json`). Every window listens for choices and runs
-  the sources of that file again, so a choice made in one window shows in the others. A chosen catalog entry that
-  has been downloaded since counts as downloaded when the matcher is asked.
+  `{"id": "<ref.id>"}` or `{"none": true}`; Use Automatic removes it. A file's choice is read from the store once (it
+  scans and parses every project file under its lock, and the sources ask on every edit) and then remembered, also
+  "nothing stored"; `set` updates it, and the explorer's moves and deletes call `SchemaChoices.forgetUnder` because the
+  store re-keys per-file data then. What was read is remembered per project file (the project of a file changes as
+  windows open and close), and a `set` is never overwritten by a slower read. It is read by id among the catalog entries
+  and Kubernetes kinds; an unknown id is no choice and stays in the file. The project of a file is the deepest folder
+  that a window registered (`addProjectFolder`, closed with the window); a file inside none keeps its choice in memory
+  for the run of the app, nothing is written (not `shared.json`). Every window listens for choices and runs the sources
+  of that file again, so a choice made in one window shows in the others. A chosen catalog entry that has been
+  downloaded since counts as downloaded when the matcher is asked.
 - **Choose Schema…** is `showSourceChooser` (code-intelligence, a public entry onto the internal search popup): the
   bundled and downloaded catalog entries, then the Kubernetes kinds; a not downloaded entry is not listed.
 - **Open Schema** opens a schema file the document names as it is, and a bundled or downloaded schema as a copy in

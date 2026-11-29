@@ -62,7 +62,7 @@ assembled from Gradle modules.
 | `image-limits` | foundation (library, no Spring beans) | Size caps of images from outside, checked before JavaFX decodes them, without JavaFX: the header reader (`ImageHeaders`: PNG, JPEG, GIF, BMP, WebP, ICO; frames, baseline JPEG), the caps and their check and wording (`ImageLimits`: 40 megapixels, 100 for baseline JPEG; fail closed), the bounded file read, and test fixtures (`TestImages`). | [0175](adr/0175-image-size-caps.md) |
 | `text-types` | foundation (library, no Spring beans) | Guesses the type (file extension) of a text without JavaFX or libraries: the type list in picker order (`TextTypes`), built-in rules (shebang, markup, Markdown, Mermaid, diff, SQL, Bicep, keyword heuristics for Kotlin, Java, Python, JavaScript, TypeScript, CSS) and the `TextTypeSource` seam for Converting's data scores (`TextTypeDetector`). | [0187](adr/0187-text-type-detection.md) |
 | `json-yaml` | foundation (library, no Spring beans) | JSON and YAML analysis with offsets for the editors: own JSON(C) scanner and parser, YAML events from SnakeYAML, the checks behind the live diagnostics (`JsonChecks`, `YamlChecks`), `jsonDialectOf`, `isYamlFile`, key path index (JSON over the parser, YAML over the event stream) and notations (`KeyPaths`, `KeyPathIndex`, `KeyPathNotation`). | [0196](adr/0196-in-process-diagnostics-sources.md) |
-| `json-schema` | foundation (library, no Spring beans), family of `json-yaml` | JSON Schema for the JSON and YAML editors, from our own engine without a language server: the bundled snapshot (pinned SchemaStore schemas, Kubernetes kinds, the JSON Schema meta-schemas, with `manifest.json`), `SchemaCatalog` (all SchemaStore entries), `SchemaMatcher` (choice, `$schema`, YAML modeline, Kubernetes `apiVersion` + `kind`, catalog `fileMatch` globs), `SchemaStore` (bundled + `~/.sluide/schemas` cache, the one network entry point `download` with its limits, `updateAll`). | [0200](adr/0200-json-schema-bundle-download-matching.md) |
+| `json-schema` | foundation (library, no Spring beans), family of `json-yaml` | JSON Schema for the JSON and YAML editors, from our own engine without a language server: the bundled snapshot (pinned SchemaStore schemas, Kubernetes kinds, the JSON Schema meta-schemas, with `manifest.json`), `SchemaCatalog` (the SchemaStore entries that name a whole file), `SchemaMatcher` (choice, `$schema`, YAML modeline, Kubernetes `apiVersion` + `kind`, catalog `fileMatch` globs), `SchemaStore` (bundled + `~/.sluide/schemas` cache, the one network entry point `download` with its limits, `updateAll`), validation against the schema (with the noise filters), completion, hover and the required-keys fix (a walker over the schema). | [0200](adr/0200-json-schema-bundle-download-matching.md) |
 | `test-support` | foundation (library, test-only, no Spring beans) | Generic helpers for the tests of other modules, used only as `testImplementation`: `LogCapture` (records of a JDK platform logger with level, message and throwable) and `collidingWith` / `collidingLettersWith` (strings with the hash code of a given one). | [0186](adr/0186-test-support-module.md) |
 | `project-trust` | foundation | Whether the tools of an opened folder may run what it defines: the `ProjectTrustCheck` extension point, the combined decision and its storage. | [0053](adr/0053-project-trust.md) |
 | `background-tasks` | foundation | Per-window background tasks (registry and indicator) and logged named threads (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0061](adr/0061-background-tasks.md) |
@@ -86,13 +86,12 @@ modules are small and meant for sharing; they may be plain libraries without Spr
 - Modules (`modules/*`) never depend on `ide`. `ide` depends on all feature modules and wires them together.
 - Modules may depend on other modules ([ADR 0047](adr/0047-module-dependencies-and-shared-modules.md)), without cycles
   (Gradle refuses cycles anyway), but only on a module of the same capability family (`git-log` -> `git`) or on a small
-  foundation module meant for sharing (`settings`, `file-watcher`, `text-editing`, `text-types`, `json-yaml`, `json-schema`, `file-icons`,
-  `image-limits`, `test-support` (tests only),
-  `project-trust`, `background-tasks`, `project-data`, `secrets`, `local-models`, `language-servers`, `server-tools`,
-  `library-code`).
-  Unrelated feature modules do not depend on each other: `ide` wires them through callbacks (`git-log` with `editor-area`
-  and `file-viewers`, `git` with the explorer's markers). When two modules need the same piece of a third, it is
-  extracted into a small module rather than depending on the whole feature module. The families are defined under
+  foundation module meant for sharing (`settings`, `file-watcher`, `text-editing`, `text-types`, `json-yaml`,
+  `json-schema`, `file-icons`, `image-limits`, `test-support` (tests only), `project-trust`, `background-tasks`,
+  `project-data`, `secrets`, `local-models`, `language-servers`, `server-tools`, `library-code`). Unrelated feature
+  modules do not depend on each other: `ide` wires them through callbacks (`git-log` with `editor-area` and
+  `file-viewers`, `git` with the explorer's markers). When two modules need the same piece of a third, it is extracted
+  into a small module rather than depending on the whole feature module. The families are defined under
   [Modules](#modules).
 - Every module dependency is listed in [Module dependencies](#module-dependencies) with its reason and commented in
   the module's `build.gradle.kts`.

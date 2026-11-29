@@ -12,7 +12,7 @@ dependencies {
     implementation(project(":modules:json-yaml"))
     // Reads the manifest, the catalog and the cache index (Jackson 3, version from the Spring Boot BOM).
     implementation(libs.jackson.databind)
-    // The validator that the validation of a later package runs through; remote fetching stays off, schemas are read
+    // The validator that validation runs through; remote fetching stays off, schemas are read
     // through SchemaTexts (bundle and cache only).
     implementation(libs.json.schema.validator)
 }
