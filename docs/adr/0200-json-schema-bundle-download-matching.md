@@ -144,7 +144,7 @@ cancel hook, so the step budget bounds how long a cancel waits, and `cancelled` 
 tree and after the check), evaluation depth 1000 (a recursive schema costs two per nesting level, so the 200 levels a
 text may nest fit; a `$ref` loop ends here with `ValidationLimitExceededException`, the `StackOverflowError` is
 caught as well), at most 1000 findings (the first in the text). `pattern` is matched through the regex package's timed
-search (a `CharSequence` that reads the clock and the cancel every 4096 reads): each
+search, shared with the schema walker (a `CharSequence` that reads the clock and the cancel every 4096 reads): each
 match gets 200 ms, and a pattern that runs out passes for the life of the compiled schema and is logged once per
 process, without pattern or text; the patterns of one validation also share a budget of 1 s, and once it is used up or
 the validation is cancelled every pattern passes for the rest of that run (the run reaches the shared regex factory
@@ -154,7 +154,7 @@ compile passes. A schema the library cannot load or run gives no findings. Remot
 
 ### Completion and hover
 The walker (`walk/`, internal) reads the raw schema JSON (Jackson tree), not the validator's model, which the library
-does not expose. A `SchemaIndex` per schema (cached per store and `ref.id`, 12 entries, rebuilt when the text changes)
+does not expose. A `SchemaIndex` per schema (held by the `SchemaStore` in an `IndexCache`, 12 entries, keyed by `ref.id`, the store's generation and, for a local file, its modification time and size, so a download or update, or an edit, makes the next call build a new index and a cache hit reads no text)
 finds `$id` (the draft-04 `id` too, also nested ones) and `$anchor` at schema positions only (not inside `enum`, `const`, `default` or `examples` values), resolves `$ref` by `#/pointer`, anchor, absolute or relative address,
 loading other files through `SchemaTexts` only (at most 100 files; never the network; a relative ref in a local
 schema file is not followed). `schemasAt(path, instance)` descends through `properties`, `patternProperties`,
@@ -194,7 +194,7 @@ last member (parent plus one unit for an empty object), comments at the end of t
 becomes multi-line (a first member on the brace line moves down); YAML block: below the last member at its column; YAML flow: inside the braces (text with `,[]{}` quoted); an implicit pair of a flow sequence (`[a: 1]`) gets no
 edits. Line breaks follow the text. The editor area always holds `\n` (ADR 0020), so the `\n` of completion is never a
 mismatch there; the CRLF handling of the required-keys edits matters only for callers outside the editor.
-Limits: a `patternProperties` regex is run unbounded on a key (short); `$dynamicRef` and `$recursiveRef` are not
+Limits: a `patternProperties` regex gets 30 ms per key through the same timed search and one that runs out matches nothing from then on, for that index; `$dynamicRef` and `$recursiveRef` are not
 followed (completion inside the nested schemas of a 2020-12 schema file gives nothing).
 
 ## Rejected
