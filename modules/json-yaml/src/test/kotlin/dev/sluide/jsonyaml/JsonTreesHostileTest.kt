@@ -15,32 +15,25 @@ class JsonTreesHostileTest {
     ): T = assertTimeoutPreemptively(limit, ThrowingSupplier { block() })
 
     @Test
-    fun `builds a 100000 deep JSON nesting without recursion`() {
-        val depth = 100_000
-        val text = "[".repeat(depth) + "1" + "]".repeat(depth)
-        val docs = timed(Duration.ofSeconds(20)) { checkNotNull(JsonTrees.json(text, JsonDialect.STRICT) { false }) }
-        var node: JsonValue? = docs.single().root
-        var levels = 0
-        while (node is JsonArray) {
-            levels++
-            node = node.items.single()
-        }
-        assertEquals(depth, levels)
-        assertEquals(JsonScalar(depth, depth + 1, ScalarKind.INTEGER, "1"), node)
+    fun `refuses a 100000 deep JSON nesting`() {
+        val text = "[".repeat(100_000) + "1" + "]".repeat(100_000)
+        assertEquals(
+            emptyList<JsonDocument>(),
+            timed(Duration.ofSeconds(20)) {
+                JsonTrees.json(text, JsonDialect.STRICT) { false }
+            },
+        )
     }
 
     @Test
-    fun `builds 100000 nested objects`() {
-        val depth = 100_000
-        val text = "{\"a\":".repeat(depth) + "null" + "}".repeat(depth)
-        val docs = timed(Duration.ofSeconds(20)) { checkNotNull(JsonTrees.json(text, JsonDialect.JSONC) { false }) }
-        var node: JsonValue? = docs.single().root
-        var levels = 0
-        while (node is JsonObject) {
-            levels++
-            node = node.members.single().value
-        }
-        assertEquals(depth, levels)
+    fun `refuses 100000 nested objects`() {
+        val text = "{\"a\":".repeat(100_000) + "null" + "}".repeat(100_000)
+        assertEquals(
+            emptyList<JsonDocument>(),
+            timed(Duration.ofSeconds(20)) {
+                JsonTrees.json(text, JsonDialect.JSONC) { false }
+            },
+        )
     }
 
     @Test

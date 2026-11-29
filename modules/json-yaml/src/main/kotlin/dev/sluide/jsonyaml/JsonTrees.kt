@@ -8,9 +8,10 @@ import java.io.StringReader
 object JsonTrees {
     /**
      * The tree of the JSON [text]: one document covering the text, whose root is null for a blank text. Null when
-     * [cancelled] says so (asked every 1024 tokens), an empty list for a syntax error (the checks report it) and for
-     * [JsonDialect.LINES], which has no tree. Comments and trailing commas are accepted in every other dialect: the
-     * checks flag them in STRICT, the structure is there.
+     * [cancelled] says so (asked every 1024 tokens). An empty list for a syntax error (the checks report it), for
+     * [JsonDialect.LINES], which has no tree, and for nesting deeper than [YamlChecks.MAX_DEPTH], as for YAML (the YAML
+     * checks report that; the JSON checks have no depth limit). Comments and trailing commas are accepted in every other
+     * dialect: the checks flag them in STRICT, the structure is there.
      */
     fun json(
         text: String,
@@ -19,10 +20,14 @@ object JsonTrees {
     ): List<JsonDocument>? {
         if (dialect == JsonDialect.LINES) return emptyList()
         val bom = JsonLines.bomLength(text)
-        if (text.isBlank()) return listOf(JsonDocument(null, 0, text.length))
         val builder = JsonTreeBuilder(text)
         val parser = JsonParser(text, builder, cancelled)
-        val error = parser.parse(bom, text.length)
+        val error =
+            try {
+                parser.parse(bom, text.length)
+            } catch (_: TooDeep) {
+                return emptyList()
+            }
         if (parser.stopped) return null
         if (error != null) return emptyList()
         return listOf(JsonDocument(builder.root, 0, text.length))
@@ -48,6 +53,9 @@ object JsonTrees {
                 if (!builder.accept(event)) return emptyList()
             }
         } catch (_: YAMLException) {
+            return emptyList()
+        } catch (_: NumberFormatException) {
+            // SnakeYAML: an escape cut off at the end of the text, or a \U above 7FFFFFFF: a syntax error
             return emptyList()
         }
         return builder.documents.ifEmpty { listOf(JsonDocument(null, 0, text.length)) }

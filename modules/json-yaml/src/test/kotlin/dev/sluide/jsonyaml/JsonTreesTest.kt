@@ -38,6 +38,8 @@ class JsonTreesTest {
             "1|integer",
             "-12|integer",
             "0|integer",
+            "9|integer",
+            "-90|integer",
             "1.5|number",
             "1e3|number",
             "-1E+3|number",
@@ -94,13 +96,29 @@ class JsonTreesTest {
     }
 
     @Test
+    fun `nesting deeper than 200 gives no documents like YAML`() {
+        val ok = JsonTrees.json("[".repeat(200) + "]".repeat(200), JsonDialect.STRICT) { false }
+        assertEquals(1, ok?.size)
+        val okObjects = JsonTrees.json("{\"a\":".repeat(200) + "1" + "}".repeat(200), JsonDialect.STRICT) { false }
+        assertEquals(1, okObjects?.size)
+        assertEquals(
+            emptyList<JsonDocument>(),
+            JsonTrees.json("[".repeat(201) + "]".repeat(201), JsonDialect.STRICT) { false },
+        )
+        assertEquals(
+            emptyList<JsonDocument>(),
+            JsonTrees.json("{\"a\":".repeat(201) + "1" + "}".repeat(201), JsonDialect.JSONC) { false },
+        )
+    }
+
+    @Test
     fun `JSON Lines has no tree`() {
         assertEquals(emptyList<JsonDocument>(), JsonTrees.json("{\"a\":1}\n", JsonDialect.LINES) { false })
     }
 
     @Test
     fun `a byte order mark is skipped`() {
-        assertEquals("integer:1@1-2 doc@0-2", json("﻿1"))
+        assertEquals("integer:1@1-2 doc@0-2", json("\uFEFF1"))
     }
 
     @Test

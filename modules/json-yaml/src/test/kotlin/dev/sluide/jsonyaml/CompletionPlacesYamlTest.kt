@@ -11,12 +11,12 @@ import java.time.Duration
 
 /** The place of completion in YAML; `‸` marks the caret, `\n` in a table row is a line break (see [renderPlace]). */
 class CompletionPlacesYamlTest {
-    private fun place(marked: String) = renderPlace(marked, true).replace("\n", "\\n")
+    private fun place(marked: String) = renderPlace(marked, true)
 
     private fun check(
         marked: String,
         expected: String,
-    ) = assertEquals(expected, place(marked))
+    ) = assertEquals(unescape(expected), place(marked))
 
     @ParameterizedTest(name = "{0}")
     @CsvSource(
@@ -207,6 +207,136 @@ class CompletionPlacesYamlTest {
         marked: String,
         expected: String,
     ) = check(marked, expected)
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+        delimiter = '|',
+        quoteCharacter = '`',
+        value = [
+            """-x‸|«-x»;0 KEY - keys= q=false i=[]""",
+            """..‸|«..»;0 KEY - keys= q=false i=[]""",
+            """---x‸|«---x»;0 KEY - keys= q=false i=[]""",
+            """--- ‸|null""",
+            """---\t‸|null""",
+            """?x‸|«?x»;0 KEY - keys= q=false i=[]""",
+            """?‸|null""",
+            """? a‸|null""",
+            """: ‸|null""",
+            """a: b: c‸|a: «b: c»;0 VALUE a keys= q=false i=[]""",
+            """a:\tva‸|null""",
+            """a: b‸\n  c: 1|a: «b»\n  c: 1;0 VALUE a keys= q=false i=[]""",
+            """key: "a\"b‸|key: «"a\"b»;0 VALUE key keys= q=true i=[]""",
+            """key: 'it''s‸|key: «'it''s»;0 VALUE key keys= q=true i=[]""",
+            """key: 'a''‸|key: «'a''»;0 VALUE key keys= q=true i=[]""",
+            """key: 'a'‸|null""",
+            """'a' ‸|null""",
+            """"a ": va‸|"a ": «va»;0 VALUE a  keys= q=false i=[]""",
+            """a: 1\nna‸:|a: 1\n«na»:;0 KEY - keys=a q=false i=[]""",
+            """na‸ : 1|«na» : 1;0 KEY - keys= q=false i=[]""",
+            """na‸\t: 1|«na»\t: 1;0 KEY - keys= q=false i=[]""",
+            """na‸:b|«na»:b;0 KEY - keys= q=false i=[]""",
+            """a: 1\r\nb: 2\r\n‸|a: 1\r\nb: 2\r\n«»;0 KEY - keys=a,b q=false i=[]""",
+            """a:\r\n  b: 1\r\n  ‸|a:\r\n  b: 1\r\n  «»;0 KEY a keys=b q=false i=[  ]""",
+            """{a: 1,\r\n  ‸|{a: 1,\r\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """a: b: c\nke‸|null""",
+        ],
+    )
+    fun `reads the line before the caret exactly`(
+        marked: String,
+        expected: String,
+    ) = check(marked, expected)
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+        delimiter = '|',
+        quoteCharacter = '`',
+        value = [
+            """{‸|{«»;0 KEY - keys= q=false i=[]""",
+            """{b‸|{«b»;0 KEY - keys= q=false i=[]""",
+            """[b‸|[«b»;0 KEY #0 keys= q=false i=[]""",
+            """[a ‸|null""",
+            """{a: 1 ‸|null""",
+            """{a:‸|{a:«»;0 VALUE a keys= q=false i=[]""",
+            """{a: "x‸, b: 1}|{a: «"x», b: 1};0 VALUE a keys= q=true i=[]""",
+            """{na‸:}|{«na»:};0 KEY - keys= q=false i=[]""",
+            """{na‸:, b: 1}|{«na»:, b: 1};0 KEY - keys=b q=false i=[]""",
+            """["a‸|[«"a»;0 KEY #0 keys= q=true i=[]""",
+            """{"a‸|{«"a»;0 KEY - keys= q=true i=[]""",
+            """[a,"b‸|[a,«"b»;0 KEY #1 keys= q=true i=[]""",
+            """{a:"b‸|{a:«"b»;0 VALUE a keys= q=true i=[]""",
+            """a: {b: 1}\n‸|a: {b: 1}\n«»;0 KEY - keys=a q=false i=[]""",
+            """a: [1, 2]\nke‸|a: [1, 2]\n«ke»;0 KEY - keys=a q=false i=[]""",
+            """{a: 1,\n\n  ‸|{a: 1,\n\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: 1,\n\t‸|{a: 1,\n\t«»;0 KEY - keys=a q=false i=[\t]""",
+            """{a: "x#y",\n  ‸|{a: "x#y",\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: x#y,\n  ‸|{a: x#y,\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: 1, # c "z\n  ‸|{a: 1, # c "z\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{"a #": 1,\n  ‸|{"a #": 1,\n  «»;0 KEY - keys=a # q=false i=[  ]""",
+            """{a: 'it''s',\n  ‸|{a: 'it''s',\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: "x,\n  ‸|null""",
+        ],
+    )
+    fun `finds more places in flow collections`(
+        marked: String,
+        expected: String,
+    ) = check(marked, expected)
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            """na‸ : 1\nb: 2|«na» : 1\nb: 2;0 KEY - keys=b q=false i=[]""",
+            """na‸\t: 1\nb: 2|«na»\t: 1\nb: 2;0 KEY - keys=b q=false i=[]""",
+            """na‸:\nb: 2|«na»:\nb: 2;0 KEY - keys=b q=false i=[]""",
+            """na‸:\r\nb: 2|«na»:\r\nb: 2;0 KEY - keys=b q=false i=[]""",
+            """na‸:b\nb: 2|«na»:b\nb: 2;0 KEY - keys=b q=false i=[]""",
+            """key: "ab" ‸|null""",
+            """key: "abc" ‸|null""",
+            """key: 'ab' ‸|null""",
+            """key: 'abc' ‸|null""",
+            """key: "a\"b" ‸|null""",
+            """key: "a\\" ‸|null""",
+            """key: 'a''b' ‸|null""",
+            """["x #y‸|[«"x #y»;0 KEY #0 keys= q=true i=[]""",
+            """{"x #y‸|{«"x #y»;0 KEY - keys= q=true i=[]""",
+            """[a,"x #y‸|[a,«"x #y»;0 KEY #1 keys= q=true i=[]""",
+            """{a:"x #y‸|{a:«"x #y»;0 VALUE a keys= q=true i=[]""",
+            """{a: "x #y‸|{a: «"x #y»;0 VALUE a keys= q=true i=[]""",
+            """[a,\t"x #y‸|[a,\t«"x #y»;0 KEY #1 keys= q=true i=[]""",
+            """{a: 'x # y',\n  ‸|{a: 'x # y',\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: 1,\t# c\n  ‸|{a: 1,\t# c\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: ["x#y"],\n  ‸|{a: ["x#y"],\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: {"x#y": 1},\n  ‸|{a: {"x#y": 1},\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{"a":"x#y",\n  ‸|{"a":"x#y",\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: [1,"x#y"],\n  ‸|{a: [1,"x#y"],\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: [1,\t"x#y"],\n  ‸|{a: [1,\t"x#y"],\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """{a: it's, # c\n  ‸|{a: it's, # c\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """key: it's # c‸|null""",
+            """key: 'a'' # c‸|key: «'a'' # c»;0 VALUE key keys= q=true i=[]""",
+            """key: 'a''b' # c‸|null""",
+            """{a: 1, #c\n  ‸|{a: 1, #c\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """key: 'a\' ‸|null""",
+            """key: "a"" ‸|null""",
+            """a:‸b|null""",
+            """a:b‸|«a:b»;0 KEY - keys= q=false i=[]""",
+            """a:b: va‸|a:b: «va»;0 VALUE a:b keys= q=false i=[]""",
+            """key: "a"'‸|null""",
+            """{a: 1,\n# c\n  ‸|{a: 1,\n# c\n  «»;0 KEY - keys=a q=false i=[  ]""",
+            """on: [pu‸|on: [«pu»;0 KEY on/#0 keys= q=false i=[]""",
+            """on:\n  - pu‸|on:\n  - «pu»;0 KEY on/#0 keys= q=false i=[    ]""",
+            """types: [op‸|types: [«op»;0 KEY types/#0 keys= q=false i=[]""",
+            """{a: 'x #',\n  ‸|{a: 'x #',\n  «»;0 KEY - keys=a q=false i=[  ]""",
+        ],
+    )
+    fun `reads keys, quotes and comments of flow context and key colons exactly`(
+        marked: String,
+        expected: String,
+    ) = check(marked, expected)
+
+    @Test
+    fun `keeps the blanks behind the token`() {
+        check("ke‸   ", "«ke»   ;0 KEY - keys= q=false i=[]")
+    }
 
     @Test
     fun `a caret outside the text has no place`() {

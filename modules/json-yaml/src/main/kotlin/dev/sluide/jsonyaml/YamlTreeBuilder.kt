@@ -49,7 +49,6 @@ internal class YamlTreeBuilder(
     fun accept(event: Event): Boolean {
         when (event) {
             is DocumentStartEvent -> {
-                frames.clear()
                 root = null
                 skipped = 0
                 contentStart = offsets.offset(event.endMark)
@@ -96,12 +95,49 @@ internal class YamlTreeBuilder(
         lastEnd = end
         if (skipped > 0) return
         if (expectsKey()) {
-            takeKey(event.value, start, end)
+            takeKey(event.value, afterProperties(start, end), end)
             return
         }
         // an empty document has no root
-        if (frames.isEmpty() && start == end && event.scalarStyle == ScalarStyle.PLAIN) return
+        if (frames.isEmpty() && start == end) return
         deliver(JsonScalar(start, end, YamlScalarKinds.of(event), event.value))
+    }
+
+    /** The start of the node at `[start, end)` behind its anchor and tag (`&x`, `!!str`), which come first. */
+    private fun afterProperties(
+        start: Int,
+        end: Int,
+    ): Int {
+        var i = start
+        while (i < end && (text[i] == '&' || text[i] == '!')) {
+            while (i < end && !text[i].isWhitespace()) i++
+            i = skipBlanksAndComments(i, end)
+        }
+        return i
+    }
+
+    /** The first offset from [from] on that is neither white space nor in a `#` comment, at most [end]. */
+    private fun skipBlanksAndComments(
+        from: Int,
+        end: Int,
+    ): Int {
+        var i = from
+        while (i < end) {
+            when {
+                text[i].isWhitespace() -> {
+                    i++
+                }
+
+                text[i] == '#' -> {
+                    while (i < end && text[i] != '\n' && text[i] != '\r') i++
+                }
+
+                else -> {
+                    return i
+                }
+            }
+        }
+        return i
     }
 
     private fun alias(event: AliasEvent) {
@@ -139,7 +175,8 @@ internal class YamlTreeBuilder(
             if (skipped == 0) {
                 val end = if (skippedFlow) offsets.offset(event.endMark) else lastEnd
                 lastEnd = end
-                takeKey(text.substring(skippedStart, end), skippedStart, end)
+                val keyStart = afterProperties(skippedStart, end)
+                takeKey(text.substring(keyStart, end), keyStart, end)
             }
             return
         }

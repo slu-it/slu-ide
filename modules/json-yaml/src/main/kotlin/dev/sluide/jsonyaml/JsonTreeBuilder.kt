@@ -1,5 +1,8 @@
 package dev.sluide.jsonyaml
 
+/** The nesting went past [YamlChecks.MAX_DEPTH]; ends the build without a stack trace. */
+internal class TooDeep : RuntimeException(null, null, false, false)
+
 /** Builds the value tree of one JSON text from the parser's callbacks; the open containers live in a list. */
 internal class JsonTreeBuilder(
     private val text: String,
@@ -15,6 +18,7 @@ internal class JsonTreeBuilder(
         var keyEnd = 0
     }
 
+    private val integerLiteral = Regex("-?[0-9]+")
     private val stack = ArrayList<Frame>()
     private var numberStart = -1
 
@@ -39,11 +43,16 @@ internal class JsonTreeBuilder(
     }
 
     override fun beginObject(start: Int) {
-        stack.add(Frame(start, true))
+        open(Frame(start, true))
     }
 
     override fun beginArray(start: Int) {
-        stack.add(Frame(start, false))
+        open(Frame(start, false))
+    }
+
+    private fun open(frame: Frame) {
+        if (stack.size >= YamlChecks.MAX_DEPTH) throw TooDeep()
+        stack.add(frame)
     }
 
     override fun endObject(end: Int) {
@@ -68,8 +77,7 @@ internal class JsonTreeBuilder(
         end: Int,
     ): ScalarKind {
         if (numberStart == start) {
-            val integer = (start until end).all { text[it] == '-' || text[it] in '0'..'9' }
-            return if (integer) ScalarKind.INTEGER else ScalarKind.NUMBER
+            return if (integerLiteral.matches(text.substring(start, end))) ScalarKind.INTEGER else ScalarKind.NUMBER
         }
         return when (text[start]) {
             '"' -> ScalarKind.STRING

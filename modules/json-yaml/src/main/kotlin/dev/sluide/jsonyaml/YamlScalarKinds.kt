@@ -11,19 +11,19 @@ internal object YamlScalarKinds {
     private val number =
         Regex("[-+]?(\\.[0-9]+|[0-9]+(\\.[0-9]*)?)([eE][-+]?[0-9]+)?|[-+]?\\.(inf|Inf|INF)|\\.(nan|NaN|NAN)")
 
-    private const val CORE = "tag:yaml.org,2002:"
+    private val tagged =
+        mapOf(
+            "!" to ScalarKind.STRING,
+            "tag:yaml.org,2002:str" to ScalarKind.STRING,
+            "tag:yaml.org,2002:int" to ScalarKind.INTEGER,
+            "tag:yaml.org,2002:float" to ScalarKind.NUMBER,
+            "tag:yaml.org,2002:bool" to ScalarKind.BOOLEAN,
+            "tag:yaml.org,2002:null" to ScalarKind.NULL,
+        )
 
     /** An explicit core tag decides; any other tag, and no tag, leave the plain text to decide, quoted text is a string. */
-    fun of(event: ScalarEvent): ScalarKind {
-        when (event.tag) {
-            "!", "${CORE}str" -> return ScalarKind.STRING
-            "${CORE}int" -> return ScalarKind.INTEGER
-            "${CORE}float" -> return ScalarKind.NUMBER
-            "${CORE}bool" -> return ScalarKind.BOOLEAN
-            "${CORE}null" -> return ScalarKind.NULL
-        }
-        return if (event.scalarStyle == ScalarStyle.PLAIN) plain(event.value) else ScalarKind.STRING
-    }
+    fun of(event: ScalarEvent): ScalarKind =
+        tagged[event.tag] ?: if (event.scalarStyle == ScalarStyle.PLAIN) plain(event.value) else ScalarKind.STRING
 
     fun plain(value: String): ScalarKind =
         when {

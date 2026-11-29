@@ -68,7 +68,6 @@ class KeyPathIndex internal constructor(
         val member = table.lastStartingAtOrBefore(offset)
         if (member < 0 || table.start(member) != offset || !table.hasKey(member)) return emptySet()
         val parent = table.parent(member)
-        if (parent < 0) return emptySet()
         val keys = HashSet<String>()
         var node = parent + 1
         val limit = table.subtreeEnd(parent)

@@ -4,7 +4,6 @@ import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.error.YAMLException
 import org.yaml.snakeyaml.events.CollectionEndEvent
 import org.yaml.snakeyaml.events.CollectionStartEvent
-import org.yaml.snakeyaml.events.DocumentStartEvent
 import org.yaml.snakeyaml.events.MappingStartEvent
 import java.io.StringReader
 
@@ -37,7 +36,7 @@ internal object YamlCompletionPlaces {
         val separator: Int,
     )
 
-    private enum class Context { BLOCK, FLOW_MAPPING, FLOW_SEQUENCE, TOO_DEEP }
+    private enum class Context { BLOCK, FLOW_MAPPING, FLOW_SEQUENCE }
 
     private class Target(
         val role: CompletionPlace.Role,
@@ -72,7 +71,6 @@ internal object YamlCompletionPlaces {
         val tokenZero = if (quoteStart >= 0) quoteStart else plainStart(text, caret, restStart)
         val target =
             when (val context = contextAt(text, tokenZero)) {
-                Context.TOO_DEEP -> null
                 Context.BLOCK -> blockTarget(text, caret, lineStart, restStart, dashes, lastDash, scan)
                 else -> flowTarget(text, caret, tokenZero, quoteStart, context, lineStart, indentEnd)
             } ?: return null
@@ -157,21 +155,18 @@ internal object YamlCompletionPlaces {
         while (end < text.length && isPlain(text[end])) end++
         if (target.quoted && end < text.length && text[end] == quote) end++
         val key = target.role == CompletionPlace.Role.KEY
-        val spaced = !key && target.start > 0 && text[target.start - 1] == ':'
         val replacement =
             when {
-                !key -> (if (spaced) " " else "") + "{$PLACEHOLDER: 0}"
+                !key -> "{$PLACEHOLDER: 0}"
                 colonFollows(text, end) -> PLACEHOLDER
                 else -> "$PLACEHOLDER: 0"
             }
         val patched = text.substring(0, target.start) + replacement + text.substring(end)
-        val marker = if (key) target.start else target.start + (if (spaced) 1 else 0) + 1
+        val marker = if (key) target.start else target.start + 1
         val index = KeyPaths.yaml(patched) ?: return null
         val found = index.at(marker) ?: return null
         if (found.jumpOffsets.lastOrNull() != marker) return null
-        val last = found.segments.last()
-        if (last !is PathSegment.Key || last.name != PLACEHOLDER) return null
-        val keys = if (key) index.siblingKeys(marker) else emptySet()
+        val keys = index.siblingKeys(marker)
         return CompletionPlace(
             found.document,
             found.segments.dropLast(1),
@@ -192,7 +187,7 @@ internal object YamlCompletionPlaces {
         var k = from
         while (k < text.length && (text[k] == ' ' || text[k] == '\t')) k++
         return k < text.length && text[k] == ':' &&
-            (k + 1 == text.length || isBlank(text[k + 1]) || text[k + 1] in ",]}")
+            (k + 1 == text.length || text[k + 1].isWhitespace() || text[k + 1] in ",]}")
     }
 
     /**
@@ -256,7 +251,9 @@ internal object YamlCompletionPlaces {
 
     /**
      * What is open at [end] by SnakeYAML's events of `text[0, end)`: the innermost open collection, BLOCK for a block
-     * collection or none, TOO_DEEP when the text is nested deeper than [YamlChecks.MAX_DEPTH].
+     * collection or none. Only an error ends a collection early (a block collection closes at the end of the text), so
+     * a flow collection is the one that stays open; a nesting beyond [YamlChecks.MAX_DEPTH] is refused later by
+     * [KeyPaths].
      */
     private fun contextAt(
         text: String,
@@ -266,12 +263,7 @@ internal object YamlCompletionPlaces {
         try {
             for (event in Yaml(YamlChecks.options()).parse(StringReader(text.substring(0, end)))) {
                 when (event) {
-                    is DocumentStartEvent -> {
-                        open.clear()
-                    }
-
                     is CollectionStartEvent -> {
-                        if (open.size >= YamlChecks.MAX_DEPTH) return Context.TOO_DEEP
                         open.add(
                             when {
                                 !event.isFlow -> Context.BLOCK
@@ -290,6 +282,8 @@ internal object YamlCompletionPlaces {
             }
         } catch (_: YAMLException) {
             // the events before the error are what counts: the text ends inside the open collections
+        } catch (_: NumberFormatException) {
+            // SnakeYAML: an escape cut off at the end of the text or a \U above 7FFFFFFF, the same
         }
         return open.lastOrNull() ?: Context.BLOCK
     }
@@ -298,14 +292,15 @@ internal object YamlCompletionPlaces {
     private fun lastSignificant(
         text: String,
         end: Int,
-    ): Char? {
+    ): Char {
         var lineEnd = end
         while (true) {
             val lineStart = lineStart(text, lineEnd)
             var stop = commentStart(text, lineStart, lineEnd)
             while (stop > lineStart && isBlank(text[stop - 1])) stop--
             if (stop > lineStart) return text[stop - 1]
-            if (lineStart == 0) return null
+            // a flow context has its `{` or `[` before the token, so the text start is never reached
+            check(lineStart > 0) { "no bracket before the token" }
             lineEnd = lineStart - 1
         }
     }

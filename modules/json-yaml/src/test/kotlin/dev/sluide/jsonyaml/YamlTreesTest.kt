@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 
 class YamlTreesTest {
     private fun yaml(text: String) = JsonTrees.yaml(text) { false }
@@ -151,6 +152,120 @@ class YamlTreesTest {
     @Test
     fun `a document without content has no root`() {
         assertEquals(listOf(true, false, true), yaml("a: 1\n---\n---\nb: 2\n")?.map { it.root != null })
+    }
+
+    @Test
+    fun `a root scalar is the root`() {
+        assertEquals("integer:42@0-2 doc@0-2", dump(yaml("42")))
+        assertEquals("string:@0-2 doc@0-2", dump(yaml("''")))
+    }
+
+    @Test
+    fun `an explicit empty document has no root and starts behind its marker`() {
+        assertEquals(JsonDocument(null, 8, 8), yaml("a: 1\n---\n---\nb: 2\n")?.get(1))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["|", ">"])
+    fun `a block scalar ends at its last text and starts at its indicator`(indicator: String) {
+        val root = root("a: $indicator\n  x\n  y\nb: 1") as? JsonObject
+        val scalar = root?.members?.first()?.value
+        assertEquals("3-12", scalar?.let { "${it.start}-${it.end}" })
+        assertEquals(
+            "integer:1@16-17",
+            (root?.members?.get(1)?.value as? JsonScalar)?.let {
+                "${it.kind.name.lowercase()}:${it.text}@${it.start}-${it.end}"
+            },
+        )
+    }
+
+    @Test
+    fun `an empty value is an empty range`() {
+        val value = ((root("a: \nb: 1") as? JsonObject)?.members?.first()?.value as? JsonScalar)
+        assertEquals(true, value != null && value.start == value.end && value.start >= 2)
+    }
+
+    @Test
+    fun `a flow mapping without braces in a sequence ends at its last value`() {
+        assertEquals("[{a@1-2: integer:1@4-5}@1-5, string:b@7-8]@0-9 doc@0-9", dump(yaml("[a: 1, b]")))
+    }
+
+    @Test
+    fun `names nested collection keys by their whole source text`() {
+        val members = (root("? [[a], b]\n: 1\n? {x: [y]}\n: 2\n") as? JsonObject)?.members
+        assertEquals(listOf("[[a], b]", "{x: [y]}"), members?.map { it.key })
+        assertEquals(listOf("1", "2"), members?.map { (it.value as JsonScalar).text })
+    }
+
+    @Test
+    fun `an alias inside a collection key is part of the key`() {
+        val members = (root("&x a: 1\n? [*x]\n: 2\n") as? JsonObject)?.members
+        assertEquals(listOf("a", "[*x]"), members?.map { it.key })
+    }
+
+    @Test
+    fun `counts nesting inside a collection key against the depth limit`() {
+        assertEquals(emptyList<JsonDocument>(), yaml("? " + "[".repeat(201) + "]".repeat(201) + "\n: 1\n"))
+        assertEquals(1, yaml("? " + "[".repeat(150) + "]".repeat(150) + "\n: 1\n")?.size)
+    }
+
+    @Test
+    fun `asks for cancellation once per 1024 events`() {
+        val text = "[" + "1,".repeat(3000) + "1]"
+        val events =
+            org.yaml.snakeyaml
+                .Yaml(YamlChecks.options())
+                .parse(java.io.StringReader(text))
+                .count()
+        var asked = 0
+        JsonTrees.yaml(text) {
+            asked++
+            false
+        }
+        assertEquals(events / 1024, asked)
+    }
+
+    @Test
+    fun `aliases inside a collection key add no member`() {
+        for (text in listOf("&x a: 1\n&y b: 2\n? [*x, *y]\n: 3\n", "&x a: 1\n&y b: 2\n? {*x : *y}\n: 3\n")) {
+            val members = (root(text) as? JsonObject)?.members
+            assertEquals(3, members?.size, text)
+        }
+    }
+
+    @Test
+    fun `a member key range leaves out its anchor and tag`() {
+        val members = (root("&x a: 1\n!!str b: 2\n? &k [c, d]\n: 3\n") as? JsonObject)?.members
+        assertEquals(
+            listOf(Triple("a", 3, 4), Triple("b", 14, 15), Triple("[c, d]", 24, 30)),
+            members?.map { Triple(it.key, it.keyStart, it.keyEnd) },
+        )
+    }
+
+    @Test
+    fun `a comment between an anchor and a block collection key is not part of the key`() {
+        val member = (root("? &x # c\n  - a\n: 1\n") as? JsonObject)?.members?.single()
+        assertEquals(Triple("- a", 11, 14), member?.let { Triple(it.key, it.keyStart, it.keyEnd) })
+    }
+
+    @Test
+    fun `a comment ended by a lone CR is skipped too, and a scalar key behind a comment starts at its text`() {
+        val cr = (root("? &x # c\r  - a\r: 1\r") as? JsonObject)?.members?.single()
+        assertEquals(Triple("- a", 11, 14), cr?.let { Triple(it.key, it.keyStart, it.keyEnd) })
+        val scalar = (root("? &x # c\n  a\n: 1\n") as? JsonObject)?.members?.single()
+        assertEquals(Triple("a", 11, 12), scalar?.let { Triple(it.key, it.keyStart, it.keyEnd) })
+    }
+
+    @Test
+    fun `a key that is only an anchor ends at the end of the text`() {
+        val member = (root("? &x") as? JsonObject)?.members?.single()
+        assertEquals(Triple("", 4, 4), member?.let { Triple(it.key, it.keyStart, it.keyEnd) })
+    }
+
+    @Test
+    fun `a scanner error on an escape cut off at the end of the text is a syntax error`() {
+        assertEquals(emptyList<JsonDocument>(), yaml("\"\\x"))
+        assertEquals(emptyList<JsonDocument>(), yaml("a: 1\nb: \"\\u"))
     }
 
     @ParameterizedTest(name = "[{0}] is one empty document")

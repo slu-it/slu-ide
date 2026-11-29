@@ -9,6 +9,12 @@ package dev.sluide.jsonyaml
  * is true when the token was started with a quote. [indent]: in YAML the member indentation of the object (KEY) or
  * of the entry that holds the value (VALUE: the column of its key, or of its `-`); in JSON the indentation of the
  * caret's line.
+ *
+ * A KEY place whose last [path] segment is an [PathSegment.Index], with empty [presentKeys] and no `key:` typed on
+ * that item yet (`- na‸`, `[na‸`, `on: [pu‸`), is also the scalar item itself: the word being typed may be an item
+ * value, so a consumer offers the item schema's enum, const and boolean values there as well as its keys.
+ *
+ * Known limit (JSON): a new key after the last member, before the comma is typed (`{"a": 1 "‸`), gives no place.
  */
 data class CompletionPlace(
     val document: Int,

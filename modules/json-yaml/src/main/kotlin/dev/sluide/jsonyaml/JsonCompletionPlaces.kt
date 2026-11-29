@@ -4,14 +4,20 @@ package dev.sluide.jsonyaml
  * The completion place in JSON: a tolerant forward scan of the text up to the caret that keeps the open containers in
  * a list (no recursion). The rules are exact and apply to any text, valid or not:
  * - Comments (`//`, `/* */`) are skipped in every dialect. A string ends at its closing quote or at a line break.
+ *   A backslash skips the character behind it, except a line break: a lone backslash at a line end does not join the
+ *   next line.
  * - A bracket opens a container wherever it stands; a closer pops only a container of its own kind at the top and is
  *   ignored otherwise. A comma in an object expects a key next, in an array a value; a colon after a key expects its
  *   value; any other token that does not fit its position is skipped without a change of state.
  * - The token at the caret is a string that the caret does not leave, or a word (a run without white space and
  *   without `,:{}[]"`) that ends at the caret. Where the scan expects a key it is a KEY place, where it expects a
  *   value a VALUE place, anywhere else there is none.
- * - The token's tail behind the caret is the run of letters, digits and `_-.$` and, for a quoted token, the closing
- *   quote right behind it.
+ * - The tail of a quoted token behind the caret runs to and including its closing quote, read as a string is read
+ *   (a backslash skips the next character, also when the caret stands right behind the backslash); a quoted token
+ *   that has no closing quote on its line, and a word, take the run of characters that are no delimiter (white space,
+ *   `,:{}[]"`) and no backslash.
+ * - Keys are unescaped as far as their escapes are complete: an incomplete `\u` or one with a character that is no
+ *   ASCII hex digit stays as written, any other unknown escape loses its backslash (as in [JsonStrings.decode]).
  * - The keys behind the caret are the strings and words followed by `:` at the object's own level, up to its closing
  *   bracket (any closer at that level ends the scan).
  */
@@ -33,6 +39,8 @@ internal object JsonCompletionPlaces {
         val end: Int,
         val quoted: Boolean,
         val closed: Boolean,
+        /** An open string that ends right behind a backslash, which skips the character at the limit. */
+        val escaped: Boolean = false,
     )
 
     fun at(
@@ -53,13 +61,13 @@ internal object JsonCompletionPlaces {
                     pos++
                 }
 
-                c == '/' && text.startsWith("//", pos) -> {
+                text.startsWith("//", pos) -> {
                     val eol = lineEnd(text, pos)
                     if (eol >= caret) return null
                     pos = eol
                 }
 
-                c == '/' && text.startsWith("/*", pos) -> {
+                text.startsWith("/*", pos) -> {
                     val close = text.indexOf("*/", pos + 2)
                     if (close < 0 || close + 2 > caret) return null
                     pos = close + 2
@@ -125,9 +133,7 @@ internal object JsonCompletionPlaces {
             }
         val start = open?.start ?: caret
         val quoted = open?.quoted ?: false
-        var end = caret
-        while (end < text.length && isIdentifier(text[end])) end++
-        if (quoted && end < text.length && text[end] == '"') end++
+        val end = tailEnd(text, caret, open)
         val path = ArrayList<PathSegment>()
         for (i in 1 until stack.size) path.add(stack[i].segment)
         if (role == CompletionPlace.Role.VALUE && top != null) path.add(segmentOfNext(stack))
@@ -141,6 +147,32 @@ internal object JsonCompletionPlaces {
             }
         return CompletionPlace(0, path, role, start, end, keys, quoted, indentOf(text, caret))
     }
+
+    /**
+     * Where the token at [caret] ends: a quoted one at its closing quote on the line, else (or when the line has none)
+     * after the run of tail characters.
+     */
+    private fun tailEnd(
+        text: String,
+        caret: Int,
+        open: Token?,
+    ): Int {
+        if (open != null && open.quoted) {
+            var i = caret
+            if (open.escaped && i < text.length && !isLineBreak(text[i])) i++
+            while (i < text.length) {
+                val c = text[i]
+                if (c == '"') return i + 1
+                if (isLineBreak(c)) break
+                i += if (c == '\\' && i + 1 < text.length && !isLineBreak(text[i + 1])) 2 else 1
+            }
+        }
+        var end = caret
+        while (end < text.length && isTail(text[end])) end++
+        return end
+    }
+
+    private fun isLineBreak(c: Char) = c == '\n' || c == '\r'
 
     private fun segmentOfNext(stack: List<Frame>): PathSegment {
         val parent = stack.lastOrNull() ?: return PathSegment.Key("")
@@ -167,10 +199,72 @@ internal object JsonCompletionPlaces {
         text: String,
         token: Token,
     ) = when {
-        token.quoted && token.closed -> JsonStrings.decode(text, token.start, token.end)
+        token.quoted && token.closed -> unescape(text, token.start, token.end)
         token.quoted -> text.substring(token.start + 1, token.end)
         else -> text.substring(token.start, token.end)
     }
+
+    /** The value of the closed string token `text[start, end)`; an incomplete or bad `\u` escape stays as written. */
+    private fun unescape(
+        text: String,
+        start: Int,
+        end: Int,
+    ): String {
+        val out = StringBuilder()
+        val last = end - 1
+        var i = start + 1
+        while (i < last) {
+            val c = text[i]
+            if (c != '\\' || i + 1 >= last) {
+                out.append(c)
+                i++
+                continue
+            }
+            val escape = text[i + 1]
+            if (escape == 'u') {
+                val code = hexCode(text, i + 2, last)
+                if (code < 0) out.append("\\u") else out.append(code.toChar())
+                i += if (code < 0) 2 else 6
+            } else {
+                out.append(
+                    when (escape) {
+                        'b' -> '\b'
+                        'f' -> '\u000c'
+                        'n' -> '\n'
+                        'r' -> '\r'
+                        't' -> '\t'
+                        else -> escape
+                    },
+                )
+                i += 2
+            }
+        }
+        return out.toString()
+    }
+
+    /** The value of the four hex digits at [from], or -1 when fewer than four before [limit] or one is no digit. */
+    private fun hexCode(
+        text: String,
+        from: Int,
+        limit: Int,
+    ): Int {
+        if (from + 4 > limit) return -1
+        var code = 0
+        for (k in from until from + 4) {
+            val digit = hexDigit(text[k])
+            if (digit < 0) return -1
+            code = code * 16 + digit
+        }
+        return code
+    }
+
+    private fun hexDigit(c: Char) =
+        when (c) {
+            in '0'..'9' -> c - '0'
+            in 'a'..'f' -> c - 'a' + 10
+            in 'A'..'F' -> c - 'A' + 10
+            else -> -1
+        }
 
     /** The string or word starting at [pos], read up to [limit] at most. */
     private fun token(
@@ -187,15 +281,20 @@ internal object JsonCompletionPlaces {
         while (i < limit) {
             val c = text[i]
             if (c == '"') return Token(pos, i + 1, true, true)
-            if (c == '\n' || c == '\r') return Token(pos, i, true, false)
-            i += if (c == '\\') 2 else 1
+            if (isLineBreak(c)) return Token(pos, i, true, false)
+            if (c == '\\') {
+                if (i + 1 >= limit) return Token(pos, limit, true, false, escaped = true)
+                i += if (isLineBreak(text[i + 1])) 1 else 2
+            } else {
+                i++
+            }
         }
         return Token(pos, limit, true, false)
     }
 
     private fun isDelimiter(c: Char) = c.isWhitespace() || c in ",:{}[]\""
 
-    private fun isIdentifier(c: Char) = c.isLetterOrDigit() || c in "_-.$"
+    private fun isTail(c: Char) = !isDelimiter(c) && c != '\\'
 
     private fun lineEnd(
         text: String,
@@ -233,11 +332,11 @@ internal object JsonCompletionPlaces {
                     pos++
                 }
 
-                c == '/' && text.startsWith("//", pos) -> {
+                text.startsWith("//", pos) -> {
                     pos = lineEnd(text, pos)
                 }
 
-                c == '/' && text.startsWith("/*", pos) -> {
+                text.startsWith("/*", pos) -> {
                     val close = text.indexOf("*/", pos + 2)
                     if (close < 0) return keys
                     pos = close + 2
