@@ -5,14 +5,14 @@ the binding in `binding`, the banners and the restart item in `server`, the popu
 `navigation`, completion and signature help in `completion` and `signature`, diagnostics, quick fixes and semantic
 colours in `diagnostics`, `quickfix` and `semantic`, edits of other files in `edits`, rename in `rename`, file
 structure and go to symbol in `symbols`, the key path at the caret in `keypath`, Reformat, Minify and Sort Keys in
-`format`); wired per window by
+`format`, the navigation and rename of symbol sources in `sourcesymbols`); wired per window by
 `ide/.../codeintelligence/CodeIntelligenceWiring`, the Navigate menu by `ide/.../codeintelligence/NavigateMenu`;
 decisions in [ADR 0145](../adr/0145-code-intelligence-module.md), [ADR 0146](../adr/0146-navigation.md),
 [ADR 0147](../adr/0147-completion-signature-help-and-docs.md),
 [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting.md),
 [ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md),
-[ADR 0196](../adr/0196-in-process-diagnostics-sources.md), [ADR 0197](../adr/0197-key-paths-at-the-caret.md) and
-[ADR 0198](../adr/0198-format-sources.md)
+[ADR 0196](../adr/0196-in-process-diagnostics-sources.md), [ADR 0197](../adr/0197-key-paths-at-the-caret.md),
+[ADR 0198](../adr/0198-format-sources.md) and [ADR 0201](../adr/0201-in-process-symbol-sources.md)
 
 Code editors of files a language server serves get code intelligence from it: Python (`.py`, `.pyi`, `.pyw`)
 through ty ([python.md](python.md)), and TypeScript and JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`,
@@ -259,6 +259,27 @@ The JSON and YAML sources: [json-yaml-format.md](json-yaml-format.md).
   text changed. Try again." (an edit or a rename while it worked), "The file is read-only." or "<Action> failed."
   ("Reformat failed.").
 
+## Symbol sources
+Decision in [ADR 0201](../adr/0201-in-process-symbol-sources.md). Editors no server serves can get Go to Definition,
+Find Usages, the occurrences at the caret and Rename from a `SymbolSource` inside the app
+(`CodeIntelligence.addSymbolSource`; the first registered that applies), with the same keys, items and popups as a
+server's, within the editor's file:
+- **Go to Definition** (Shortcut+B, Shortcut+click on a name, Navigate → Go to Definition, the context menu) jumps to
+  the definition of the name at the caret (Back returns); on the definition itself it shows the usages as Find Usages
+  does; without one it notes "No declaration found". Shortcut+hover underlines a name once the source has said it has
+  a definition.
+- **Find Usages** (Alt+F7, the Navigate menu, the context menu) lists the usages in the list with the file preview,
+  which shows the editor's unsaved text; one is jumped to, none notes "No usages found".
+- **Occurrences:** the caret resting 0.3 s on a name highlights its definition and its usages, as in server editors;
+  moving within a highlighted name (also across a `-`) keeps them.
+- **Rename** (Shift+F6, the context menu's **Rename…**) opens the rename field at the name; a name the source refuses
+  shows its reason below the field, which stays; Enter renames every place in one undo step, without a preview. A note
+  says what did not apply: "Cannot rename this", the source's refusal, "The text changed. Rename again.", "The file is
+  read-only." (also at once in a read-only editor, whose item reads "Rename… (read-only)") or "Rename failed.".
+- The source answers in the background on a snapshot of the text; an answer for a text that changed since is dropped.
+  The Navigate menu's Go to Definition and Find Usages are enabled in a focused editor with a symbol source, and Back
+  and Forward step from its caret.
+
 ## Rename
 Decision in [ADR 0149](../adr/0149-rename-file-structure-go-to-symbol.md).
 - **Shift+F6** at the caret, or **Rename…** in the context menu (at the right-click), opens a small field below the
@@ -328,10 +349,10 @@ Completion and the other popups have none.
 
 ## Context menu
 The editor's own items come first, then the features' in this order: **Go to Definition**, **Find Usages**,
-**Rename…**, **Show Quick Fixes**, and last **Restart Python Language Server**, which stops the window's Python server
-and starts it again. An item that cannot act now says why in its label or is disabled with the reason: "(server
-starting)", "(server not running)", "(not supported)"; Restart: "(not started)", "(not installed)", "(project not
-trusted)".
+**Rename…** (all three also from a symbol source), **Show Quick Fixes**, and last **Restart Python Language Server**,
+which stops the window's Python server and starts it again. An item that cannot act now says why in its label or is
+disabled with the reason: "(server starting)", "(server not running)", "(not supported)", "(read-only)" for a symbol
+source's Rename…; Restart: "(not started)", "(not installed)", "(project not trusted)".
 
 ## Keys
 All keys are listed in [keyboard-shortcuts.md](keyboard-shortcuts.md), "Code intelligence": **F1** and Shortcut+hover

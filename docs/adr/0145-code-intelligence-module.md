@@ -8,7 +8,7 @@
   [0184](0184-preview-of-places-in-caret-lists.md) (`CaretPopup` footer and `onSelected`),
   [0196](0196-in-process-diagnostics-sources.md) (diagnostics sources beside the completion sources, the hover popup
   without a binding), [0197](0197-key-paths-at-the-caret.md) (key path sources, a third kind of in-process source),
-  [0198](0198-format-sources.md) (format sources, a fourth kind of in-process source), and below (completion sources, 2026-11-21; trigger characters per source and filtering after a
+  [0198](0198-format-sources.md) (format sources, a fourth kind of in-process source), [0201](0201-in-process-symbol-sources.md) (symbol sources), and below (completion sources, 2026-11-21; trigger characters per source and filtering after a
   fixed part, 2026-11-28; hover and status sources, their banner and `refreshSources`, 2026-11-29); amends
   [0142](0142-language-server-foundation.md) (`ServerInstaller.toolName`, `ServerAvailability.Failed.canRetry`),
   [0141](0141-editor-api-for-language-features.md) (`popupOwner`),

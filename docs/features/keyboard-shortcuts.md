@@ -33,7 +33,7 @@ Accelerators of the menu bar ([open-folder.md](open-folder.md), [settings.md](se
 | Alt+6 (Cmd+6 on macOS) | View → TODOs (expand or collapse the TODO panel; not while a terminal has the focus on Linux and Windows) |
 | Shortcut+Alt+Left (Cmd+Option+Left on macOS) | Navigate → Back (to where the last recorded jump started: go to definition, usages, Go to Symbol, Go to JSON/YAML Path, a click on a key path crumb, Find in Files; [code-intelligence.md](code-intelligence.md); not while a terminal has the focus on Linux and Windows) |
 | Shortcut+Alt+Right (Cmd+Option+Right on macOS) | Navigate → Forward (not while a terminal has the focus on Linux and Windows) |
-| Shortcut+B / Alt+F7 | Navigate → Go to Definition / Find Usages, at the caret of the focused editor with code intelligence (the editor's own bindings, see [Code intelligence](#code-intelligence)) |
+| Shortcut+B / Alt+F7 | Navigate → Go to Definition / Find Usages, at the caret of the focused editor with code intelligence or a symbol source (the editor's own bindings, see [Code intelligence](#code-intelligence)) |
 | Shortcut+F12 (Cmd+F12 on macOS, which may need Fn when the F keys control the Mac) | Navigate → File Structure of the focused editor with code intelligence (the editor's own binding, see [Code intelligence](#code-intelligence)) |
 | Shortcut+Alt+Shift+O (Cmd+Option+Shift+O on macOS) | Navigate → Go to Symbol… (searches the project's symbols in the search popup, window-wide; [code-intelligence.md](code-intelligence.md); not while a terminal has the focus on Linux and Windows) |
 | Shortcut+Alt+Shift+G (Cmd+Option+Shift+G on macOS) | Navigate → Go to JSON/YAML Path… (the field of the focused JSON or YAML editor, disabled without one; see [Code intelligence](#code-intelligence)) |
@@ -87,7 +87,9 @@ Delete (word delete) stay, and the macOS rows do not exist.
 ## Code intelligence
 In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (F1 and Escape of the
 hover, Alt+Enter, F2, Shift+F2), of files with in-process checks such as JSON and YAML
-([code-intelligence.md](code-intelligence.md), [json-yaml-checks.md](json-yaml-checks.md)). The keys of a popup are
+([code-intelligence.md](code-intelligence.md), [json-yaml-checks.md](json-yaml-checks.md)). Shortcut+click, holding
+Shortcut over a name, Shortcut+B, Alt+F7 and Shift+F6 also act in editors with a symbol source
+([code-intelligence.md](code-intelligence.md), "Symbol sources"). The keys of a popup are
 taken only while it shows, before the editor's own; otherwise they do what the table above says.
 
 | Keys | Action |
