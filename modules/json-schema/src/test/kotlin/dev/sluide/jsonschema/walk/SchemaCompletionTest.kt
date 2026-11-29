@@ -100,6 +100,16 @@ class SchemaCompletionTest {
     }
 
     @Test
+    fun `a key typed under a member that parses as a string narrows by nothing`() {
+        val schema =
+            j(
+                """{'oneOf':[{'properties':{'o':{'const':'x','properties':{'p1':{}}}}},
+                {'properties':{'o':{'properties':{'p2':{}}}}}]}""",
+            )
+        assertEquals(listOf("p1", "p2"), labels(items(schema, "o:\n  ke‸", yaml = true)))
+    }
+
+    @Test
     fun `typing the discriminator value offers every value that starts the same`() {
         val schema =
             j(
