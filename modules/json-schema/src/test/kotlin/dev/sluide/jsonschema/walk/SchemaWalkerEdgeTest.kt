@@ -1,0 +1,227 @@
+package dev.sluide.jsonschema.walk
+
+import dev.sluide.jsonschema.SchemaOrigin
+import dev.sluide.jsonschema.SchemaRef
+import dev.sluide.jsonyaml.JsonDialect
+import dev.sluide.jsonyaml.JsonTrees
+import dev.sluide.jsonyaml.PathSegment
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Test
+
+/** Corners of the walker, the index and the scope that the main tests do not reach: odd keyword types and identity. */
+class SchemaWalkerEdgeTest {
+    private fun key(name: String) = PathSegment.Key(name)
+
+    private fun idx(i: Int) = PathSegment.Index(i)
+
+    private fun titles(
+        schema: String,
+        path: List<PathSegment> = emptyList(),
+        instance: String? = null,
+        vararg more: Pair<String, String>,
+    ): List<String> {
+        val (store, ref) = FakeSchemas.single(schema, *more)
+        val value = instance?.let { JsonTrees.json(it, JsonDialect.JSONC) { false }!!.single().root }
+        val walker = SchemaWalker(checkNotNull(SchemaIndexes.of(store, ref)))
+        return walker.schemasAt(path, value).filterNot { it.annotationOnly }.mapNotNull {
+            it.node.get("title")?.stringValue()
+        }
+    }
+
+    // Identity
+
+    @Test
+    fun `a node reached through two references at the root is listed once`() {
+        val schema =
+            j("""{'allOf':[{'§ref':'#/definitions/d'},{'§ref':'#/definitions/d'}],'definitions':{'d':{'title':'D'}}}""")
+        assertEquals(listOf("D"), titles(schema))
+    }
+
+    @Test
+    fun `a property schema reached by two branches is listed once`() {
+        val schema =
+            j(
+                """{'allOf':[{'properties':{'x':{'§ref':'#/definitions/d'}}},{'properties':{'x':{'§ref':'#/definitions/d'}}}],
+                'definitions':{'d':{'title':'X'}}}""",
+            )
+        assertEquals(listOf("X"), titles(schema, listOf(key("x"))))
+    }
+
+    // Keywords of the wrong type
+
+    @Test
+    fun `a boolean property schema and a ref that is no string give no structure`() {
+        assertEquals(emptyList<String>(), titles(j("""{'properties':{'a':true}}"""), listOf(key("a"))))
+        assertEquals(listOf("A"), titles(j("""{'properties':{'a':{'§ref':5,'title':'A'}}}"""), listOf(key("a"))))
+    }
+
+    @Test
+    fun `the siblings of a draft-07 ref do not add allOf nodes`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'§ref':'#/definitions/t','allOf':[{'title':'Sib'}]}},
+                'definitions':{'t':{'title':'T'}}}""",
+            )
+        assertEquals(listOf("T"), titles(schema, listOf(key("a"))))
+    }
+
+    @Test
+    fun `allOf as an object and dependencies as an array add nothing`() {
+        assertEquals(listOf("R"), titles(j("""{'title':'R','allOf':{'title':'X'},'dependencies':['a']}""")))
+    }
+
+    @Test
+    fun `prefixItems as an object is ignored`() {
+        val schema = j("""{'prefixItems':{'title':'X'},'items':{'title':'Rest'}}""")
+        assertEquals(listOf("Rest"), titles(schema, listOf(idx(0))))
+    }
+
+    @Test
+    fun `the entry of prefixItems at an index is the one that is used`() {
+        val schema = j("""{'prefixItems':[{'title':'P0'},{'title':'P1'}],'items':{'title':'Rest'}}""")
+        assertEquals(listOf("P1"), titles(schema, listOf(idx(1))))
+        assertEquals(listOf("Rest"), titles(schema, listOf(idx(2))))
+    }
+
+    @Test
+    fun `additionalItems applies only when items is an array and a boolean entry is no schema`() {
+        val tuple = j("""{'items':[true],'additionalItems':{'title':'Extra'}}""")
+        assertEquals(emptyList<String>(), titles(tuple, listOf(idx(0))))
+        assertEquals(listOf("Extra"), titles(tuple, listOf(idx(1))))
+        val all = j("""{'items':true,'additionalItems':{'title':'Extra'}}""")
+        assertEquals(emptyList<String>(), titles(all, listOf(idx(0))))
+        val none = j("""{'additionalItems':{'title':'Extra'}}""")
+        assertEquals(listOf("Extra"), titles(none, listOf(idx(0))))
+    }
+
+    // Discriminators
+
+    @Test
+    fun `the discriminator is read from the member of its name wherever it stands`() {
+        val schema =
+            j(
+                """{'oneOf':[{'title':'A','properties':{'kind':{'const':'a'}}},
+                {'title':'B','properties':{'kind':{'const':'b'}}}]}""",
+            )
+        assertEquals(listOf("B"), titles(schema, instance = j("""{'kind':'b','other':'a'}""")))
+        assertEquals(listOf("B"), titles(schema, instance = j("""{'other':'a','kind':'b'}""")))
+        assertEquals(listOf("B"), titles(schema, instance = j("""{'kind':'a','other':1,'kind':'b'}""")))
+    }
+
+    @Test
+    fun `an empty enum and an enum with a number are no discriminator`() {
+        val schema =
+            j(
+                """{'oneOf':[{'title':'E','properties':{'kind':{'enum':[]}}},
+                {'title':'M','properties':{'kind':{'enum':['a',1]}}},
+                {'title':'B','properties':{'kind':{'const':'b'}}}]}""",
+            )
+        assertEquals(listOf("E", "M"), titles(schema, instance = j("""{'kind':'zz'}""")))
+        assertEquals(listOf("E", "M", "B"), titles(schema, instance = j("""{'kind':'b'}""")))
+    }
+
+    // The instance along the path
+
+    @Test
+    fun `a path that does not fit the instance finds no instance below`() {
+        val schema =
+            j(
+                """{'properties':{'a':{'title':'A','items':{'title':'I'},'properties':{'b':{'title':'B',
+                'oneOf':[{'title':'N','properties':{'k':{'const':'n'}}}]}}}}}""",
+            )
+        assertEquals(listOf("B", "N"), titles(schema, listOf(key("a"), key("b")), j("""{'a':[1]}""")))
+        assertEquals(listOf("I"), titles(schema, listOf(key("a"), idx(0)), j("""{'a':{}}""")))
+    }
+
+    // Scope: legacy or not
+
+    @Test
+    fun `a schema keyword that is no string counts as a draft-07 schema and 2020-12 keeps the siblings of a ref`() {
+        fun schema(declared: String) =
+            j(
+                """{'§schema':$declared,'definitions':{'t':{'title':'T'}},'allOf':[{'§ref':'#/definitions/t','title':'Sib'}]}""",
+            )
+        assertEquals(listOf("T"), titles(schema("5")))
+        assertEquals(listOf("T"), titles(schema("'http://json-schema.org/draft-07/schema#'")))
+        assertEquals(listOf("Sib", "T"), titles(schema("'https://json-schema.org/draft/2020-12/schema'")))
+        assertEquals(listOf("Sib", "T"), titles(schema("'https://json-schema.org/draft/2019-09/schema'")))
+    }
+
+    // Index: identities and addresses
+
+    @Test
+    fun `an id that is no string is ignored`() {
+        val schema = j("""{'§id':5,'properties':{'a':{'§ref':'#/definitions/t'}},'definitions':{'t':{'title':'T'}}}""")
+        assertEquals(listOf("T"), titles(schema, listOf(key("a"))))
+    }
+
+    @Test
+    fun `a nested resource resolves its own local pointers`() {
+        val schema =
+            j(
+                """{'§id':'https://x.test/root.json','properties':{
+                'x':{'§ref':'#/§defs/in'},
+                'a':{'§id':'https://x.test/sub.json','properties':{'p':{'§ref':'#/§defs/in'}},
+                'title':'Sub','§defs':{'in':{'title':'Inner'}}}},'§defs':{'in':{'title':'Outer'}}}""",
+            )
+        assertEquals(listOf("Outer"), titles(schema, listOf(key("x"))))
+        assertEquals(listOf("Inner"), titles(schema, listOf(key("a"), key("p"))))
+    }
+
+    @Test
+    fun `a root read at an opaque address follows absolute references only`() {
+        val schema =
+            j("""{'properties':{'abs':{'§ref':'https://x.test/b.json'},'rel':{'§ref':'b.json'}}}""")
+        val b = j("""{'title':'B'}""")
+        val store = FakeSchemas.store("urn:x:root" to schema, "https://x.test/b.json" to b)
+        val walker = SchemaWalker(checkNotNull(SchemaIndexes.of(store, FakeSchemas.ref("urn:x:root"))))
+
+        fun at(name: String) = walker.schemasAt(listOf(key(name))).mapNotNull { it.node.get("title")?.stringValue() }
+        assertEquals(listOf("B"), at("abs"))
+        assertEquals(emptyList<String>(), at("rel"))
+    }
+
+    @Test
+    fun `a file whose id differs from its address is the same node however it is named`() {
+        val root =
+            j(
+                """{'§id':'https://other.test/root.json','allOf':[{'§ref':'https://x.test/b.json'},{'§ref':'b.json'}]}""",
+            )
+        val b = j("""{'title':'B'}""")
+        assertEquals(listOf("B"), titles(root, emptyList(), null, "https://x.test/b.json" to b))
+    }
+
+    // Index cache
+
+    @Test
+    fun `a changed text builds a new index and an unchanged text keeps it`() {
+        val (store, files) = FakeSchemas.mutableStore("https://x.test/root.json" to j("""{'title':'one'}"""))
+        val ref = FakeSchemas.ref("https://x.test/root.json")
+        val first = checkNotNull(SchemaIndexes.of(store, ref))
+        assertSame(first, SchemaIndexes.of(store, ref))
+        files["f0.json"] = j("""{'title':'two'}""")
+        val second = checkNotNull(SchemaIndexes.of(store, ref))
+        assertNotSame(first, second)
+        assertEquals(
+            "two",
+            second.rootScope.node
+                .get("title")
+                .stringValue(),
+        )
+    }
+
+    @Test
+    fun `a ref without an address resolves relative references against its id`() {
+        val schema = j("""{'properties':{'a':{'§ref':'b.json'}}}""")
+        val store =
+            FakeSchemas.store("https://x.test/root.json" to schema, "https://x.test/b.json" to j("""{'title':'B'}"""))
+        val ref = SchemaRef("https://x.test/root.json", "Fake", null, SchemaOrigin.BUNDLED)
+        val walker = SchemaWalker(checkNotNull(SchemaIndexes.of(store, ref)))
+        assertEquals(
+            listOf("B"),
+            walker.schemasAt(listOf(key("a"))).mapNotNull { it.node.get("title")?.stringValue() },
+        )
+    }
+}

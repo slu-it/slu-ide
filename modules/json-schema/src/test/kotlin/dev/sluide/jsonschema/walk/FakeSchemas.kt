@@ -18,18 +18,37 @@ import java.nio.file.Files
 internal object FakeSchemas {
     private val dir = Files.createTempDirectory("walk-cache")
 
-    /** A store whose bundle holds [files] (address to text); every address must be `https://`. */
-    fun store(vararg files: Pair<String, String>): SchemaStore {
+    /** A store whose bundle holds [files] (address to text); an address is `https://` or a `urn:` (a Kubernetes kind). */
+    fun store(vararg files: Pair<String, String>): SchemaStore = mutableStore(*files).first
+
+    /** Like [store], with the bundle's files by their name (`f0.json`, `f1.json`, ...) that a test may replace. */
+    fun mutableStore(vararg files: Pair<String, String>): Pair<SchemaStore, MutableMap<String, String>> {
         val rows =
-            files.mapIndexed { i, (uri, _) ->
+            files.mapIndexedNotNull { i, (uri, _) ->
                 """{"file":"f$i.json","sha256":"x","bytes":0,"draft":"draft-07","uris":["$uri"],
-                    "catalogNames":[],"fileMatch":[],"role":"root","source":"s"}"""
+                    "catalogNames":[],"fileMatch":[],"role":"root","source":"s"}""".takeUnless {
+                    uri.startsWith("urn:")
+                }
+            }
+        val kinds =
+            files.mapIndexedNotNull { i, (uri, _) ->
+                """{"file":"f$i.json","uri":"$uri","sha256":"x","bytes":0,"apiVersion":"v1","kind":"K$i",
+                    "draft":"draft-07"}""".takeIf {
+                    uri.startsWith("urn:")
+                }
             }
         val all =
-            files.mapIndexed { i, (_, text) -> "f$i.json" to text }.toMap() +
-                (Bundle.MANIFEST to """{"schemas":[${rows.joinToString(",")}],"kubernetes":{"files":[]}}""")
+            (
+                files.mapIndexed { i, (_, text) -> "f$i.json" to text }.toMap() +
+                    (
+                        Bundle.MANIFEST to
+                            """{"schemas":[${rows.joinToString(
+                                ",",
+                            )}],"kubernetes":{"files":[${kinds.joinToString(",")}]}}"""
+                    )
+            ).toMutableMap()
         val bundle = Bundle { path -> all[path]?.let { ByteArrayInputStream(it.toByteArray()) } }
-        return SchemaStore(dir, { error("no network") }, DownloadLimits(), bundle)
+        return SchemaStore(dir, { error("no network") }, DownloadLimits(), bundle) to all
     }
 
     fun ref(uri: String) = SchemaRef(uri, "Fake", uri, SchemaOrigin.BUNDLED)

@@ -224,8 +224,13 @@ internal class SchemaWalker(
                         listOf(scope(items))
                     }
 
-                    else -> {
+                    // `additionalItems` applies only beside an `items` array (or none at all)
+                    items == null -> {
                         listOfNotNull(additional?.takeIf { it.isObject }).map(::scope)
+                    }
+
+                    else -> {
+                        emptyList()
                     }
                 }
             }
