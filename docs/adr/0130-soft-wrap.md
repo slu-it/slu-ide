@@ -1,6 +1,6 @@
 # 0130. Soft wrap in the file editors
 
-- Status: accepted; amends [0128](0128-read-aloud-in-editors.md); see [0070](0070-window-services.md), [0101](0101-shared-data-file.md), [0084](0084-testability-logic-out-of-controls.md), [0054](0054-keep-source-files-small.md)
+- Status: accepted; amends [0128](0128-read-aloud-in-editors.md); amended by [0199](0199-long-lines.md) (no wrap while a line has over 20,000 characters); see [0070](0070-window-services.md), [0101](0101-shared-data-file.md), [0084](0084-testability-logic-out-of-controls.md), [0054](0054-keep-source-files-small.md)
 - Date: 2026-11-05
 
 ## Context

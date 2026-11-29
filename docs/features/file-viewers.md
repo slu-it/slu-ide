@@ -73,7 +73,10 @@ the Bicep graph and `BicepParamFileViewer`.
   [ADR 0031](../adr/0031-own-tokenizers.md)): one linear pass over the whole text, never flagging errors. Line
   rules and lexer spans are combined in near-linear time, and lines with many tokens (minified files) or raw strings
   are lexed in near-linear time ([ADR 0099](../adr/0099-linear-lexing-of-long-lines.md)), so
-  large files and long lines stay fast (`HighlightingPerformanceTest`). Edited text is highlighted again in
+  large files and long lines stay fast (`HighlightingPerformanceTest`). A very long line is coloured only for its first
+  2000 tokens: every line keeps at most 2000 style spans, after all layers (find matches, masks, error marks,
+  overlays), and the rest of the line is plain except for the masks of secrets, since RichTextFX lays out the spans
+  of a line in quadratic time ([ADR 0199](../adr/0199-long-lines.md), `code/LongLines.kt`). Edited text is highlighted again in
   the background once typing pauses ([ADR 0020](../adr/0020-editing-and-saving-files.md)). Token classes: `keyword`, `type`, `builtin`, `string`, `number`, `comment`, `annotation`, `property`, `tag`, `attribute`, `operator`.
   The viewer's `comment` parameter (a `CommentSyntax`) says how Shortcut+/ comments out lines; preview viewers take
   one for their source too ([text-editing.md](text-editing.md)).

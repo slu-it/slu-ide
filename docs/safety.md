@@ -56,7 +56,9 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   URL as written, in the response pane's error label only, never in logs or task names (ADR 0028).
 - Show secret values masked by default: `.env` values with a per-tab Show values toggle that is never stored
   (ADR 0030), HTTP auth headers always masked in the Request tab (ADR 0028), Docker environment tables with Show
-  values (`docs/features/docker.md`, `docker-compose.md`). PEM views never show key material.
+  values (`docs/features/docker.md`, `docker-compose.md`). PEM views never show key material. A masked `.env` value
+  is only the `masked` style class, so the span budget of very long lines keeps that class where it drops all others
+  (ADR 0199).
 - Values that must not appear on a command line go into the terminal environment under private names (`SLUIDE_*`)
   that the shell expands (ADR 0120). Copying something that includes private values asks first (ADR 0116).
 - Tools don't store pasted text (Codecs, Converting). Values remembered in `~/.sluide/projects` are plain text
