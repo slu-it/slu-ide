@@ -5,6 +5,7 @@ import dev.sluide.codeintelligence.showSourceChooser
 import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaRef
+import javafx.application.Platform
 import java.nio.file.Path
 
 /**
@@ -14,6 +15,8 @@ import java.nio.file.Path
 internal class SchemaActions(
     private val schemas: JsonSchemas,
     private val opener: SchemaOpener,
+    private val onFx: (Runnable) -> Unit = { Platform.runLater(it) },
+    private val background: (Runnable) -> Unit = { Thread.startVirtualThread(it) },
 ) {
     /**
      * Choose Schema…, then Open Schema for each of [found] that can be read now. [choice] is the file's as the status
@@ -32,17 +35,30 @@ internal class SchemaActions(
         return listOf(StatusAction("Choose Schema…") { choose(file, choice, it) }) + open
     }
 
-    /** Opens the chooser at [editor], [choice] selected; FX thread. */
+    /**
+     * Opens the chooser at [editor], [choice] selected. The rows ask about every catalog entry's cache file, and the
+     * first ask reads the cache index: that runs on a virtual thread, the chooser opens on the FX thread. FX thread.
+     */
     private fun choose(
         file: Path,
         choice: SchemaChoice?,
         editor: ExtensibleCodeEditor,
-    ) {
-        val items = schemaChooserItems(schemas.catalog, schemas.store::isAvailable)
-        val current = choice?.ref?.id
-        val selected = items.indexOfFirst { it.ref.id == current }.takeIf { it >= 0 }
+    ) = loadChooser(choice) { items, selected ->
         showSourceChooser(editor, items.map { it.choice }, selected, "No schemas") { index ->
             schemas.choices.set(file, SchemaChoice(items[index].ref))
+        }
+    }
+
+    /** Builds the rows off the FX thread and hands them, with the index of [choice]'s row, to [show] on it. */
+    internal fun loadChooser(
+        choice: SchemaChoice?,
+        show: (List<SchemaChooserItem>, Int?) -> Unit,
+    ) {
+        background {
+            val items = schemaChooserItems(schemas.catalog, schemas.store::isAvailable)
+            val current = choice?.ref?.id
+            val selected = items.indexOfFirst { it.ref.id == current }.takeIf { it >= 0 }
+            onFx { show(items, selected) }
         }
     }
 }
