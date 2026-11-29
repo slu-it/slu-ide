@@ -3,8 +3,10 @@ package dev.sluide.codeintelligence.navigation
 import dev.sluide.codeintelligence.NavigationHistory
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.SourcePosition
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.languageservers.ServerState
+import dev.sluide.textediting.TextPosition
 import org.eclipse.lsp4j.Position
 import java.nio.file.Path
 
@@ -26,11 +28,14 @@ internal interface BindingNavigation {
  *
  * @param bindings the bound editors of the window.
  * @param fallbackHost the host to open files with when no bound editor is at hand (Back after its editor closed).
+ * @param focusedSource the editor with a symbol source that has the focus (ADR 0201), which Back and Forward step from
+ *   when no bound editor has it.
  */
 internal class Navigation(
     val history: NavigationHistory,
     private val bindings: () -> List<DocumentBinding>,
     private val fallbackHost: () -> FileViewHost?,
+    private val focusedSource: () -> ExtensibleCodeEditor? = { null },
 ) {
     /** Whether a binding's editor has the focus of its window; tests without a scene replace it. */
     var isFocused: (DocumentBinding) -> Boolean = ::hasFocus
@@ -94,9 +99,29 @@ internal class Navigation(
 
     private fun step(next: (SourcePosition?) -> SourcePosition?): Boolean {
         val focused = focused()
-        val target = next(focused?.let(::caretPosition)) ?: return false
-        go(target, focused)
+        if (focused != null) {
+            go(next(caretPosition(focused)) ?: return false, focused)
+            return true
+        }
+        val source = focusedSource()
+        val target = next(source?.let(::caretPosition)) ?: return false
+        if (source != null) goFrom(source, target) else go(target, null)
         return true
+    }
+
+    /**
+     * Shows [target] from the focused editor with a symbol source: in it if it shows that file (the caret moved there),
+     * else through its host.
+     */
+    private fun goFrom(
+        source: ExtensibleCodeEditor,
+        target: SourcePosition,
+    ) {
+        if (sameFile(source.file.value, target.file)) {
+            source.jumpTo(source.offsetOf(TextPosition(target.line, target.column)))
+        } else {
+            source.host.openFile(target.file, target.line, target.column)
+        }
     }
 
     /**
@@ -121,6 +146,12 @@ internal class Navigation(
 internal fun caretPosition(binding: DocumentBinding): SourcePosition {
     val position = binding.positionOf(binding.editor.caretOffset)
     return SourcePosition(binding.file, position.line, position.character)
+}
+
+/** Where the caret of [editor] is. */
+private fun caretPosition(editor: ExtensibleCodeEditor): SourcePosition {
+    val position = editor.positionOf(editor.caretOffset)
+    return SourcePosition(editor.file.value, position.line, position.column)
 }
 
 /** Whether [a] and [b] name the same file, compared absolute and normalized (no file system access). */

@@ -1,6 +1,7 @@
 package dev.sluide.codeintelligence.navigation
 
 import dev.sluide.codeintelligence.BoundEditorHarness
+import dev.sluide.codeintelligence.FakeCodeEditor
 import dev.sluide.codeintelligence.NavigationHistory
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.SourcePosition
@@ -214,6 +215,52 @@ class NavigationTest {
         assertTrue(fx { navigation.forward() })
         assertEquals(5, one.editor.caret)
         assertFalse(fx { navigation.forward() })
+    }
+
+    @Test
+    fun `back and forward from the focused editor with a symbol source step from its caret and move it there`() {
+        val file = folder.resolve("a.yml")
+        val host = OpenHost()
+        val editor = FakeCodeEditor(file, text, host)
+        var focused: FakeCodeEditor? = editor
+        val navigation =
+            Navigation(NavigationHistory(exists = { true }), { emptyList() }, { null }) { focused }
+        assertFalse(navigation.back(), "nothing to go back to")
+        navigation.history.record(SourcePosition(file, 0, 1), SourcePosition(file, 2, 1))
+        // The user moved on from where the jump arrived before going back.
+        editor.moveCaret(5)
+
+        assertTrue(navigation.back())
+        assertEquals(1, editor.caret)
+        assertEquals(listOf(SourcePosition(file, 1, 1)), navigation.history.places.second, "the caret, not the arrival")
+        assertEquals(emptyList(), host.opened, "moved in the editor")
+
+        val other = folder.resolve("b.yml")
+        navigation.history.record(SourcePosition(other, 1, 2), SourcePosition(file, 0, 1))
+        assertTrue(navigation.back())
+        assertEquals(listOf(SourcePosition(other, 1, 2)), host.opened, "another file opens through the editor's host")
+
+        focused = null
+        navigation.history.record(SourcePosition(file, 2, 0), SourcePosition(file, 0, 1))
+        assertTrue(navigation.back())
+        assertEquals(listOf(5, 1), editor.caretMoves, "not moved without the focus")
+    }
+
+    @Test
+    fun `a focused bound editor goes before the editor with a symbol source`() {
+        val one = bound("one", OpenHost())
+        val source = FakeCodeEditor(folder.resolve("a.yml"), text, OpenHost())
+        val navigation =
+            Navigation(NavigationHistory(exists = { true }), { listOf(one.binding) }, { null }) { source }
+                .apply { isFocused = { true } }
+        val file = one.binding.file
+        assertTrue(fx { navigation.jump(one.binding, SourcePosition(file, 2, 1)) })
+        fx { one.editor.moveCaret(5) }
+
+        assertTrue(fx { navigation.back() })
+        assertEquals(0, one.editor.caret, "the bound editor moved")
+        assertEquals(listOf(SourcePosition(file, 1, 1)), navigation.history.places.second, "from its caret")
+        assertEquals(emptyList(), source.caretMoves)
     }
 
     @ParameterizedTest(name = "{0} -> {2}")
