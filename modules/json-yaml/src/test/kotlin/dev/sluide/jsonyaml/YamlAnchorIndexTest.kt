@@ -81,6 +81,16 @@ class YamlAnchorIndexTest {
         assertEquals(listOf("&p 1", "&q\n  c: [1"), nodes)
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("keysWithoutValue")
+    fun `a key without a value does not extend the anchored node`(
+        text: String,
+        node: String,
+    ) {
+        val anchor = index(text).anchors.single()
+        assertEquals(node, text.substring(anchor.nodeStart, anchor.nodeEnd))
+    }
+
     @Test
     fun `an anchored collection cut off before any content ends with its name`() {
         val text = "a: 1\nb: &x [\n"
@@ -254,6 +264,14 @@ class YamlAnchorIndexTest {
                 ),
                 Arguments.of("a: *x\nb: &x 1\n", listOf("x|&x 1|0"), listOf("x->-@0")),
                 Arguments.of("a: &x 1\n...\n---\nb: *x\n", listOf("x|&x 1|0"), listOf("x->-@1")),
+            )
+
+        @JvmStatic
+        fun keysWithoutValue(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("x: &m\n  ? a\n# c\ny: *m\n", "&m\n  ? a"),
+                Arguments.of("x: &m\n  - ? a\ny: *m\n", "&m\n  - ? a"),
+                Arguments.of("x: &m\n  ? a\n  ? b\ny: *m\n", "&m\n  ? a\n  ? b"),
             )
 
         @JvmStatic

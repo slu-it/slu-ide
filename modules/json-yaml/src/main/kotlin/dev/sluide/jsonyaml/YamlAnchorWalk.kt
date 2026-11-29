@@ -1,6 +1,5 @@
 package dev.sluide.jsonyaml
 
-import org.yaml.snakeyaml.DumperOptions.ScalarStyle
 import org.yaml.snakeyaml.events.AliasEvent
 import org.yaml.snakeyaml.events.CollectionEndEvent
 import org.yaml.snakeyaml.events.CollectionStartEvent
@@ -82,10 +81,10 @@ internal class YamlAnchorWalk(
             is ScalarEvent -> {
                 val start = offsets.offset(event.startMark)
                 var end = offsets.offset(event.endMark)
-                if (event.scalarStyle == ScalarStyle.LITERAL || event.scalarStyle == ScalarStyle.FOLDED) {
-                    while (text[end - 1].isWhitespace()) end--
-                }
-                lastEnd = end
+                // a block scalar's end mark is behind its trailing line breaks
+                while (end > start && text[end - 1].isWhitespace()) end--
+                // the empty value of a `? key` has its marks at the next token: it does not extend the node
+                if (end > start || start == 0 || !text[start - 1].isWhitespace()) lastEnd = end
                 if (event.anchor != null) define(event.anchor, start, end)
             }
 
