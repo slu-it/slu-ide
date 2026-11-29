@@ -1,15 +1,19 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.jsonschema.DocumentHints
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaChoice
+import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
+import dev.sluide.projectdata.ProjectDataStore
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.io.path.createDirectories
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -119,7 +123,41 @@ class JsonSchemasTest {
     }
 
     @Test
-    fun `the app's bean has the catalog of the bundle`() {
-        assertTrue(JsonSchemas().catalog.entries().isNotEmpty())
+    fun `the app's bean has the catalog of the bundle and keeps the choices with the project data`() {
+        val data = ProjectDataStore(cache.resolve("projects"), cache.resolve("shared.json"), emptyList())
+        val schemas = JsonSchemas(data)
+        assertTrue(schemas.catalog.entries().isNotEmpty())
+        val project = cache.resolve("proj").also { it.createDirectories() }
+        val file = project.resolve("package.json")
+        schemas.addProjectFolder { project }
+
+        schemas.choices.set(file, SchemaChoice(SchemaTestRefs.packageJson(schemas)))
+
+        assertEquals(
+            SchemaChoice(SchemaTestRefs.packageJson(schemas)),
+            JsonSchemas(data)
+                .also {
+                    it.addProjectFolder { project }
+                }.choices[file],
+        )
+    }
+
+    @Test
+    fun `a chosen catalog entry that is in the cache counts as downloaded, not as missing`() {
+        val schemas = JsonSchemas(SchemaStore(cache), SchemaCatalog(), InMemorySchemaChoices()) { _, _ -> error("no") }
+        val entry = SchemaTestRefs.notBundled(schemas)
+        val file = cache.resolve("x.json")
+        // The store reads its index once; a download that commits updates it, a file put there later is not seen.
+        SchemaTestRefs.installDownloaded(cache, entry, "{}")
+        val chosen = JsonSchemas(SchemaStore(cache), SchemaCatalog(), InMemorySchemaChoices()) { _, _ -> error("no") }
+        chosen.choices.set(file, SchemaChoice(entry))
+
+        val sources = chosen.schemasForHints(file, "{}", listOf(NO_HINTS), null).map { it?.source }
+
+        assertEquals(listOf(SchemaOrigin.DOWNLOADED), sources)
+    }
+
+    private companion object {
+        val NO_HINTS = DocumentHints(null, null, null)
     }
 }

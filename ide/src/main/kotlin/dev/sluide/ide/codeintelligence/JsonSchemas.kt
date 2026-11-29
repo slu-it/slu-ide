@@ -5,12 +5,14 @@ import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaMatcher
+import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.jsonyaml.JsonDocument
 import dev.sluide.jsonyaml.RootHints
 import dev.sluide.jsonyaml.isYamlFile
 import dev.sluide.jsonyaml.jsonDialectOf
+import dev.sluide.projectdata.ProjectDataStore
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.nio.file.Path
@@ -32,6 +34,18 @@ interface SchemaChoices {
 
     /** Calls [listener] with the file after each change until the handle is closed. */
     fun addListener(listener: (Path) -> Unit): AutoCloseable
+
+    /**
+     * Tells the choices that [folder] is a project folder of a window, until the handle is closed; the choices of the
+     * files inside it are kept with the project. The choices kept in memory ignore it.
+     */
+    fun addProjectFolder(folder: () -> Path?): AutoCloseable = AutoCloseable {}
+
+    /**
+     * Drops what the choices remember of [path] and everything under it, after the per-file project data of those
+     * files moved or was deleted; the next [get] reads it again. The choices that remember nothing ignore it.
+     */
+    fun forgetUnder(path: Path) {}
 }
 
 /** The choices kept in memory for the run of the app. */
@@ -123,11 +137,21 @@ class JsonSchemas internal constructor(
     download: (SchemaRef, () -> Boolean) -> DownloadResult,
 ) {
     @Autowired
-    constructor() : this(SchemaStore(Path.of(System.getProperty("user.home"), ".sluide", "schemas")))
+    constructor(projectData: ProjectDataStore) : this(
+        SchemaStore(Path.of(System.getProperty("user.home"), ".sluide", "schemas")),
+        SchemaCatalog(),
+        projectData,
+    )
+
+    private constructor(store: SchemaStore, catalog: SchemaCatalog, projectData: ProjectDataStore) :
+        this(store, catalog, ProjectSchemaChoices(projectData, catalog), store::download)
 
     constructor(store: SchemaStore) : this(store, SchemaCatalog(), InMemorySchemaChoices(), store::download)
 
     private val matcher = SchemaMatcher(catalog, store)
+
+    /** Registers a window's project folder: the choices of the files inside it are kept with that project. */
+    fun addProjectFolder(folder: () -> Path?): AutoCloseable = choices.addProjectFolder(folder)
 
     internal val downloads = SchemaDownloads(download)
 
@@ -174,6 +198,16 @@ class JsonSchemas internal constructor(
         root: Path?,
     ): List<SchemaRef?> {
         val inside = root?.takeIf { file.toAbsolutePath().normalize().startsWith(it.toAbsolutePath().normalize()) }
-        return matcher.match(file, text, hints, choices[file], inside)
+        return matcher.match(file, text, hints, choices[file]?.let(::downloadedNow), inside)
+    }
+
+    /** A chosen catalog entry stored as not available is downloaded now when the cache holds it. */
+    private fun downloadedNow(choice: SchemaChoice): SchemaChoice {
+        val ref = choice.ref ?: return choice
+        return if (ref.source == SchemaOrigin.NOT_AVAILABLE && store.isAvailable(ref)) {
+            SchemaChoice(ref.copy(source = SchemaOrigin.DOWNLOADED))
+        } else {
+            choice
+        }
     }
 }
