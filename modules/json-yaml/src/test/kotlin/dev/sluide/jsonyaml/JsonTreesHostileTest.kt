@@ -63,4 +63,46 @@ class JsonTreesHostileTest {
         assertNull(docs)
         assertEquals(3, asked)
     }
+
+    @Test
+    fun `does not expand a YAML alias bomb`() {
+        val text =
+            buildString {
+                append("a: &a [x, x, x, x, x, x, x, x, x]\n")
+                for ((previous, name) in "abcdefghi".zipWithNext()) {
+                    val refs = List(9) { "*$previous" }.joinToString(", ")
+                    append("$name: &$name [$refs]\n")
+                }
+            }
+        val root = timed(Duration.ofSeconds(5)) { JsonTrees.yaml(text) { false } }?.single()?.root as? JsonObject
+        val last = root?.members?.last()?.value as? JsonArray
+        assertEquals(List(9) { ScalarKind.ALIAS }, last?.items?.map { (it as JsonScalar).kind })
+    }
+
+    @Test
+    fun `refuses a 100000 deep YAML nesting`() {
+        val text = "[".repeat(100_000)
+        assertEquals(emptyList<JsonDocument>(), timed(Duration.ofSeconds(20)) { JsonTrees.yaml(text) { false } })
+    }
+
+    @Test
+    fun `builds 8 MiB of YAML in under 10 seconds`() {
+        val text = "items:\n" + "  - {key: value, n: 12}\n".repeat(370_000)
+        assertTrue(text.length > 8 * 1024 * 1024)
+        val docs = timed(Duration.ofSeconds(10)) { checkNotNull(JsonTrees.yaml(text) { false }) }
+        val items = (docs.single().root as JsonObject).members.single().value as JsonArray
+        assertEquals(370_000, items.items.size)
+    }
+
+    @Test
+    fun `asks for YAML cancellation every 1024 events`() {
+        var asked = 0
+        val docs =
+            JsonTrees.yaml("[" + "1,".repeat(10_000) + "1]") {
+                asked++
+                asked == 3
+            }
+        assertNull(docs)
+        assertEquals(3, asked)
+    }
 }
