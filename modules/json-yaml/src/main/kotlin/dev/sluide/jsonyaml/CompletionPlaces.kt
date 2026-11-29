@@ -35,5 +35,6 @@ object CompletionPlaces {
         caret: Int,
         yaml: Boolean,
         dialect: JsonDialect?,
-    ): CompletionPlace? = if (yaml) null else JsonCompletionPlaces.at(text, caret, dialect)
+    ): CompletionPlace? =
+        if (yaml) YamlCompletionPlaces.at(text, caret) else JsonCompletionPlaces.at(text, caret, dialect)
 }

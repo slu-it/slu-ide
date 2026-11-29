@@ -60,6 +60,25 @@ class KeyPathIndex internal constructor(
         return KeyPathAt(segments, jumps, table.start(top), docs.line(docs.nearest(offset)))
     }
 
+    /**
+     * The names of the string keys of the other members of the object that holds the member starting at [offset]
+     * (its own key is left out); empty when no member starts there or it has no parent.
+     */
+    internal fun siblingKeys(offset: Int): Set<String> {
+        val member = table.lastStartingAtOrBefore(offset)
+        if (member < 0 || table.start(member) != offset || !table.hasKey(member)) return emptySet()
+        val parent = table.parent(member)
+        if (parent < 0) return emptySet()
+        val keys = HashSet<String>()
+        var node = parent + 1
+        val limit = table.subtreeEnd(parent)
+        while (node < limit) {
+            if (node != member && table.hasKey(node)) keyOf(node).let { if (it.isString) keys.add(it.name) }
+            node = table.subtreeEnd(node)
+        }
+        return keys
+    }
+
     /** Looks [query] up in the document that holds [near], or the nearest one before it. */
     fun find(
         query: String,
