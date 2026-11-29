@@ -345,6 +345,17 @@ internal object YamlReformatTables {
                     "¦services:\n¦  web:\n¦    image: nginx\n¦\n¦    # TODO: add healthcheck\n¦  db:\n¦    image: postgres",
                 ),
             ),
+            YamlRow(
+                "a block that closed earlier is no longer a level for the comment",
+                y("¦a:\n¦  b:\n¦    c: 1\n¦  d: 2\n¦      # c\n¦e: 1"),
+                y("¦a:\n¦  b:\n¦    c: 1\n¦  d: 2\n¦  # c\n¦e: 1"),
+            ),
+            YamlRow(
+                "a block that opens after the comment is not a level for it",
+                y("¦a:\n¦    b:\n¦        c: 1\n¦    # end\n¦k1:\n¦- 1\n¦k2:\n¦- 2\n¦k3:\n¦    - 3"),
+                y("¦a:\n¦  b:\n¦    c: 1\n¦  # end\n¦k1:\n¦- 1\n¦k2:\n¦- 2\n¦k3:\n¦- 3"),
+            ),
+            YamlRow("an indented comment after an indented root scalar", y("¦  text\n¦    # c"), y("¦text\n¦# c")),
         )
 
     val blockScalars =
