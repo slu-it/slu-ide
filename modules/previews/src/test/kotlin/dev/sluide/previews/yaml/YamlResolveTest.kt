@@ -208,10 +208,14 @@ class YamlResolveTest {
 
     @Test
     fun `a local tag makes another key than none, a verbatim tag the same as its short form`() {
-        val base = "b: &b {x: q}\nd:\n  <<: *b\n"
+        fun keys(
+            merged: String,
+            local: String,
+        ) = (value("b: &b {$merged: q}\nd:\n  <<: *b\n  $local: local\n", 1) as YamlMapping).entries.size
 
-        assertEquals(2, (value(base + "  !local x: local\n", 1) as YamlMapping).entries.size)
-        assertEquals(2, (value(base + "  !<!local> x: local\n  !local x: other\n", 1) as YamlMapping).entries.size - 1)
+        assertEquals(2, keys("!local x", "x"))
+        assertEquals(1, keys("!local x", "!<!local> x"))
+        assertEquals(1, keys("!<!local> x", "!local x"))
     }
 
     @Test

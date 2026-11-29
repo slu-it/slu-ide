@@ -128,7 +128,9 @@ class YamlResolveLimitsTest {
 
         assertFalse(chars(written, 0).truncated)
         assertFalse(chars(copied, copy).truncated)
-        assertTrue(chars(copied, copy - 1).truncated)
+        val cut = chars(copied, copy - 1)
+        assertTrue(cut.truncated)
+        assertTrue(((cut.documents.single().root as YamlMapping).entries[1].value as YamlSequence).items.isEmpty())
     }
 
     @Test
@@ -164,7 +166,7 @@ class YamlResolveLimitsTest {
         val levels = YamlParser.MAX_DEPTH - 5
         val deep = "[".repeat(levels) + "1" + "]".repeat(levels)
         val text =
-            "s: &s {k: 1}\na: &a $deep\nb: [[[[[[[[[[*a, xyz]]]]]]]]]]\nc: {<<: [${"*s, ".repeat(1999)}*s]}\n"
+            "s: &s {k: 1}\na: &a $deep\nb: [[[[[[[[[[*a, xyz]]]]]]]]]]\n<<: [${"*s, ".repeat(1999)}*s]\n"
 
         val resolved = YamlResolve.resolve(parse(text), 1000)
 

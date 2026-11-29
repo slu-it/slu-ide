@@ -236,7 +236,7 @@ internal object YamlResolve {
         ): YamlNode? {
             val target = bindings[source]
             if (literal || target == null || target in active) return keep(source, pos)
-            if (!chars(source.name.length + NOTE)) return null
+            chars(source.name.length + NOTE)
             val copy = node(target, pos ?: Pos(source), depth) ?: return null
             copy.origin = source.name
             return copy
@@ -282,7 +282,7 @@ internal object YamlResolve {
                         continue
                     }
                 }
-                if (merging != null && !chars(merging.length + NOTE)) return
+                if (merging != null) chars(merging.length + NOTE)
                 out.entries += entry(entry, pos, depth, merging) ?: return
             }
         }
@@ -293,8 +293,8 @@ internal object YamlResolve {
             depth: Int,
             origin: String?,
         ): YamlEntry? {
-            // The paths of the folds under a copied key repeat it once per level.
-            if (pos != null && source.key is YamlScalar && !chars(text(source.key) * depth)) return null
+            // The paths of the folds under a copied key repeat it once per level. A cut that this makes stops the next node.
+            if (pos != null && source.key is YamlScalar) chars(text(source.key) * depth)
             val key =
                 (if (source.key is YamlAlias) keep(source.key, pos) else node(source.key, pos, depth)) ?: return null
             val out = YamlEntry(key)
@@ -341,7 +341,8 @@ internal object YamlResolve {
          * canonicalised: `0x1F` and `31` are different keys.
          */
         private fun keyId(entry: YamlEntry): String? {
-            val key = entry.key as? YamlScalar ?: return null
+            val key = entry.key
+            if (key !is YamlScalar) return null
             val tag =
                 key.properties.firstOrNull { it.startsWith("!") }?.let(::tagName)
                     ?: if (key.style == ScalarStyle.PLAIN) {
