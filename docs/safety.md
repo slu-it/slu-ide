@@ -75,8 +75,9 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   Decided exceptions on open: Markdown and HTML previews load remote images and resources (ADR 0016, 0017, 0018);
   the TODOs panel fetches the web images of Markdown, bounded to 10 s and 20 MiB and checked before decoding
   (ADR 0175); a trusted Gradle task-list load may download the wrapper's distribution (ADR 0085); a trusted Java build import downloads
-  the build's dependencies, their source jars and the Gradle distribution (ADR 0179). A new exception
-  needs an ADR.
+  the build's dependencies, their source jars and the Gradle distribution (ADR 0179); a click on Download (or Update
+  Downloaded Schemas) fetches a JSON Schema and its remote `$ref`s over https, bounded to 10 s, 5 MiB and 50 files, with
+  host-only messages (ADR 0200). A new exception needs an ADR.
 - Local servers bind `127.0.0.1` with a token in the path and serve only the project folder, or the file's own folder
   when it is outside any project, without hidden files (ADR 0018).
 
@@ -84,6 +85,10 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
 - Content from outside the project's control (archives, documents, HTML, XML, CSS, markup in user files) is parsed
   with limits (entries, sizes, nesting depth; count what is actually read, not what headers claim) and with XML DTDs
   and external entities off (`XmlTree`, `EpubXml`).
+- A relative `$schema` path or YAML modeline value of a JSON or YAML document is read only when it names a regular
+  file of at most 5 MiB whose real path (symlinks resolved) is inside the project folder, or inside the file's own
+  folder when there is no project; `..` out of that folder, links out, absolute paths and `//host` spellings give
+  nothing, and remote values are never fetched without a click (`LocalSchemas.refFor`, ADR 0200).
 - PlantUML sources (files, fences) are drawn by the bundled library in its SANDBOX profile: no URL is fetched, only
   the stdlib inside the jar is included, and no local file is read except one known gap (a missing stdlib JSON makes
   PlantUML look for a fixed-name `stdlib/…/*.spm` file in the working folder); a source over 512 KiB is not parsed

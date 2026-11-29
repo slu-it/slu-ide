@@ -225,6 +225,7 @@ updated when the summary or keywords no longer fit.
 | [0197](adr/0197-key-paths-at-the-caret.md) | Key paths: status crumbs, Copy JSON/YAML Path, Go to Path, preview right-click menu, shared source runner | `KeyPathSource`, `addKeyPathSource`, `SourceRunner`, `KeyPathActions`, `KeyPathGoTo`, `addPreviewMenuItems`, `data-offset`, crumbs, Copy JSON/YAML Path, Shortcut+Alt+Shift+C/G | amends 0196, 0145, 0141, 0146, 0064, 0079; amended by 0198; see 0084 |
 | [0198](adr/0198-format-sources.md) | Format sources: Reformat, Minify and Sort Keys in the editor, one shrunk edit, version check, notes | `FormatSource`, `addFormatSource`, `FormatAction`, `FormatEditor`, `indentStyle`, Reformat, Minify, Sort Keys, Shortcut+Alt+L, `TextReplacement` | amends 0145, 0141, 0196, 0197; see 0023, 0084 |
 | [0199](adr/0199-long-lines.md) | Very long lines: at most 2000 style spans per line, no soft wrap while a line has over 20,000 characters | long lines, minified, span budget, `MAX_SPANS_PER_LINE`, `withinSpanBudget`, `LongLineWrap`, soft wrap, banner, freeze, performance | amends 0130; see 0099, 0005, 0054 |
+| [0200](adr/0200-json-schema-bundle-download-matching.md) | JSON Schema from our own engine: pinned bundle, download on click, matching order, sources | JSON Schema, `json-schema`, SchemaStore, bundle, `SchemaMatcher`, `SchemaStore`, `SchemaCatalog`, download, networknt, Kubernetes, modeline, glob | see 0196, 0145, 0079, 0047 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features
