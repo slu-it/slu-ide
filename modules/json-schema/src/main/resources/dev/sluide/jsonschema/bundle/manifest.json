@@ -1,0 +1,1725 @@
+{
+ "format": 1,
+ "pins": {
+  "github CircleCI-Public/circleci-yaml-language-server": "79efb93f21987326c5ce2c69102ac4f50884399f",
+  "github SchemaStore/schemastore": "5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7",
+  "github compose-spec/compose-go": "52f714c44ecdda3c1bee1471e7405eaf8c2842ba",
+  "github denoland/deno": "d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5",
+  "github devcontainers/spec": "c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421",
+  "github lalcebo/json-schema": "76c12c7133a75b542d2241d993eb2ace082fed15",
+  "github microsoft/azure-pipelines-vscode": "e8090fd525cd6ba47d7685c698f3f51983e298c6",
+  "github vercel/turborepo": "a014c81584144e330419fcae6c7298a3e795ae46",
+  "github yannh/kubernetes-json-schema": "e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1",
+  "gitlab gitlab-org/gitlab-foss": "11985c753f96adf3abbb7bdb591af1a5adecb8c3",
+  "kubernetes": "v1.37.3",
+  "networknt": "3.0.9",
+  "networknt-jar-sha256": "6a2aab21c6b64f4ff8acc63a0745d7103e2248b7385ca8cd1a95bccd0e7fd61d"
+ },
+ "catalog": {
+  "file": "catalog.json",
+  "sha256": "dd26d9daa126156b6ab5cd5fc0418586e0f1c489d3c52467a14aa6984b50a321",
+  "bytes": 575163,
+  "entries": 1622
+ },
+ "schemas": [
+  {
+   "file": "schemas/schema.json",
+   "sha256": "d335ab006a6e3d1191ac8507351533ab66391cd55446b50a76832868f390a712",
+   "bytes": 240863,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/CircleCI-Public/circleci-yaml-language-server/79efb93f21987326c5ce2c69102ac4f50884399f/schema.json",
+   "uris": [
+    "https://raw.githubusercontent.com/CircleCI-Public/circleci-yaml-language-server/refs/heads/main/schema.json",
+    "https://raw.githubusercontent.com/CircleCI-Public/circleci-yaml-language-server/79efb93f21987326c5ce2c69102ac4f50884399f/schema.json"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/ava.json",
+   "sha256": "3ed729a14b7c7ac8807e8e6aef9de1a722a74b9a24bee479b969c91dde1e5e37",
+   "bytes": 8663,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/ava.json",
+   "uris": [
+    "https://json.schemastore.org/ava.json",
+    "https://json.schemastore.org/ava",
+    "https://www.schemastore.org/ava.json",
+    "https://www.schemastore.org/ava",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/ava.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/ava.json"
+   ],
+   "catalogNames": [
+    "AVA Configuration"
+   ],
+   "fileMatch": [
+    "ava.config.json"
+   ]
+  },
+  {
+   "file": "schemas/eslintrc.json",
+   "sha256": "2e7bf9df71bef201db128b6287c9d8b89bad4e7f8aa839d224e9c42141bb4e09",
+   "bytes": 55161,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/eslintrc.json",
+   "uris": [
+    "https://json.schemastore.org/eslintrc.json",
+    "https://json.schemastore.org/eslintrc",
+    "https://www.schemastore.org/eslintrc.json",
+    "https://www.schemastore.org/eslintrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/eslintrc.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/eslintrc.json",
+    "https://www.schemastore.org/eslintrc.json",
+    "https://json.schemastore.org/eslintrc.json",
+    "https://json.schemastore.org/eslintrc",
+    "https://www.schemastore.org/eslintrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/eslintrc.json"
+   ],
+   "catalogNames": [
+    ".eslintrc"
+   ],
+   "fileMatch": [
+    ".eslintrc",
+    ".eslintrc.json",
+    ".eslintrc.yml",
+    ".eslintrc.yaml"
+   ]
+  },
+  {
+   "file": "schemas/jscpd.json",
+   "sha256": "57a29676d1a84d660803b8e5b6cdcee02400169c66d7589df4965dda83edc1f4",
+   "bytes": 32836,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/jscpd.json",
+   "uris": [
+    "https://json.schemastore.org/jscpd.json",
+    "https://json.schemastore.org/jscpd",
+    "https://www.schemastore.org/jscpd.json",
+    "https://www.schemastore.org/jscpd",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/jscpd.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/jscpd.json"
+   ],
+   "catalogNames": [
+    "jscpd Configuration"
+   ],
+   "fileMatch": [
+    ".jscpd.json"
+   ]
+  },
+  {
+   "file": "schemas/madge.json",
+   "sha256": "b6e5ae0126cdfd73dcc1592bc91de0a8f246fde16fe9b7d0c0ad9c8b46b4a034",
+   "bytes": 9204,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/madge.json",
+   "uris": [
+    "https://json.schemastore.org/madge.json",
+    "https://json.schemastore.org/madge",
+    "https://www.schemastore.org/madge.json",
+    "https://www.schemastore.org/madge",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/madge.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/madge.json"
+   ],
+   "catalogNames": [
+    "Madge configuration"
+   ],
+   "fileMatch": [
+    ".madgerc"
+   ]
+  },
+  {
+   "file": "schemas/nodemon.json",
+   "sha256": "cc1c775543f377b9561fbf56e7a30a64dea18c0d7bff993ad1ad15ec8c3eaf04",
+   "bytes": 5625,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/nodemon.json",
+   "uris": [
+    "https://json.schemastore.org/nodemon.json",
+    "https://json.schemastore.org/nodemon",
+    "https://www.schemastore.org/nodemon.json",
+    "https://www.schemastore.org/nodemon",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/nodemon.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/nodemon.json"
+   ],
+   "catalogNames": [
+    "nodemon.json"
+   ],
+   "fileMatch": [
+    "nodemon.json"
+   ]
+  },
+  {
+   "file": "schemas/partial-eslint-plugins.json",
+   "sha256": "64cb0d70799fccd67e24ae1befd7643a4808c78e383f361b820932aa80a5cf16",
+   "bytes": 471392,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/partial-eslint-plugins.json",
+   "uris": [
+    "https://json.schemastore.org/partial-eslint-plugins.json",
+    "https://json.schemastore.org/partial-eslint-plugins",
+    "https://www.schemastore.org/partial-eslint-plugins.json",
+    "https://www.schemastore.org/partial-eslint-plugins",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/partial-eslint-plugins.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/partial-eslint-plugins.json"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/pre-commit-hooks.json",
+   "sha256": "876f6040a47985663b40646958cf55fd9e1e89e3ea6aa6794c6090627e440eae",
+   "bytes": 11261,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pre-commit-hooks.json",
+   "uris": [
+    "https://json.schemastore.org/pre-commit-hooks.json",
+    "https://json.schemastore.org/pre-commit-hooks",
+    "https://www.schemastore.org/pre-commit-hooks.json",
+    "https://www.schemastore.org/pre-commit-hooks",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/pre-commit-hooks.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pre-commit-hooks.json",
+    "https://www.schemastore.org/pre-commit-hooks.json",
+    "https://json.schemastore.org/pre-commit-hooks.json",
+    "https://json.schemastore.org/pre-commit-hooks",
+    "https://www.schemastore.org/pre-commit-hooks",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/pre-commit-hooks.json"
+   ],
+   "catalogNames": [
+    ".pre-commit-hooks.yml"
+   ],
+   "fileMatch": [
+    ".pre-commit-hooks.yml",
+    ".pre-commit-hooks.yaml"
+   ]
+  },
+  {
+   "file": "schemas/prettierrc.json",
+   "sha256": "a5f9c7ed250e12c1b5fb7f0a2ae1b03e064513b40be96688cd2517925f42a6f0",
+   "bytes": 13404,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/prettierrc.json",
+   "uris": [
+    "https://www.schemastore.org/prettierrc.json",
+    "https://json.schemastore.org/prettierrc.json",
+    "https://json.schemastore.org/prettierrc",
+    "https://www.schemastore.org/prettierrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/prettierrc.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/prettierrc.json",
+    "https://www.schemastore.org/prettierrc.json",
+    "https://json.schemastore.org/prettierrc.json",
+    "https://json.schemastore.org/prettierrc",
+    "https://www.schemastore.org/prettierrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/prettierrc.json"
+   ],
+   "catalogNames": [
+    "prettierrc.json"
+   ],
+   "fileMatch": [
+    ".prettierrc",
+    ".prettierrc.json",
+    ".prettierrc.yml",
+    ".prettierrc.yaml"
+   ]
+  },
+  {
+   "file": "schemas/quikrun.json",
+   "sha256": "67cf4391e674bd17b77e893e97860d6d0c12f815a777251b65563c72e522b646",
+   "bytes": 5951,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/quikrun.json",
+   "uris": [
+    "https://www.schemastore.org/quikrun.json",
+    "https://json.schemastore.org/quikrun.json",
+    "https://json.schemastore.org/quikrun",
+    "https://www.schemastore.org/quikrun",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/quikrun.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/quikrun.json"
+   ],
+   "catalogNames": [
+    "QuikRun Configuration"
+   ],
+   "fileMatch": [
+    "quikrun.toml"
+   ]
+  },
+  {
+   "file": "schemas/semantic-release.json",
+   "sha256": "0a471bd80eafbed9d250da67c2d6fbf2b6fab93d3cd1d627193875bf6a2c2168",
+   "bytes": 3622,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/semantic-release.json",
+   "uris": [
+    "https://json.schemastore.org/semantic-release.json",
+    "https://json.schemastore.org/semantic-release",
+    "https://www.schemastore.org/semantic-release.json",
+    "https://www.schemastore.org/semantic-release",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/semantic-release.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/semantic-release.json"
+   ],
+   "catalogNames": [
+    "semantic-release"
+   ],
+   "fileMatch": [
+    ".releaserc",
+    ".releaserc.yaml",
+    ".releaserc.yml",
+    ".releaserc.json"
+   ]
+  },
+  {
+   "file": "schemas/stylelintrc.json",
+   "sha256": "e369999cfa1dac3a7fe6e3476d46fcee6e9e82348aedeae0b9c78c2ef39cc65e",
+   "bytes": 128075,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/stylelintrc.json",
+   "uris": [
+    "https://json.schemastore.org/stylelintrc.json",
+    "https://json.schemastore.org/stylelintrc",
+    "https://www.schemastore.org/stylelintrc.json",
+    "https://www.schemastore.org/stylelintrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/stylelintrc.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/stylelintrc.json",
+    "https://www.schemastore.org/stylelintrc.json",
+    "https://json.schemastore.org/stylelintrc.json",
+    "https://json.schemastore.org/stylelintrc",
+    "https://www.schemastore.org/stylelintrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/stylelintrc.json"
+   ],
+   "catalogNames": [
+    "Stylelint (.stylelintrc)"
+   ],
+   "fileMatch": [
+    ".stylelintrc",
+    ".stylelintrc.yml",
+    ".stylelintrc.yaml",
+    ".stylelintrc.json"
+   ]
+  },
+  {
+   "file": "schemas/lint-rules.v1.json",
+   "sha256": "04abf737eb77b5a758c555d99750c09970e60ba26c2ba482593bb78126a28901",
+   "bytes": 3944,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/lint-rules.v1.json",
+   "uris": [
+    "https://raw.githubusercontent.com/denoland/deno/main/cli/schemas/lint-rules.v1.json",
+    "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/lint-rules.v1.json"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/lint-tags.v1.json",
+   "sha256": "fac5219fba1e4851c89d92e61c5567e38de10c51b86f7e80622c08498596e29f",
+   "bytes": 231,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "closure",
+   "source": "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/lint-tags.v1.json",
+   "uris": [
+    "https://raw.githubusercontent.com/denoland/deno/main/cli/schemas/lint-tags.v1.json",
+    "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/lint-tags.v1.json"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-04-schema.json",
+   "sha256": "e1489d0b4755f02793302591d3fcb8f07b6893a82a94f24895f8e4edf11b82e2",
+   "bytes": 4357,
+   "draft": "draft-04",
+   "declared": "http://json-schema.org/draft-04/schema#",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft-04/schema",
+   "uris": [
+    "https://json-schema.org/draft-04/schema"
+   ],
+   "catalogNames": [
+    "JSON Schema Draft 4"
+   ],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-06-schema.json",
+   "sha256": "0064e880ba214bff1cee511e678fbe48c9826dd359e91e2423fc36de67b2ebe1",
+   "bytes": 4497,
+   "draft": "draft-06",
+   "declared": "http://json-schema.org/draft-06/schema#",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft-06/schema",
+   "uris": [
+    "https://json-schema.org/draft-06/schema"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-07-schema.json",
+   "sha256": "692e1d165e47afcb5f11b2ce1c639635ffa834035d6ecb6bcf3087481dae8404",
+   "bytes": 4979,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft-07/schema",
+   "uris": [
+    "https://json-schema.org/draft-07/schema"
+   ],
+   "catalogNames": [
+    "JSON Schema Draft 7"
+   ],
+   "fileMatch": [
+    "*.schema.json"
+   ]
+  },
+  {
+   "file": "schemas/meta-draft-2019-09-meta-applicator.json",
+   "sha256": "6895100e99726fbb107058512bbec3ecfd4b24e8fd2facee3e505ee72b0d4c31",
+   "bytes": 1860,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2019-09/meta/applicator",
+   "uris": [
+    "https://json-schema.org/draft/2019-09/meta/applicator"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2019-09-meta-content.json",
+   "sha256": "9b7d4f55a4e2fdb02c430068fdffabc732addce238da3f1df2690249c3353274",
+   "bytes": 517,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2019-09/meta/content",
+   "uris": [
+    "https://json-schema.org/draft/2019-09/meta/content"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2019-09-meta-core.json",
+   "sha256": "b5a2c4957f6495d0a5081f0409ebe8a14e4139acb203fc748471f8ede2af5b2c",
+   "bytes": 1531,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2019-09/meta/core",
+   "uris": [
+    "https://json-schema.org/draft/2019-09/meta/core"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2019-09-meta-format.json",
+   "sha256": "50ebbfe790611a849b8cc400a09c1d0e0fb6ab5c0d43a0f22201fd3625056bf4",
+   "bytes": 403,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2019-09/meta/format",
+   "uris": [
+    "https://json-schema.org/draft/2019-09/meta/format"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2019-09-meta-meta-data.json",
+   "sha256": "d47e2445dd6a82271a298d83cc6c6cb8d4ae1e15e0dc56becd37a163ecf01286",
+   "bytes": 892,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2019-09/meta/meta-data",
+   "uris": [
+    "https://json-schema.org/draft/2019-09/meta/meta-data"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2019-09-meta-validation.json",
+   "sha256": "1e526c1d335a734805fc82cf5798c12b960ad7da2517c66cda5a1b09359c3c1c",
+   "bytes": 2834,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2019-09/meta/validation",
+   "uris": [
+    "https://json-schema.org/draft/2019-09/meta/validation"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2019-09-schema.json",
+   "sha256": "7b761b3e121f0a0ca1ea2a0b8e2cc856bcf801604b8268d71bacaa202bc0c13b",
+   "bytes": 1785,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2019-09/schema",
+   "uris": [
+    "https://json-schema.org/draft/2019-09/schema"
+   ],
+   "catalogNames": [
+    "JSON Schema Draft 8 (2019-09)"
+   ],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-applicator.json",
+   "sha256": "c4a6e4147b91fef7fea6dc058cb1bf93402f7414b76578a8b16aaf1dad6aacef",
+   "bytes": 1659,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/applicator",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/applicator"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-content.json",
+   "sha256": "08343747764e4a5814262793cf4d652057a7913863c5950d43297e8e1fdac5b6",
+   "bytes": 519,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/content",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/content"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-core.json",
+   "sha256": "c2d12a8e4dd11d336dfc83a3f663aa4c69f0b49b3beb094ffeb25b5316f4803d",
+   "bytes": 1564,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/core",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/core"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-format-annotation.json",
+   "sha256": "abc775adfefd89d22358170d9bf93f4ebd2349563bbbedd60f02bef7c812bcc0",
+   "bytes": 448,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/format-annotation",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/format-annotation"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-format-assertion.json",
+   "sha256": "6a5a8e13c605e3eff51f9bf8da18078880d81ff1634e391760ccc2e16ee2146f",
+   "bytes": 340,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/format-assertion",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/format-assertion"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-meta-data.json",
+   "sha256": "8f76d6e14f41b9b92ef933b708cdc5144c8b5268651ad11918485fb1754f1c76",
+   "bytes": 892,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/meta-data",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/meta-data"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-unevaluated.json",
+   "sha256": "2dbfbcb73994b670b0976492adee1fffb46c21682784d2f5a4ca561f9e2d0cb4",
+   "bytes": 506,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/unevaluated",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/unevaluated"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-meta-validation.json",
+   "sha256": "7010a31e541f32d2be721e2de348df75c9b36876a3ed304877fc0abda1d37a58",
+   "bytes": 2834,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/meta/validation",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/meta/validation"
+   ],
+   "catalogNames": [],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/meta-draft-2020-12-schema.json",
+   "sha256": "41da76f5afb7ce062d248f762463a92f7ca47e4e0f905b224ba6afeef91ded0f",
+   "bytes": 2452,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "meta",
+   "source": "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar!/draft/2020-12/schema",
+   "uris": [
+    "https://json-schema.org/draft/2020-12/schema"
+   ],
+   "catalogNames": [
+    "JSON Schema Draft 2020-12"
+   ],
+   "fileMatch": []
+  },
+  {
+   "file": "schemas/ci.json",
+   "sha256": "91600598994eb39d9c3f2cf0d3f13b06ab342d57ee53e90c8d52251149ff0839",
+   "bytes": 130098,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://gitlab.com/gitlab-org/gitlab-foss/-/raw/11985c753f96adf3abbb7bdb591af1a5adecb8c3/app/assets/javascripts/editor/schema/ci.json",
+   "uris": [
+    "https://gitlab.com/gitlab-org/gitlab-foss/-/raw/master/app/assets/javascripts/editor/schema/ci.json",
+    "https://gitlab.com/gitlab-org/gitlab-foss/-/raw/11985c753f96adf3abbb7bdb591af1a5adecb8c3/app/assets/javascripts/editor/schema/ci.json",
+    "https://gitlab.com/.gitlab-ci.yml"
+   ],
+   "catalogNames": [
+    "gitlab-ci"
+   ],
+   "fileMatch": [
+    "**/.gitlab-ci.yml",
+    "**/.gitlab-ci.yaml",
+    "**/*.gitlab-ci.yml",
+    "**/*.gitlab-ci.yaml",
+    "**/.gitlab/ci/*.yml",
+    "**/.gitlab/ci/*.yaml"
+   ]
+  },
+  {
+   "file": "schemas/babelrc.json",
+   "sha256": "cffaa36ce6f361d8ff9f1d302cc8c2ed667c349242ffcee7879116072d6d7e02",
+   "bytes": 15968,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/babelrc.json",
+   "uris": [
+    "https://www.schemastore.org/babelrc.json",
+    "https://json.schemastore.org/babelrc.json",
+    "https://json.schemastore.org/babelrc",
+    "https://www.schemastore.org/babelrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/babelrc.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/babelrc.json"
+   ],
+   "catalogNames": [
+    "babelrc.json"
+   ],
+   "fileMatch": [
+    ".babelrc",
+    ".babelrc.json",
+    "babel.config.json"
+   ]
+  },
+  {
+   "file": "schemas/chart-lock.json",
+   "sha256": "7a8c7058e56032591dee687fd1d70cd156ed68bf96b15de8f1cac9e2bb9d0f61",
+   "bytes": 1500,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/chart-lock.json",
+   "uris": [
+    "https://www.schemastore.org/chart-lock.json",
+    "https://json.schemastore.org/chart-lock.json",
+    "https://json.schemastore.org/chart-lock",
+    "https://www.schemastore.org/chart-lock",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/chart-lock.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/chart-lock.json"
+   ],
+   "catalogNames": [
+    "Helm Chart.lock"
+   ],
+   "fileMatch": [
+    "Chart.lock"
+   ]
+  },
+  {
+   "file": "schemas/chart.json",
+   "sha256": "632ece859517b2d133950300c43c6180503a5a83a21fb5389fccc1dfb757f826",
+   "bytes": 12848,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/chart.json",
+   "uris": [
+    "https://www.schemastore.org/chart.json",
+    "https://json.schemastore.org/chart.json",
+    "https://json.schemastore.org/chart",
+    "https://www.schemastore.org/chart",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/chart.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/chart.json"
+   ],
+   "catalogNames": [
+    "Helm Chart.yaml"
+   ],
+   "fileMatch": [
+    "Chart.yaml"
+   ]
+  },
+  {
+   "file": "schemas/circleciconfig.json",
+   "sha256": "f57575903b4c19eefe0932edb220bfbdc3badfafd288bd4a1574492b309ab1cb",
+   "bytes": 291,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/circleciconfig.json",
+   "uris": [
+    "https://www.schemastore.org/circleciconfig.json",
+    "https://json.schemastore.org/circleciconfig.json",
+    "https://json.schemastore.org/circleciconfig",
+    "https://www.schemastore.org/circleciconfig",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/circleciconfig.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/circleciconfig.json"
+   ],
+   "catalogNames": [
+    "CircleCI config.yml"
+   ],
+   "fileMatch": [
+    "**/.circleci/config.yml"
+   ]
+  },
+  {
+   "file": "schemas/claude-code-settings.json",
+   "sha256": "1fb7d5722628b31c608ca5c2f86a43ffb092cfee32a9b873bfa780c6e0b8693d",
+   "bytes": 234064,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/claude-code-settings.json",
+   "uris": [
+    "https://www.schemastore.org/claude-code-settings.json",
+    "https://json.schemastore.org/claude-code-settings.json",
+    "https://json.schemastore.org/claude-code-settings",
+    "https://www.schemastore.org/claude-code-settings",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/claude-code-settings.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/claude-code-settings.json"
+   ],
+   "catalogNames": [
+    "Claude Code Settings"
+   ],
+   "fileMatch": [
+    "**/.claude/settings.json"
+   ]
+  },
+  {
+   "file": "schemas/commitlintrc.json",
+   "sha256": "57fd0abb68bfc8cfa361b54fbf9cb553235dbc6beb1c48407cf9be38311eb720",
+   "bytes": 2590,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/commitlintrc.json",
+   "uris": [
+    "https://www.schemastore.org/commitlintrc.json",
+    "https://json.schemastore.org/commitlintrc.json",
+    "https://json.schemastore.org/commitlintrc",
+    "https://www.schemastore.org/commitlintrc",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/commitlintrc.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/commitlintrc.json"
+   ],
+   "catalogNames": [
+    "commitlint (.commitlintrc)"
+   ],
+   "fileMatch": [
+    ".commitlintrc",
+    ".commitlintrc.json",
+    ".commitlintrc.yaml",
+    ".commitlintrc.yml"
+   ]
+  },
+  {
+   "file": "schemas/dependabot-2.0.json",
+   "sha256": "891027089ecaeaf235ba78fa6ec255542a49465e6cb71ffb92606a2d9edbc1ea",
+   "bytes": 52583,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/dependabot-2.0.json",
+   "uris": [
+    "https://www.schemastore.org/dependabot-2.0.json",
+    "https://json.schemastore.org/dependabot-2.0.json",
+    "https://json.schemastore.org/dependabot-2.0",
+    "https://www.schemastore.org/dependabot-2.0",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/dependabot-2.0.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/dependabot-2.0.json"
+   ],
+   "catalogNames": [
+    "dependabot-v2.json"
+   ],
+   "fileMatch": [
+    "**/.azuredevops/dependabot.yml",
+    "**/.azuredevops/dependabot.yaml",
+    "**/.github/dependabot.yml",
+    "**/.github/dependabot.yaml"
+   ]
+  },
+  {
+   "file": "schemas/github-action.json",
+   "sha256": "224326cc5a334bdb97b56b6fc320cd4381ba7d61b477b425ed506e6a420b52ba",
+   "bytes": 31255,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-action.json",
+   "uris": [
+    "https://www.schemastore.org/github-action.json",
+    "https://json.schemastore.org/github-action.json",
+    "https://json.schemastore.org/github-action",
+    "https://www.schemastore.org/github-action",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-action.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-action.json"
+   ],
+   "catalogNames": [
+    "GitHub Action"
+   ],
+   "fileMatch": [
+    "action.yml",
+    "action.yaml"
+   ]
+  },
+  {
+   "file": "schemas/github-discussion.json",
+   "sha256": "14cf1562338184fa10109cfb4c7855e7070ea6339e5bc3bc83bdb6e1088aca4f",
+   "bytes": 1699,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-discussion.json",
+   "uris": [
+    "https://www.schemastore.org/github-discussion.json",
+    "https://json.schemastore.org/github-discussion.json",
+    "https://json.schemastore.org/github-discussion",
+    "https://www.schemastore.org/github-discussion",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-discussion.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-discussion.json"
+   ],
+   "catalogNames": [
+    "GitHub Discussion"
+   ],
+   "fileMatch": [
+    "**/.github/DISCUSSION_TEMPLATE/*.yml",
+    "**/.github/DISCUSSION_TEMPLATE/*.yaml"
+   ]
+  },
+  {
+   "file": "schemas/github-funding.json",
+   "sha256": "90d83f41c25a0029653a7ba64080aa6f3973527eed533f18f5b932a425bc802b",
+   "bytes": 3138,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-funding.json",
+   "uris": [
+    "https://www.schemastore.org/github-funding.json",
+    "https://json.schemastore.org/github-funding.json",
+    "https://json.schemastore.org/github-funding",
+    "https://www.schemastore.org/github-funding",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-funding.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-funding.json"
+   ],
+   "catalogNames": [
+    "GitHub Funding"
+   ],
+   "fileMatch": [
+    "**/.github/FUNDING.yml",
+    "**/.github/FUNDING.yaml",
+    "**/.github/funding.yml",
+    "**/.github/funding.yaml"
+   ]
+  },
+  {
+   "file": "schemas/github-issue-config.json",
+   "sha256": "899e718f4b8c965413b07ec63d8f089792a10c42409270db560b9a7ec0224a5a",
+   "bytes": 2361,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-issue-config.json",
+   "uris": [
+    "https://www.schemastore.org/github-issue-config.json",
+    "https://json.schemastore.org/github-issue-config.json",
+    "https://json.schemastore.org/github-issue-config",
+    "https://www.schemastore.org/github-issue-config",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-issue-config.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-issue-config.json"
+   ],
+   "catalogNames": [
+    "GitHub Issue Template configuration"
+   ],
+   "fileMatch": [
+    "**/.github/ISSUE_TEMPLATE/config.yml",
+    "**/.github/ISSUE_TEMPLATE/config.yaml"
+   ]
+  },
+  {
+   "file": "schemas/github-issue-forms.json",
+   "sha256": "c2722dbf00334ce4fdeffa960b8c9047caf4f1cbb8f3809663f4d604b1d3ae76",
+   "bytes": 83802,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-issue-forms.json",
+   "uris": [
+    "https://www.schemastore.org/github-issue-forms.json",
+    "https://json.schemastore.org/github-issue-forms.json",
+    "https://json.schemastore.org/github-issue-forms",
+    "https://www.schemastore.org/github-issue-forms",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-issue-forms.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-issue-forms.json"
+   ],
+   "catalogNames": [
+    "GitHub Issue Template forms"
+   ],
+   "fileMatch": [
+    "**/.github/ISSUE_TEMPLATE/!(config).yml",
+    "**/.github/ISSUE_TEMPLATE/!(config).yaml"
+   ]
+  },
+  {
+   "file": "schemas/github-release-config.json",
+   "sha256": "fcfcac3a15582d6fef3a03577591e2c93bca9d14363ae278e55137bfb0591e51",
+   "bytes": 3612,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-release-config.json",
+   "uris": [
+    "https://www.schemastore.org/github-release-config.json",
+    "https://json.schemastore.org/github-release-config.json",
+    "https://json.schemastore.org/github-release-config",
+    "https://www.schemastore.org/github-release-config",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-release-config.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-release-config.json"
+   ],
+   "catalogNames": [
+    "GitHub automatically generated release notes configuration"
+   ],
+   "fileMatch": [
+    "**/.github/release.yml"
+   ]
+  },
+  {
+   "file": "schemas/github-workflow-template-properties.json",
+   "sha256": "66b24ab7c4b2e7a89e548f1574dc4ea150d0bbb9cc08602895c25d7111a7db38",
+   "bytes": 21022,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-workflow-template-properties.json",
+   "uris": [
+    "https://www.schemastore.org/github-workflow-template-properties.json",
+    "https://json.schemastore.org/github-workflow-template-properties.json",
+    "https://json.schemastore.org/github-workflow-template-properties",
+    "https://www.schemastore.org/github-workflow-template-properties",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-workflow-template-properties.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-workflow-template-properties.json"
+   ],
+   "catalogNames": [
+    "GitHub Workflow Template Properties"
+   ],
+   "fileMatch": [
+    "**/.github/workflow-templates/**.properties.json"
+   ]
+  },
+  {
+   "file": "schemas/github-workflow.json",
+   "sha256": "dc7058e3ec7d8bd25530d63120544f2b0b8331c0ca34db0ec0850fe8e8aa5560",
+   "bytes": 120408,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-workflow.json",
+   "uris": [
+    "https://www.schemastore.org/github-workflow.json",
+    "https://json.schemastore.org/github-workflow.json",
+    "https://json.schemastore.org/github-workflow",
+    "https://www.schemastore.org/github-workflow",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-workflow.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-workflow.json"
+   ],
+   "catalogNames": [
+    "GitHub Workflow"
+   ],
+   "fileMatch": [
+    "**/.github/workflows/*.yml",
+    "**/.github/workflows/*.yaml",
+    "**/.gitea/workflows/*.yml",
+    "**/.gitea/workflows/*.yaml",
+    "**/.forgejo/workflows/*.yml",
+    "**/.forgejo/workflows/*.yaml"
+   ]
+  },
+  {
+   "file": "schemas/jsconfig.json",
+   "sha256": "586309622e0a5651303183e893f3bcee46192f27f0817ad78d0b2ae6e04c0e38",
+   "bytes": 101167,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/jsconfig.json",
+   "uris": [
+    "https://www.schemastore.org/jsconfig.json",
+    "https://json.schemastore.org/jsconfig.json",
+    "https://json.schemastore.org/jsconfig",
+    "https://www.schemastore.org/jsconfig",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/jsconfig.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/jsconfig.json"
+   ],
+   "catalogNames": [
+    "jsconfig.json"
+   ],
+   "fileMatch": [
+    "jsconfig.json"
+   ]
+  },
+  {
+   "file": "schemas/kustomization.json",
+   "sha256": "d3814c6203396fb1251f517fa33d1427f7468e25e639b270f692800b51b51cfb",
+   "bytes": 28734,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/kustomization.json",
+   "uris": [
+    "https://www.schemastore.org/kustomization.json",
+    "https://json.schemastore.org/kustomization.json",
+    "https://json.schemastore.org/kustomization",
+    "https://www.schemastore.org/kustomization",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/kustomization.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/kustomization.json"
+   ],
+   "catalogNames": [
+    "kustomization.yaml"
+   ],
+   "fileMatch": [
+    "kustomization.yaml",
+    "kustomization.yml"
+   ]
+  },
+  {
+   "file": "schemas/lerna.json",
+   "sha256": "5e322b0126d8bd725ace9b922a2cf89eea6bcaa080c84949bf2ad671a825d822",
+   "bytes": 4996,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/lerna.json",
+   "uris": [
+    "https://www.schemastore.org/lerna.json",
+    "https://json.schemastore.org/lerna.json",
+    "https://json.schemastore.org/lerna",
+    "https://www.schemastore.org/lerna",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/lerna.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/lerna.json"
+   ],
+   "catalogNames": [
+    "lerna.json"
+   ],
+   "fileMatch": [
+    "lerna.json"
+   ]
+  },
+  {
+   "file": "schemas/mkdocs-1.6.json",
+   "sha256": "bc637ce5ab35ee067d58a55318b47551e12ec936e888b79de90d04d65dbcd51e",
+   "bytes": 13267,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/mkdocs-1.6.json",
+   "uris": [
+    "https://www.schemastore.org/mkdocs-1.6.json",
+    "https://json.schemastore.org/mkdocs-1.6.json",
+    "https://json.schemastore.org/mkdocs-1.6",
+    "https://www.schemastore.org/mkdocs-1.6",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/mkdocs-1.6.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/mkdocs-1.6.json"
+   ],
+   "catalogNames": [
+    "mkdocs.yml"
+   ],
+   "fileMatch": [
+    "mkdocs.yml"
+   ]
+  },
+  {
+   "file": "schemas/package.json",
+   "sha256": "49b18d1292dff6b5ab88f083f6070ad9701deec69dacd2dee58571c6493c918c",
+   "bytes": 48180,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/package.json",
+   "uris": [
+    "https://www.schemastore.org/package.json",
+    "https://json.schemastore.org/package.json",
+    "https://json.schemastore.org/package",
+    "https://www.schemastore.org/package",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/package.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/package.json"
+   ],
+   "catalogNames": [
+    "package.json",
+    "package.yaml"
+   ],
+   "fileMatch": [
+    "package.json",
+    "package.yaml"
+   ]
+  },
+  {
+   "file": "schemas/pnpm-workspace.json",
+   "sha256": "57d0cf4bcd00e1ec2e77d45fa3e0ac23a204939d93d6902c63590f5f983edf53",
+   "bytes": 87809,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pnpm-workspace.json",
+   "uris": [
+    "https://www.schemastore.org/pnpm-workspace.json",
+    "https://json.schemastore.org/pnpm-workspace.json",
+    "https://json.schemastore.org/pnpm-workspace",
+    "https://www.schemastore.org/pnpm-workspace",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/pnpm-workspace.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pnpm-workspace.json"
+   ],
+   "catalogNames": [
+    "pnpm Workspace (pnpm-workspace.yaml)"
+   ],
+   "fileMatch": [
+    "pnpm-workspace.yaml"
+   ]
+  },
+  {
+   "file": "schemas/pre-commit-config.json",
+   "sha256": "a51940e5cdb07517fd7b7401dd94c41c496b6f114109bf25e545d6021894a9d4",
+   "bytes": 9902,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pre-commit-config.json",
+   "uris": [
+    "https://www.schemastore.org/pre-commit-config.json",
+    "https://json.schemastore.org/pre-commit-config.json",
+    "https://json.schemastore.org/pre-commit-config",
+    "https://www.schemastore.org/pre-commit-config",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/pre-commit-config.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pre-commit-config.json"
+   ],
+   "catalogNames": [
+    ".pre-commit-config.yml"
+   ],
+   "fileMatch": [
+    ".pre-commit-config.yml",
+    ".pre-commit-config.yaml"
+   ]
+  },
+  {
+   "file": "schemas/tsconfig.json",
+   "sha256": "71ad60f305bfc680085c45e4b2fe2bad01dd8a9994ac7eb55f10b53dc37209bc",
+   "bytes": 471414,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/tsconfig.json",
+   "uris": [
+    "https://www.schemastore.org/tsconfig.json",
+    "https://json.schemastore.org/tsconfig.json",
+    "https://json.schemastore.org/tsconfig",
+    "https://www.schemastore.org/tsconfig",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/tsconfig.json",
+    "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/tsconfig.json"
+   ],
+   "catalogNames": [
+    "tsconfig.json"
+   ],
+   "fileMatch": [
+    "tsconfig*.json"
+   ]
+  },
+  {
+   "file": "schemas/compose-spec.json",
+   "sha256": "49eb9a1e1de41315949f302f8e6221bb42acd6038977f7c0974e38596ec4cdf6",
+   "bytes": 91542,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/compose-spec/compose-go/52f714c44ecdda3c1bee1471e7405eaf8c2842ba/schema/compose-spec.json",
+   "uris": [
+    "https://raw.githubusercontent.com/compose-spec/compose-go/master/schema/compose-spec.json",
+    "https://raw.githubusercontent.com/compose-spec/compose-go/52f714c44ecdda3c1bee1471e7405eaf8c2842ba/schema/compose-spec.json",
+    "https://raw.githubusercontent.com/compose-spec/compose-go/master/schema/compose_spec.json"
+   ],
+   "catalogNames": [
+    "docker-compose.yml"
+   ],
+   "fileMatch": [
+    "**/docker-compose.yml",
+    "**/docker-compose.yaml",
+    "**/docker-compose.*.yml",
+    "**/docker-compose.*.yaml",
+    "**/compose.yml",
+    "**/compose.yaml",
+    "**/compose.*.yml",
+    "**/compose.*.yaml"
+   ]
+  },
+  {
+   "file": "schemas/config-file.v1.json",
+   "sha256": "e2fd1d1353deb4733d84ddc07d2b62c952f3beb81ae645981751c8e262edf5d7",
+   "bytes": 55370,
+   "draft": "2020-12",
+   "declared": "https://json-schema.org/draft/2020-12/schema",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/config-file.v1.json",
+   "uris": [
+    "https://raw.githubusercontent.com/denoland/deno/main/cli/schemas/config-file.v1.json",
+    "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/config-file.v1.json"
+   ],
+   "catalogNames": [
+    "Deno Config (deno.json)"
+   ],
+   "fileMatch": [
+    "deno.json",
+    "deno.jsonc"
+   ]
+  },
+  {
+   "file": "schemas/devContainer.base.schema.json",
+   "sha256": "a0883c0405ff433db188849d458fb20b9c0d73e0ba1a6e44c1d83f3b485408dd",
+   "bytes": 24142,
+   "draft": "2019-09",
+   "declared": "https://json-schema.org/draft/2019-09/schema",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/devcontainers/spec/c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421/schemas/devContainer.base.schema.json",
+   "uris": [
+    "https://raw.githubusercontent.com/devcontainers/spec/main/schemas/devContainer.base.schema.json",
+    "https://raw.githubusercontent.com/devcontainers/spec/c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421/schemas/devContainer.base.schema.json"
+   ],
+   "catalogNames": [
+    "devcontainer.json"
+   ],
+   "fileMatch": [
+    "devcontainer.json",
+    ".devcontainer.json"
+   ]
+  },
+  {
+   "file": "schemas/service-schema.json",
+   "sha256": "f00a9630f6550204148634d9a13f634b5750a225559886effe09a751482f0459",
+   "bytes": 1640523,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/microsoft/azure-pipelines-vscode/e8090fd525cd6ba47d7685c698f3f51983e298c6/service-schema.json",
+   "uris": [
+    "https://raw.githubusercontent.com/microsoft/azure-pipelines-vscode/master/service-schema.json",
+    "https://raw.githubusercontent.com/microsoft/azure-pipelines-vscode/e8090fd525cd6ba47d7685c698f3f51983e298c6/service-schema.json",
+    "https://github.com/Microsoft/azure-pipelines-vscode/blob/main/service-schema.json"
+   ],
+   "catalogNames": [
+    "Azure Pipelines"
+   ],
+   "fileMatch": [
+    "azure-pipelines.yml",
+    "azure-pipelines.yaml"
+   ]
+  },
+  {
+   "file": "schemas/schema-2.json",
+   "sha256": "45b0713da99c389d0279bc940c72af9c843f1f968a5a3913e42a477b11d39bfe",
+   "bytes": 50829,
+   "draft": "draft-07",
+   "declared": "http://json-schema.org/draft-07/schema#",
+   "role": "root",
+   "source": "https://raw.githubusercontent.com/vercel/turborepo/a014c81584144e330419fcae6c7298a3e795ae46/packages/turbo-types/schemas/schema.json",
+   "uris": [
+    "https://raw.githubusercontent.com/vercel/turborepo/main/packages/turbo-types/schemas/schema.json",
+    "https://raw.githubusercontent.com/vercel/turborepo/a014c81584144e330419fcae6c7298a3e795ae46/packages/turbo-types/schemas/schema.json",
+    "https://turborepo.org/schema.json"
+   ],
+   "catalogNames": [
+    "Turborepo"
+   ],
+   "fileMatch": [
+    "turbo.json"
+   ]
+  }
+ ],
+ "kubernetes": {
+  "version": "v1.37.3",
+  "note": "the files declare http://json-schema.org/schema#, which networknt refuses: read them as draft-07",
+  "files": [
+   {
+    "file": "kubernetes/clusterrole-rbac-v1.json",
+    "uri": "urn:sluide:k8s:rbac.authorization.k8s.io/v1:ClusterRole",
+    "sha256": "3fd79fbc322d89090be016a046630b6a399941547e7fbf7501645ee379e4fccb",
+    "bytes": 22676,
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRole",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/clusterrole-rbac-v1.json"
+   },
+   {
+    "file": "kubernetes/clusterrolebinding-rbac-v1.json",
+    "uri": "urn:sluide:k8s:rbac.authorization.k8s.io/v1:ClusterRoleBinding",
+    "sha256": "3f83a2198fe9c178bf742849df9a3fb719fe2f3bb8ef425fee855931dad554cf",
+    "bytes": 18443,
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRoleBinding",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/clusterrolebinding-rbac-v1.json"
+   },
+   {
+    "file": "kubernetes/configmap-v1.json",
+    "uri": "urn:sluide:k8s:v1:ConfigMap",
+    "sha256": "fed751af12c2873a7db2b4cd1294c2959497fda8520f1fc8e5d21adf967ad72e",
+    "bytes": 17230,
+    "apiVersion": "v1",
+    "kind": "ConfigMap",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/configmap-v1.json"
+   },
+   {
+    "file": "kubernetes/cronjob-batch-v1.json",
+    "uri": "urn:sluide:k8s:batch/v1:CronJob",
+    "sha256": "84c4990d07d34fb8f7b62f1fda442e8ba25da93dc77bb737c4a901e4d6ae8780",
+    "bytes": 852344,
+    "apiVersion": "batch/v1",
+    "kind": "CronJob",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/cronjob-batch-v1.json"
+   },
+   {
+    "file": "kubernetes/daemonset-apps-v1.json",
+    "uri": "urn:sluide:k8s:apps/v1:DaemonSet",
+    "sha256": "410871aa51ca678b861fddf530925f1fc6c9f38766975cbae3bb113c339fcecc",
+    "bytes": 716811,
+    "apiVersion": "apps/v1",
+    "kind": "DaemonSet",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/daemonset-apps-v1.json"
+   },
+   {
+    "file": "kubernetes/deployment-apps-v1.json",
+    "uri": "urn:sluide:k8s:apps/v1:Deployment",
+    "sha256": "0b64451c0b8c36ea06dfebf952718810ae24a07779fb0ed2a6b03f1cc8735a54",
+    "bytes": 717937,
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/deployment-apps-v1.json"
+   },
+   {
+    "file": "kubernetes/horizontalpodautoscaler-autoscaling-v2.json",
+    "uri": "urn:sluide:k8s:autoscaling/v2:HorizontalPodAutoscaler",
+    "sha256": "932a0ed880648021d4ed951b65d2818980d6ecbf39663daa81951c5b974a38a2",
+    "bytes": 90091,
+    "apiVersion": "autoscaling/v2",
+    "kind": "HorizontalPodAutoscaler",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/horizontalpodautoscaler-autoscaling-v2.json"
+   },
+   {
+    "file": "kubernetes/ingress-networking-v1.json",
+    "uri": "urn:sluide:k8s:networking.k8s.io/v1:Ingress",
+    "sha256": "4e0f63ad84c2bf22565e489d1f4b885ddaa9f6bf7cff1ddd562553760afe4d79",
+    "bytes": 35503,
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "Ingress",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/ingress-networking-v1.json"
+   },
+   {
+    "file": "kubernetes/ingressclass-networking-v1.json",
+    "uri": "urn:sluide:k8s:networking.k8s.io/v1:IngressClass",
+    "sha256": "7a92c21dcb17add498b881563e66adfa23bc2ee75bd208c6d818adb9dd2aa31f",
+    "bytes": 18489,
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "IngressClass",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/ingressclass-networking-v1.json"
+   },
+   {
+    "file": "kubernetes/job-batch-v1.json",
+    "uri": "urn:sluide:k8s:batch/v1:Job",
+    "sha256": "1dbe7c98d227ab2614d85d4e70c2d04872239bb91c4ed30abc2cfadccef40e4b",
+    "bytes": 742483,
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/job-batch-v1.json"
+   },
+   {
+    "file": "kubernetes/limitrange-v1.json",
+    "uri": "urn:sluide:k8s:v1:LimitRange",
+    "sha256": "de9bfabf9ea0bff36b71e5e686d3ecce5246b098061f39a70549f82f8f03acd7",
+    "bytes": 20351,
+    "apiVersion": "v1",
+    "kind": "LimitRange",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/limitrange-v1.json"
+   },
+   {
+    "file": "kubernetes/namespace-v1.json",
+    "uri": "urn:sluide:k8s:v1:Namespace",
+    "sha256": "324fae677b98d1a6d54340db0c334d053e8ffbafceb3f73326e41de2610d5843",
+    "bytes": 18892,
+    "apiVersion": "v1",
+    "kind": "Namespace",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/namespace-v1.json"
+   },
+   {
+    "file": "kubernetes/networkpolicy-networking-v1.json",
+    "uri": "urn:sluide:k8s:networking.k8s.io/v1:NetworkPolicy",
+    "sha256": "f6324cc464f62228b0418f438d167208e4f86c7e3677ba30f608e79a8b26ba79",
+    "bytes": 47155,
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/networkpolicy-networking-v1.json"
+   },
+   {
+    "file": "kubernetes/persistentvolume-v1.json",
+    "uri": "urn:sluide:k8s:v1:PersistentVolume",
+    "sha256": "ddff73572bf0965cecf9c160949a1c416f4f9e8ade7f46a649767589a1e2783c",
+    "bytes": 81055,
+    "apiVersion": "v1",
+    "kind": "PersistentVolume",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/persistentvolume-v1.json"
+   },
+   {
+    "file": "kubernetes/persistentvolumeclaim-v1.json",
+    "uri": "urn:sluide:k8s:v1:PersistentVolumeClaim",
+    "sha256": "71ef77ba30d96ec6d07bcfd8af9884ab83f4d877484579cad7f517804216bc1c",
+    "bytes": 38955,
+    "apiVersion": "v1",
+    "kind": "PersistentVolumeClaim",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/persistentvolumeclaim-v1.json"
+   },
+   {
+    "file": "kubernetes/pod-v1.json",
+    "uri": "urn:sluide:k8s:v1:Pod",
+    "sha256": "e7629f45cce4493f02b9b5d97638a5b832fb5f28cdc978a5d786ab5b2981f617",
+    "bytes": 716971,
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/pod-v1.json"
+   },
+   {
+    "file": "kubernetes/poddisruptionbudget-policy-v1.json",
+    "uri": "urn:sluide:k8s:policy/v1:PodDisruptionBudget",
+    "sha256": "0f7e20f2683a2c5a1b890a14f8837d41c70dd0237eb44ba1f4204ae9c2138f4d",
+    "bytes": 27302,
+    "apiVersion": "policy/v1",
+    "kind": "PodDisruptionBudget",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/poddisruptionbudget-policy-v1.json"
+   },
+   {
+    "file": "kubernetes/replicaset-apps-v1.json",
+    "uri": "urn:sluide:k8s:apps/v1:ReplicaSet",
+    "sha256": "8fc372ed3e496e7013c0b331e29de074d5c73df391d2a9c4caa1059725ddd4eb",
+    "bytes": 714175,
+    "apiVersion": "apps/v1",
+    "kind": "ReplicaSet",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/replicaset-apps-v1.json"
+   },
+   {
+    "file": "kubernetes/resourcequota-v1.json",
+    "uri": "urn:sluide:k8s:v1:ResourceQuota",
+    "sha256": "9546ed313e622ea84a0ab1ec7ef7e683f05acfbfe97beb746f0b5be6407691df",
+    "bytes": 20613,
+    "apiVersion": "v1",
+    "kind": "ResourceQuota",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/resourcequota-v1.json"
+   },
+   {
+    "file": "kubernetes/role-rbac-v1.json",
+    "uri": "urn:sluide:k8s:rbac.authorization.k8s.io/v1:Role",
+    "sha256": "09e6af32ea82c8ed3ca322261d67de0a776ec79da15635a599e43e63afbec4af",
+    "bytes": 18914,
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/role-rbac-v1.json"
+   },
+   {
+    "file": "kubernetes/rolebinding-rbac-v1.json",
+    "uri": "urn:sluide:k8s:rbac.authorization.k8s.io/v1:RoleBinding",
+    "sha256": "005bd663d1ffdf7434209ea0808f9101a537f3d1bbba86c7dc97e062927b7fcf",
+    "bytes": 18581,
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/rolebinding-rbac-v1.json"
+   },
+   {
+    "file": "kubernetes/secret-v1.json",
+    "uri": "urn:sluide:k8s:v1:Secret",
+    "sha256": "de761ccb06bd1d2c641fb57397f61b68e7ff53a384f0817ce40e5ded8cee86f3",
+    "bytes": 17311,
+    "apiVersion": "v1",
+    "kind": "Secret",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/secret-v1.json"
+   },
+   {
+    "file": "kubernetes/service-v1.json",
+    "uri": "urn:sluide:k8s:v1:Service",
+    "sha256": "8bf019854daed511e7c174896a898173fa65d88ec5937c687a37303d4cc9351b",
+    "bytes": 43682,
+    "apiVersion": "v1",
+    "kind": "Service",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/service-v1.json"
+   },
+   {
+    "file": "kubernetes/serviceaccount-v1.json",
+    "uri": "urn:sluide:k8s:v1:ServiceAccount",
+    "sha256": "8193d6c3561475c6d3d5c44e1faedb1df53905373d904bc17015694326d659cf",
+    "bytes": 21064,
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/serviceaccount-v1.json"
+   },
+   {
+    "file": "kubernetes/statefulset-apps-v1.json",
+    "uri": "urn:sluide:k8s:apps/v1:StatefulSet",
+    "sha256": "05cb2c0c4cb956b1e76ca1b3ecbfc90275b47f210fe5654e084d3c5d4f17eb10",
+    "bytes": 768385,
+    "apiVersion": "apps/v1",
+    "kind": "StatefulSet",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/statefulset-apps-v1.json"
+   },
+   {
+    "file": "kubernetes/storageclass-storage-v1.json",
+    "uri": "urn:sluide:k8s:storage.k8s.io/v1:StorageClass",
+    "sha256": "9704bb88ec73ed37f8d565dbd2d2ee1e8ee61b5ec63c96a5a61926d6971ef3c9",
+    "bytes": 19906,
+    "apiVersion": "storage.k8s.io/v1",
+    "kind": "StorageClass",
+    "declared": "http://json-schema.org/schema#",
+    "draft": "draft-07",
+    "source": "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/storageclass-storage-v1.json"
+   }
+  ]
+ },
+ "dropped": [
+  {
+   "name": "Biome Formatter Config",
+   "reason": "403 from biomejs.dev"
+  },
+  {
+   "name": "bitbucket-pipelines",
+   "reason": "403 from api.bitbucket.org"
+  },
+  {
+   "name": "openapi.json",
+   "reason": "403 from spec.openapis.org"
+  },
+  {
+   "name": "Swagger API 2.0",
+   "reason": "403 from spec.openapis.org"
+  },
+  {
+   "name": "Renovate",
+   "reason": "403 from docs.renovatebot.com"
+  },
+  {
+   "name": "Serverless Framework Configuration",
+   "reason": "403 from aws.amazon.com"
+  }
+ ],
+ "hashes": {
+  "https://gitlab.com/gitlab-org/gitlab-foss/-/raw/11985c753f96adf3abbb7bdb591af1a5adecb8c3/app/assets/javascripts/editor/schema/ci.json": "91600598994eb39d9c3f2cf0d3f13b06ab342d57ee53e90c8d52251149ff0839",
+  "https://raw.githubusercontent.com/CircleCI-Public/circleci-yaml-language-server/79efb93f21987326c5ce2c69102ac4f50884399f/schema.json": "d335ab006a6e3d1191ac8507351533ab66391cd55446b50a76832868f390a712",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/api/json/catalog.json": "dd26d9daa126156b6ab5cd5fc0418586e0f1c489d3c52467a14aa6984b50a321",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/ava.json": "3ed729a14b7c7ac8807e8e6aef9de1a722a74b9a24bee479b969c91dde1e5e37",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/babelrc.json": "cffaa36ce6f361d8ff9f1d302cc8c2ed667c349242ffcee7879116072d6d7e02",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/chart-lock.json": "7a8c7058e56032591dee687fd1d70cd156ed68bf96b15de8f1cac9e2bb9d0f61",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/chart.json": "632ece859517b2d133950300c43c6180503a5a83a21fb5389fccc1dfb757f826",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/circleciconfig.json": "f57575903b4c19eefe0932edb220bfbdc3badfafd288bd4a1574492b309ab1cb",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/claude-code-settings.json": "1fb7d5722628b31c608ca5c2f86a43ffb092cfee32a9b873bfa780c6e0b8693d",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/commitlintrc.json": "57fd0abb68bfc8cfa361b54fbf9cb553235dbc6beb1c48407cf9be38311eb720",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/dependabot-2.0.json": "891027089ecaeaf235ba78fa6ec255542a49465e6cb71ffb92606a2d9edbc1ea",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/eslintrc.json": "2e7bf9df71bef201db128b6287c9d8b89bad4e7f8aa839d224e9c42141bb4e09",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-action.json": "224326cc5a334bdb97b56b6fc320cd4381ba7d61b477b425ed506e6a420b52ba",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-discussion.json": "14cf1562338184fa10109cfb4c7855e7070ea6339e5bc3bc83bdb6e1088aca4f",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-funding.json": "90d83f41c25a0029653a7ba64080aa6f3973527eed533f18f5b932a425bc802b",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-issue-config.json": "899e718f4b8c965413b07ec63d8f089792a10c42409270db560b9a7ec0224a5a",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-issue-forms.json": "c2722dbf00334ce4fdeffa960b8c9047caf4f1cbb8f3809663f4d604b1d3ae76",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-release-config.json": "fcfcac3a15582d6fef3a03577591e2c93bca9d14363ae278e55137bfb0591e51",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-workflow-template-properties.json": "66b24ab7c4b2e7a89e548f1574dc4ea150d0bbb9cc08602895c25d7111a7db38",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/github-workflow.json": "dc7058e3ec7d8bd25530d63120544f2b0b8331c0ca34db0ec0850fe8e8aa5560",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/jsconfig.json": "586309622e0a5651303183e893f3bcee46192f27f0817ad78d0b2ae6e04c0e38",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/jscpd.json": "57a29676d1a84d660803b8e5b6cdcee02400169c66d7589df4965dda83edc1f4",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/kustomization.json": "d3814c6203396fb1251f517fa33d1427f7468e25e639b270f692800b51b51cfb",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/lerna.json": "5e322b0126d8bd725ace9b922a2cf89eea6bcaa080c84949bf2ad671a825d822",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/madge.json": "b6e5ae0126cdfd73dcc1592bc91de0a8f246fde16fe9b7d0c0ad9c8b46b4a034",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/mkdocs-1.6.json": "bc637ce5ab35ee067d58a55318b47551e12ec936e888b79de90d04d65dbcd51e",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/nodemon.json": "cc1c775543f377b9561fbf56e7a30a64dea18c0d7bff993ad1ad15ec8c3eaf04",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/openapi-3.X.json": "6a2ce4ec157e3e2d406f14ed47723dee5ad6fc07b2589622a0019ec24087228b",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/package.json": "49b18d1292dff6b5ab88f083f6070ad9701deec69dacd2dee58571c6493c918c",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/partial-eslint-plugins.json": "64cb0d70799fccd67e24ae1befd7643a4808c78e383f361b820932aa80a5cf16",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pnpm-workspace.json": "57d0cf4bcd00e1ec2e77d45fa3e0ac23a204939d93d6902c63590f5f983edf53",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pre-commit-config.json": "a51940e5cdb07517fd7b7401dd94c41c496b6f114109bf25e545d6021894a9d4",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/pre-commit-hooks.json": "876f6040a47985663b40646958cf55fd9e1e89e3ea6aa6794c6090627e440eae",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/prettierrc.json": "a5f9c7ed250e12c1b5fb7f0a2ae1b03e064513b40be96688cd2517925f42a6f0",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/quikrun.json": "67cf4391e674bd17b77e893e97860d6d0c12f815a777251b65563c72e522b646",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/semantic-release.json": "0a471bd80eafbed9d250da67c2d6fbf2b6fab93d3cd1d627193875bf6a2c2168",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/stylelintrc.json": "e369999cfa1dac3a7fe6e3476d46fcee6e9e82348aedeae0b9c78c2ef39cc65e",
+  "https://raw.githubusercontent.com/SchemaStore/schemastore/5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7/src/schemas/json/tsconfig.json": "71ad60f305bfc680085c45e4b2fe2bad01dd8a9994ac7eb55f10b53dc37209bc",
+  "https://raw.githubusercontent.com/compose-spec/compose-go/52f714c44ecdda3c1bee1471e7405eaf8c2842ba/schema/compose-spec.json": "49eb9a1e1de41315949f302f8e6221bb42acd6038977f7c0974e38596ec4cdf6",
+  "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/config-file.v1.json": "e2fd1d1353deb4733d84ddc07d2b62c952f3beb81ae645981751c8e262edf5d7",
+  "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/lint-rules.v1.json": "04abf737eb77b5a758c555d99750c09970e60ba26c2ba482593bb78126a28901",
+  "https://raw.githubusercontent.com/denoland/deno/d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5/cli/schemas/lint-tags.v1.json": "fac5219fba1e4851c89d92e61c5567e38de10c51b86f7e80622c08498596e29f",
+  "https://raw.githubusercontent.com/devcontainers/spec/c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421/schemas/devContainer.base.schema.json": "a0883c0405ff433db188849d458fb20b9c0d73e0ba1a6e44c1d83f3b485408dd",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/cf.functions.json": "299868acb97ddbe164a078ce4567fd20fee55c0ea795d8a260aeb5d613a7f5aa",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/common.json": "687014865d5e98185bec609eaafdf9e8d293fb6aae82c2e7ef9b5a728d933785",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/conditions.json": "58e8f312012c655611a39aa0d37ac1205bd87b23ddfc8eff9a1777089a622ebc",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/custom.json": "fd69a2079fb179ee0f27be1a48eb68e7b4b91bf957cdc03137f02d1b201bc03a",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/mappings.json": "04d33be63d3ddc6d76fcb64f80ccf374cdd34945eb333d60133970af3b8c27f0",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/parameters.json": "e0803b92a45d2e659fe9d4730fc01e3fbe70ee4809965126f5ddd48fa864a918",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/resources.json": "6d3f3f1544b4d7fcebcc36609b92d6ff9e3195cd3b8938dfb561c4bfe0c162ae",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/components/stages.json": "f163f6a2511c4797508d501c31b89957862665495c19b8583f12f0be96aa0521",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/esbuild.json": "31f355a6cd6ec87bcb8a639a317c06af4854dc241bfc139333d70adcf6d27b42",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/prune.json": "2c14118caa6dd6da853c325c9255c7b36b75ddb686ceeaef50764d7688d326b7",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/python_requirements.json": "d11a80df83a23a8ba36b68ae6bcec673b2d329000a7125053c802ee2ba3e9f00",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/python_wsgi.json": "316bf3405d6089d08d4e3bca71db154e366b64dd09487da37517fff9ea524612",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/split_stacks.json": "260218672d049df12d8117920c01a3861592242a2cce54e2a8cf1d88399fd194",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/ssm_publish.json": "eda9e3d989ae5250b4524ce7a8923f1563017ec2628cf99c4ec02c321da01cd7",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/step_functions.json": "c74143488db2d4589885e040a7fc9646f065ec170b8a326bfb830e32ff89b781",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/plugins/webpack.json": "0d130107263eb25328229ab2260348749c7e7c5a005daa1cc3e8269d56eb4f95",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/reference.json": "f189bd2ad413a32766aaeb68492512d73224c7fa79a55706988afe8dae0dcc42",
+  "https://raw.githubusercontent.com/lalcebo/json-schema/76c12c7133a75b542d2241d993eb2ace082fed15/serverless/resources/resources.schema.json": "0850ebeb590e3c2ce4df1d8eb2296fe145abd84f49329203a9bad864e5e7e494",
+  "https://raw.githubusercontent.com/microsoft/azure-pipelines-vscode/e8090fd525cd6ba47d7685c698f3f51983e298c6/service-schema.json": "f00a9630f6550204148634d9a13f634b5750a225559886effe09a751482f0459",
+  "https://raw.githubusercontent.com/vercel/turborepo/a014c81584144e330419fcae6c7298a3e795ae46/packages/turbo-types/schemas/schema.json": "45b0713da99c389d0279bc940c72af9c843f1f968a5a3913e42a477b11d39bfe",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/clusterrole-rbac-v1.json": "3fd79fbc322d89090be016a046630b6a399941547e7fbf7501645ee379e4fccb",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/clusterrolebinding-rbac-v1.json": "3f83a2198fe9c178bf742849df9a3fb719fe2f3bb8ef425fee855931dad554cf",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/configmap-v1.json": "fed751af12c2873a7db2b4cd1294c2959497fda8520f1fc8e5d21adf967ad72e",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/cronjob-batch-v1.json": "84c4990d07d34fb8f7b62f1fda442e8ba25da93dc77bb737c4a901e4d6ae8780",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/daemonset-apps-v1.json": "410871aa51ca678b861fddf530925f1fc6c9f38766975cbae3bb113c339fcecc",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/deployment-apps-v1.json": "0b64451c0b8c36ea06dfebf952718810ae24a07779fb0ed2a6b03f1cc8735a54",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/horizontalpodautoscaler-autoscaling-v2.json": "932a0ed880648021d4ed951b65d2818980d6ecbf39663daa81951c5b974a38a2",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/ingress-networking-v1.json": "4e0f63ad84c2bf22565e489d1f4b885ddaa9f6bf7cff1ddd562553760afe4d79",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/ingressclass-networking-v1.json": "7a92c21dcb17add498b881563e66adfa23bc2ee75bd208c6d818adb9dd2aa31f",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/job-batch-v1.json": "1dbe7c98d227ab2614d85d4e70c2d04872239bb91c4ed30abc2cfadccef40e4b",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/limitrange-v1.json": "de9bfabf9ea0bff36b71e5e686d3ecce5246b098061f39a70549f82f8f03acd7",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/namespace-v1.json": "324fae677b98d1a6d54340db0c334d053e8ffbafceb3f73326e41de2610d5843",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/networkpolicy-networking-v1.json": "f6324cc464f62228b0418f438d167208e4f86c7e3677ba30f608e79a8b26ba79",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/persistentvolume-v1.json": "ddff73572bf0965cecf9c160949a1c416f4f9e8ade7f46a649767589a1e2783c",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/persistentvolumeclaim-v1.json": "71ef77ba30d96ec6d07bcfd8af9884ab83f4d877484579cad7f517804216bc1c",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/pod-v1.json": "e7629f45cce4493f02b9b5d97638a5b832fb5f28cdc978a5d786ab5b2981f617",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/poddisruptionbudget-policy-v1.json": "0f7e20f2683a2c5a1b890a14f8837d41c70dd0237eb44ba1f4204ae9c2138f4d",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/replicaset-apps-v1.json": "8fc372ed3e496e7013c0b331e29de074d5c73df391d2a9c4caa1059725ddd4eb",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/resourcequota-v1.json": "9546ed313e622ea84a0ab1ec7ef7e683f05acfbfe97beb746f0b5be6407691df",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/role-rbac-v1.json": "09e6af32ea82c8ed3ca322261d67de0a776ec79da15635a599e43e63afbec4af",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/rolebinding-rbac-v1.json": "005bd663d1ffdf7434209ea0808f9101a537f3d1bbba86c7dc97e062927b7fcf",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/secret-v1.json": "de761ccb06bd1d2c641fb57397f61b68e7ff53a384f0817ce40e5ded8cee86f3",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/service-v1.json": "8bf019854daed511e7c174896a898173fa65d88ec5937c687a37303d4cc9351b",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/serviceaccount-v1.json": "8193d6c3561475c6d3d5c44e1faedb1df53905373d904bc17015694326d659cf",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/statefulset-apps-v1.json": "05cb2c0c4cb956b1e76ca1b3ecbfc90275b47f210fe5654e084d3c5d4f17eb10",
+  "https://raw.githubusercontent.com/yannh/kubernetes-json-schema/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.37.3-standalone-strict/storageclass-storage-v1.json": "9704bb88ec73ed37f8d565dbd2d2ee1e8ee61b5ec63c96a5a61926d6971ef3c9",
+  "https://repo1.maven.org/maven2/com/networknt/json-schema-validator/3.0.9/json-schema-validator-3.0.9.jar": "6a2aab21c6b64f4ff8acc63a0745d7103e2248b7385ca8cd1a95bccd0e7fd61d"
+ }
+}

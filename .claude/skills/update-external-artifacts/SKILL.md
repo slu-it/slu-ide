@@ -24,6 +24,10 @@ artifact (where the latest version is, the pin, what to verify, the tests and th
 paragraph of its section in `docs/external-artifacts.md`: read only the sections of what you bump. A `:module` target
 of `verify.sh` runs unit tests only; name the UI test classes.
 
+The JSON Schema bundle is rebuilt by a script, not by hand: section "JSON Schema bundle" of
+`docs/external-artifacts.md` (`python3 -I modules/json-schema/bundle/update-bundle.py --update-pins`, then the script
+without arguments; read the `dropped:` lines and the manifest diff).
+
 ## Part 2: Gradle libraries
 
 1. Read `gradle/libs.versions.toml`. For each `[versions]` entry find the latest stable release: libraries via

@@ -24,6 +24,8 @@ Facts were checked against the repository on 2026-11-07; items marked "unverifie
 | TypeScript language server | 7.0.2 | download on click (Settings → Languages → TypeScript) | `modules/typescript/src/main/resources/dev/sluide/typescript/typescript-release.properties` | bytes + npm SRI `sha512` integrity per platform package tarball, same file (compared with a recomputed sha512 of the download); updates: the registry's `dist.integrity` and the tarball size at runtime |
 | jdtls (Java language server) | 1.63.0 | download on click (Settings → Languages → Java) | `modules/java/src/main/resources/dev/sluide/java/jdtls-release.properties` | bytes + sha256 of the one archive for every platform, same file (checked against the `.sha256` file beside it and a recomputed hash); updates: the `.sha256` file and the size at runtime |
 | Lombok (agent jar for jdtls) | 1.18.48 | download on click, with jdtls | constants of `modules/java/src/main/kotlin/dev/sluide/java/LombokTool.kt` | bytes + sha256 in `LombokTool.PIN` (computed; the published sha1 was compared when the pin was made); no update check |
+| JSON Schema bundle (SchemaStore snapshot, Kubernetes kinds, meta-schemas) | SchemaStore commit `5e3e906`, yannh `v1.37.3`, networknt jar 3.0.9 | bundled resources | `modules/json-schema/bundle/pins.txt`; files and `manifest.json` in `modules/json-schema/src/main/resources/dev/sluide/jsonschema/bundle/` | commit pins, sha256 and bytes per file in `manifest.json` (checked by `BundleIntegrityTest`) |
+| networknt json-schema-validator | 3.0.9 | Gradle library | `gradle/libs.versions.toml` | jar sha256 in `pins.txt` (meta-schemas are read from it); also runs on `jackson-dataformat-yaml` and `com.ethlo.time:itu` |
 | CI tools | see CI section | CI | `.github/workflows/*.yml` | none |
 
 ## Kokoro text-to-speech (Read Aloud)
@@ -258,6 +260,31 @@ Maven Central publishes no sha256: download `lombok-<version>.jar` into a fresh 
 and compare the `.jar.sha1` file Maven Central publishes with `sha1sum` of the download; take the bytes from `stat`.
 Update the constants and this section (and the Lombok version in ADR 0179's text
 only if it names one). Tests: `verify.sh LombokToolTest JdtlsInstallerTest`.
+
+## JSON Schema bundle
+- What: the schemas the JSON and YAML editors know without a network (ADR 0200): about 40 catalog entries of
+  SchemaStore (package.json, tsconfig, GitHub workflow, GitLab CI, docker-compose, Helm, ...) with the `$ref` closure of
+  each, the JSON Schema meta-schemas (draft-04 to 2020-12, read from the networknt jar), 26 Kubernetes kinds of one
+  version (yannh/kubernetes-json-schema, `-standalone-strict`) and the pinned SchemaStore `catalog.json` (all 1622
+  entries). Entries whose files cannot be fetched (blocked host, 404) are dropped and listed under `dropped` in
+  `manifest.json`.
+- Sources: `raw.githubusercontent.com` (SchemaStore at the pinned commit; schemastore.org addresses are answered from
+  it), GitLab raw for gitlab-ci, `repo1.maven.org` for the networknt jar. Every GitHub and GitLab URL is rewritten to the
+  commit in `modules/json-schema/bundle/pins.txt`.
+- Integrity: the commit pins, the sha256 and byte count of every file in `manifest.json`, and a rerun at the same pins
+  must give the same sha256 (the script stops otherwise). `BundleIntegrityTest` checks every file against the manifest
+  and that every `$ref` of every bundled schema resolves inside the bundle.
+- Budget: the plain schemas stay under 15 MiB (the script stops over it); Kubernetes is extra (5.6 MiB).
+
+**Update.** `python3 -I modules/json-schema/bundle/update-bundle.py --update-pins` moves every commit in `pins.txt` to
+HEAD (GitHub and GitLab APIs; the Kubernetes version line and the networknt version stay by hand: the newest
+`vX.Y.Z-standalone-strict` folder of yannh, the library version of `libs.versions.toml` and its sha256). Then run
+`python3 -I modules/json-schema/bundle/update-bundle.py` (fetches with `curl -L`, https only; takes about half a minute),
+read its summary (sizes, `dropped:` lines) and the diff of `manifest.json`. A catalog name to add goes into `BUNDLE` in
+the script; a repository the closure needs and that has no pin stops the run with its name: add a `github <owner/repo>
+HEAD` line, run `--update-pins`, run again. Hosts the sandbox blocks (`spec.openapis.org`, `docs.renovatebot.com`,
+`biomejs.dev`, `api.bitbucket.org`) drop their schemas; say so in the report. Tests:
+`verify.sh BundleIntegrityTest SchemaCatalogTest SchemaMatcherTest`. No real-app check needed.
 
 ## CI
 Versions are major tags, not hashes: `actions/checkout@v6`, `actions/setup-java@v6` (Temurin, Java 25),

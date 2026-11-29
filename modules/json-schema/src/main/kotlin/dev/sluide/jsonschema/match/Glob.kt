@@ -1,16 +1,18 @@
 package dev.sluide.jsonschema.match
 
 /**
- * One file-match pattern of the SchemaStore catalog, VS Code style, matched against a whole path (ADR 0200):
+ * One file-match pattern of the SchemaStore catalog, matched against a whole path (ADR 0200). The syntax is the
+ * common glob subset the catalog uses, written for this matcher, not a copy of another tool's rules:
  * - `*` any characters but `/`, `?` one such character, `[a-c]` and `[!a]` (or `[^a]`) a character,
  * - `**` any characters including `/`, `**` + `/` any number of folders (also none),
  * - `{a,b}` alternatives (up to [MAX_EXPANSIONS] spellings), `!(a|b)` anything but the alternatives,
  * - everything else, also an unclosed `[`, `{` or `!(`, is literal; matching is case sensitive.
  *
- * A pattern matches at a folder boundary and must reach the end of the path, so `package.json` and
- * `.github/workflows/ci.yml` (pattern `.github/workflows/` + star + `.yml`) match at any depth, as VS Code does; only a leading `/` anchors at the path's start. The
- * matcher works on the pattern's tokens with a memo (steps ≤ tokens × path length), so no pattern or path can make it
- * take exponential time; a path over [MAX_PATH] characters matches nothing.
+ * A pattern matches from the start of the path or right after a `/` and must reach the end of the path, so
+ * `package.json` matches at any depth; a leading `/` makes it match from the start of the path only. The matcher
+ * works on the pattern's tokens with a memo (steps up to tokens times path length), so no pattern or path can make it
+ * take exponential time; a path over [MAX_PATH] characters matches nothing. A `!` in front of a whole pattern is
+ * [GlobSet]'s business.
  */
 internal class Glob(
     val pattern: String,
@@ -18,12 +20,19 @@ internal class Glob(
     private val anchored = pattern.startsWith("/")
     private val spellings: List<List<Token>> = expand(pattern)?.map(::tokens).orEmpty()
 
+    // The literal characters each spelling ends with: a path without them cannot match, which spares the memo for
+    // most of the catalog's patterns.
+    private val tails: List<String> =
+        spellings.map { spelling ->
+            spelling.takeLastWhile { it is Token.Lit }.joinToString("") { (it as Token.Lit).char.toString() }
+        }
+
     /** Whether [path] (any separators, absolute or relative) matches. */
     fun matches(path: String): Boolean {
         if (path.length > MAX_PATH) return false
         val text = path.replace('\\', '/')
         val starts = if (anchored) listOf(0) else listOf(0) + text.indices.filter { text[it] == '/' }.map { it + 1 }
-        return spellings.any { spelling -> Run(spelling, text).matchesAt(starts) }
+        return spellings.indices.any { text.endsWith(tails[it]) && Run(spellings[it], text).matchesAt(starts) }
     }
 
     private sealed interface Token {
@@ -128,11 +137,11 @@ internal class Glob(
         /** The pattern with its `{a,b}` groups spelled out; null when that would be more than [MAX_EXPANSIONS]. */
         private fun expand(pattern: String): List<String>? {
             val open = pattern.indexOf('{')
-            val close = if (open < 0) -1 else closing(pattern, open, '{', '}')
-            val parts = if (close < 0) emptyList() else splitTop(pattern.substring(open + 1, close), ',')
+            val close = if (open == -1) -1 else closing(pattern, open, '{', '}')
+            val parts = if (close == -1) emptyList() else splitTop(pattern.substring(open + 1, close), ',')
             if (parts.size < 2) {
                 // No group, an unclosed one, or one without a comma: the text up to the brace is plain.
-                return if (open < 0) {
+                return if (open == -1) {
                     listOf(pattern)
                 } else {
                     expand(pattern.substring(open + 1))?.map { pattern.substring(0, open + 1) + it }
@@ -214,10 +223,10 @@ internal class Glob(
             at: Int,
             out: MutableList<Token>,
         ): Int {
-            val negated = spelling.getOrNull(at + 1).let { it == '!' || it == '^' }
+            val negated = spelling.startsWith("!", at + 1) || spelling.startsWith("^", at + 1)
             val first = at + if (negated) 2 else 1
             val close = spelling.indexOf(']', first + 1)
-            if (close < 0) {
+            if (close == -1) {
                 out += Token.Lit('[')
                 return 1
             }
@@ -242,7 +251,7 @@ internal class Glob(
             out: MutableList<Token>,
         ): Int {
             val close = closing(spelling, at + 1, '(', ')')
-            if (close < 0) {
+            if (close == -1) {
                 out += Token.Lit('!')
                 return 1
             }
@@ -253,13 +262,14 @@ internal class Glob(
 }
 
 /** The `fileMatch` list of one catalog entry: matches when a pattern matches and no `!` pattern does. */
-internal object Globs {
-    fun matchesAny(
-        patterns: List<String>,
-        path: String,
-    ): Boolean {
-        // `!(` starts an extglob, not a negation.
-        val (negations, positives) = patterns.partition { it.startsWith("!") && !it.startsWith("!(") }
-        return positives.any { Glob(it).matches(path) } && negations.none { Glob(it.substring(1)).matches(path) }
-    }
+internal class GlobSet(
+    patterns: List<String>,
+) {
+    private val negations = patterns.filter(::isNegation).map { Glob(it.substring(1)) }
+    private val positives = patterns.filterNot(::isNegation).map(::Glob)
+
+    fun matches(path: String): Boolean = positives.any { it.matches(path) } && negations.none { it.matches(path) }
+
+    // `!(` starts an extglob, not a negation.
+    private fun isNegation(pattern: String) = pattern.startsWith("!") && !pattern.startsWith("!(")
 }

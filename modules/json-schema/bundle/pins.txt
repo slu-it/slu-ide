@@ -1,0 +1,15 @@
+# Pinned sources of the bundle (ADR 0200). `python3 -I update-bundle.py --update-pins` moves the commits to HEAD;
+# a repository the closure needs and that is missing here stops the run with its name.
+github SchemaStore/schemastore 5e3e9063eb6dc7aec2bbe2cbbf851533610af7b7
+github yannh/kubernetes-json-schema e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1
+github compose-spec/compose-go 52f714c44ecdda3c1bee1471e7405eaf8c2842ba
+github microsoft/azure-pipelines-vscode e8090fd525cd6ba47d7685c698f3f51983e298c6
+github devcontainers/spec c95ffeed1d059abfe9ffbe79762dc2fa4e7c2421
+github denoland/deno d196f635fe1aa5204dcf1dd212295bf7ce9cf0f5
+github vercel/turborepo a014c81584144e330419fcae6c7298a3e795ae46
+github CircleCI-Public/circleci-yaml-language-server 79efb93f21987326c5ce2c69102ac4f50884399f
+github lalcebo/json-schema 76c12c7133a75b542d2241d993eb2ace082fed15
+gitlab gitlab-org/gitlab-foss 11985c753f96adf3abbb7bdb591af1a5adecb8c3
+kubernetes v1.37.3
+networknt 3.0.9
+networknt-jar-sha256 6a2aab21c6b64f4ff8acc63a0745d7103e2248b7385ca8cd1a95bccd0e7fd61d
