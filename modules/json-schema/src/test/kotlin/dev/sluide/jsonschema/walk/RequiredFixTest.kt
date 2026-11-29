@@ -374,4 +374,26 @@ class RequiredFixTest {
             fix("a+: 1\nk: |\n  text\n\n", a("n"), yaml = true),
         )
     }
+
+    @Test
+    fun `JSON a one-line object with several members puts every member on its own line`() {
+        assertEquals(
+            "{\n  \"k\": 1,\n  \"j\": 2,\n  \"n\": 0\n}",
+            fix("{\"k\": 1, \"j\": 2}", a("n")),
+        )
+        assertEquals(
+            "{\n  \"k\":1,\n  \"j\": 2,\n  \"i\": 3,\n  \"n\": 0\n}",
+            fix("{\"k\":1 ,\t\"j\": 2,\"i\": 3}", a("n")),
+        )
+        // a gap with a comment is left as it is
+        assertEquals(
+            "{\n  \"k\": 1, /* c */ \"j\": 2,\n  \"n\": 0\n}",
+            fix("{\"k\": 1, /* c */ \"j\": 2}", a("n")),
+        )
+        // members that stand on lines of their own stay
+        assertEquals(
+            "{\n  \"k\": 1,\n  \"j\": 2,\n  \"n\": 0\n}",
+            fix("{\n  \"k\": 1,\n  \"j\": 2\n}", a("n")),
+        )
+    }
 }

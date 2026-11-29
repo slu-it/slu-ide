@@ -50,6 +50,13 @@ internal object RequiredLayout {
         if (first != null && !blankBefore(text, first.keyStart) && text.substring(open + 1, first.keyStart).isBlank()) {
             edits += SchemaEdit(open + 1, first.keyStart, newline + memberIndent)
         }
+        // so does every later member that follows its predecessor on the same line behind a bare comma
+        for ((before, member) in obj.members.zipWithNext()) {
+            val gap = text.substring(before.value.end, member.keyStart)
+            if (!blankBefore(text, member.keyStart) && gap.trim() == ",") {
+                edits += SchemaEdit(before.value.end, member.keyStart, "," + newline + memberIndent)
+            }
+        }
         if (last != null && !trailing) edits += SchemaEdit(gapStart, gapStart, ",")
         edits += SchemaEdit(at, at, body)
         if (!braceOwnLine) edits += SchemaEdit(close, close, newline + parentIndent)
