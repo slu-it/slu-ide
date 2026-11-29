@@ -31,7 +31,8 @@ import org.springframework.stereotype.Component
  * ([JShellCompletionSource], ADR 0145 amendment); `.http` and `.rest` editors complete from http-client's engine
  * ([HttpCompletionSource], ADR 0195). JSON and YAML editors show the live checks of json-yaml as diagnostics
  * ([jsonDiagnosticsSource], [yamlDiagnosticsSource], ADR 0196) and the key path at the caret with Copy Path and Go to
- * Path ([jsonKeyPathSource], [yamlKeyPathSource], ADR 0197).
+ * Path ([jsonKeyPathSource], [yamlKeyPathSource], ADR 0197), and Reformat, Minify and Sort Keys
+ * ([jsonFormatSource], [yamlFormatSource], ADR 0198).
  */
 @Component
 @Scope(WINDOW_SCOPE)
@@ -76,6 +77,9 @@ class CodeIntelligenceWiring(
         // The key paths of the same editors: status crumbs, Copy Path, Go to Path.
         intelligence.addKeyPathSource({ jsonDialectOf(it) != null }, "JSON", jsonKeyPathSource)
         intelligence.addKeyPathSource(::isYamlFile, "YAML", yamlKeyPathSource)
+        // Reformat, Minify and Sort Keys of the same editors: context menu, Shortcut+Alt+L, Code menu.
+        intelligence.addFormatSource({ jsonDialectOf(it) != null }, jsonFormatSource)
+        intelligence.addFormatSource(::isYamlFile, yamlFormatSource)
     }
 
     /** The extension that binds the window's code editors to the servers. */
