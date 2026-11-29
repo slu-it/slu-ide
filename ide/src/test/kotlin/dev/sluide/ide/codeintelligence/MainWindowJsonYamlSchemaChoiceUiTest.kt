@@ -31,6 +31,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -279,6 +280,35 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
         eventually(robot) { assertEquals(".eslintrc", selectedLabel(), "the current choice is the first row") }
         typeInChooser(robot, "package")
         eventually(robot) { assertEquals("package.json", selectedLabel()) }
+        pressInChooser(robot, KeyCode.ESCAPE)
+    }
+
+    @Test
+    fun `with the first row as the choice, clearing the filter puts the selection back on it after a key moved it`(
+        robot: FxRobot,
+    ) {
+        open(robot, "package.json", "{\"name\": \"a\"}")
+        eventually(robot) { assertEquals("Schema: package.json", statusLabel(robot)) }
+        openChooser(robot)
+        typeInChooser(robot, ".eslintrc")
+        eventually(robot) { assertEquals(".eslintrc", chooserLabels().firstOrNull()) }
+        pressInChooser(robot, KeyCode.ENTER)
+        eventually(robot) { assertEquals("Schema: .eslintrc", statusLabel(robot)) }
+
+        openChooser(robot)
+        eventually(robot) { assertEquals(".eslintrc", selectedLabel(), "the choice is row 0") }
+        pressInChooser(robot, KeyCode.DOWN)
+        eventually(robot) { assertNotEquals(".eslintrc", selectedLabel(), "a key moved the selection to row 1") }
+        // "e" keeps rows 0 and 1; the key's choice stays while filtering.
+        typeInChooser(robot, "e")
+        eventually(robot) { assertTrue(".eslintrc" in chooserLabels(), "row 0 is still shown") }
+        assertNotEquals(".eslintrc", selectedLabel(), "the key's choice stays through the filter")
+
+        typeInChooser(robot, "")
+
+        eventually(
+            robot,
+        ) { assertEquals(".eslintrc", selectedLabel(), "a blank query selects the current choice again") }
         pressInChooser(robot, KeyCode.ESCAPE)
     }
 
