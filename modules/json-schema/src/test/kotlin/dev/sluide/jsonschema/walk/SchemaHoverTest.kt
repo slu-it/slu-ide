@@ -1,0 +1,131 @@
+package dev.sluide.jsonschema.walk
+
+import dev.sluide.jsonschema.SchemaHover
+import dev.sluide.jsonyaml.JsonDialect
+import dev.sluide.jsonyaml.JsonTrees
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+/** Hover Markdown from a schema; the offset is marked with `‸` in the text. */
+class SchemaHoverTest {
+    private fun hover(
+        schema: String,
+        marked: String,
+        yaml: Boolean = false,
+    ): String? {
+        val (store, ref) = FakeSchemas.single(schema)
+        val offset = marked.indexOf('‸')
+        val text = marked.removeRange(offset, offset + 1)
+        val doc =
+            (if (yaml) JsonTrees.yaml(text) { false } else JsonTrees.json(text, JsonDialect.JSONC) { false })!!.first()
+        return SchemaHover.at(store, ref, doc, offset)?.markdown
+    }
+
+    private val full =
+        j(
+            """{'properties':{'name':{'title':'Name','description':'The <b>name</b>.','type':'string','default':'x',
+            'enum':['a','b']},'plain':{'type':'integer'},'bare':{}}}""",
+        )
+
+    @Test
+    fun `a key shows title, description, type, default, allowed values and the schema`() {
+        val expected = "**Name**\n\nThe name.\n\nType: enum\n\nDefault: x\n\nAllowed: a, b\n\nSchema: Fake"
+        assertEquals(expected, hover(full, j("""{'na‸me':'a'}""")))
+    }
+
+    @Test
+    fun `the value of the member gives the same text as its key`() {
+        val expected = "**Name**\n\nThe name.\n\nType: enum\n\nDefault: x\n\nAllowed: a, b\n\nSchema: Fake"
+        assertEquals(expected, hover(full, j("""{'name':'‸a'}""")))
+        assertEquals(expected, hover(full, "name: ‸a", yaml = true))
+        assertEquals(expected, hover(full, "na‸me: a", yaml = true))
+    }
+
+    @Test
+    fun `the range of a key is its token and the range of a value ends before the comma`() {
+        val integer = "**plain**\n\nType: integer\n\nSchema: Fake"
+        assertEquals(integer, hover(full, j("""{‸'plain':1}""")))
+        assertEquals(integer, hover(full, j("""{'plain':‸1}""")))
+        assertNull(hover(full, j("""{'plain':1‸,'zzz':2}""")))
+    }
+
+    @Test
+    fun `without a title the key name is the bold line and a key that says nothing gives null`() {
+        assertEquals("**plain**\n\nType: integer\n\nSchema: Fake", hover(full, j("""{'pl‸ain':1}""")))
+        assertNull(hover(full, j("""{'ba‸re':1}""")))
+        assertNull(hover(full, j("""{'un‸known':1}""")))
+    }
+
+    @Test
+    fun `at most 20 allowed values are listed and the rest is marked`() {
+        val values = (1..25).joinToString(",") { "'v$it'" }
+        val schema = j("""{'properties':{'e':{'enum':[$values]}}}""")
+        val shown = (1..20).joinToString(", ") { "v$it" }
+        assertEquals("**e**\n\nType: enum\n\nAllowed: $shown, …\n\nSchema: Fake", hover(schema, j("""{'‸e':'v1'}""")))
+        val exact = j("""{'properties':{'e':{'enum':[${(1..20).joinToString(",") { "'v$it'" }}]}}}""")
+        assertEquals("**e**\n\nType: enum\n\nAllowed: $shown\n\nSchema: Fake", hover(exact, j("""{'‸e':'v1'}""")))
+    }
+
+    @Test
+    fun `defaults that are numbers, booleans or containers are written as JSON`() {
+        val schema = j("""{'properties':{'n':{'default':5},'o':{'default':{'a':[1,'b']}},'t':{'default':true}}}""")
+        assertEquals("**n**\n\nDefault: 5\n\nSchema: Fake", hover(schema, j("""{'‸n':1}""")))
+        assertEquals("**o**\n\nDefault: {\"a\":[1,\"b\"]}\n\nSchema: Fake", hover(schema, j("""{'‸o':1}""")))
+        assertEquals("**t**\n\nDefault: true\n\nSchema: Fake", hover(schema, j("""{'‸t':1}""")))
+    }
+
+    @Test
+    fun `nested keys and array items are found by their path`() {
+        val schema =
+            j(
+                """{'properties':{'list':{'items':{'properties':{'id':{'description':'The id.'}}}},
+                'obj':{'properties':{'inner':{'description':'Inner.'}}}}}""",
+            )
+        assertEquals("**id**\n\nThe id.\n\nSchema: Fake", hover(schema, j("""{'list':[{'‸id':1}]}""")))
+        assertEquals("**inner**\n\nInner.\n\nSchema: Fake", hover(schema, j("""{'obj':{'inner':‸1}}""")))
+        assertEquals("**inner**\n\nInner.\n\nSchema: Fake", hover(schema, "obj:\n  inner: ‸1", yaml = true))
+        assertEquals("**id**\n\nThe id.\n\nSchema: Fake", hover(schema, "list:\n  - id: ‸1", yaml = true))
+    }
+
+    @Test
+    fun `a scalar array item shows the schema of its index and the space inside an object shows the member`() {
+        val schema =
+            j(
+                """{'properties':{'l':{'description':'List.','items':{'description':'Item.'}},
+                'o':{'description':'Obj.','properties':{}}}}""",
+            )
+        assertEquals("**l**\n\nItem.\n\nSchema: Fake", hover(schema, j("""{'l':[‸1]}""")))
+        assertEquals("**o**\n\nObj.\n\nType: object\n\nSchema: Fake", hover(schema, j("""{'o':{ ‸ }}""")))
+        assertEquals("**l**\n\nList.\n\nType: array\n\nSchema: Fake", hover(schema, j("""{'l':[1,‸ 2]}""")))
+    }
+
+    @Test
+    fun `the root shows its title and nothing outside the document is described`() {
+        val schema = j("""{'title':'Config','description':'Root.','properties':{'a':{}}}""")
+        assertEquals("**Config**\n\nRoot.\n\nType: object\n\nSchema: Fake", hover(schema, j("""{‸ 'a':1}""")))
+        assertNull(hover(schema, j("""{'a':1}‸""")))
+        assertNull(hover(j("""{'properties':{'a':{}}}"""), j("""{‸ 'a':1}""")))
+    }
+
+    @Test
+    fun `an unavailable schema gives null`() {
+        val (store, _) = FakeSchemas.single("{}")
+        val doc = JsonTrees.json("{\"a\":1}", JsonDialect.JSONC) { false }!!.first()
+        assertNull(SchemaHover.at(store, FakeSchemas.ref("https://x.test/none.json"), doc, 2))
+    }
+
+    @Test
+    fun `a bundled schema describes the type key of package json`() {
+        val ref = FakeSchemas.bundled("package.json")
+        val text = "{\"type\": \"module\"}"
+        val doc = JsonTrees.json(text, JsonDialect.JSONC) { false }!!.first()
+        val markdown = SchemaHover.at(FakeSchemas.real, ref, doc, 3)!!.markdown
+        assertEquals(
+            true,
+            markdown.startsWith("**type**\n\nWhen set to \"module\"") &&
+                markdown.endsWith("Default: commonjs\n\nAllowed: commonjs, module\n\nSchema: package.json"),
+            markdown,
+        )
+    }
+}
