@@ -38,8 +38,9 @@ internal class SchemaIndex private constructor(
     fun effectiveBase(
         base: String,
         node: JsonNode,
+        resource: SchemaResource,
     ): String {
-        val id = idOf(node) ?: return base
+        val id = idOf(node, resource.legacy) ?: return base
         return if (id.startsWith("#")) base else resolveUri(base, id) ?: base
     }
 
@@ -135,7 +136,7 @@ internal class SchemaIndex private constructor(
             }
             val own = SchemaScope(node, base, resource)
             var inner = base
-            val id = idOf(node)
+            val id = idOf(node, resource.legacy)
             if (id != null && id.startsWith("#")) {
                 registry.putIfAbsent(strip(base) + id, own)
             } else if (id != null) {
@@ -166,9 +167,12 @@ internal class SchemaIndex private constructor(
         private val NAME_MAPS =
             setOf("properties", "patternProperties", "\$defs", "definitions", "dependentSchemas", "dependencies")
 
-        /** The `$id` of a schema node, or the `id` of a draft-04 one; null when it is no string. */
-        private fun idOf(node: JsonNode): String? {
-            for (key in ID_KEYS) {
+        /** The `$id` of a schema node, or, in a [legacy] resource, its `id` (draft-04); null when it is no string. */
+        private fun idOf(
+            node: JsonNode,
+            legacy: Boolean,
+        ): String? {
+            for (key in if (legacy) ID_KEYS else ID_KEYS.take(1)) {
                 val id = node.get(key)
                 if (id != null && id.isString) return id.stringValue()
             }

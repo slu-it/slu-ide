@@ -490,4 +490,17 @@ class SchemaWalkerEdgeTest {
         // the text behind a cached index is not read again, so a change that bumps no generation is not seen
         assertSame(first, SchemaIndexes.of(store, ref))
     }
+
+    @Test
+    fun `an id annotation of a 2020-12 schema opens no resource`() {
+        val schema =
+            j(
+                """{'§schema':'https://json-schema.org/draft/2020-12/schema',
+                'properties':{'a':{'id':'https://x.test/sub.json','§defs':{'in':{'title':'Inner'}},
+                'properties':{'p':{'§ref':'#/§defs/in'}}},'b':{'§ref':'https://x.test/sub.json'}},
+                '§defs':{'in':{'title':'Outer'}}}""",
+            )
+        assertEquals(listOf("Outer"), titles(schema, listOf(key("a"), key("p"))))
+        assertEquals(emptyList<String>(), titles(schema, listOf(key("b"))))
+    }
 }

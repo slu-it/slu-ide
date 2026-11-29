@@ -37,8 +37,8 @@ internal class SchemaWalker(
      * The nodes that apply at [path] (empty when none does). With an [instance] (the document's root value), a
      * `oneOf`/`anyOf` branch whose string `const`/`enum` discriminator differs from the instance's member is left out;
      * only what the branch requires counts (reached through `$ref` and `allOf`), not its conditions or alternatives.
-     * With [typing] (a value is being typed) the member named by the last key of [path] is not a discriminator: its
-     * text is unfinished.
+     * With [typing] (completion: the text at the caret is unfinished) the member named by the last key of [path] is
+     * not a discriminator; hover passes false.
      */
     fun schemasAt(
         path: List<PathSegment>,
@@ -58,10 +58,8 @@ internal class SchemaWalker(
                 if (leaf.annotationOnly) continue
                 for (child in children(leaf, segment)) {
                     for (expanded in expand(child, value, skipAt(depth + 1))) {
-                        if (next.none { it.node === expanded.node }) {
-                            next +=
-                                expanded
-                        }
+                        val known = next.any { it.node === expanded.node }
+                        if (!known) next.add(expanded)
                     }
                 }
             }
@@ -88,22 +86,14 @@ internal class SchemaWalker(
     ) {
         val node = scope.node
         if (!node.isObject || depth > MAX_DEPTH || out.size >= MAX_LEAVES) return
-        val base = index.effectiveBase(scope.base, node)
+        val base = index.effectiveBase(scope.base, node, scope.resource)
         if (!seen.add(node, base)) return
         val resource = scope.resource
         val ref = node.get("\$ref")?.takeIf { it.isString }?.stringValue()
         val ignoresSiblings = ref != null && resource.legacy
         out += SchemaScope(node, base, resource, annotationOnly = ignoresSiblings)
-        if (ref !=
-            null
-        ) {
-            index
-                .resolveRef(
-                    base,
-                    ref,
-                    resource,
-                )?.let { expand(it, instance, skip, out, seen, depth + 1, requirementsOnly) }
-        }
+        val target = ref?.let { index.resolveRef(base, it, resource) }
+        if (target != null) expand(target, instance, skip, out, seen, depth + 1, requirementsOnly)
         if (ignoresSiblings) return
 
         fun all(key: String) =
