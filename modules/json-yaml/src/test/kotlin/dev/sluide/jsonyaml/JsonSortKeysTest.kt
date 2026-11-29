@@ -26,9 +26,9 @@ class JsonSortKeysTest {
         input: String,
         expected: String,
     ) {
-        val data = JsonSortCanonical.of(input, JsonDialect.JSONC)
+        val data = JsonSortCanonical.of(input, JsonDialect.JSONC).hash
         assertNotNull(data)
-        assertEquals(data, JsonSortCanonical.of(expected, JsonDialect.JSONC))
+        assertEquals(data, JsonSortCanonical.of(expected, JsonDialect.JSONC).hash)
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
@@ -38,9 +38,9 @@ class JsonSortKeysTest {
         input: String,
         expected: String,
     ) {
-        val data = JsonSortCanonical.of(input, JsonDialect.LINES)
+        val data = JsonSortCanonical.of(input, JsonDialect.LINES).hash
         assertNotNull(data)
-        assertEquals(data, JsonSortCanonical.of(expected, JsonDialect.LINES))
+        assertEquals(data, JsonSortCanonical.of(expected, JsonDialect.LINES).hash)
     }
 
     @ParameterizedTest(name = "[{index}] {0}")
@@ -263,6 +263,66 @@ class JsonSortKeysTest {
                     "a line comment that moves to the end keeps the line break behind it",
                     "{\n \"c\": 1, // k\n \"a\": 2\n}",
                     "{\n \"a\": 2,\n \"c\": 1 // k\n}",
+                ),
+                Arguments.of(
+                    "a comment deeper than the next key trails the member above it",
+                    "{\n  \"b\": 1,\n    // deeper\n  \"a\": 2\n}",
+                    "{\n  \"a\": 2,\n  \"b\": 1\n    // deeper\n}",
+                ),
+                Arguments.of(
+                    "a block comment before the comma trails, with the next key on the line",
+                    "{\"b\": 1 /* b */, \"a\": 2}",
+                    "{\"a\": 2, \"b\": 1 /* b */}",
+                ),
+                Arguments.of(
+                    "a block comment after the comma at the end of the line stays with its member",
+                    "{\n\"b\": 1, /* b */\n\"a\": 2\n}",
+                    "{\n\"a\": 2,\n\"b\": 1 /* b */\n}",
+                ),
+                Arguments.of(
+                    "a block comment that spans lines before the key leads it",
+                    "{\"b\": 1, /* x */ /* multi\nline */ \"a\": 2}",
+                    "{/* x */ /* multi\nline */ \"a\": 2, \"b\": 1}",
+                ),
+                Arguments.of(
+                    "one block comment trails, the next one on its line leads",
+                    "{\n\"b\": 1, /* x */\n/* y */ \"a\": 2\n}",
+                    "{\n/* y */ \"a\": 2,\n\"b\": 1 /* x */\n}",
+                ),
+                Arguments.of(
+                    "a line comment moves to the end in front of a line break",
+                    "{\n  \"b\": 1, // b\n  \"a\": 2\n}",
+                    "{\n  \"a\": 2,\n  \"b\": 1 // b\n}",
+                ),
+                Arguments.of(
+                    "a line comment moves to the end in front of a space and the bracket",
+                    "{\n  \"b\": 1, // b\n  \"a\": 2 }",
+                    "{\n  \"a\": 2,\n  \"b\": 1 // b\n }",
+                ),
+                Arguments.of(
+                    "a deeper comma on its own line stays in the gap",
+                    "{\n  \"b\": 1\n    ,\n  \"a\": 2\n}",
+                    "{\n  \"a\": 2,\n    \n  \"b\": 1\n}",
+                ),
+                Arguments.of(
+                    "a deeper comment behind a blank line stays in the gap",
+                    "{\n  \"b\": 1,\n\n    // deeper\n  \"a\": 2\n}",
+                    "{\n  \"a\": 2,\n\n    // deeper\n  \"b\": 1\n}",
+                ),
+                Arguments.of(
+                    "two deeper comments in a row trail the member above",
+                    "{\n  \"b\": 1,\n    // d1\n    // d2\n  \"a\": 2\n}",
+                    "{\n  \"a\": 2,\n  \"b\": 1\n    // d1\n    // d2\n}",
+                ),
+                Arguments.of(
+                    "a comment deeper by tabs trails the member above",
+                    "{\n\t\"b\": 1,\n\t\t// deeper\n\t\"a\": 2\n}",
+                    "{\n\t\"a\": 2,\n\t\"b\": 1\n\t\t// deeper\n}",
+                ),
+                Arguments.of(
+                    "a block comment over two lines trails, a deeper line comment follows it",
+                    "{\n  \"b\": 1, /* x\n  y */\n    // deeper\n  \"a\": 2\n}",
+                    "{\n  \"a\": 2,\n  \"b\": 1 /* x\n  y */\n    // deeper\n}",
                 ),
                 Arguments.of("already sorted", """{"a": 1, "b": 2}""", """{"a": 1, "b": 2}"""),
             )

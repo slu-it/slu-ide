@@ -41,6 +41,8 @@ class KeyOrderTest {
         "a8,a9",
         "a9b,a10",
         "0,00",
+        "a1:,a1a",
+        "a1/,a1a",
     )
     fun `the first key sorts before the second`(
         first: String,

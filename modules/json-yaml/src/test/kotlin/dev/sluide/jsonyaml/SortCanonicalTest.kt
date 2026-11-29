@@ -14,7 +14,7 @@ class SortCanonicalTest {
     private fun json(
         text: String,
         dialect: JsonDialect = JsonDialect.JSONC,
-    ) = JsonSortCanonical.of(text, dialect)
+    ) = JsonSortCanonical.of(text, dialect).hash
 
     private fun yaml(text: String) = YamlCanonical.of(text)?.result()
 
@@ -77,6 +77,7 @@ class SortCanonicalTest {
         val data = yaml("# c\na: 1\nb: [x, {y: 2, z: 3}] # t\n")
         assertNotNull(data)
         assertEquals(data, yaml("b: [x, {z: 3, y: 2}]\na: 1\n"))
+        assertEquals(yaml("a: 1\n"), yaml("---\na: 1\n...\n"))
     }
 
     @ParameterizedTest(name = "[{index}] {0} differs from {1}")
@@ -98,9 +99,12 @@ class SortCanonicalTest {
             "a: !!seq [1]|a: [1]",
             "a: [1, 2]|a: [2, 1]",
             "a: 1\\nb: 1|a: 1",
+            "q: &x\\n  r: &y\\n    b: *x|q: &x\\n  r: &y\\n    b: *y",
+            "a: &x\\n  b: &y\\n    c: &z\\n      d: *x|a: &x\\n  b: &y\\n    c: &z\\n      d: *y",
+            "a: &x\\n  b: &y\\n    c: &z\\n      d: *y|a: &x\\n  b: &y\\n    c: &z\\n      d: *z",
+            "a: &x\\n  b: &y\\n    c: &z\\n      d: *x|a: &x\\n  b: &y\\n    c: &z\\n      d: *z",
             "a: &x 1\\nb: *x|a: &x 1\\nb: 1",
             "a: &x 1\\nb: &y 2\\nc: *x|a: &x 1\\nb: &y 2\\nc: *y",
-            "a: 1|---\\na: 1",
             "a: 1|---\\na: 1\\n---\\na: 1",
             "%YAML 1.1\\n---\\na: 1|---\\na: 1",
             "%TAG !e! tag:e,2000:\\n---\\na: !e!x 1|---\\na: !x 1",
@@ -173,5 +177,25 @@ class SortCanonicalTest {
         assertEquals(false, whole?.stopped)
         val stopped = YamlCanonical.of(text) { true }
         assertEquals(true, stopped?.stopped)
+    }
+
+    @Test
+    fun `JSON fingerprints texts of more than 1024 tokens and stops at a cancel`() {
+        val big = (1..3000).joinToString(",", "[", "]")
+        assertNotNull(json(big))
+        val stopped = JsonSortCanonical.of(big, JsonDialect.JSONC) { true }
+        assertEquals(true, stopped.stopped)
+        assertNull(stopped.hash)
+        val lines = "$big\n$big\n"
+        assertNotNull(json(lines, JsonDialect.LINES))
+        val linesStopped = JsonSortCanonical.of(lines, JsonDialect.LINES) { true }
+        assertEquals(true, linesStopped.stopped)
+        assertNull(linesStopped.hash)
+    }
+
+    @Test
+    fun `YAML fingerprints texts of more than 1024 events`() {
+        assertNotNull(yaml("- 1\n".repeat(3000)))
+        assertEquals(false, YamlCanonical.of("- 1\n".repeat(3000))?.stopped)
     }
 }

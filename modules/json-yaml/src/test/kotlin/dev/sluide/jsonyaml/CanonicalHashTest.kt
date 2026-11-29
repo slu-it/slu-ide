@@ -263,4 +263,104 @@ class CanonicalHashTest {
             },
         )
     }
+
+    @Test
+    fun `duplicate keys keep their order, as the last one wins`() {
+        val firstOne =
+            fingerprint {
+                mapping {
+                    leaf("k")
+                    leaf("1")
+                    leaf("k")
+                    leaf("2")
+                }
+            }
+        val firstTwo =
+            fingerprint {
+                mapping {
+                    leaf("k")
+                    leaf("2")
+                    leaf("k")
+                    leaf("1")
+                }
+            }
+        assertNotEquals(firstOne, firstTwo)
+        assertEquals(
+            fingerprint {
+                mapping {
+                    leaf("k")
+                    leaf("1")
+                    leaf("j")
+                    leaf("0")
+                    leaf("k")
+                    leaf("2")
+                }
+            },
+            fingerprint {
+                mapping {
+                    leaf("j")
+                    leaf("0")
+                    leaf("k")
+                    leaf("1")
+                    leaf("k")
+                    leaf("2")
+                }
+            },
+        )
+        assertNotEquals(
+            fingerprint {
+                mapping {
+                    leaf("k")
+                    leaf("1")
+                    leaf("j")
+                    leaf("0")
+                    leaf("k")
+                    leaf("2")
+                }
+            },
+            fingerprint {
+                mapping {
+                    leaf("k")
+                    leaf("2")
+                    leaf("j")
+                    leaf("0")
+                    leaf("k")
+                    leaf("1")
+                }
+            },
+        )
+    }
+
+    @Test
+    fun `a million different leaves give a million different fingerprints`() {
+        val seen = HashSet<Long>()
+        for (i in 0 until 1_000_000) seen += fingerprint { leaf("k$i") }
+        assertEquals(1_000_000, seen.size)
+    }
+
+    @Test
+    fun `three duplicate keys keep their order`() {
+        assertNotEquals(
+            fingerprint {
+                mapping {
+                    leaf("k")
+                    leaf("1")
+                    leaf("k")
+                    leaf("2")
+                    leaf("k")
+                    leaf("3")
+                }
+            },
+            fingerprint {
+                mapping {
+                    leaf("k")
+                    leaf("1")
+                    leaf("k")
+                    leaf("3")
+                    leaf("k")
+                    leaf("2")
+                }
+            },
+        )
+    }
 }

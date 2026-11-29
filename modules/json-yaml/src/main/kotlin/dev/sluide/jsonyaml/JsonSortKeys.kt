@@ -38,33 +38,16 @@ internal class JsonSortKeys(
         val builder = FormatBuilder(maxLength)
         if (!SortPlan.write(SortPlan.region(span.start, span.end, walk.roots), text, builder, cancelled)) return null
         val built = tamper(builder.toString())
-        return FormatFinish.finish(
-            "Sort Keys",
-            text,
-            span.start,
-            span.end,
-            built,
-            caret,
-            keepsData = { sameData(text.substring(span.start, span.end), it, dialect) },
-            anchor = { at ->
-                val member = tracker.member
-                if (member == null) {
-                    CaretAnchor(FormatCaret.nonWhitespace(text, span.start, at))
-                } else {
-                    ContainerPlan.anchor(member, built, at)
-                }
-            },
-        )
-    }
-
-    /** The re-check: [result] holds the data of [input], comments and the order of keys apart. */
-    private fun sameData(
-        input: String,
-        result: String,
-        dialect: JsonDialect,
-    ): Boolean {
-        val expected = JsonSortCanonical.of(input, dialect) ?: return false
-        return expected == JsonSortCanonical.of(result, dialect)
+        val anchor = { at: Int -> ContainerPlan.anchor(tracker.member, built, text, span.start, at) }
+        // Unchanged needs no re-check: ask the common end first, without one
+        val probe = FormatFinish.finish("Sort Keys", text, span.start, span.end, built, caret, { true }, anchor)
+        if (probe == FormatOutcome.Unchanged) return probe
+        val input = JsonSortCanonical.of(text.substring(span.start, span.end), dialect, cancelled)
+        val output = JsonSortCanonical.of(built, dialect, cancelled)
+        if (input.stopped || output.stopped) return null
+        // JsonScope parsed the input, so its fingerprint exists; the guard keeps two unparsable texts from matching
+        val keepsData = { _: String -> input.hash != null && output.hash == input.hash }
+        return FormatFinish.finish("Sort Keys", text, span.start, span.end, built, caret, keepsData, anchor)
     }
 
     private sealed interface Region {

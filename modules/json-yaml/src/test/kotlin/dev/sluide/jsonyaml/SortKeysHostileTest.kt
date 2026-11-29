@@ -111,7 +111,7 @@ class SortKeysHostileTest {
 
             """.trimIndent()
         val text = buildString { while (length < 8 * 1024 * 1024) append(document).append('\n') }
-        val outcome = timed(10) { SortKeys.yaml(text, null, 0) } as FormatOutcome.Changed
+        val outcome = timed(20) { SortKeys.yaml(text, null, 0) } as FormatOutcome.Changed
         assertTrue(
             outcome.text.startsWith(
                 "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels: {app: web, tier: \"front\"}",

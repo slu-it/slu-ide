@@ -103,7 +103,10 @@ internal class YamlSortModel(
         val position = next()
         val start = offsets.offset(event.startMark)
         val end = offsets.offset(event.endMark)
-        leaf(position, start, YamlSortText.trimTrailingBlanks(text, start, end), event)
+        val block = event.scalarStyle == ScalarStyle.LITERAL || event.scalarStyle == ScalarStyle.FOLDED
+        val trimmed = YamlSortText.trimTrailingBlanks(text, start, end)
+        val keep = block && YamlSortText.keepsBlankLines(text, start)
+        leaf(position, start, if (keep) YamlSortText.keepBlankLinesEnd(text, trimmed, end) else trimmed, event)
     }
 
     private fun leaf(

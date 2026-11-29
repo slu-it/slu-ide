@@ -181,13 +181,22 @@ internal object ContainerPlan {
         to: Int,
     ) = from < to && (text[from] == '\n' || text[from] == '\r')
 
-    /** The caret anchor for [member], which moved: the characters before its new start and the offset inside it. */
+    /**
+     * The caret anchor: for a [member] that was written in the result, the characters before its new start and the
+     * offset inside it; else (no member, or one outside the sorted region) the significant characters before [caret]
+     * in `text[from, caret)`.
+     */
     fun anchor(
-        member: SortMember,
+        member: SortMember?,
         built: String,
+        text: String,
+        from: Int,
         caret: Int,
     ): CaretAnchor {
-        val placed = checkNotNull(member.placed)
+        val placed = member?.placed
+        if (member == null || placed == null || placed.outStart < 0) {
+            return CaretAnchor(FormatCaret.nonWhitespace(text, from, caret))
+        }
         val inside =
             when {
                 !member.commaMode || caret <= member.valueEnd -> {

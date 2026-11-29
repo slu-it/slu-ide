@@ -79,9 +79,39 @@ class YamlSortKeysGuardsTest {
     }
 
     @Test
-    fun `an anchor redefined before the alias still counts`() {
+    fun `refuses to move a clip block scalar to the end of a text without a final line break`() {
+        // the scalar would lose its last line break: a known limit
+        assertEquals(refused, SortKeys.yaml("b: |\n  text\na: 1", null, 0))
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("anchorRedefinitions")
+    fun `refuses when sorting would change which node an alias reads inside an anchored collection`(
+        name: String,
+        text: String,
+    ) {
+        assertEquals(refused, SortKeys.yaml(text, null, 0))
+    }
+
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("selfReferences")
+    fun `refuses to check an alias to an anchor whose collection refers back to an outer anchor`(
+        name: String,
+        text: String,
+    ) {
+        val message = "Sort Keys can't check aliases to self-referencing anchors; nothing was changed."
+        assertEquals(FormatOutcome.Refused(message), SortKeys.yaml(text, null, 0))
+    }
+
+    @Test
+    fun `refuses when sorting would move a redefined anchor of a collection past its alias`() {
+        assertEquals(refused, SortKeys.yaml("c: &x [1]\nb: &x [2]\nd: *x\n", null, 0))
+    }
+
+    @Test
+    fun `refuses when sorting would move a redefined anchor past the alias that reads it`() {
         val text = "c: &x 1\nb: &x 2\nd: *x\n"
-        assertEquals(FormatOutcome.Changed(0, 22, "b: &x 2\nc: &x 1\nd: *x\n", 8), SortKeys.yaml(text, null, 0))
+        assertEquals(refused, SortKeys.yaml(text, null, 0))
     }
 
     @Test
@@ -184,14 +214,41 @@ class YamlSortKeysGuardsTest {
 
     companion object {
         @JvmStatic
+        fun selfReferences(): Stream<Arguments> {
+            val twice = "c: &x\n  m: 1\n  r: &y\n    b: *x\nb: &x\n  m: 2\n  r: &y\n    b: *x\n"
+            return Stream.of(
+                Arguments.of("two collections that point to different outer anchors", twice + "d: *y\n"),
+                Arguments.of("read through a merge key", twice + "d:\n  <<: *y\n"),
+                Arguments.of(
+                    "in sequences",
+                    "c: &x\n  - 1\n  - &y [*x]\nb: &x\n  - 2\n  - &y [*x]\nd: *y\n",
+                ),
+                Arguments.of("an anchor that refers to itself", "b: &y\n  k: *y\na:\n  c: &y\n    k: *y\nz: *y\n"),
+            )
+        }
+
+        @JvmStatic
+        fun anchorRedefinitions(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("in a flow mapping", "q: &x {b: &x 1, a: &x 2}\nz: *x\n"),
+                Arguments.of("in a block mapping", "q: &x\n  b: &x 1\n  a: &x 2\nz: *x\n"),
+                Arguments.of("behind a merge key", "base: &b\n  y: &b {k: 1}\n  x: &b {k: 2}\nuse:\n  <<: *b\n"),
+                Arguments.of("an alias to the collection itself", "p: &x 1\nq: &x\n  b: *x\n  a: &x 1\n"),
+            )
+
+        @JvmStatic
         fun tampers(): Stream<Arguments> =
             Stream.of(
                 Arguments.of("a value", "b: 1\na: 2\n", "a: 2\nb: 9\n"),
                 Arguments.of("values swapped between keys", "b: 1\na: 2\n", "a: 1\nb: 2\n"),
+                Arguments.of("two duplicate keys swapped", "b: 0\na: 1\na: 2\n", "a: 2\na: 1\nb: 0\n"),
+                Arguments.of("both undefined aliases swap names", "b: *p\na: *q\n", "a: *p\nb: *q\n"),
+                Arguments.of("three duplicates reordered", "b: 0\na: 1\na: 2\na: 3\n", "a: 1\na: 3\na: 2\nb: 0\n"),
                 Arguments.of("a dropped member", "b: 1\na: 2\n", "a: 2\n"),
                 Arguments.of("a scalar style", "b: 1\na: 2\n", "a: \"2\"\nb: 1\n"),
                 Arguments.of("a tag", "b: 1\na: 2\n", "a: !!str 2\nb: 1\n"),
                 Arguments.of("an anchor name", "b: &p 1\nc: *p\na: 2\n", "a: 2\nb: &q 1\nc: *q\n"),
+                Arguments.of("only the target of an alias", "d: &p 1\nb: &p 2\nc: *p\n", "b: &p 2\nd: &p 1\nc: *p\n"),
                 Arguments.of("a flow style", "b: [1]\na: 2\n", "a: 2\nb:\n  - 1\n"),
                 Arguments.of("a member moved into a nested mapping", "b: 1\na:\n  c: 2\n", "a:\n  c: 2\n  b: 1\n"),
                 Arguments.of("invalid text", "b: 1\na: 2\n", "a: [2\nb: 1\n"),

@@ -291,6 +291,24 @@ class SortKeysScopeAndCaretTest {
     }
 
     @Test
+    fun `a caret in a member the selection does not cover is counted, not followed`() {
+        val text = "z: 1\nm:\n  b: 1\n\n  a: 2\n"
+        val outcome = SortKeys.yaml(text, FormatScope(10, 22), 15) as FormatOutcome.Changed
+        assertEquals(18, outcome.caret)
+    }
+
+    @Test
+    fun `YAML sorts a text without a final line break when the selection reaches its end`() {
+        val text = "b: 1\na: &x 2\nc: *x"
+        assertEquals("a: &x 2\nb: 1\nc: *x", YamlSortKeysTest.sortedYaml(text, FormatScope(0, text.length)))
+    }
+
+    @Test
+    fun `YAML takes a selection that reaches past the root mapping for the whole text`() {
+        assertEquals("a: 2\nb: 1\n", YamlSortKeysTest.sortedYaml("b: 1\na: 2\n", FormatScope(0, 10)))
+    }
+
+    @Test
     fun `YAML replaces the whole flow mapping a selection covers`() {
         val text = "k: {b: 1, a: 2}\nz: 0\n"
         val outcome = SortKeys.yaml(text, scopeOf(text, "b: 1", "a: 2"), 0) as FormatOutcome.Changed
@@ -350,6 +368,17 @@ class SortKeysScopeAndCaretTest {
                     "right after the comma of a member that moves to the end",
                     """{"b": 1,| "a": 2}""",
                     """{"a": 2, "b": 1|}""",
+                ),
+                Arguments.of(
+                    "in a line comment behind the comma",
+                    "{\n\"b\": 1, // |note\n\"a\": 2\n}",
+                    "{\n\"a\": 2,\n\"b\": 1 // |note\n}",
+                ),
+                Arguments.of("between the value and a comma", """{"b": 1 |, "a": 2}""", """{"a": 2, "b": 1 |}"""),
+                Arguments.of(
+                    "in a block comment before the comma",
+                    """{"b": 1 /* |note */, "a": 2}""",
+                    """{"a": 2, "b": 1 /* |note */}""",
                 ),
                 Arguments.of(
                     "in a member inside a moved member",

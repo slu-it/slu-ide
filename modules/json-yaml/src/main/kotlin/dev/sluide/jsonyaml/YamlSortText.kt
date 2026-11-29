@@ -17,6 +17,36 @@ internal object YamlSortText {
         return q
     }
 
+    /** Whether the block scalar header at [start] (after any anchor or tag) has the keep indicator `+`. */
+    fun keepsBlankLines(
+        text: String,
+        start: Int,
+    ): Boolean {
+        var p = start
+        while (p < text.length && text[p] != '|' && text[p] != '>' && text[p] != '\n' && text[p] != '\r') p++
+        while (p < text.length && !text[p].isWhitespace()) {
+            if (text[p] == '+') return true
+            p++
+        }
+        return false
+    }
+
+    /**
+     * The end of a keep-chomped block scalar whose trimmed end is [trimmed] and whose end mark is [end]: its trailing
+     * blank lines belong to its value, so they stay in its slice, but not the last line break, which separates it from
+     * the next member as it separates any other member.
+     */
+    fun keepBlankLinesEnd(
+        text: String,
+        trimmed: Int,
+        end: Int,
+    ): Int {
+        var e = end
+        if (e > trimmed && text[e - 1] == '\n') e--
+        if (e > trimmed && text[e - 1] == '\r') e--
+        return e
+    }
+
     /** The index of the `?` of an explicit key whose key node starts at [keyStart], else [keyStart]. */
     fun explicitStart(
         text: String,
@@ -44,21 +74,24 @@ internal object YamlSortText {
         return true
     }
 
-    /** The start of the own-line comments directly above the key at [keyStart] (no blank line between), else it. */
+    /**
+     * The start of the own-line comments directly above the key at [keyStart] (no blank line between) and at its
+     * column, else it.
+     */
     fun attachedAbove(
         text: String,
         keyStart: Int,
     ): Int {
         var lineStart = text.lastIndexOf('\n', keyStart - 1) + 1
+        val lineStartOfKey = lineStart
         for (i in lineStart until keyStart) if (text[i] != ' ' && text[i] != '\t') return keyStart
         var attach = keyStart
         while (lineStart > 0) {
-            var previousEnd = lineStart - 1
-            if (previousEnd > 0 && text[previousEnd - 1] == '\r') previousEnd--
+            val previousEnd = lineStart - 1
             val previousStart = text.lastIndexOf('\n', previousEnd - 1) + 1
             var q = previousStart
             while (q < previousEnd && (text[q] == ' ' || text[q] == '\t')) q++
-            if (q >= previousEnd || text[q] != '#') break
+            if (q >= previousEnd || text[q] != '#' || q - previousStart != keyStart - lineStartOfKey) break
             attach = q
             lineStart = previousStart
         }

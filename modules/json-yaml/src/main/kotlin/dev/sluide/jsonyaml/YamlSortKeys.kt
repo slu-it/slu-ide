@@ -57,17 +57,15 @@ internal class YamlSortKeys(
         val builder = FormatBuilder(maxLength)
         if (!SortPlan.write(SortPlan.region(start, end, nested), text, builder, cancelled)) return null
         val built = tamper(builder.toString())
-        val anchor = { at: Int ->
-            val member = tracker.member
-            if (member == null) {
-                CaretAnchor(FormatCaret.nonWhitespace(text, start, at))
-            } else {
-                ContainerPlan.anchor(member, built, at)
-            }
-        }
+        val anchor = { at: Int -> ContainerPlan.anchor(tracker.member, built, text, start, at) }
         // Unchanged needs none of the checks: ask the common end first, without a re-check
         val probe = FormatFinish.finish("Sort Keys", text, start, end, built, caret, { true }, anchor)
         if (probe == FormatOutcome.Unchanged) return probe
+        if (input.readsSelfReference) {
+            return FormatOutcome.Refused(
+                "Sort Keys can't check aliases to self-referencing anchors; nothing was changed.",
+            )
+        }
         val output = YamlCanonical.of(text.substring(0, start) + built + text.substring(end), cancelled)
         if (output != null && output.stopped) return null
         if (output != null) aliasBeforeAnchor(input, output)?.let { return it }
@@ -87,13 +85,8 @@ internal class YamlSortKeys(
         for (name in input.undefinedAliases) before.merge(name, 1, Int::plus)
         for (name in output.undefinedAliases) {
             val left = before[name] ?: 0
-            if (left >
-                0
-            ) {
-                before[name] = left - 1
-            } else {
-                return FormatOutcome.Refused("Sorting would put *$name before &$name.")
-            }
+            val refusal = FormatOutcome.Refused("Sorting would put *$name before &$name.")
+            if (left > 0) before[name] = left - 1 else return refusal
         }
         return null
     }

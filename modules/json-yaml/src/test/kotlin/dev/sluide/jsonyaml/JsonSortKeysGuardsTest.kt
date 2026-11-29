@@ -30,6 +30,11 @@ class JsonSortKeysGuardsTest {
     }
 
     @Test
+    fun `refuses when a step swaps two duplicate keys`() {
+        assertEquals(refused, sort("""{"b": 1, "a": 1, "a": 2}""", { """{"a": 2, "a": 1, "b": 1}""" }))
+    }
+
+    @Test
     fun `refuses when a step swaps two values between the keys`() {
         assertEquals(refused, sort("""{"b": 1, "a": 2}""", { """{"a": 1, "b": 2}""" }))
     }
@@ -207,5 +212,45 @@ class JsonSortKeysGuardsTest {
             var n = 0
             assertNull(SortKeys.json(text, JsonDialect.LINES, null, 0) { ++n == cancelAt }, "poll $cancelAt")
         }
+    }
+
+    @Test
+    fun `the re-check can be cancelled`() {
+        val text = (1..3000).joinToString(",", "[", "]") { """{"b": $it, "a": 0}""" }
+        var built = false
+        val outcome =
+            JsonSortKeys(tamper = {
+                built = true
+                it
+            }).sort(text, JsonDialect.JSONC, null, 0) { built }
+        assertNull(outcome)
+    }
+
+    @Test
+    fun `a cancel in the line loop wins over an error on a later line with a selection`() {
+        val text = (1..1100).joinToString("\n") { "1" } + "\n[1 2]"
+        var n = 0
+        assertNull(SortKeys.json(text, JsonDialect.LINES, FormatScope(0, 1), 0) { ++n == 2 })
+    }
+
+    @Test
+    fun `a sorted selection inside a bigger text is unchanged without a re-check`() {
+        val sorted = (1..3000).joinToString(",", "{", "}") { "\"k%04d\":0".format(it) }
+        val text = "[0, $sorted]"
+        val at = text.indexOf("\"k0100\"")
+        var built = false
+        val outcome =
+            JsonSortKeys(tamper = {
+                built = true
+                it
+            }).sort(text, JsonDialect.JSONC, FormatScope(at, at + 3), 0) { built }
+        assertEquals(FormatOutcome.Unchanged, outcome)
+    }
+
+    @Test
+    fun `a cancel in the line loop wins over an error on the very next line`() {
+        val text = (1..1024).joinToString("\n") { "1" } + "\n[1 2]"
+        var n = 0
+        assertNull(SortKeys.json(text, JsonDialect.LINES, FormatScope(0, 1), 0) { ++n == 2 })
     }
 }

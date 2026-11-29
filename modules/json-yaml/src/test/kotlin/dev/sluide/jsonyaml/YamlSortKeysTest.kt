@@ -240,6 +240,26 @@ class YamlSortKeysTest {
                     "a: 1\nb: >-\n  fold\n  more\n",
                 ),
                 row(
+                    "a keep-chomped block scalar keeps its trailing blank lines",
+                    "b: |+\n  text\n\na: 1\n",
+                    "a: 1\nb: |+\n  text\n\n",
+                ),
+                row(
+                    "a keep-chomped block scalar in the middle",
+                    "c: 1\nb: >+\n  text\n\n\na: 1\n",
+                    "a: 1\nb: >+\n  text\n\n\nc: 1\n",
+                ),
+                row(
+                    "a keep-chomped block scalar without a blank line",
+                    "b: |+\n  text\na: 1\n",
+                    "a: 1\nb: |+\n  text\n",
+                ),
+                row(
+                    "a keep-chomped block scalar with CRLF",
+                    "b: |+\r\n  text\r\n\r\na: 1\r\n",
+                    "a: 1\r\nb: |+\r\n  text\r\n\r\n",
+                ),
+                row(
                     "an empty block scalar",
                     "b: |\n\na: 1\n",
                     "a: 1\n\nb: |\n",
@@ -300,6 +320,61 @@ class YamlSortKeysTest {
                     "m:\n  0: 3\n  !!str <<: 2\n  b: 1\n",
                 ),
                 row(
+                    "a comment deeper than the next key trails the member above it",
+                    "spec:\n  replicas: 1\n  # image: old\nmetadata:\n  name: x\n",
+                    "metadata:\n  name: x\nspec:\n  replicas: 1\n  # image: old\n",
+                ),
+                row(
+                    "a comment at the end of a nested block trails its member",
+                    "b:\n  x: 1\n  # end of b\na: 2\n",
+                    "a: 2\nb:\n  x: 1\n  # end of b\n",
+                ),
+                row(
+                    "a comment deeper than the first key stays at the start",
+                    "m:\n    # about b\n  b: 1\n  a: 2\n",
+                    "m:\n    # about b\n  a: 2\n  b: 1\n",
+                ),
+                row(
+                    "a comment shallower than the key below it stays in place",
+                    "m:\n  b: 1\n# c\n  a: 2\n",
+                    "m:\n  a: 2\n# c\n  b: 1\n",
+                ),
+                row(
+                    "a flow member whose comment is deeper than the next key",
+                    "{\n  b: 1,\n    # deeper\n  a: 2\n}\n",
+                    "{\n  a: 2,\n  b: 1\n    # deeper\n}\n",
+                ),
+                row(
+                    "a comment above the first member of a flow mapping moves with it",
+                    "{\n  # about b\n  b: 1,\n  a: 2\n}\n",
+                    "{\n  a: 2,\n  # about b\n  b: 1\n}\n",
+                ),
+                row(
+                    "a comment at the column of a key that follows a dash is not above that key",
+                    "  # c\n- b: 1\n  a: 2\n",
+                    "  # c\n- a: 2\n  b: 1\n",
+                ),
+                row(
+                    "a recursive alias sorts without changing the data",
+                    "q: &x\n  b: *x\n  a: 1\n",
+                    "q: &x\n  a: 1\n  b: *x\n",
+                ),
+                row(
+                    "a collection that is not recursive stays checkable after a recursive one",
+                    "q: &x\n  b: *x\n  a: 1\nr: &y [1]\ns: *y\n0: 0\n",
+                    "0: 0\nq: &x\n  a: 1\n  b: *x\nr: &y [1]\ns: *y\n",
+                ),
+                row(
+                    "eight deeper comments in a row trail the member above",
+                    "b: 1\n" + "  # c\n".repeat(8) + "a: 2\n",
+                    "a: 2\nb: 1\n" + "  # c\n".repeat(8),
+                ),
+                row(
+                    "a deeper comment behind a blank line stays in the gap",
+                    "b: 1\n\n  # c\na: 2\n",
+                    "a: 2\n\n  # c\nb: 1\n",
+                ),
+                row(
                     "directives and document markers stay",
                     "%YAML 1.2\n---\nb: 1\na: 2\n...\n",
                     "%YAML 1.2\n---\na: 2\nb: 1\n...\n",
@@ -317,6 +392,7 @@ class YamlSortKeysTest {
                 Arguments.of("a sequence", "- b\n- a\n"),
                 Arguments.of("a flow sequence", "[b, a]\n"),
                 Arguments.of("one member", "a: 1\n"),
+                Arguments.of("a collection key among sorted-looking keys", "z: 1\n? [a]\n: 2\nb: 3\n"),
                 Arguments.of("empty documents", "---\n---\n"),
                 Arguments.of("non-scalar keys that are in order", "? [b]\n: 1\n? [a]\n: 2\n"),
             )

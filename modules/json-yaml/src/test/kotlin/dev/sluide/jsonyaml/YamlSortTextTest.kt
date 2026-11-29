@@ -47,6 +47,26 @@ class YamlSortTextTest {
         assertEquals(expected, YamlSortText.attachedAbove(text, keyStart))
     }
 
+    @ParameterizedTest(name = "[{index}] {0}")
+    @MethodSource("headers")
+    fun `finds the keep indicator in a block scalar header`(
+        name: String,
+        text: String,
+        expected: Boolean,
+    ) {
+        assertEquals(expected, YamlSortText.keepsBlankLines(text, 0))
+    }
+
+    @Test
+    fun `a keep-chomped scalar ends before its last line break`() {
+        assertEquals(4, YamlSortText.keepBlankLinesEnd("ab\n\n\nx", 2, 5))
+        assertEquals(2, YamlSortText.keepBlankLinesEnd("ab\nx", 2, 3))
+        assertEquals(4, YamlSortText.keepBlankLinesEnd("ab\r\n\r\nx", 2, 6))
+        assertEquals(2, YamlSortText.keepBlankLinesEnd("ab", 2, 2))
+        assertEquals(5, YamlSortText.keepBlankLinesEnd("ab\n  ", 2, 5))
+        assertEquals(4, YamlSortText.keepBlankLinesEnd("ab\n\nx", 4, 4))
+    }
+
     @Test
     fun `lineEnd stops at a line break or at the limit`() {
         assertEquals(2, YamlSortText.lineEnd("ab\ncd", 0, 5))
@@ -109,10 +129,33 @@ class YamlSortTextTest {
             )
 
         @JvmStatic
+        fun headers(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("keep", "|+\n  x", true),
+                Arguments.of("keep after an indentation indicator", ">2+\n  x", true),
+                Arguments.of("keep before the indentation indicator", "|+2\n  x", true),
+                Arguments.of("after an anchor and a tag", "&a !!str |+\n  x", true),
+                Arguments.of("clip", "|\n  x+", false),
+                Arguments.of("strip", ">-\n  x", false),
+                Arguments.of("a plus in the next line only", "|\n+x", false),
+                Arguments.of("a plus after a comment", "| # +\n  x", false),
+                Arguments.of("no header on the line", "plain+\n", false),
+                Arguments.of("a header on the next line is another scalar's", "plain\n|+\n", false),
+                Arguments.of("a lone carriage return ends the line", "plain\r|+\n", false),
+                Arguments.of("keep at the end of the text", "|+", true),
+                Arguments.of("a plain scalar up to the end of the text", "plain", false),
+                Arguments.of("a header without an indicator at the end of the text", "|", false),
+                Arguments.of("keep before a carriage return", "|+\r\n  x", true),
+            )
+
+        @JvmStatic
         fun explicitKeys(): Stream<Arguments> =
             Stream.of(
                 Arguments.of("at the start of the text", "? b\n: 1", 2, 0),
                 Arguments.of("after a dash", "- ? b", 4, 2),
+                Arguments.of("after a carriage return", "a: 1\r? b", 7, 5),
+                Arguments.of("after a dash and a tab", "-\t? b", 4, 2),
+                Arguments.of("after one letter", "x ? b", 4, 4),
                 Arguments.of("after two dashes", "- - ? b", 6, 4),
                 Arguments.of("at the start of a later line", "a: 1\n? b", 7, 5),
                 Arguments.of("indented", "  ? b", 4, 2),
@@ -132,11 +175,15 @@ class YamlSortTextTest {
         fun comments(): Stream<Arguments> =
             Stream.of(
                 Arguments.of("one comment", "# c\nb: 1", 4, 0),
+                Arguments.of("a lone question mark below", "# c\n?\n", 4, 0),
+                Arguments.of("a tab-indented comment and key", "\t# c\n\tb: 1", 6, 1),
                 Arguments.of("two comments", "# c1\n# c2\nb: 1", 10, 0),
                 Arguments.of("a blank line between", "# c\n\nb: 1", 5, 5),
                 Arguments.of("a whitespace-only line between", "# c\n  \nb: 1", 7, 7),
                 Arguments.of("an indented comment", "  # c\n  b: 1", 8, 2),
-                Arguments.of("a tab before the comment", "\t# c\nb: 1", 5, 1),
+                Arguments.of("a tab before the comment is a deeper comment", "\t# c\nb: 1", 5, 5),
+                Arguments.of("a comment deeper than the key", "  # c\nb: 1", 6, 6),
+                Arguments.of("a comment shallower than the key", "# c\n  b: 1", 6, 6),
                 Arguments.of("CRLF", "# c\r\nb: 1", 5, 0),
                 Arguments.of("a comment above a content line", "x: 1\n# c\nb: 1", 9, 5),
                 Arguments.of("the previous line is no comment", "x: 1\nb: 1", 5, 5),
