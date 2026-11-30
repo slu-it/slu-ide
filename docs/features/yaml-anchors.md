@@ -35,7 +35,7 @@ the anchors in reach. Decisions: [ADR 0201](../adr/0201-in-process-symbol-source
 ## Rename
 - **Shift+F6** or "Rename…" on an anchor or alias opens the inline field at the name. Enter renames the anchor and all
   aliases of its binding group in one undo step, with no preview. Only the names change; `&` and `*` stay.
-- Refused in the field while typing (it stays open, the message shows below it): an empty name, white space,
+- Refused when Enter is pressed (the field stays open, the message shows below it): an empty name, white space,
   `[ ] { } ,`, `/ . * &` and `:`, control characters.
 - Refused after Enter, as a note at the caret (nothing changes): a name that is already an anchor in that document
   ("&x already exists in this document."), an alias after the anchor that uses the new name without an anchor
