@@ -4,11 +4,13 @@ import dev.sluide.codeintelligence.SourceCompletion
 import dev.sluide.codeintelligence.SourceCompletions
 import dev.sluide.fileviewers.EditorMenuTarget
 import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.jsonyaml.YamlAnchor
 import dev.sluide.jsonyaml.YamlAnchors
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
 import javafx.scene.control.MenuItem
 import javafx.util.Subscription
+import java.lang.management.ManagementFactory
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -16,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** The anchors after `*` against the schema's answer elsewhere. */
 class YamlCompletionSourceTest {
@@ -240,5 +243,94 @@ class YamlCompletionSourceTest {
     @Test
     fun `the star triggers the completion besides the dot`() {
         assertEquals(listOf(".", "*"), source.triggerCharacters)
+    }
+
+    private fun detailOf(
+        text: String,
+        name: String = "d",
+    ): String? {
+        val index = checkNotNull(YamlAnchors.index(text) { false })
+        return anchorDetail(text, index.anchors.first { it.name == name })
+    }
+
+    @Test
+    fun `the detail of an anchor over a large body allocates next to nothing`() {
+        val text = "k: &d ${"v".repeat(60)} ${"w".repeat(4_000_000)}\nuse: 1\n"
+        val index = checkNotNull(YamlAnchors.index(text) { false })
+        val anchor = index.anchors.single()
+        val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val id = Thread.currentThread().threadId()
+
+        val before = threads.getThreadAllocatedBytes(id)
+        val detail = anchorDetail(text, anchor)
+        val allocated = threads.getThreadAllocatedBytes(id) - before
+
+        assertEquals("v".repeat(60) + "…", detail)
+        assertTrue(allocated < 10_000, "allocated $allocated bytes")
+    }
+
+    @Test
+    fun `a completion over nested anchors around a large body gives each its detail`() {
+        val names = (1..50).map { "a$it" }
+        val open = names.joinToString("") { "[&$it " }
+        val text = "k: $open${"w".repeat(4_000_000)}${"]".repeat(50)}\nuse: *"
+        val answer = complete(text, text.length)
+
+        assertEquals(names, answer.items.map { it.label })
+        val inner = "[" + names.drop(1).joinToString(" [") { "&$it" }
+        assertEquals(inner.take(60) + "…", answer.items.first().detail)
+    }
+
+    @Test
+    fun `the detail of an outer anchor is its first line, of an inner one its own`() {
+        val text = "a: &d\n  x: 1\n  y: &inner 2\n"
+
+        assertEquals("x: 1", detailOf(text))
+        assertEquals("2", detailOf(text, "inner"))
+    }
+
+    @Test
+    fun `the detail is the first line trimmed, whatever the line break`() {
+        val cases =
+            mapOf(
+                "k: &d   spaced   \n" to "spaced",
+                "k: &d\r\n  crlf\r\n" to "crlf",
+                "k: &d\r  cr\r" to "cr",
+                "k: &d |\n  text\n" to "|",
+            )
+
+        for ((text, expected) in cases) assertEquals(expected, detailOf(text), text)
+    }
+
+    @Test
+    fun `the detail ends with the node, not with the line, and a node of lone carriage returns stops at the first`() {
+        assertEquals("[1, 2]", detailOf("k: [&d [1, 2], 3]\nuse: *d\n"))
+        assertEquals("x: 1", detailOf("a: &d\r  x: 1\r  y: 2\r"))
+    }
+
+    @Test
+    fun `trailing spaces and tabs of the first line are not in the detail`() {
+        assertEquals("x: 1", detailOf("a: &d\n  x: 1   \n  y: 2\n"))
+        assertEquals("x: 1", detailOf("a: &d\n  x: 1 \t \n  y: 2\n"))
+    }
+
+    @Test
+    fun `an anchor the index did not reach, with only spaces after its name, has no detail`() {
+        val text = "- a\nk: &x   \nb: *"
+
+        // as YamlAnchors.unparsed makes it: the node ends with its line, so the spaces are inside the limit
+        assertNull(anchorDetail(text, YamlAnchor("x", 8, 9, 7, 12, 0)))
+        assertNull(complete(text, text.length).items.single().detail)
+    }
+
+    @Test
+    fun `an anchor without a value has no detail`() {
+        assertNull(detailOf("k: &d\nuse: *d\n"))
+    }
+
+    @Test
+    fun `a first line of exactly sixty characters is whole, of sixty one is cut`() {
+        assertEquals("v".repeat(60), detailOf("k: &d ${"v".repeat(60)}\n"))
+        assertEquals("v".repeat(60) + "…", detailOf("k: &d ${"v".repeat(61)}\n"))
     }
 }
