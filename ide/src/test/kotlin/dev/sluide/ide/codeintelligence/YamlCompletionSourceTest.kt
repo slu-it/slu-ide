@@ -51,11 +51,14 @@ class YamlCompletionSourceTest {
 
     private val source = YamlCompletionSource { _, _, _, _ -> schemaAnswer }
 
+    // Only a guard against a future that never completes, not a time limit: the 5 MiB cases take 3-4 s here (SnakeYAML
+    // indexes a 5 MiB token in about 1 s, the alias place rescans the text before the caret) and over 10 s on CI
+    // runners (the macOS runner took 15.5 s for the 1.4 s allocation test below).
     private fun complete(
         text: String,
         caret: Int,
         completion: YamlCompletionSource = source,
-    ): SourceCompletions = completion.complete(Editor(path, text), caret).get(10, TimeUnit.SECONDS)
+    ): SourceCompletions = completion.complete(Editor(path, text), caret).get(60, TimeUnit.SECONDS)
 
     @Test
     fun `after a star the anchors above are offered with the first line of their value as detail`() {
