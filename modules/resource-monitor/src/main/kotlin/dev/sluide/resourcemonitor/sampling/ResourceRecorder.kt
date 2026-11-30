@@ -43,6 +43,9 @@ internal class ResourceRecorder(
         running = null
     }
 
+    /** How many listeners are added and not closed. */
+    internal val listenerCount: Int get() = listeners.size
+
     /** Calls [listener] on the recorder's thread after each sample until the returned handle is closed. */
     fun addListener(listener: (JvmSample) -> Unit): AutoCloseable {
         listeners += listener

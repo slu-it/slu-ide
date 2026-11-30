@@ -1,0 +1,10 @@
+/* No colours of its own, so no dark rules: the Resource Monitor window keeps the theme's colours (ADR 0202). */
+
+.resource-monitor {
+    -fx-font-family: "System";
+}
+
+/* A limit, not a measurement: the heap's maximum. */
+.resource-monitor .chart-series-line.dashed-series {
+    -fx-stroke-dash-array: 6 4;
+}

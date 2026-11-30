@@ -1,6 +1,14 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.javafx)
     `java-library`
+}
+
+javafx {
+    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars.
+    version = libs.versions.javafx.get()
+    // The window's charts and process table (`javafx.scene.chart` is part of the controls module).
+    modules("javafx.controls")
 }
 
 dependencies {
@@ -15,4 +23,6 @@ dependencies {
 
     // LogCapture for the recorder's and the stopper's log lines.
     testImplementation(project(":modules:test-support"))
+    testImplementation(libs.testfx.core)
+    testImplementation(libs.testfx.junit5)
 }

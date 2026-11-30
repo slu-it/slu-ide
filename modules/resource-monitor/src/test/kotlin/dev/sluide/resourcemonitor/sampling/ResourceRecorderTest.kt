@@ -103,10 +103,12 @@ class ResourceRecorderTest {
         val otherHeard = AtomicInteger()
         val handle = recorder.addListener { closedHeard.incrementAndGet() }
         recorder.addListener { otherHeard.incrementAndGet() }
+        assertEquals(2, recorder.listenerCount)
         recorder.start()
         awaitTrue("a sample is heard") { closedHeard.get() >= 1 }
 
         handle.close()
+        assertEquals(1, recorder.listenerCount)
         val atClose = otherHeard.get()
         val closedAtClose = closedHeard.get()
         awaitTrue("two more samples are heard") { otherHeard.get() >= atClose + 2 }
