@@ -36,10 +36,12 @@ import dev.sluide.encryptedfiles.ui.EncryptedFileViewer
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
 import dev.sluide.fileexplorer.FileExplorerView
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.FileViewer
 import dev.sluide.fileviewers.FileViewers
 import dev.sluide.fileviewers.SoftWrap
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.fileviewers.languages.IgnoreFileViewer
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.fileviewers.library.LibraryCodeExtension
@@ -168,6 +170,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 
 /**
  * Verifies component scanning across modules. Beans stay lazy because JavaFX controls cannot be
@@ -194,6 +197,7 @@ class SpringWiringTest {
                         EditorArea::class.java,
                         FileViewers::class.java,
                         DefaultTextFileViewer::class.java,
+                        SyntaxHighlighters::class.java,
                         PythonFileViewer::class.java,
                         MarkdownFileViewer::class.java,
                         FileWatcher::class.java,
@@ -338,6 +342,8 @@ class SpringWiringTest {
                 // Two constructors: Spring takes the @Autowired one; creating it starts no recorder thread.
                 context.getBean(ResourceMonitor::class.java)
                 context.getBean(SoftWrap::class.java)
+                // Built from every module's highlighters; a language id two of them contribute would fail here.
+                assertSame(CoreHighlighters.kotlin, context.getBean(SyntaxHighlighters::class.java).forLanguage("kt"))
                 // The @Autowired no-argument constructor takes the default jdtls workspaces root; no Path bean is looked up.
                 context.getBean(JdtlsLogExtension::class.java)
                 // Takes the SettingsStore; reads settings.properties on first use only.
