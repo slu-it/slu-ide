@@ -45,10 +45,11 @@ class TerminalSessionTest {
     private fun start(
         size: TermSize = TermSize(80, 24),
         onCopy: (String) -> Unit = {},
-        label: ChildProcessLabel? = null,
+        label: String? = null,
+        folder: Path = dir,
     ) {
         assumeTrue(Files.isExecutable(Path.of("/bin/sh")), "no /bin/sh")
-        session = TerminalSession(dir, NoDisplay, size, listOf("/bin/sh"), System.getenv(), onCopy, label)
+        session = TerminalSession(folder, NoDisplay, size, listOf("/bin/sh"), System.getenv(), onCopy, label)
         // Input sent before the prompt is echoed first and its output then shares a line with the prompt.
         await("a prompt") { screenLines().any { it.isNotBlank() } }
     }
@@ -229,15 +230,23 @@ class TerminalSessionTest {
     }
 
     @Test
-    fun `a labelled shell is registered until the session is closed`() {
-        start(label = ChildProcessLabel("Terminal 1", "app"))
+    fun `a labelled shell is registered with its folder's name until the session is closed`() {
+        start(label = "Terminal 1")
         val (pid, started) = shell()
-        assertEquals(ChildProcessLabel("Terminal 1", "app"), ChildProcessLabels.labelOf(pid, started))
+        assertEquals(ChildProcessLabel("Terminal 1", dir.fileName.toString()), ChildProcessLabels.labelOf(pid, started))
 
         session.close()
 
         // Right after close, before the shell has surely ended: closing removes it, not only the shell's exit.
         assertNull(ChildProcessLabels.labelOf(pid, started))
+    }
+
+    @Test
+    fun `a shell in the root folder is labelled without a project`() {
+        start(label = "Terminal 1", folder = Path.of("/"))
+        val (pid, started) = shell()
+
+        assertEquals(ChildProcessLabel("Terminal 1", null), ChildProcessLabels.labelOf(pid, started))
     }
 
     @Test

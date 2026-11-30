@@ -1,5 +1,7 @@
 package dev.sluide.terminal.view
 
+import dev.sluide.childprocesses.ChildProcessLabel
+import dev.sluide.childprocesses.ChildProcessLabels
 import dev.sluide.editorarea.EditorTab
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
@@ -444,7 +446,9 @@ class TerminalUiTest {
     }
 
     @Test
-    fun `a tab running a command warns against closing until the command has ended`(robot: FxRobot) {
+    fun `a tab running a command warns against closing until the command has ended, and labels its process`(
+        robot: FxRobot,
+    ) {
         lateinit var job: TerminalTab
         lateinit var quick: TerminalTab
         robot.interact {
@@ -454,6 +458,17 @@ class TerminalUiTest {
         }
 
         assertEquals("Job 1 is still running: sleep 300", job.closeWarning)
+        val shell =
+            ProcessHandle
+                .of(
+                    job.view.session.process
+                        .pid(),
+                ).orElseThrow()
+        assertEquals(
+            ChildProcessLabel("Job 1", dir.fileName.toString()),
+            ChildProcessLabels.labelOf(shell.pid(), shell.info().startInstant().orElse(null)),
+            "the Resource Monitor names the shell like its tab, with the folder's name",
+        )
         assertFalse(job.closableByShortcut.value)
         eventually {
             assertTrue(quick.view.exited.get())
@@ -574,7 +589,7 @@ class TerminalUiTest {
                     failure.message,
                 )
                 assertFailsWith<TerminalStartException> { failing.open(dir, "Job 1", "true") }
-                assertFailsWith<TerminalStartException> { failing.embed(dir, "true") }
+                assertFailsWith<TerminalStartException> { failing.embed(dir, "true", "Run") }
             }
             assertEquals(0, failing.openCount)
 

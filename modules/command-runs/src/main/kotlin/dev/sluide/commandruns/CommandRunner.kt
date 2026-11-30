@@ -48,9 +48,17 @@ class CommandRunner<J : RunJob>(
     private var onEnded: ((RunState) -> Unit)? = null
     private var disposed = false
 
-    /** Starts the terminal of a run in a folder; tests put a fake in its place. */
-    internal var embed: (folder: Path, command: String, environment: Map<String, String>) -> EmbeddedTerminal =
-        { folder, command, environment -> session.terminals.embed(folder, command, environment) }
+    /**
+     * Starts the terminal of a run in a folder, its shell labelled for the Resource Monitor; tests put a fake in its
+     * place.
+     */
+    internal var embed: (
+        folder: Path,
+        command: String,
+        environment: Map<String, String>,
+        label: String,
+    ) -> EmbeddedTerminal =
+        { folder, command, environment, label -> session.terminals.embed(folder, command, label, environment) }
 
     /** The last started job that is [rerunnable], for Rerun. */
     var last: J? = null
@@ -111,7 +119,7 @@ class CommandRunner<J : RunJob>(
             }
         val next =
             try {
-                embed(folder(), line, session.terminals.environment + environment)
+                embed(folder(), line, session.terminals.environment + environment, job.label)
             } catch (e: TerminalStartException) {
                 return failedToStart(e.message ?: "The command could not be started")
             }

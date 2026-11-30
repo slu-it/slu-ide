@@ -83,7 +83,7 @@ class CommandRunnerUiTest {
             var questions = 0
             val pane = RunPane("Arguments", "Output")
             val runner = CommandRunner<Job>(session, pane, { dir }, { _, _ -> true.also { questions++ } })
-            runner.embed = { _, _, _ -> LateTerminal() }
+            runner.embed = { _, _, _, _ -> LateTerminal() }
             val ended = mutableListOf<RunState>()
             runner.start(Job("test"), command = { "test" }, ended = { ended += it })
 
@@ -98,12 +98,20 @@ class CommandRunnerUiTest {
     }
 
     @Test
-    fun `a run starts with the terminals' environment plus its own variables, which override`(robot: FxRobot) {
+    fun `a run's terminal gets the job's label and the terminals' environment plus its own variables, which override`(
+        robot: FxRobot,
+    ) {
         robot.interact {
             val pane = RunPane("", "")
             val runner = CommandRunner<Job>(session, pane, { dir }, { _, _ -> true })
             val seen = mutableListOf<Map<String, String>>()
-            runner.embed = { _, _, environment -> LateTerminal().also { seen += environment } }
+            val labels = mutableListOf<String>()
+            runner.embed = { _, _, environment, label ->
+                LateTerminal().also {
+                    seen += environment
+                    labels += label
+                }
+            }
             val extra = mapOf("OVER" to "extra", "EXTRA_VAR" to "1")
 
             runner.start(Job("a"), command = { "a" })
@@ -111,6 +119,7 @@ class CommandRunnerUiTest {
 
             assertEquals(baseEnvironment, seen[0])
             assertEquals(mapOf("SHELL" to "/bin/sh", "KEEP" to "base", "OVER" to "extra", "EXTRA_VAR" to "1"), seen[1])
+            assertEquals(listOf("a", "b"), labels, "the label, not the background row's name")
             runner.dispose()
         }
     }
@@ -142,7 +151,7 @@ class CommandRunnerUiTest {
             var stop = false
             val pane = RunPane("", "")
             val runner = CommandRunner<Job>(session, pane, { dir }, { _, _ -> stop }, history = history)
-            runner.embed = { _, _, _ -> LateTerminal() }
+            runner.embed = { _, _, _, _ -> LateTerminal() }
 
             assertEquals(StartResult.STARTED, runner.start(Job("a"), command = { "a" }, arguments = "-x"))
             assertEquals(listOf("-x"), history.entries)

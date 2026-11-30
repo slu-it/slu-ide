@@ -77,8 +77,9 @@
   finds a program (`command -v`; the `sbx` and `gradle` checks), in a pseudo terminal of its own, so the interactive
   shell never touches the terminal Thoreau was started from.
 - Views of other modules can embed a terminal that runs one command, in a pane of their own instead of a tab
-  (`Terminals.embed(folder, command)`, an `EmbeddedTerminal`; [ADR 0086](../adr/0086-embedded-command-terminals.md)).
-  It runs `$SHELL -l -i -c` like a command tab and follows the font and scroll settings. When the command ends,
+  (`Terminals.embed(folder, command, label, environment)`, an `EmbeddedTerminal`;
+  [ADR 0086](../adr/0086-embedded-command-terminals.md)). It runs `$SHELL -l -i -c` like a command tab and follows
+  the font and scroll settings. When the command ends,
   `exited` turns true and `exitCode` holds its exit code (none if it was closed before); the output stays visible.
   `interrupt()` sends Ctrl+C through the pseudo terminal (exit code 130 for a command that dies of it), `close()` ends
   the command with a hangup like closing a tab. Embedded terminals do not count as open tabs, but are closed with the

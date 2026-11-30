@@ -1,5 +1,7 @@
 package dev.sluide.terminal
 
+import dev.sluide.childprocesses.ChildProcessLabel
+import dev.sluide.childprocesses.ChildProcessLabels
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec
@@ -83,7 +85,7 @@ class EmbeddedTerminalUiTest {
     ): EmbeddedTerminal {
         lateinit var terminal: EmbeddedTerminal
         robot.interact {
-            terminal = terminals.embed(dir, command)
+            terminal = terminals.embed(dir, command, "Run 1")
             terminal.exited.subscribe { ended -> if (ended) exitCodesWhenExited += terminal.exitCode }
             root.children.setAll(terminal.node)
         }
@@ -137,7 +139,7 @@ class EmbeddedTerminalUiTest {
         robot.interact {
             root.children.setAll(VBox(field))
             field.requestFocus()
-            terminal = terminals.embed(dir, "sleep 30")
+            terminal = terminals.embed(dir, "sleep 30", "Run 1")
             (root.children.single() as VBox).children += terminal.node
         }
         // The focus a tab's terminal takes when shown is requested later on the FX thread.
@@ -165,8 +167,21 @@ class EmbeddedTerminalUiTest {
     }
 
     @Test
-    fun `closing ends the command at once, without an exit code, and stops following the settings`(robot: FxRobot) {
+    fun `a labelled command ends at once on closing, without an exit code, and stops following the settings`(
+        robot: FxRobot,
+    ) {
         val terminal = embed(robot, "sleep 30")
+        val shell =
+            ProcessHandle
+                .of(
+                    terminal.view.session.process
+                        .pid(),
+                ).orElseThrow()
+        assertEquals(
+            ChildProcessLabel("Run 1", dir.fileName.toString()),
+            ChildProcessLabels.labelOf(shell.pid(), shell.info().startInstant().orElse(null)),
+            "the Resource Monitor names the shell by the given label, with the folder's name",
+        )
         robot.interact { fontSettings.apply(mapOf(FontArea.TERMINAL to FontSpec("Monospaced", 26.0))) }
         assertEquals(26.0, fontSize(robot, terminal))
 

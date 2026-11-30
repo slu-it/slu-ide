@@ -17,7 +17,6 @@ import com.jediterm.terminal.model.TerminalTextBuffer
 import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
 import com.pty4j.WinSize
-import dev.sluide.childprocesses.ChildProcessLabel
 import dev.sluide.childprocesses.ChildProcessLabels
 import java.nio.file.Path
 import java.util.concurrent.ExecutorService
@@ -39,7 +38,7 @@ internal const val TERMINAL_TYPE = "xterm-256color"
  * puts on the clipboard with OSC 52 goes to [onCopy] on that thread too, when the output is read and before the
  * emulator sees it ([Osc52Filter]). Throws [java.io.IOException] if the shell cannot be started (e.g. [command] does
  * not exist). With a [label], the shell is labelled in [ChildProcessLabels] for the Resource Monitor until [close] or its
- * exit.
+ * exit, with the name of the [folder] as its project (none for the root folder).
  */
 internal class TerminalSession(
     folder: Path,
@@ -48,7 +47,7 @@ internal class TerminalSession(
     command: List<String>,
     environment: Map<String, String>,
     onCopy: (String) -> Unit = {},
-    label: ChildProcessLabel? = null,
+    label: String? = null,
 ) : AutoCloseable {
     // Started first: if it fails (IOException), the display has not been called yet, so no repaint of a view without
     // a session is scheduled.
@@ -62,9 +61,11 @@ internal class TerminalSession(
             .start()
 
     // Right after the start, so that the Resource Monitor names the shell; pty4j's process has no toHandle(). A shell
-    // that has ended already is not labelled.
+    // that has ended already is not labelled. ProcessHandle.of and the start instant run on the FX thread here, which
+    // is tiny next to the pty fork above. The root folder has no name, so no project.
     private val registration: AutoCloseable? =
-        label?.let { (name, project) ->
+        label?.let { name ->
+            val project = folder.fileName?.toString()
             ProcessHandle.of(process.pid()).map { ChildProcessLabels.register(it, name, project) }.orElse(null)
         }
 

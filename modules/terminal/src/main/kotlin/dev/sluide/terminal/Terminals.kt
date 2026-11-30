@@ -34,7 +34,8 @@ fun loginShellRunning(
 /**
  * Starts terminals as editor tabs or embedded in other views ([embed]) and ends their shells when it is closed,
  * together with its window. Terminals use the terminal font of the [fontSettings] and the speeds of the
- * [scrollSettings], and follow their changes.
+ * [scrollSettings], and follow their changes. Their shells are labelled for the Resource Monitor
+ * (`ChildProcessLabels`) with a tab's name or the label given to [embed], and the folder's name.
  */
 @Component
 // One instance per IDE window (the "window" scope of the ide module, ADR 0014).
@@ -101,12 +102,14 @@ class Terminals(
     /**
      * Runs [command] in the user's login shell in [folder], like [open] with a command, but returns an [EmbeddedTerminal]
      * for another view to show. Must be called on the FX thread. Follows font and scroll settings like tabs; closed with
-     * the window ([close]). Unlike a tab, it does not take the focus when shown, only when clicked.
+     * the window ([close]). Unlike a tab, it does not take the focus when shown, only when clicked. The Resource Monitor
+     * names its shell [label] (e.g. a run's title), with the folder's name as its project.
      * @throws TerminalStartException if the shell cannot be started.
      */
     fun embed(
         folder: Path,
         command: String,
+        label: String,
         environment: Map<String, String> = this.environment,
     ): EmbeddedTerminal {
         val (view, settingsSubscription) =
@@ -115,6 +118,7 @@ class Terminals(
                 folder,
                 TerminalSession.loginShellRunning(command, environment),
                 environment,
+                label,
                 focusWhenShown = false,
             )
         return EmbeddedTerminalView(view) { terminal ->
@@ -131,18 +135,22 @@ class Terminals(
         shownCommand: String? = null,
         closeOnSuccess: Boolean = false,
     ): EditorTab {
-        val (view, settingsSubscription) = startView(folder, command, environment)
+        val (view, settingsSubscription) = startView(folder, command, environment, name)
         return TerminalTab(name, folder, view, shownCommand, closeOnSuccess) { tab ->
             settingsSubscription.unsubscribe()
             open.remove(tab)
         }.also(open::add)
     }
 
-    /** Starts [command] in a terminal view that follows the font and scroll settings until the subscription ends. */
+    /**
+     * Starts [command] in a terminal view that follows the font and scroll settings until the subscription ends. Its
+     * shell is labelled [label], with the folder's name as its project, for the Resource Monitor.
+     */
     private fun startView(
         folder: Path,
         command: List<String>,
         environment: Map<String, String>,
+        label: String,
         focusWhenShown: Boolean = true,
     ): Pair<TerminalView, Subscription> {
         val terminalFont = fontSettings.font(FontArea.TERMINAL)
@@ -150,7 +158,15 @@ class Terminals(
             try {
                 TerminalView(
                     { display, size ->
-                        TerminalSession(folder, display, size, command, environment, onCopy = ::copyToClipboard)
+                        TerminalSession(
+                            folder,
+                            display,
+                            size,
+                            command,
+                            environment,
+                            onCopy = ::copyToClipboard,
+                            label = label,
+                        )
                     },
                     font = terminalFont.get(),
                     scrollSpeeds = scrollSpeeds(),

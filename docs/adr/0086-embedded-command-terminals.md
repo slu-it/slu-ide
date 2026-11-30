@@ -19,8 +19,8 @@ Options considered:
 - **A fresh process and terminal per run**.
 
 ## Decision
-- `Terminals.embed(folder, command, environment)` returns an `EmbeddedTerminal`: a node that another view shows, the
-  `exited` flag and `exitCode` of the process, `isAlive`, `interrupt()` and `close()`.
+- `Terminals.embed(folder, command, label, environment)` returns an `EmbeddedTerminal`: a node that another view
+  shows, the `exited` flag and `exitCode` of the process, `isAlive`, `interrupt()` and `close()`.
 - Every run is a fresh process (`$SHELL -l -c '<command>'`, as command tabs; `-l -i -c` since
   [ADR 0087](0087-commands-in-an-interactive-login-shell.md)) in a fresh terminal; the caller closes the
   previous run's terminal and replaces its node, so the output is replaced per run. The output stays visible after
