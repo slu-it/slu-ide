@@ -37,7 +37,7 @@ the anchors in reach. Decisions: [ADR 0201](../adr/0201-in-process-symbol-source
   aliases of its binding group in one undo step, with no preview. Only the names change; `&` and `*` stay.
 - Refused when Enter is pressed (the field stays open, the message shows below it): an empty name, white space,
   `[ ] { } ,`, `/ . * &` and `:`, control characters.
-- Refused after Enter, as a note at the caret (nothing changes): a name that is already an anchor in that document
+- Refused after Enter, as a note at the name (nothing changes): a name that is already an anchor in that document
   ("&x already exists in this document."), an alias after the anchor that uses the new name without an anchor
   ("*x is used in this document without an anchor; renaming to x would bind it."), and any rename while the text has
   a syntax error ("Fix the syntax error first; the file may have more aliases after it.").
@@ -71,8 +71,8 @@ The YAML preview's **Resolved** mode expands aliases and `<<` merges; see [yaml-
 ## Known limits
 - Names made of characters that are no word characters only (`&-`) get no occurrences (they start from the word at the
   caret); the link, Go to Definition, Find Usages and Rename work on them.
-- The `*` completion rescans the text before the caret (about 100 ms at 6.5 MB) and cannot be cancelled, hence the
-  limit.
+- The completion and the hover build the full index on a cache miss, without cancellation, for a text up to 5 MiB;
+  the `*` completion also rescans the text before the caret.
 - After a syntax error nothing below it is found; rename waits until it is fixed.
 
 ## Not included
