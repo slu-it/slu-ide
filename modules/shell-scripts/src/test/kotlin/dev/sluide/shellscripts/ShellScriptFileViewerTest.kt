@@ -1,8 +1,8 @@
 package dev.sluide.shellscripts
 
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.languages.ShellFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -57,6 +57,6 @@ class ShellScriptFileViewerTest {
         assertNull(FileViewers(listOf(scripts), fallback).viewerFor(binary))
         assertFalse(scripts.canOpen(file("deploy", "#!/bin/bash\n")), "shebangs are FileViewers' to read")
         assertTrue(FileViewers(listOf(scripts), fallback).showsDiffs(scripts))
-        assertSame(Highlighters.shell, scripts.sourceHighlighter)
+        assertSame(CoreHighlighters.shell, scripts.sourceHighlighter)
     }
 }

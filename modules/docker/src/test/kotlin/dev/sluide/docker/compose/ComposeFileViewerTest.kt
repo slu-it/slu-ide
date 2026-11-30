@@ -1,7 +1,7 @@
 package dev.sluide.docker.compose
 
 import dev.sluide.docker.settings.DockerSettings
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.SettingsStore
 import org.junit.jupiter.api.io.TempDir
@@ -59,6 +59,6 @@ class ComposeFileViewerTest {
         assertEquals(COMPOSE_FILE_NAMES, viewer.fileNames)
         assertEquals(COMPOSE_FILE_PATTERNS, viewer.fileNamePatterns)
         assertEquals(emptyList(), viewer.weakFileNamePatterns)
-        assertSame(Highlighters.yaml, viewer.sourceHighlighter)
+        assertSame(CoreHighlighters.yaml, viewer.sourceHighlighter)
     }
 }

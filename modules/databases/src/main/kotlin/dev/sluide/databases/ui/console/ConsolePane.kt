@@ -9,7 +9,7 @@ import dev.sluide.databases.ui.ConnectionEntry
 import dev.sluide.databases.ui.DatabasesTabModel
 import dev.sluide.databases.ui.result.ResultArea
 import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.TextEditor
 import javafx.application.Platform
 import javafx.beans.value.ObservableValue
@@ -46,7 +46,7 @@ class ConsolePane internal constructor(
     gate: RunGate = RunGate(),
 ) {
     val editor: TextEditor =
-        CodeEditors.text("", Highlighters.forLanguage("sql"), "--", "/*" to "*/").also {
+        CodeEditors.text("", CoreHighlighters.sql, "--", "/*" to "*/").also {
             it.node.styleProperty().bind(editorCss)
         }
 

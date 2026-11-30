@@ -1,10 +1,10 @@
 package dev.sluide.httpclient
 
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.ExtensionFileViewer
 import dev.sluide.fileviewers.FileView
 import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.SourceFileViewer
 import dev.sluide.httpclient.env.EnvironmentFiles
 import org.junit.jupiter.api.io.TempDir
@@ -29,7 +29,7 @@ class HttpEnvironmentFileViewerTest {
         ExtensionFileViewer,
         SourceFileViewer {
         override val fileExtensions = setOf("json")
-        override val sourceHighlighter = Highlighters.json
+        override val sourceHighlighter = CoreHighlighters.json
 
         override fun canOpen(file: Path) = file.extension.lowercase() in fileExtensions
 
@@ -41,7 +41,7 @@ class HttpEnvironmentFileViewerTest {
         assertEquals(setOf(EnvironmentFiles.PUBLIC, EnvironmentFiles.PRIVATE), viewer.fileNames)
         assertEquals(emptyList(), viewer.fileNamePatterns)
         assertEquals(emptyList(), viewer.weakFileNamePatterns)
-        assertSame(Highlighters.json, viewer.sourceHighlighter)
+        assertSame(CoreHighlighters.json, viewer.sourceHighlighter)
         assertFalse(viewer.canOpen(Path.of("/")))
     }
 

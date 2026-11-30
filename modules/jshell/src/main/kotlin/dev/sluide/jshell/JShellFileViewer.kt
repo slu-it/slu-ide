@@ -1,9 +1,9 @@
 package dev.sluide.jshell
 
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.ExtensionFileViewer
 import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.SourceFileViewer
 import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.fileviewers.isTextFile
@@ -23,7 +23,7 @@ class JShellFileViewer :
     ExtensionFileViewer {
     override val fileExtensions: Set<String> = setOf("jsh")
 
-    override val sourceHighlighter: SyntaxHighlighter = checkNotNull(Highlighters.forLanguage("java"))
+    override val sourceHighlighter: SyntaxHighlighter = CoreHighlighters.java
 
     override fun canOpen(file: Path): Boolean =
         file.extension.lowercase() in fileExtensions && Files.isReadable(file) && isTextFile(file)

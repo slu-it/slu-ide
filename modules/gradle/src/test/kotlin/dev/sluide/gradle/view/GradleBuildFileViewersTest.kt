@@ -1,8 +1,8 @@
 package dev.sluide.gradle.view
 
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.languages.GroovyFileViewer
 import dev.sluide.fileviewers.languages.KotlinFileViewer
 import org.junit.jupiter.api.io.TempDir
@@ -37,8 +37,8 @@ class GradleBuildFileViewersTest {
         assertSame(groovy, viewers.viewerFor(file("x.gradle")))
         assertSame(groovy, viewers.viewerFor(file("settings.gradle")))
         assertTrue(viewers.showsDiffs(kotlinBuild) && viewers.showsDiffs(groovyBuild))
-        assertSame(Highlighters.kotlin, kotlinBuild.sourceHighlighter)
-        assertSame(Highlighters.groovy, groovyBuild.sourceHighlighter)
+        assertSame(CoreHighlighters.kotlin, kotlinBuild.sourceHighlighter)
+        assertSame(CoreHighlighters.groovy, groovyBuild.sourceHighlighter)
     }
 
     @Test

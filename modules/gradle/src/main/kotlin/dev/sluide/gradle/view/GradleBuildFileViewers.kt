@@ -1,8 +1,8 @@
 package dev.sluide.gradle.view
 
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.NamedFileViewer
 import dev.sluide.fileviewers.SourceFileViewer
 import dev.sluide.fileviewers.SyntaxHighlighter
@@ -33,8 +33,8 @@ abstract class GradleBuildFileViewer internal constructor(
 
 /** `build.gradle.kts`, highlighted as Kotlin. */
 @Component
-class GradleKotlinFileViewer : GradleBuildFileViewer("build.gradle.kts", Highlighters.kotlin)
+class GradleKotlinFileViewer : GradleBuildFileViewer("build.gradle.kts", CoreHighlighters.kotlin)
 
 /** `build.gradle`, highlighted as Groovy. */
 @Component
-class GradleGroovyFileViewer : GradleBuildFileViewer("build.gradle", Highlighters.groovy)
+class GradleGroovyFileViewer : GradleBuildFileViewer("build.gradle", CoreHighlighters.groovy)

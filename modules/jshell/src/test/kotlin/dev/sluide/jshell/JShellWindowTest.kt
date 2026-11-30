@@ -1,5 +1,6 @@
 package dev.sluide.jshell
 
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.java.JavaHomes
 import dev.sluide.java.Jdk
 import dev.sluide.projectdata.ProjectDataStore
@@ -13,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class JShellWindowTest {
@@ -60,6 +62,7 @@ class JShellWindowTest {
         assertFalse(viewer.canOpen(java))
         assertFalse(viewer.canOpen(binary))
         assertEquals(setOf("jsh"), viewer.fileExtensions)
+        assertSame(CoreHighlighters.java, viewer.sourceHighlighter)
     }
 
     /**

@@ -2,8 +2,8 @@ package dev.sluide.docker.compose
 
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.NamedFileViewer
 import dev.sluide.fileviewers.RunnableFileViewer
 import dev.sluide.fileviewers.SourceFileViewer
@@ -31,7 +31,7 @@ class ComposeFileViewer(
 
     override val fileNamePatterns: List<Regex> = COMPOSE_FILE_PATTERNS
 
-    override val sourceHighlighter: SyntaxHighlighter = Highlighters.yaml
+    override val sourceHighlighter: SyntaxHighlighter = CoreHighlighters.yaml
 
     /** Exactly the compose names and patterns (ignoring case), for readable text files. */
     override fun canOpen(file: Path): Boolean =

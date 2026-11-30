@@ -2,8 +2,8 @@ package dev.sluide.jshell.view
 
 import dev.sluide.fileviewers.CodeEditor
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.java.JavaHomes
 import dev.sluide.java.Jdk
 import dev.sluide.jshell.FakeAgent
@@ -153,7 +153,7 @@ abstract class JShellViewUiFixture {
         val editor =
             WaitForAsyncUtils
                 .asyncFx<CodeEditor> {
-                    CodeEditors.open(file, Highlighters.forLanguage("java"), "//")
+                    CodeEditors.open(file, CoreHighlighters.java, "//")
                 }.get()
         editorOf = editor
         val view = WaitForAsyncUtils.asyncFx<JShellView> { JShellView(file, editor) }.get()

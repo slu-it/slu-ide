@@ -1,11 +1,11 @@
 package dev.sluide.docker.dockerfile
 
 import dev.sluide.docker.settings.DockerSettings
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.ExtensionFileViewer
 import dev.sluide.fileviewers.FileView
 import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.SettingsStore
 import org.junit.jupiter.api.io.TempDir
@@ -100,6 +100,6 @@ class DockerfileBuildViewerTest {
         assertEquals(emptyList(), viewer.fileNamePatterns)
         assertTrue(viewer.weakFileNamePatterns.single().matches("Dockerfile.dev"))
         assertFalse(viewer.weakFileNamePatterns.single().matches("Dockerfile.dockerignore"))
-        assertSame(Highlighters.dockerfile, viewer.sourceHighlighter)
+        assertSame(CoreHighlighters.dockerfile, viewer.sourceHighlighter)
     }
 }

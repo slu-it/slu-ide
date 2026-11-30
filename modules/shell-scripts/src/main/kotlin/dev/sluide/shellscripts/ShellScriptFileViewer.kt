@@ -1,9 +1,9 @@
 package dev.sluide.shellscripts
 
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.ExtensionFileViewer
 import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.RunnableFileViewer
 import dev.sluide.fileviewers.ShebangViewer
 import dev.sluide.fileviewers.SourceFileViewer
@@ -29,7 +29,7 @@ class ShellScriptFileViewer :
     RunnableFileViewer {
     override val fileExtensions: Set<String> = setOf("sh", "bash", "zsh", "ksh")
 
-    override val sourceHighlighter: SyntaxHighlighter = Highlighters.shell
+    override val sourceHighlighter: SyntaxHighlighter = CoreHighlighters.shell
 
     /** Files with one of the [fileExtensions]; scripts without an extension are picked by their shebang instead. */
     override fun canOpen(file: Path): Boolean =

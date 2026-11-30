@@ -3,7 +3,7 @@ package dev.sluide.docker.tab.details
 import dev.sluide.docker.model.EnvVariable
 import dev.sluide.docker.tab.RowAction
 import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import javafx.beans.property.SimpleStringProperty
 import javafx.geometry.Pos
 import javafx.geometry.VPos
@@ -159,7 +159,7 @@ internal class InspectView {
     fun show(json: String) {
         note.isVisible = false
         display.node.isVisible = true
-        display.show(json, Highlighters.json)
+        display.show(json, CoreHighlighters.json)
     }
 
     fun failed(message: String) = showNote(message)

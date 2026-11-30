@@ -1,8 +1,8 @@
 package dev.sluide.httpclient
 
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.NamedFileViewer
 import dev.sluide.fileviewers.SourceFileViewer
 import dev.sluide.fileviewers.SyntaxHighlighter
@@ -23,7 +23,7 @@ class HttpEnvironmentFileViewer :
     NamedFileViewer {
     override val fileNames: Set<String> = setOf(EnvironmentFiles.PUBLIC, EnvironmentFiles.PRIVATE)
 
-    override val sourceHighlighter: SyntaxHighlighter? = Highlighters.forLanguage("json")
+    override val sourceHighlighter: SyntaxHighlighter? = CoreHighlighters.json
 
     override fun canOpen(file: Path): Boolean {
         val name = file.fileName?.toString() ?: return false

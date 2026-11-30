@@ -2,9 +2,9 @@ package dev.sluide.docker.dockerfile
 
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.ExtensionFileViewer
 import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.NamedFileViewer
 import dev.sluide.fileviewers.RunnableFileViewer
 import dev.sluide.fileviewers.SourceFileViewer
@@ -36,7 +36,7 @@ class DockerfileBuildViewer(
 
     override val weakFileNamePatterns: List<Regex> = listOf(DOCKERFILE_PATTERN)
 
-    override val sourceHighlighter: SyntaxHighlighter = Highlighters.dockerfile
+    override val sourceHighlighter: SyntaxHighlighter = CoreHighlighters.dockerfile
 
     /** Exactly the names, the extension and the pattern (ignoring case), for readable text files. */
     override fun canOpen(file: Path): Boolean = isDockerfileName(file) && Files.isReadable(file) && isTextFile(file)
