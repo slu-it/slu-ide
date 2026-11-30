@@ -1,5 +1,6 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownRenderer
 import org.jsoup.internal.SoftPool
 import org.jsoup.internal.StringUtil
@@ -49,7 +50,7 @@ class ParserCachesTest {
 
     @Test
     fun `scrubbing leaves no rendered text, long or short, in jsoup's pools`() {
-        MarkdownRenderer.body("# SCRUB-MARKER\n\nbody SCRUB-MARKER\n\npin 4711\n", dir)
+        MarkdownRenderer.body("# SCRUB-MARKER\n\nbody SCRUB-MARKER\n\npin 4711\n", dir, TestHighlighters.lookup)
         val before = parserCacheContents()
         assertTrue(before.any { "SCRUB-MARKER" in it }, "the builders or buffers hold the text before the scrub")
         assertTrue(before.any { "pin 4711" in it }, "the pools hold the short secret before the scrub")

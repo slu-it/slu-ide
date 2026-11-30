@@ -1,5 +1,6 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.concurrent.Worker
 import javafx.scene.Scene
@@ -65,8 +66,13 @@ class FoldControlsUiTest {
         val file = dir.resolve("a.txt").apply { writeText("a") }
         val view =
             WaitForAsyncUtils
-                .asyncFx<PreviewFileView> { PreviewFileView(file, MarkdownFileViewer().highlighter, preview) }
-                .get()
+                .asyncFx<PreviewFileView> {
+                    PreviewFileView(
+                        file,
+                        MarkdownFileViewer(TestHighlighters.registry).highlighter,
+                        preview,
+                    )
+                }.get()
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             WaitForAsyncUtils.asyncFx<Boolean> { view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }.get()

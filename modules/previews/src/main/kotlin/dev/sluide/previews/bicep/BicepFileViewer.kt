@@ -1,7 +1,7 @@
 package dev.sluide.previews.bicep
 
 import dev.sluide.fileviewers.BicepResourceGraph
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.markdown.MarkdownRenderer
 import dev.sluide.previews.markdown.MermaidPreview
@@ -15,11 +15,18 @@ import org.springframework.stereotype.Component
 import java.nio.file.Path
 
 /**
- * Shows Bicep files (`.bicep`) as highlighted source ([Highlighters.bicep]) and, one click away, the graph of their
+ * Shows Bicep files (`.bicep`) as highlighted source (the registry's `bicep`) and, one click away, the graph of their
  * resources and modules ([BicepPreview]).
  */
 @Component
-class BicepFileViewer : PreviewFileViewer(setOf("bicep"), Highlighters.bicep, BicepPreview, CommentSyntax.SLASHES)
+class BicepFileViewer(
+    highlighters: SyntaxHighlighters,
+) : PreviewFileViewer(
+        setOf("bicep"),
+        checkNotNull(highlighters.forLanguage("bicep")),
+        BicepPreview,
+        CommentSyntax.SLASHES,
+    )
 
 /**
  * The resource graph ([BicepResourceGraph]) drawn by Mermaid like a Mermaid file ([MermaidPreview]): zoomable, fitted

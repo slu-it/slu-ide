@@ -1,5 +1,6 @@
 package dev.sluide.previews.notebook
 
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
 import javafx.concurrent.Worker
@@ -58,7 +59,10 @@ class NotebookPreviewUiTest {
                 """"outputs": [{"output_type": "display_data", "data": {"image/png": "$image"}}]}]}"""
         val file = dir.resolve("analysis.ipynb").apply { writeText(json) }
         val view =
-            WaitForAsyncUtils.asyncFx<PreviewFileView> { NotebookFileViewer().open(file) as PreviewFileView }.get()
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    NotebookFileViewer(TestHighlighters.registry).open(file) as PreviewFileView
+                }.get()
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             WaitForAsyncUtils.asyncFx<Boolean> { view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }.get()
@@ -80,7 +84,10 @@ class NotebookPreviewUiTest {
         val file = dir.resolve("diagram.ipynb").apply { writeText(json) }
         // The viewer as Spring creates it: the app's engine, results handed to the FX thread by Platform.runLater.
         val view =
-            WaitForAsyncUtils.asyncFx<PreviewFileView> { NotebookFileViewer().open(file) as PreviewFileView }.get()
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    NotebookFileViewer(TestHighlighters.registry).open(file) as PreviewFileView
+                }.get()
         robot.interact { container.children.setAll(view.node) }
 
         // The first drawing starts PlantUML, which is slow.

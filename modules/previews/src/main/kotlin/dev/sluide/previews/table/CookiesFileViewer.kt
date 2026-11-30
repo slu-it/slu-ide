@@ -1,6 +1,6 @@
 package dev.sluide.previews.table
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer
@@ -14,7 +14,7 @@ import java.nio.file.Path
  */
 @Component
 class CookiesFileViewer :
-    PreviewFileViewer(setOf("cookies"), Highlighters.cookies, CookiesPreview, CommentSyntax.NONE)
+    PreviewFileViewer(setOf("cookies"), CoreHighlighters.cookies, CookiesPreview, CommentSyntax.NONE)
 
 /**
  * The cookies as a table ([CsvRenderer]), scrolling with the source: tab-separated, the first line

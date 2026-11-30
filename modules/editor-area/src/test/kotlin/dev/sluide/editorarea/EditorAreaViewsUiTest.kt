@@ -182,7 +182,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
         robot: FxRobot,
     ) {
         val viewer = HostRecordingViewer()
-        val area = areaWith(robot, viewer, MarkdownFileViewer())
+        val area = areaWith(robot, viewer, MarkdownFileViewer(TestHighlighters.registry))
         val text = textFile("lines.txt", (1..100).joinToString("\n") { "line $it" })
         robot.interact { area.open(textFile("readme.link")) }
         val host = assertNotNull(viewer.views.single().host)
@@ -231,7 +231,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
     @Test
     fun `a zooming preview opened at a line focuses its source, not its diagram`(robot: FxRobot) {
         val viewer = HostRecordingViewer()
-        val area = areaWith(robot, viewer, MermaidFileViewer())
+        val area = areaWith(robot, viewer, MermaidFileViewer(TestHighlighters.registry))
         robot.interact { area.open(textFile("readme.link")) }
         val host = assertNotNull(viewer.views.single().host)
         val chart = textFile("flow.mmd", "flowchart TB\n" + (1..200).joinToString("\n") { "  n$it --> n${it + 1}" })
@@ -261,11 +261,11 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
             fieldAbove(
                 robot,
                 listOf(
-                    MarkdownFileViewer(),
+                    MarkdownFileViewer(TestHighlighters.registry),
                     SvgFileViewer(),
-                    NotebookFileViewer(),
-                    MermaidFileViewer(),
-                    BicepFileViewer(),
+                    NotebookFileViewer(TestHighlighters.registry),
+                    MermaidFileViewer(TestHighlighters.registry),
+                    BicepFileViewer(TestHighlighters.registry),
                     EnvFileViewer(),
                 ),
             )
@@ -352,7 +352,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
 
     @Test
     fun `a Bicep file in Split focuses its diagram, as it zooms`(robot: FxRobot) {
-        val field = fieldAbove(robot, listOf(BicepFileViewer()))
+        val field = fieldAbove(robot, listOf(BicepFileViewer(TestHighlighters.registry)))
         val bicep = textFile("main.bicep", "param name string\n")
         open(robot, bicep)
         val split =

@@ -1,6 +1,6 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer
@@ -12,8 +12,14 @@ import java.nio.file.Path
 
 /** Shows Mermaid diagrams (`.mmd`, `.mermaid`) as highlighted source beside the drawn diagram ([MermaidPreview]). */
 @Component
-class MermaidFileViewer :
-    PreviewFileViewer(setOf("mmd", "mermaid"), Highlighters.mermaid, MermaidPreview, CommentSyntax.MERMAID)
+class MermaidFileViewer(
+    highlighters: SyntaxHighlighters,
+) : PreviewFileViewer(
+        setOf("mmd", "mermaid"),
+        checkNotNull(highlighters.forLanguage("mermaid")),
+        MermaidPreview,
+        CommentSyntax.MERMAID,
+    )
 
 /**
  * The file as one diagram, drawn like ` ```mermaid ` fences in Markdown ([MarkdownRenderer.page], `preview.js`), but

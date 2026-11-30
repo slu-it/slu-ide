@@ -1,6 +1,7 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
 import dev.sluide.previews.preview.sourceArea
@@ -48,7 +49,7 @@ class MermaidPreviewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> {
-                    MermaidFileViewer().open(
+                    MermaidFileViewer(TestHighlighters.registry).open(
                         file,
                     ) as PreviewFileView
                 }.get()
@@ -249,7 +250,7 @@ class MermaidPreviewUiTest {
     @Test
     fun `a Mermaid file in Split gives the focus to its diagram`(robot: FxRobot) {
         val file = dir.resolve("flow.mmd").apply { writeText("flowchart LR\n  A --> B\n") }
-        val view = fx { MermaidFileViewer().open(file) as PreviewFileView }
+        val view = fx { MermaidFileViewer(TestHighlighters.registry).open(file) as PreviewFileView }
         // Asked before it is shown: the split pane adds the web view to the scene only when it is skinned.
         robot.interact {
             view.focus()

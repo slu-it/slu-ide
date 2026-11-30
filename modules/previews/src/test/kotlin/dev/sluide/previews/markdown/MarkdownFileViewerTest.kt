@@ -5,6 +5,7 @@ import dev.sluide.fileviewers.FileViewers
 import dev.sluide.fileviewers.TokenStyle
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -17,12 +18,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class MarkdownFileViewerTest {
     @TempDir
     lateinit var dir: Path
 
-    private val viewer = MarkdownFileViewer()
+    private val viewer = MarkdownFileViewer(TestHighlighters.registry)
 
     private fun file(name: String) = dir.resolve(name).apply { writeText("# Title\n") }
 
@@ -43,6 +45,15 @@ class MarkdownFileViewerTest {
     }
 
     @Test
+    fun `each view's preview highlights fenced code through the registry`() {
+        val preview = viewer.newPreview() as MarkdownPreview
+
+        val page = preview.page("```kotlin\nval x = 1\n```\n", dir, dark = false)
+
+        assertTrue("""<span class="keyword">val</span>""" in page, page)
+    }
+
+    @Test
     fun `diffs are highlighted like the source`() {
         assertSame(viewer.highlighter, viewer.sourceHighlighter)
         val spans = viewer.sourceHighlighter.highlight("# Title\n")
@@ -59,6 +70,7 @@ class MarkdownFileViewerTest {
         fun preview() =
             MarkdownPreview(
                 { source, _ -> CompletableFuture<Rendering>().also { requests += source to it } },
+                TestHighlighters.lookup,
                 fxQueue::addLast,
             ).apply { attach({ rerenders++ }) { null } }
 
@@ -94,7 +106,7 @@ class MarkdownFileViewerTest {
                 requests += source
                 val failed = Diagram.Failed("Syntax?", firstLine + source.lines().indexOf("bad"))
                 CompletableFuture.completedFuture(Rendering(listOf(failed), false))
-            }, fxQueue::addLast).apply { attach({}) { null } }
+            }, TestHighlighters.lookup, fxQueue::addLast).apply { attach({}) { null } }
 
         /** The error shown for [markdown] once its drawings are there. */
         fun error(markdown: String): String? {
@@ -112,7 +124,7 @@ class MarkdownFileViewerTest {
     fun `the HTML export draws fences with the viewer's engine`() {
         val asked = mutableListOf<String>()
         val preview =
-            MarkdownFileViewer { source, _ ->
+            MarkdownFileViewer(TestHighlighters.registry) { source, _ ->
                 asked += source
                 CompletableFuture.completedFuture(Rendering(listOf(Diagram.Drawn("<svg/>", "<svg/>")), false))
             }.newPreview()

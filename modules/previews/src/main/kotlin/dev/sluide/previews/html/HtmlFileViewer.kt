@@ -1,6 +1,6 @@
 package dev.sluide.previews.html
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.previews.containsEmoji
 import dev.sluide.previews.preview.LinkTarget
 import dev.sluide.previews.preview.Preview
@@ -20,7 +20,7 @@ import java.nio.file.Path
  */
 @Component
 class HtmlFileViewer :
-    PreviewFileViewer(setOf("html", "htm", "xhtml"), Highlighters.html, HtmlPreview, CommentSyntax.XML)
+    PreviewFileViewer(setOf("html", "htm", "xhtml"), CoreHighlighters.html, HtmlPreview, CommentSyntax.XML)
 
 /** The HTML file itself, as the author styled it; links leave it and are opened elsewhere by the view. */
 internal object HtmlPreview : Preview {

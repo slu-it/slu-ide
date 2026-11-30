@@ -1,5 +1,7 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.TextMarks
 import dev.sluide.previews.preview.Vendor
 import org.jsoup.Jsoup
@@ -21,7 +23,20 @@ class MarkdownRendererTest {
     @TempDir
     lateinit var dir: Path
 
-    private fun render(markdown: String) = Jsoup.parse(MarkdownRenderer.render(markdown, dir))
+    private fun render(markdown: String) = Jsoup.parse(MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup))
+
+    @Test
+    fun `a fence without a language asks for no highlighter`() {
+        val asked = mutableListOf<String>()
+        val lookup: (String) -> SyntaxHighlighter? = {
+            asked += it
+            TestHighlighters.lookup(it)
+        }
+
+        MarkdownRenderer.body("```\nplain\n```\n\n```kotlin\nval x = 1\n```\n", dir, lookup)
+
+        assertEquals(listOf("kotlin"), asked)
+    }
 
     @Test
     fun `blocks carry their first source line`() {
@@ -144,7 +159,8 @@ class MarkdownRendererTest {
 
     @Test
     fun `the page is rendered in the requested colour scheme`() {
-        assertTrue(Jsoup.parse(MarkdownRenderer.render("x", dir, dark = true)).body().hasClass("dark"))
+        val dark = Jsoup.parse(MarkdownRenderer.render("x", dir, TestHighlighters.lookup, dark = true))
+        assertTrue(dark.body().hasClass("dark"))
         assertFalse(render("x").body().hasClass("dark"))
     }
 
@@ -186,14 +202,21 @@ class MarkdownRendererTest {
 
     @Test
     fun `mermaid fences become diagrams, with Mermaid only on pages that have one`() {
-        val withDiagram = MarkdownRenderer.render("Intro\n\n```mermaid\ngraph TD; A-->B<script>\n```\n", dir)
+        val withDiagram =
+            MarkdownRenderer.render(
+                "Intro\n\n```mermaid\ngraph TD; A-->B<script>\n```\n",
+                dir,
+                TestHighlighters.lookup,
+            )
         val diagram = Jsoup.parse(withDiagram).selectFirst("pre.mermaid")
 
         assertEquals("graph TD; A-->B<script>\n", diagram?.attr("data-source"))
         assertEquals("graph TD; A-->B<script>\n", diagram?.wholeText())
         assertEquals("2", diagram?.attr("data-line"))
         assertTrue(Vendor.mermaidJs in withDiagram && "sluide.renderDiagrams()" in withDiagram)
-        assertFalse(Vendor.mermaidJs in MarkdownRenderer.render("```kotlin\nval x = 1\n```\n", dir))
+        assertFalse(
+            Vendor.mermaidJs in MarkdownRenderer.render("```kotlin\nval x = 1\n```\n", dir, TestHighlighters.lookup),
+        )
     }
 
     @Test
@@ -286,7 +309,7 @@ class MarkdownRendererTest {
 
     @Test
     fun `only the preview of a file has runs, not the content of other pages`() {
-        val body = MarkdownRenderer.body("Some *text*", dir)
+        val body = MarkdownRenderer.body("Some *text*", dir, TestHighlighters.lookup)
 
         assertTrue(body.select("[data-o]").isEmpty())
     }

@@ -1,5 +1,6 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.previews.TestHighlighters
 import javafx.concurrent.Worker
 import javafx.scene.web.WebEngine
 import javafx.stage.Stage
@@ -29,7 +30,12 @@ class StandalonePageUiTest {
     }
 
     private fun load(): WebEngine {
-        val html = MarkdownRenderer.page(MarkdownRenderer.body("# Hi", dir), false, standalone = true)
+        val html =
+            MarkdownRenderer.page(
+                MarkdownRenderer.body("# Hi", dir, TestHighlighters.lookup),
+                false,
+                standalone = true,
+            )
         val engine = WaitForAsyncUtils.asyncFx<WebEngine> { WebEngine() }.get(10, TimeUnit.SECONDS)
         WaitForAsyncUtils.asyncFx { engine.loadContent(html) }.get(10, TimeUnit.SECONDS)
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {

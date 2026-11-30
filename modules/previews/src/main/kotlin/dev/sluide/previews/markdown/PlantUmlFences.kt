@@ -1,6 +1,5 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
 import dev.sluide.plantuml.plantUmlBlocks
@@ -54,7 +53,7 @@ internal class PlantUmlFences(
     var line = "Line"
 
     /**
-     * Whether a fence of [language] ([Highlighters.fenceLanguage]) with [code] is drawn; an empty one stays an empty
+     * Whether a fence of [language] ([dev.sluide.fileviewers.fenceLanguage]) with [code] is drawn; an empty one stays an empty
      * code block.
      */
     fun draws(

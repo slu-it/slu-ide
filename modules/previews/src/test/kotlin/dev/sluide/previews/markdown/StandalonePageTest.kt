@@ -1,5 +1,6 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.previews.TestHighlighters
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -17,7 +18,13 @@ class StandalonePageTest {
         standalone: Boolean,
         title: String? = null,
         styles: List<String> = emptyList(),
-    ) = MarkdownRenderer.page(MarkdownRenderer.body(markdown, dir), false, standalone, title, styles)
+    ) = MarkdownRenderer.page(
+        MarkdownRenderer.body(markdown, dir, TestHighlighters.lookup),
+        false,
+        standalone,
+        title,
+        styles,
+    )
 
     @Test
     fun `the title is escaped`() {

@@ -164,7 +164,7 @@ class EditorAreaDiffUiTest : EditorAreaUiFixture() {
 
     @Test
     fun `changes shown right after a preview file opened keep the focus in the diff`(robot: FxRobot) {
-        val field = fieldAbove(robot, listOf(MarkdownFileViewer()))
+        val field = fieldAbove(robot, listOf(MarkdownFileViewer(TestHighlighters.registry)))
         val plain = textFile("README.md", "# New\n")
         val changed = textFile("CHANGES.md", "# New\n")
         editor.diffOf = immediately { if (it == changed) TextDiff("# Old\n", listOf(LineChange(0..0, 0..0))) else null }

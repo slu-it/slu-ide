@@ -2,6 +2,7 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import dev.sluide.previews.preview.Vendor
 import org.jsoup.Jsoup
@@ -82,6 +83,7 @@ class MarkdownHtmlExportTest {
 
     private fun export(images: Map<String, FetchedImage> = emptyMap()) =
         MarkdownHtmlExport(
+            TestHighlighters.lookup,
             {
                 fetched += it
                 images[it.toString()]
@@ -281,7 +283,10 @@ class MarkdownHtmlExportTest {
 
     @Test
     fun `the export draws PlantUML fences with the app's engine`() {
-        val page = MarkdownHtmlExport({ null }, renderer).render(dir.resolve("notes.md"), "```plantuml\nA -> B\n```\n")
+        val page =
+            MarkdownHtmlExport(TestHighlighters.lookup, {
+                null
+            }, renderer).render(dir.resolve("notes.md"), "```plantuml\nA -> B\n```\n")
 
         val image = Jsoup.parse(page.html).select("img.plantuml-light").single()
         val svg = String(Base64.getDecoder().decode(image.attr("src").substringAfter("base64,")))

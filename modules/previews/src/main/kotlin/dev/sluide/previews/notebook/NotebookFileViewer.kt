@@ -1,7 +1,9 @@
 package dev.sluide.previews.notebook
 
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.loadPage
@@ -13,6 +15,7 @@ import dev.sluide.previews.preview.PreviewMode
 import dev.sluide.textediting.CommentSyntax
 import javafx.application.Platform
 import javafx.scene.web.WebEngine
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
@@ -20,21 +23,25 @@ import java.util.concurrent.CompletableFuture
 /**
  * Shows Jupyter notebooks (`.ipynb`) rendered ([NotebookRenderer]), with their JSON source one click away; PlantUML
  * fences in Markdown cells are drawn by [render] (the app's `PlantUml`, ADR 0193), each view having its own
- * [NotebookPreview]. Spring uses the constructor without arguments.
+ * [NotebookPreview]. Spring uses the constructor with the registry.
  */
 @Component
 class NotebookFileViewer internal constructor(
+    private val highlighters: SyntaxHighlighters,
     private val render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
 ) : PreviewFileViewer(
         setOf("ipynb"),
-        Highlighters.json,
+        CoreHighlighters.json,
         // Never shown: every view gets its own preview (newPreview).
-        NotebookPreview(render),
+        NotebookPreview(render, highlighters::forLanguage),
         CommentSyntax.NONE,
     ) {
-    constructor() : this({ source, firstLine -> PlantUml.shared.render(source, firstLine) })
+    @Autowired
+    constructor(
+        highlighters: SyntaxHighlighters,
+    ) : this(highlighters, { source, firstLine -> PlantUml.shared.render(source, firstLine) })
 
-    override fun newPreview(): Preview = NotebookPreview(render)
+    override fun newPreview(): Preview = NotebookPreview(render, highlighters::forLanguage)
 }
 
 /**
@@ -45,6 +52,7 @@ class NotebookFileViewer internal constructor(
  */
 internal class NotebookPreview(
     render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
+    private val highlighters: (String) -> SyntaxHighlighter?,
     runLater: (Runnable) -> Unit = Platform::runLater,
 ) : Preview {
     private var rerender: () -> Unit = {}
@@ -75,7 +83,7 @@ internal class NotebookPreview(
         text: String,
         folder: Path,
         dark: Boolean,
-    ): String = NotebookRenderer.render(text, folder, dark, diagrams)
+    ): String = NotebookRenderer.render(text, folder, highlighters, dark, diagrams)
 
     override val defaultMode get() = PreviewMode.PREVIEW
 }

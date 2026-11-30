@@ -1,6 +1,7 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.image.SvgFileViewer
@@ -51,18 +52,23 @@ class PreviewFileViewersTest {
     @Test
     fun `Mermaid previews open their text files`() {
         val names = listOf("flow.mmd", "Chart.MERMAID", "a.md", "flow.mmd.txt", "mermaid")
-        assertEquals(listOf("flow.mmd", "Chart.MERMAID"), names.filter { MermaidFileViewer().canOpen(text(it)) })
-        assertFalse(MermaidFileViewer().canOpen(binary("broken.mmd")))
+        assertEquals(
+            listOf("flow.mmd", "Chart.MERMAID"),
+            names.filter {
+                MermaidFileViewer(TestHighlighters.registry).canOpen(text(it))
+            },
+        )
+        assertFalse(MermaidFileViewer(TestHighlighters.registry).canOpen(binary("broken.mmd")))
     }
 
     @Test
     fun `PlantUML files open in Split with a zooming preview of their own per view`() {
-        val viewer = PlantUmlFileViewer()
+        val viewer = PlantUmlFileViewer(TestHighlighters.registry)
         val names = listOf("seq.puml", "Class.PLANTUML", "a.pu", "lib.iuml", "seq.puml.txt", "a.md", "puml")
 
         assertEquals(names.take(4), names.filter { viewer.canOpen(text(it)) })
         assertFalse(viewer.canOpen(binary("broken.puml")))
-        assertSame(Highlighters.plantuml, viewer.highlighter)
+        assertSame(TestHighlighters.registry.forLanguage("plantuml"), viewer.highlighter)
         val preview = viewer.newPreview()
         assertNotSame(preview, viewer.newPreview(), "a preview per view")
         assertEquals(PreviewMode.SPLIT, preview.defaultMode)
@@ -75,8 +81,13 @@ class PreviewFileViewersTest {
     @Test
     fun `Bicep files open with their resource graph, parameter files as code`() {
         val names = listOf("main.bicep", "Infra.BICEP", "main.bicepparam", "main.bicep.json", "bicep")
-        assertEquals(listOf("main.bicep", "Infra.BICEP"), names.filter { BicepFileViewer().canOpen(text(it)) })
-        assertFalse(BicepFileViewer().canOpen(binary("broken.bicep")))
+        assertEquals(
+            listOf("main.bicep", "Infra.BICEP"),
+            names.filter {
+                BicepFileViewer(TestHighlighters.registry).canOpen(text(it))
+            },
+        )
+        assertFalse(BicepFileViewer(TestHighlighters.registry).canOpen(binary("broken.bicep")))
         for (viewers in allViewersInEitherOrder()) {
             assertEquals("BicepParamFileViewer", viewerNameFor(viewers, text("main.bicepparam")))
         }
@@ -158,7 +169,7 @@ class PreviewFileViewersTest {
         }
         for (preview in listOf(folding(scripts = true), folding(zoom = true), folding(outline = true))) {
             assertFailsWith<IllegalArgumentException> {
-                PreviewFileView(text("page.html"), Highlighters.xml, preview)
+                PreviewFileView(text("page.html"), CoreHighlighters.xml, preview)
             }
         }
     }
@@ -178,7 +189,7 @@ class PreviewFileViewersTest {
                 override val offersScripts get() = true
                 override val zooms get() = true
             }
-        assertFailsWith<IllegalArgumentException> { PreviewFileView(text("page.html"), Highlighters.xml, both) }
+        assertFailsWith<IllegalArgumentException> { PreviewFileView(text("page.html"), CoreHighlighters.xml, both) }
     }
 
     @Test
@@ -198,7 +209,7 @@ class PreviewFileViewersTest {
         assertFailsWith<IllegalArgumentException> {
             PreviewFileView(
                 text("page.html"),
-                Highlighters.xml,
+                CoreHighlighters.xml,
                 copying,
             )
         }
@@ -214,10 +225,16 @@ class PreviewFileViewersTest {
 
     @Test
     fun `which previews zoom as pages, have an outline or export`() {
-        assertFalse(NotebookFileViewer().newPreview().zooms, "notebooks zoom as documents, without Fit")
+        assertFalse(
+            NotebookFileViewer(TestHighlighters.registry).newPreview().zooms,
+            "notebooks zoom as documents, without Fit",
+        )
         assertFalse(CsvFileViewer().newPreview().hasOutline)
         assertTrue(CsvFileViewer().newPreview().exports.isEmpty())
-        assertEquals(listOf("HTML"), MarkdownFileViewer().newPreview().exports.map { it.label })
+        assertEquals(
+            listOf("HTML"),
+            MarkdownFileViewer(TestHighlighters.registry).newPreview().exports.map { it.label },
+        )
         assertEquals(
             listOf("PNG 100%", "PNG 200%", "PNG 300%", "PNG Custom…"),
             SvgFileViewer().newPreview().exports.map { it.label },

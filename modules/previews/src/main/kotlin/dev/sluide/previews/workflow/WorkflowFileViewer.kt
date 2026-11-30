@@ -1,6 +1,6 @@
 package dev.sluide.previews.workflow
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.PathFileViewer
 import dev.sluide.fileviewers.isInFolders
 import dev.sluide.previews.preview.Preview
@@ -18,7 +18,7 @@ import java.nio.file.Path
 class WorkflowFileViewer :
     PreviewFileViewer(
         setOf("yml", "yaml"),
-        Highlighters.yaml,
+        CoreHighlighters.yaml,
         // Never shown: every view gets its own preview (newPreview).
         WorkflowPreview(WebViewWorkflowParser.shared),
         CommentSyntax.HASH,

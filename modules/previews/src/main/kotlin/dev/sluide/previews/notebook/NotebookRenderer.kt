@@ -1,6 +1,5 @@
 package dev.sluide.previews.notebook
 
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.previews.markdown.FenceDiagrams
 import dev.sluide.previews.markdown.MarkdownRenderer
@@ -37,13 +36,15 @@ internal object NotebookRenderer {
     fun render(
         text: String,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean,
         diagrams: FenceDiagrams? = null,
-    ): String = MarkdownRenderer.page(body(text, folder, diagrams), dark)
+    ): String = MarkdownRenderer.page(body(text, folder, highlighters, diagrams), dark)
 
     fun body(
         text: String,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
         diagrams: FenceDiagrams? = null,
     ): Element {
         val body = Element("body").addClass("notebook")
@@ -52,7 +53,7 @@ internal object NotebookRenderer {
             try {
                 val notebook = mapper.readTree(text)
                 if (notebook.isObject && notebook.path("cells").isArray) {
-                    cells(body, notebook, folder, fences)
+                    cells(body, notebook, folder, highlighters, fences)
                     fences?.insert(body)
                     null
                 } else {
@@ -73,6 +74,7 @@ internal object NotebookRenderer {
         body: Element,
         notebook: JsonNode,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
         fences: PlantUmlFences?,
     ) {
         val metadata = notebook.path("metadata")
@@ -84,16 +86,16 @@ internal object NotebookRenderer {
                 .ifEmpty { metadata.path("kernelspec").path("language").asString() }
                 .ifEmpty { "python" }
                 .lowercase()
-        val highlighter = Highlighters.forLanguage(language)
+        val highlighter = highlighters(language)
         for ((index, cell) in notebook.path("cells").values().withIndex()) {
             when (cell.path("cell_type").asString()) {
                 "markdown" -> {
                     fences?.line = "Cell ${index + 1}, line"
-                    markdownCell(body, cell, folder, fences)
+                    markdownCell(body, cell, folder, highlighters, fences)
                 }
 
                 "code" -> {
-                    codeCell(body, cell, highlighter, folder)
+                    codeCell(body, cell, highlighter, folder, highlighters)
                 }
 
                 else -> {
@@ -111,6 +113,7 @@ internal object NotebookRenderer {
         body: Element,
         cell: JsonNode,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
         fences: PlantUmlFences?,
     ) {
         val div = body.appendElement("div").addClass("cell markdown")
@@ -121,7 +124,7 @@ internal object NotebookRenderer {
                 .source()
                 .replace("](attachment:", "]($ATTACHMENT")
                 .replace("src=\"attachment:", "src=\"$ATTACHMENT")
-        appendAll(div, MarkdownRenderer.body(markdown, folder, fences = fences))
+        appendAll(div, MarkdownRenderer.body(markdown, folder, highlighters, fences = fences))
         for (image in div.select("img[src^=$ATTACHMENT]")) {
             val name = URLDecoder.decode(image.attr("src").removePrefix(ATTACHMENT), Charsets.UTF_8)
             val data = cell.path("attachments").path(name)
@@ -135,18 +138,20 @@ internal object NotebookRenderer {
         cell: JsonNode,
         highlighter: SyntaxHighlighter?,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
     ) {
         val div = body.appendElement("div").addClass("cell code")
         val count = cell.path("execution_count").takeIf { it.isNumber }?.asInt()
         div.appendElement("div").addClass("prompt").text("In [${count ?: " "}]:")
         highlighted(div.appendElement("pre").appendElement("code"), cell.source(), highlighter)
-        for (output in cell.path("outputs").values()) output(div, output, folder)
+        for (output in cell.path("outputs").values()) output(div, output, folder, highlighters)
     }
 
     private fun output(
         div: Element,
         output: JsonNode,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
     ) {
         val out = div.appendElement("div").addClass("output")
         when (output.path("output_type").asString()) {
@@ -167,7 +172,7 @@ internal object NotebookRenderer {
             }
 
             else -> {
-                rich(out, output.path("data"), folder)
+                rich(out, output.path("data"), folder, highlighters)
             }
         }
     }
@@ -177,6 +182,7 @@ internal object NotebookRenderer {
         out: Element,
         data: JsonNode,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
     ) {
         val image = listOf("image/png", "image/jpeg").firstOrNull { data.has(it) }
         // Plotting libraries often store HTML that is only scripts, which sanitising leaves empty.
@@ -200,7 +206,7 @@ internal object NotebookRenderer {
             }
 
             data.has("text/markdown") -> {
-                appendAll(out, MarkdownRenderer.body(data.path("text/markdown").joined(), folder))
+                appendAll(out, MarkdownRenderer.body(data.path("text/markdown").joined(), folder, highlighters))
             }
 
             data.has("text/plain") -> {

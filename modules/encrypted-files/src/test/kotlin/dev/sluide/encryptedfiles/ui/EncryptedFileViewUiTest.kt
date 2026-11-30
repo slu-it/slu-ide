@@ -82,7 +82,7 @@ class EncryptedFileViewUiTest {
     private val password = "correct horse battery"
 
     init {
-        fileViewers = FileViewers(listOf(fallback, MarkdownFileViewer(), viewer), fallback)
+        fileViewers = FileViewers(listOf(fallback, MarkdownFileViewer(TestHighlighters.registry), viewer), fallback)
     }
 
     /** Another control of the window, where the focus may go while the password field is disabled. */

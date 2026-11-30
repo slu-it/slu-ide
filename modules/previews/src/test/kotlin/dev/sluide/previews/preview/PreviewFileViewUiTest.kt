@@ -6,6 +6,7 @@ import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.ViewActivity
 import dev.sluide.fileviewers.WindowServices
 import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.markdown.MarkdownFileViewer
@@ -56,6 +57,8 @@ class PreviewFileViewUiTest {
     @TempDir
     lateinit var dir: Path
 
+    private val markdownHighlighter = MarkdownFileViewer(TestHighlighters.registry).highlighter
+
     private val container = StackPane()
 
     @Start
@@ -73,7 +76,7 @@ class PreviewFileViewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> {
-                    MarkdownFileViewer().open(
+                    MarkdownFileViewer(TestHighlighters.registry).open(
                         file,
                     ) as PreviewFileView
                 }.get()
@@ -503,7 +506,7 @@ class PreviewFileViewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> {
-                    PreviewFileView(file, MarkdownFileViewer().highlighter, preview)
+                    PreviewFileView(file, markdownHighlighter, preview)
                 }.get()
         robot.interact { container.children.setAll(view.node) }
 
@@ -719,7 +722,7 @@ class PreviewFileViewUiTest {
     private fun viewOf(preview: Preview): PreviewFileView {
         val file = dir.resolve("a.txt").apply { writeText("a") }
         return WaitForAsyncUtils
-            .asyncFx<PreviewFileView> { PreviewFileView(file, MarkdownFileViewer().highlighter, preview) }
+            .asyncFx<PreviewFileView> { PreviewFileView(file, markdownHighlighter, preview) }
             .get()
     }
 
@@ -784,7 +787,7 @@ class PreviewFileViewUiTest {
     fun `a viewer opens each view with the preview it makes for it`(robot: FxRobot) {
         val previews = mutableListOf<PerViewPreview>()
         val viewer =
-            object : PreviewFileViewer(setOf("txt"), MarkdownFileViewer().highlighter, PerViewPreview()) {
+            object : PreviewFileViewer(setOf("txt"), markdownHighlighter, PerViewPreview()) {
                 override fun newPreview(): Preview = PerViewPreview().also { previews += it }
             }
         val file = dir.resolve("a.txt").apply { writeText("a") }

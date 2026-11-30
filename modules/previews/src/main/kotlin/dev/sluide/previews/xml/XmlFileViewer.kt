@@ -1,6 +1,6 @@
 package dev.sluide.previews.xml
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.readTextSample
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.FoldState
@@ -42,7 +42,7 @@ class XmlFileViewer :
             "nuspec",
             "wsdl",
         ),
-        Highlighters.xml,
+        CoreHighlighters.xml,
         XmlPreview,
         CommentSyntax.XML,
     ) {

@@ -1,6 +1,7 @@
 package dev.sluide.previews.bicep
 
 import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
 import dev.sluide.previews.preview.sourceArea
@@ -45,7 +46,11 @@ class BicepPreviewUiTest {
         source: String,
     ): PreviewFileView {
         val file = dir.resolve("main.bicep").apply { writeText(source) }
-        val view = WaitForAsyncUtils.asyncFx<PreviewFileView> { BicepFileViewer().open(file) as PreviewFileView }.get()
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    BicepFileViewer(TestHighlighters.registry).open(file) as PreviewFileView
+                }.get()
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             WaitForAsyncUtils.asyncFx<Boolean> { view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }.get()

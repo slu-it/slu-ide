@@ -2,6 +2,7 @@ package dev.sluide.previews.preview
 
 import dev.sluide.fileviewers.FileView
 import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.keyPress
@@ -78,7 +79,9 @@ class DocumentZoomUiTest {
     private val kinds =
         listOf(
             Kind("data.json", """{"$INITIAL": 1}""", """{"$REPLACED": 1}""") { JsonFileViewer().open(it) },
-            Kind("README.md", "# $INITIAL\n\nText\n", "# $REPLACED\n\nText\n") { MarkdownFileViewer().open(it) },
+            Kind("README.md", "# $INITIAL\n\nText\n", "# $REPLACED\n\nText\n") {
+                MarkdownFileViewer(TestHighlighters.registry).open(it)
+            },
             Kind(
                 "index.html",
                 "<html><body><h1>$INITIAL</h1></body></html>",
@@ -317,7 +320,9 @@ class DocumentZoomUiTest {
     @Test
     fun `a Markdown preview lines up with the top line of the source again after a zoom`(robot: FxRobot) {
         val text = (1..400).joinToString("\n\n", postfix = "\n") { "Paragraph $it with a few words in it." }
-        assertAlignsAfterZoom(robot, "long.md", text, "Paragraph 400") { MarkdownFileViewer().open(it) }
+        assertAlignsAfterZoom(robot, "long.md", text, "Paragraph 400") {
+            MarkdownFileViewer(TestHighlighters.registry).open(it)
+        }
     }
 
     @Test

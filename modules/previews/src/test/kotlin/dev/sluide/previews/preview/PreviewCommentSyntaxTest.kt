@@ -1,5 +1,6 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.image.SvgFileViewer
@@ -24,18 +25,18 @@ class PreviewCommentSyntaxTest {
         val expected =
             mapOf(
                 HtmlFileViewer() to CommentSyntax.XML,
-                MarkdownFileViewer() to CommentSyntax.XML,
+                MarkdownFileViewer(TestHighlighters.registry) to CommentSyntax.XML,
                 SvgFileViewer() to CommentSyntax.XML,
                 CsvFileViewer() to CommentSyntax.NONE,
                 JsonFileViewer() to CommentSyntax.NONE,
                 XmlFileViewer() to CommentSyntax.XML,
                 YamlFileViewer() to CommentSyntax.HASH,
-                NotebookFileViewer() to CommentSyntax.NONE,
-                MermaidFileViewer() to CommentSyntax.MERMAID,
+                NotebookFileViewer(TestHighlighters.registry) to CommentSyntax.NONE,
+                MermaidFileViewer(TestHighlighters.registry) to CommentSyntax.MERMAID,
                 CookiesFileViewer() to CommentSyntax.NONE,
-                BicepFileViewer() to CommentSyntax.SLASHES,
+                BicepFileViewer(TestHighlighters.registry) to CommentSyntax.SLASHES,
                 WorkflowFileViewer() to CommentSyntax.HASH,
-                PlantUmlFileViewer() to CommentSyntax.PLANTUML,
+                PlantUmlFileViewer(TestHighlighters.registry) to CommentSyntax.PLANTUML,
             )
         for ((viewer, comment) in expected) assertEquals(comment, viewer.comment, viewer::class.simpleName)
     }

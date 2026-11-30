@@ -9,6 +9,7 @@ import dev.sluide.githubactions.RemoteText
 import dev.sluide.githubactions.RepositoryFiles
 import dev.sluide.githubactions.WorkflowGraphs
 import dev.sluide.githubactions.WorkflowParser
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
@@ -590,7 +591,7 @@ class WorkflowPreviewUiTest {
         robot.interact { view.mode.set(PreviewMode.SOURCE) }
         assertFalse(button.isVisible)
         val mermaid = dir.resolve("chart.mmd").apply { writeText("flowchart LR\n  a --> b\n") }
-        val other = show(robot) { MermaidFileViewer().open(mermaid) as PreviewFileView }
+        val other = show(robot) { MermaidFileViewer(TestHighlighters.registry).open(mermaid) as PreviewFileView }
         assertTrue(other.actionButtons.isEmpty(), "only the workflow preview has the button")
     }
 
@@ -644,7 +645,10 @@ class WorkflowPreviewUiTest {
         assertTrue(mermaid.startsWith("flowchart LR\n"), mermaid)
         assertTrue("actions/checkout@v6" in mermaid, mermaid)
 
-        val other = show(robot) { MermaidFileViewer().open(file.resolveSibling("ci.mmd")) as PreviewFileView }
+        val other =
+            show(
+                robot,
+            ) { MermaidFileViewer(TestHighlighters.registry).open(file.resolveSibling("ci.mmd")) as PreviewFileView }
         robot.interact { other.mode.set(PreviewMode.PREVIEW) }
         other.awaitGraph()
         assertEquals(null, other.webView.engine.mermaidError())

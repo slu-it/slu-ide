@@ -1,6 +1,6 @@
 package dev.sluide.previews.json
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.NamedFileViewer
 import dev.sluide.fileviewers.isTextFile
 import dev.sluide.previews.loadPage
@@ -23,7 +23,7 @@ import java.nio.file.Path
 class JsonFileViewer :
     PreviewFileViewer(
         setOf("json", "jsonc", "geojson", "tfstate", "babelrc", "jshintrc"),
-        Highlighters.json,
+        CoreHighlighters.json,
         JsonPreview,
         CommentSyntax.NONE,
     ),

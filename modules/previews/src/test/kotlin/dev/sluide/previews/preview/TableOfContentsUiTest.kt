@@ -1,5 +1,6 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.press
 import dev.sluide.previews.primaryMouseEvent
@@ -85,7 +86,10 @@ class TableOfContentsUiTest {
         file: Path,
     ): PreviewFileView {
         val view =
-            WaitForAsyncUtils.asyncFx<PreviewFileView> { MarkdownFileViewer().open(file) as PreviewFileView }.get()
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    MarkdownFileViewer(TestHighlighters.registry).open(file) as PreviewFileView
+                }.get()
         robot.interact { container.children.setAll(view.node) }
         awaitLoaded(view)
         return view

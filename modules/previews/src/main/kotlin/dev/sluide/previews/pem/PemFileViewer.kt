@@ -1,6 +1,6 @@
 package dev.sluide.previews.pem
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.readTextSample
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.Preview
@@ -19,7 +19,7 @@ import kotlin.io.path.extension
  * binary (DER) certificate is no text file, and a `.key` without PEM text opens as plain text.
  */
 @Component
-class PemFileViewer : PreviewFileViewer(PEM_EXTENSIONS, Highlighters.pem, PemPreview, CommentSyntax.NONE) {
+class PemFileViewer : PreviewFileViewer(PEM_EXTENSIONS, CoreHighlighters.pem, PemPreview, CommentSyntax.NONE) {
     override fun canOpen(file: Path): Boolean =
         file.extension.lowercase() in PEM_EXTENSIONS &&
             Files.isReadable(file) &&

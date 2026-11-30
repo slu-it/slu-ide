@@ -2,6 +2,7 @@ package dev.sluide.previews.notebook
 
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.FenceDiagrams
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import org.jsoup.Jsoup
@@ -19,7 +20,8 @@ class NotebookRendererTest {
     @TempDir
     lateinit var dir: Path
 
-    private fun render(json: String) = Jsoup.parse(NotebookRenderer.render(json, dir, dark = false))
+    private fun render(json: String) =
+        Jsoup.parse(NotebookRenderer.render(json, dir, TestHighlighters.lookup, dark = false))
 
     private val notebook =
         """
@@ -228,6 +230,7 @@ class NotebookRendererTest {
                 NotebookRenderer.render(
                     fences,
                     dir,
+                    TestHighlighters.lookup,
                     dark = false,
                     FenceDiagrams { source, firstLine ->
                         asked += source to firstLine
@@ -253,15 +256,29 @@ class NotebookRendererTest {
     }
 
     @Test
+    fun `each view's preview highlights a Markdown cell's fenced code through the registry`() {
+        val preview = NotebookFileViewer(TestHighlighters.registry).newPreview() as NotebookPreview
+        val notebook = """{"cells":[{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"}]}"""
+
+        val page = preview.page(notebook, dir, dark = false)
+
+        assertTrue("""<span class="keyword">val</span>""" in page, page)
+    }
+
+    @Test
     fun `each view's preview draws PlantUML fences and renders again when a drawing arrives, until detached`() {
-        val viewer = NotebookFileViewer()
+        val viewer = NotebookFileViewer(TestHighlighters.registry)
         assertNotSame(viewer.newPreview(), viewer.newPreview())
         val requests = mutableListOf<CompletableFuture<Rendering>>()
         val fxQueue = ArrayDeque<Runnable>()
         var rerenders = 0
 
         fun preview() =
-            NotebookPreview({ _, _ -> CompletableFuture<Rendering>().also { requests += it } }, fxQueue::addLast)
+            NotebookPreview({ _, _ ->
+                CompletableFuture<Rendering>().also {
+                    requests += it
+                }
+            }, TestHighlighters.lookup, fxQueue::addLast)
                 .apply { attach({ rerenders++ }) { null } }
 
         fun arrive() {
@@ -296,9 +313,12 @@ class NotebookRendererTest {
             """{"cells":[{"cell_type":"markdown","source":"```plantuml\nC -> D\n```"},""" +
                 """{"cell_type":"code","source":"x","outputs":[]},""" +
                 """{"cell_type":"markdown","source":"```plantuml\n$second\n```"}]}"""
-        NotebookRenderer.render(cells("A -> B"), dir, dark = false, diagrams)
+        NotebookRenderer.render(cells("A -> B"), dir, TestHighlighters.lookup, dark = false, diagrams)
 
-        val page = Jsoup.parse(NotebookRenderer.render(cells("A -> B : edited"), dir, dark = false, diagrams))
+        val page =
+            Jsoup.parse(
+                NotebookRenderer.render(cells("A -> B : edited"), dir, TestHighlighters.lookup, dark = false, diagrams),
+            )
 
         val shown = page.select(".cell.markdown").map { it.select("img.plantuml-light").size }
         assertEquals(listOf(0, 1), shown)

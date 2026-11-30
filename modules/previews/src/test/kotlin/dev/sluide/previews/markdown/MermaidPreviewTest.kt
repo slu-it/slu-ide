@@ -1,5 +1,6 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.Vendor
 import org.jsoup.Jsoup
 import kotlin.io.path.Path
@@ -41,7 +42,7 @@ class MermaidPreviewTest {
     fun `Markdown diagrams keep hiding their errors`() {
         val markdown =
             Jsoup.parse(
-                MarkdownRenderer.render("```mermaid\ngraph TD; A-->\n```\n", Path(".")),
+                MarkdownRenderer.render("```mermaid\ngraph TD; A-->\n```\n", Path("."), TestHighlighters.lookup),
             )
 
         assertTrue(markdown.select("pre.mermaid").none { it.hasAttr("data-errors") })

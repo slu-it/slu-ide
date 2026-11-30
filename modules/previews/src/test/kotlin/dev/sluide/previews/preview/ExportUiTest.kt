@@ -5,6 +5,7 @@ import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.WindowServices
 import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.plantuml.PlantUml
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.image.CustomSvgPngExport
 import dev.sluide.previews.image.SvgFileViewer
 import dev.sluide.previews.image.SvgMeasurer
@@ -63,12 +64,12 @@ class ExportUiTest {
         robot: FxRobot,
         name: String,
         text: String,
-        pumlViewer: PlantUmlFileViewer = PlantUmlFileViewer(),
+        pumlViewer: PlantUmlFileViewer = PlantUmlFileViewer(TestHighlighters.registry),
     ): PreviewFileView {
         val file = dir.resolve(name).apply { writeText(text) }
         val viewer =
             when (name.substringAfterLast('.')) {
-                "md" -> MarkdownFileViewer()
+                "md" -> MarkdownFileViewer(TestHighlighters.registry)
                 "svg" -> SvgFileViewer()
                 "puml" -> pumlViewer
                 else -> CsvFileViewer()
@@ -383,6 +384,7 @@ class ExportUiTest {
         val naturals = CopyOnWriteArrayList<Pair<Int, Int>>()
         val viewer =
             PlantUmlFileViewer(
+                TestHighlighters.registry,
                 ask = { _, natural ->
                     askedOnFx += Platform.isFxApplicationThread()
                     naturals += natural

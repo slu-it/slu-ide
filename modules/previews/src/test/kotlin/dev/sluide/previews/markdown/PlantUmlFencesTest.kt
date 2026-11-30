@@ -3,6 +3,7 @@ package dev.sluide.previews.markdown
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -48,7 +49,14 @@ class PlantUmlFencesTest {
         with: FenceDiagrams = diagrams,
     ): Element {
         val fences = PlantUmlFences(with)
-        return MarkdownRenderer.body(markdown, dir, frontMatter = true, fences = fences).also(fences::insert)
+        return MarkdownRenderer
+            .body(
+                markdown,
+                dir,
+                TestHighlighters.lookup,
+                frontMatter = true,
+                fences = fences,
+            ).also(fences::insert)
     }
 
     private fun rendering(name: String) =
@@ -134,7 +142,7 @@ class PlantUmlFencesTest {
 
     @Test
     fun `without diagrams a PlantUML fence stays highlighted code, as on every other page`() {
-        val page = Jsoup.parse(MarkdownRenderer.render("```plantuml\nA -> B\n```\n", dir))
+        val page = Jsoup.parse(MarkdownRenderer.render("```plantuml\nA -> B\n```\n", dir, TestHighlighters.lookup))
 
         assertEquals("A -> B\n", page.selectFirst("pre > code.language-plantuml")?.wholeText())
         assertTrue(page.select(".plantuml, .diagram-note").isEmpty())
@@ -215,7 +223,7 @@ class PlantUmlFencesTest {
     fun `a diagram has no text runs, the runs around it stay in order`() {
         val markdown = "Before\n\n```plantuml\nbad\n```\n\nAfter\n"
 
-        val page = Jsoup.parse(MarkdownRenderer.render(markdown, dir, diagrams = diagrams))
+        val page = Jsoup.parse(MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup, diagrams = diagrams))
 
         val diagram = assertNotNull(page.selectFirst("div.plantuml"))
         assertEquals(listOf("Line 4: Syntax?"), errors(diagram))

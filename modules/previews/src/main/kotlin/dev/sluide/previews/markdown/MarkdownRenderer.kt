@@ -1,6 +1,7 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.fileviewers.fenceLanguage
 import dev.sluide.previews.TextMarks
 import dev.sluide.previews.image.imageTypes
 import dev.sluide.previews.preview.HtmlPage
@@ -36,6 +37,7 @@ import kotlin.io.path.extension
 import kotlin.io.path.fileSize
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readBytes
+import dev.sluide.fileviewers.frontMatter as frontMatterOf
 
 /**
  * Renders Markdown (CommonMark with GitHub's tables, strikethrough, task lists and autolinks) to the HTML page of the
@@ -76,14 +78,14 @@ internal object MarkdownRenderer {
             .includeSourceSpans(spans)
             .build()
 
-    private val renderer = rendererBuilder(null).build()
-
-    private fun rendererBuilder(fences: PlantUmlFences?) =
-        HtmlRenderer
-            .builder()
-            .extensions(extensions)
-            .attributeProviderFactory { AttributeProvider { node, _, attributes -> sourceLine(node, attributes) } }
-            .nodeRendererFactory { FencedCodeRenderer(it, fences) }
+    private fun rendererBuilder(
+        fences: PlantUmlFences?,
+        highlighters: (String) -> SyntaxHighlighter?,
+    ) = HtmlRenderer
+        .builder()
+        .extensions(extensions)
+        .attributeProviderFactory { AttributeProvider { node, _, attributes -> sourceLine(node, attributes) } }
+        .nodeRendererFactory { FencedCodeRenderer(it, fences, highlighters) }
 
     private val safelist =
         Safelist
@@ -110,11 +112,12 @@ internal object MarkdownRenderer {
     fun render(
         markdown: String,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean = false,
         diagrams: FenceDiagrams? = null,
     ): String {
         val fences = diagrams?.let(::PlantUmlFences)
-        val body = body(markdown, folder, frontMatter = true, sourceOffsets = true, fences)
+        val body = body(markdown, folder, highlighters, frontMatter = true, sourceOffsets = true, fences)
         fences?.insert(body)
         return page(body, dark, textMarks = true)
     }
@@ -130,7 +133,7 @@ internal object MarkdownRenderer {
         inlines: Boolean = false,
     ): Node {
         val parser = if (inlines) inlineParser else parser
-        val found = (if (frontMatter) Highlighters.frontMatter(markdown) else null) ?: return parser.parse(markdown)
+        val found = (if (frontMatter) frontMatterOf(markdown) else null) ?: return parser.parse(markdown)
         // Its lines become blank lines of the same length, so that everything after it keeps its line and offset.
         val blank = markdown.substring(0, found.end).replace(NOT_LINE_BREAK, " ")
         val document = parser.parse(blank + markdown.substring(found.end))
@@ -150,17 +153,21 @@ internal object MarkdownRenderer {
     fun body(
         markdown: String,
         folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
         frontMatter: Boolean = false,
         sourceOffsets: Boolean = false,
         fences: PlantUmlFences? = null,
     ): Element {
         if (!sourceOffsets) {
-            val rendering = if (fences == null) renderer else rendererBuilder(fences).build()
+            val rendering = rendererBuilder(fences, highlighters).build()
             return sanitized(rendering.render(parse(markdown, frontMatter)), folder)
         }
         // A name the file's HTML cannot know, so that only the runs end up with `data-o`.
         val attribute = "data-o-" + UUID.randomUUID().toString().replace("-", "")
-        val rendering = rendererBuilder(fences).nodeRendererFactory { SourceOffsetRenderer(it, markdown, attribute) }
+        val rendering =
+            rendererBuilder(fences, highlighters).nodeRendererFactory {
+                SourceOffsetRenderer(it, markdown, attribute)
+            }
         return sanitized(rendering.build().render(parse(markdown, frontMatter, inlines = true)), folder, attribute)
     }
 
@@ -379,6 +386,7 @@ body.dark .theme-toggle {
     private class FencedCodeRenderer(
         private val context: HtmlNodeRendererContext,
         private val fences: PlantUmlFences?,
+        private val highlighters: (String) -> SyntaxHighlighter?,
     ) : NodeRenderer {
         private val html = context.writer
 
@@ -391,7 +399,7 @@ body.dark .theme-toggle {
                 return
             }
             val block = node as FencedCodeBlock
-            val language = Highlighters.fenceLanguage(block.info.orEmpty())
+            val language = fenceLanguage(block.info.orEmpty())
             val code = block.literal
             if (language == "mermaid") {
                 html.line()
@@ -423,7 +431,7 @@ body.dark .theme-toggle {
             code: String,
             preAttributes: Map<String, String>,
         ) {
-            val highlighter = if (language.isEmpty()) null else Highlighters.forLanguage(language)
+            val highlighter = if (language.isEmpty()) null else highlighters(language)
             html.line()
             html.tag("pre", context.extendAttributes(node, "pre", preAttributes))
             val codeClass = if (language.isEmpty()) emptyMap() else mapOf("class" to "language-$language")

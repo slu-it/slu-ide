@@ -3,6 +3,7 @@ package dev.sluide.previews.plantuml
 import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
@@ -47,7 +48,7 @@ class PlantUmlPreviewUiTest {
     private val renders = AtomicInteger()
 
     private val viewer =
-        PlantUmlFileViewer { source, firstLine ->
+        PlantUmlFileViewer(TestHighlighters.registry) { source, firstLine ->
             renders.incrementAndGet()
             PlantUml.shared.render(source, firstLine)
         }
@@ -200,7 +201,7 @@ class PlantUmlPreviewUiTest {
         // The second drawing waits until the test hands it over.
         val held = CompletableFuture<Rendering>()
         val holding =
-            PlantUmlFileViewer { source, firstLine ->
+            PlantUmlFileViewer(TestHighlighters.registry) { source, firstLine ->
                 if (renders.incrementAndGet() == 1) PlantUml.shared.render(source, firstLine) else held
             }
         val view = show(robot, sequence, holding)
@@ -242,7 +243,7 @@ class PlantUmlPreviewUiTest {
             show(
                 robot,
                 "$sequence\n' a comment\n@startuml\nAlice -> Bob\nthis is no diagram\n@enduml\n",
-                PlantUmlFileViewer(),
+                PlantUmlFileViewer(TestHighlighters.registry),
             )
 
         view.awaitDiagrams(1)
@@ -311,7 +312,7 @@ class PlantUmlPreviewUiTest {
             showMarkdown(
                 robot,
                 "# Notes\n\n```plantuml\nAlice -> Bob : hello\n```\nAfter the diagram\n",
-                MarkdownFileViewer(),
+                MarkdownFileViewer(TestHighlighters.registry),
             )
 
         view.awaitDiagrams(1)
@@ -336,7 +337,16 @@ class PlantUmlPreviewUiTest {
     ) {
         val held = CompletableFuture<Rendering>()
         // The edited text's drawing never comes.
-        val markdown = MarkdownFileViewer { _, _ -> if (renders.incrementAndGet() == 1) held else CompletableFuture() }
+        val markdown =
+            MarkdownFileViewer(TestHighlighters.registry) { _, _ ->
+                if (renders.incrementAndGet() ==
+                    1
+                ) {
+                    held
+                } else {
+                    CompletableFuture()
+                }
+            }
         val paragraphs = (1..60).joinToString("") { "Paragraph $it\n\n" }
         val file = "$paragraphs```plantuml\nAlice -> Bob : hello\n```\n\n$paragraphs"
         val view = showMarkdown(robot, file, markdown)

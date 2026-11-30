@@ -2,6 +2,7 @@ package dev.sluide.previews.preview
 
 import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.image.ImageFileView
 import dev.sluide.previews.image.ImageFileViewer
 import dev.sluide.previews.image.SvgFileViewer
@@ -204,7 +205,7 @@ class ZoomUiTest {
     @Test
     fun `zoom keys in the source editor of a Mermaid file do not zoom the preview`(robot: FxRobot) {
         val file = dir.resolve("flow.mmd").apply { writeText("flowchart TD\n  A --> B\n") }
-        val view = fx { MermaidFileViewer().open(file) as PreviewFileView }
+        val view = fx { MermaidFileViewer(TestHighlighters.registry).open(file) as PreviewFileView }
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             fx { view.webView.engine.loadWorker.state } ==

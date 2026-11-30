@@ -1,5 +1,6 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.Vendor
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -13,7 +14,7 @@ class MarkdownMathTest {
     @TempDir
     lateinit var dir: Path
 
-    private fun render(markdown: String) = Jsoup.parse(MarkdownRenderer.render(markdown, dir))
+    private fun render(markdown: String) = Jsoup.parse(MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup))
 
     private fun math(markdown: String) =
         render(markdown).select(".math").map {
@@ -52,8 +53,8 @@ class MarkdownMathTest {
 
     @Test
     fun `KaTeX is only included in pages with math`() {
-        val withMath = MarkdownRenderer.render("\$x\$", dir)
-        val without = MarkdownRenderer.render("no math", dir)
+        val withMath = MarkdownRenderer.render("\$x\$", dir, TestHighlighters.lookup)
+        val without = MarkdownRenderer.render("no math", dir, TestHighlighters.lookup)
 
         assertTrue(Vendor.katexJs in withMath && "sluide.renderMath()" in withMath)
         assertTrue(Vendor.katexCss in withMath && "data:font/woff;base64," in withMath)
