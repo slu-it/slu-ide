@@ -9,17 +9,10 @@ round 2 the key path at the caret with Copy and Go to ([json-yaml-paths.md](../f
 ([json-yaml-format.md](../features/json-yaml-format.md), [ADR 0198](../adr/0198-format-sources.md)) and editors that
 survive very long lines ([ADR 0199](../adr/0199-long-lines.md)), round 4 JSON Schema completion, hover docs and
 validation ([json-yaml-schemas.md](../features/json-yaml-schemas.md),
-[ADR 0200](../adr/0200-json-schema-bundle-download-matching.md)).
+[ADR 0200](../adr/0200-json-schema-bundle-download-matching.md)), round 5 YAML anchors as symbols and the preview's
+Resolved mode ([yaml-anchors.md](../features/yaml-anchors.md), [ADR 0201](../adr/0201-in-process-symbol-sources.md)).
 This page lists the ideas still open. It is the tracker for the rounds that build them one after the other: each round becomes a feature
 and is removed from this page when it is done.
-
-## 5. YAML anchors as symbols
-
-- Go to definition from `*alias` to `&anchor`, find usages, rename.
-- A hover on an alias shows the value it stands for.
-- A **Show Resolved** mode of the preview that expands aliases and `<<` merges (the preview never expands them, which
-  stays the safe default).
-- Open questions: limits for the resolved view (YAML bombs), anchors across `---` documents (they do not cross).
 
 ## 6. Navigating big files
 
@@ -97,3 +90,16 @@ and is removed from this page when it is done.
   `oneOf` of a boolean and an enum (it says `enum`).
 - **Refresh of embedded editors** that are not tabs (a Compose view's source) after a download, and dropping the
   cached schema choices of a project removed from the recent list.
+
+## Left out of round 5 (YAML anchors)
+
+- **Anchors in File Structure** (Shortcut+F12 listing the anchors of a YAML file), and a "Remove anchor" quick fix on
+  the unused-anchor warning.
+- **A resolved-value hover** (the alias's value with its own aliases and merges expanded).
+- **Navigation after a syntax error:** the index stops at the first error, so places after it get no definition, usages
+  or rename.
+- **Resolved preview keys by value:** `0x1F`/`31`, `yes`/`true` and equal collection keys count as different keys in a
+  merge, unlike SnakeYAML.
+- **Fold paths in the JSON (and XML) preview:** a long key over many folds makes the page as large as the written YAML
+  view's was before its page cap; the same cap would bound it.
+- **Cancellation:** the anchor index for hover and completion cannot be cancelled on a cache miss (up to 5 MiB).
