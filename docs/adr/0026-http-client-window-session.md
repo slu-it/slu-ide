@@ -50,3 +50,6 @@ icons in the gutter), whose implementation is internal to that module.
 - The editor area and the window know nothing about HTTP besides putting one object into a list.
 - New public types in `file-viewers` are an API to keep stable for `http-client`.
 - Added to [../index.md](../index.md).
+
+Note 2026-11-30 (ADR 0203): `Highlighters.forLanguage` is gone; code that highlights by language id uses the injected
+  `SyntaxHighlighters` registry.

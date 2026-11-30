@@ -376,14 +376,6 @@ internal class RSyntaxHighlighter(
         val cookies get() = ConfigLanguages.cookies
         val env get() = ConfigLanguages.env
         val pem get() = ConfigLanguages.pem
-
-        val markdown get() = MarkupLanguages.markdown
-        val mdx get() = MarkupLanguages.mdx
-        val mermaid get() = MarkupLanguages.mermaid
-        val plantuml get() = MarkupLanguages.plantuml
-
-        /** The highlighter for a code fence's [language] (` ```ts `), lower case, or `null` if there is none. */
-        fun forLanguage(language: String): SyntaxHighlighter? = MarkupLanguages.forLanguage(language)
     }
 }
 

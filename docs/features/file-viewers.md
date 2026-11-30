@@ -135,7 +135,7 @@ the Bicep graph and `BicepParamFileViewer`.
   | `SqlFileViewer` | `.sql` | keywords of current dialects (`LIMIT`, `OFFSET`, `RETURNING`, `TRUE`, `IF`, window clauses, …), common data types as `type` and functions (`COUNT`, `coalesce`) as `builtin`, each in upper and lower case; the `.` of `a.id` as `operator`. Known gap: mixed case (`Limit`) only for words the lexer knows (`Select`) |
   | `ShellFileViewer` | the startup files `.bashrc`, `.bash_profile`, `.zshrc`, `.zprofile`, `.profile` (scripts to run, `.sh`, `.bash`, `.zsh`, `.ksh` and shebangs `sh`, `bash`, `zsh`, `dash`, `ksh`, are `ShellScriptFileViewer`'s with the same highlighting, [shell-scripts.md](shell-scripts.md)) | variables (`$NAME`, `${1:-x}`, the `NAME` of `NAME=`) as `annotation`, also in strings; the shebang as `comment`; `function` keyword; `local`, `declare`, `source`, … builtins. Known gap: here-document content is lexed as code |
   | `PowerShellFileViewer` | `.ps1`, `.psm1`, `.psd1`; shebang `pwsh` | variables (`$name`, `$env:PATH`, `${x}`) outside strings as `annotation`; `$true`/`$false`/`$null` keywords in any case; `[string]`, `[int[]]` as `type`, `[CmdletBinding()]` as `annotation`, indexes (`$arr[i]`) plain. Known gap: here-string content is lexed as code |
-  | `DockerfileBuildViewer` (module `docker`, with the Build view, [dockerfile.md](dockerfile.md)) | `Dockerfile`, `Containerfile`, `Dockerfile.*` (not `*.dockerignore`; a weak pattern, below extensions), `*.Dockerfile` | highlighter `Highlighters.dockerfile`: `HEALTHCHECK`, `SHELL` and the `AS` of a build stage (when `AS name` ends the line) as `keyword`; `$VAR`/`${VAR}` outside strings as `annotation`. Known gap: heredocs (`RUN <<EOF`) are plain |
+  | `DockerfileBuildViewer` (module `docker`, with the Build view, [dockerfile.md](dockerfile.md)) | `Dockerfile`, `Containerfile`, `Dockerfile.*` (not `*.dockerignore`; a weak pattern, below extensions), `*.Dockerfile` | highlighter `CoreHighlighters.dockerfile`: `HEALTHCHECK`, `SHELL` and the `AS` of a build stage (when `AS name` ends the line) as `keyword`; `$VAR`/`${VAR}` outside strings as `annotation`. Known gap: heredocs (`RUN <<EOF`) are plain |
   | `MakefileFileViewer` | `Makefile`, `GNUmakefile`, `.mk` | targets (also `%.o:`) as `type`; `include`, `export`, `override`, `vpath`, … keywords; `$(VAR)`, `${VAR}` and `$@`, `$<`, `$^`, … as `annotation`. Indented with tabs unless `.editorconfig` or the text say otherwise ([text-editing.md](text-editing.md)) |
   | `IniFileViewer` | `.ini` | sections as `type`; keys as `property` (before the first `=` that is no `>=`, `<=`, `!=`, `~=`, `==`, or before a `:` on lines without `=`); `;` and `#` comments. Shortcut+/ with `;`. Known gap: a `#` or `;` inside a value starts a comment |
   | `ConfigFileViewer` | `.cfg`, `.conf`, `.npmrc`, `.editorconfig`, `.gitconfig`, `.gitmodules` | as INI; Shortcut+/ with `#`. nginx-style `.conf` files are read as INI too |
@@ -360,10 +360,11 @@ the Bicep graph and `BicepParamFileViewer`.
     `RunnableFileView` (`run()`, FX thread: shows the output and runs the file, asking first what it needs to ask);
     the window offers Run in the explorer for the files such a viewer opens, which opens the file's tab and calls
     `run()` (`WindowScriptRuns` in `ide`, [ADR 0089](../adr/0089-running-shell-scripts.md)).
-  - Highlighters: `Highlighters.forLanguage(name)` for embedded code, the named `Highlighters.json`, `xml`, `yaml`,
-    `html`, `markdown`, `mermaid`, `plantuml`, `bicep`, `groovy`, `kotlin`, `shell`, `cookies` and `pem`, and
-    `Highlighters.fenceLanguage(info)` for the language of a code fence; their replacements, the `SyntaxHighlighters`
-    registry and `CoreHighlighters`, are in "Highlighters by language" below.
+  - Highlighters: `CoreHighlighters` for a fixed language (`CoreHighlighters.json`, `kotlin`, `shell`, …), the injected
+    `SyntaxHighlighters` registry for a language known by id (`forLanguage("markdown")`, a fence's or an HTTP
+    body's), and the public `fenceLanguage(info)` and `frontMatter(text)` for code fences and front matter; see
+    "Highlighters by language" below. Code that is no bean receives the registry or a `(String) -> SyntaxHighlighter?`
+    lookup from the bean that builds it, never a static holder.
     `SyntaxHighlighter`, `HighlightSpan` and `TokenStyle` are public.
   - `BicepResourceGraph.of(text)` gives a Bicep file's resource graph as Mermaid (`mermaid`, `isEmpty`, `note`).
   - `SourceSplit(source, other, otherLabel, buttonStyleClass, initial)` puts a source beside another side in a
@@ -382,7 +383,7 @@ the Bicep graph and `BicepParamFileViewer`.
   `RSyntaxHighlighter`'s companion, extend `CodeFileViewer` like `PythonFileViewer` does, and add a row to
   `CodeFileViewersTest` and a `<Language>HighlightingTest`. A larger language without a lexer gets its own
   `SyntaxHighlighter` object instead ([ADR 0031](../adr/0031-own-tokenizers.md), rules there), plus cases in
-  `HighlightingPerformanceTest`. Add its names to `MarkupLanguages.forLanguage` too, and the same names to its
+  `HighlightingPerformanceTest`. Add its names to its
   `LanguageHighlighters` bean and to `LanguageHighlightersTest` (below): that list decides which fenced code
   (` ```py `) in Markdown and which notebook languages are highlighted. It knows `java`; `c`; `cpp` `c++` `cxx` `h`
   `hpp`; `csharp` `cs` `c#`; `go` `golang`; `gomod` `go.mod` `go.work`; `rust` `rs`; `d`; `scala`; `dart`; `vb` `vbnet`
@@ -419,7 +420,8 @@ viewers do.
   `MarkdownHighlighters`), each in its own file so that it can move to its type's module.
 - Markdown and MDX highlight fenced code and front matter through the registry, looked up on the first fence or front matter (the
   registry is built from `MarkdownHighlighters` too), so a fence may be in any module's language, Markdown included.
-- `LanguageHighlightersTest` checks that the registry knows exactly the names of `MarkupLanguages.forLanguage`, each
-  with the same highlighter, that Markdown and MDX highlight as before, and that their fences reach a language only
-  another bean contributes. Until the callers move to the registry, the static
-  `Highlighters` and `MarkupLanguages.forLanguage` stay as they are.
+- `LanguageHighlightersTest` pins the registry's full id set (a sorted literal list: a new language is added there),
+  a sample id per bean with its highlighter, that Markdown and MDX highlight their fences, and that their fences reach
+  a language only another bean contributes. The static `Highlighters` object, `RSyntaxHighlighter.forLanguage` and
+  `MarkupLanguages.forLanguage` are gone; outside this module, Markdown, MDX, Mermaid, PlantUML and Bicep are reached
+  through the registry only.

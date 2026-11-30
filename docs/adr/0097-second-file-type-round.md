@@ -57,3 +57,6 @@ PHP 8 attributes (`#[Route]`) as comments.
 - A file under an extension that two formats share opens in one of them; the doc rows name the clashes (`.d`, gcc
   dependency files).
 - Encodings are a separate decision: [ADR 0098](0098-windows-1252-fallback.md).
+
+Note 2026-11-30 (ADR 0203): `MarkupLanguages.forLanguage` is gone; the `LanguageHighlighters` beans feed the
+  `SyntaxHighlighters` registry.

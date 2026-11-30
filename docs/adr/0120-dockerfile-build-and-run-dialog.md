@@ -57,3 +57,5 @@ container only, the CLI.
   ([../ideas/docker-later.md](../ideas/docker-later.md)).
 - Features: [dockerfile.md](../features/dockerfile.md), [docker.md](../features/docker.md) (Run Container),
   [docker-compose.md](../features/docker-compose.md).
+
+Note 2026-11-30 (ADR 0203): `Highlighters.dockerfile` is now `CoreHighlighters.dockerfile`.

@@ -51,7 +51,8 @@ class SyntaxHighlighters(
 
     /**
      * The language of a code fence's [info] string (` ```ts title="x" ` gives `ts`), lower case, for [forLanguage];
-     * empty if there is none.
+     * empty if there is none. The same as the top-level [dev.sluide.fileviewers.fenceLanguage], which needs no
+     * registry.
      */
     fun fenceLanguage(info: String): String = fenceLanguageOf(info)
 }

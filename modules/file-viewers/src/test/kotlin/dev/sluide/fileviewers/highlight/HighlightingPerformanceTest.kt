@@ -62,18 +62,18 @@ class HighlightingPerformanceTest {
         assertFast("Caddyfile", RSyntaxHighlighter.caddyfile, lines("    header X \"a {path}\" {host} # c"))
         assertFast(
             "Mermaid",
-            RSyntaxHighlighter.mermaid,
+            MarkupLanguages.mermaid,
             "flowchart LR\n" + lines("    A[\"Start\"] -->|go| B{x} -.-> C -. y .-> D ==> E <|-- F ||--o{ G", 10_000),
         )
-        assertFast("Mermaid sequence", RSyntaxHighlighter.mermaid, lines("    Alice-xBob: hi ->> there -) x", 25_000))
-        assertFast("Mermaid statements", RSyntaxHighlighter.mermaid, lines("    subgraph one %% x"))
+        assertFast("Mermaid sequence", MarkupLanguages.mermaid, lines("    Alice-xBob: hi ->> there -) x", 25_000))
+        assertFast("Mermaid statements", MarkupLanguages.mermaid, lines("    subgraph one %% x"))
         assertFast(
             "PlantUML",
-            RSyntaxHighlighter.plantuml,
+            MarkupLanguages.plantuml,
             "@startuml\n" + lines("A -[#red]-> B : \"x\" /' c '/", 25_000),
         )
-        assertFast("PlantUML block comments", RSyntaxHighlighter.plantuml, lines("/' c '/ A -> B -> C -> D : \"x\""))
-        assertFast("PlantUML statements", RSyntaxHighlighter.plantuml, lines("    participant A ' x"))
+        assertFast("PlantUML block comments", MarkupLanguages.plantuml, lines("/' c '/ A -> B -> C -> D : \"x\""))
+        assertFast("PlantUML statements", MarkupLanguages.plantuml, lines("    participant A ' x"))
         assertFast(
             "cookies",
             RSyntaxHighlighter.cookies,
@@ -388,14 +388,14 @@ class HighlightingPerformanceTest {
         assertFast("Dockerfile options", RSyntaxHighlighter.dockerfile, "FROM " + "--a ".repeat(20_000) + "\n")
         assertFast("Dockerfile braces", RSyntaxHighlighter.dockerfile, "RUN " + "\${".repeat(20_000) + "\n")
         assertFast("Makefile words", RSyntaxHighlighter.makefile, "a" + " b".repeat(40_000) + "\n")
-        val mermaid = RSyntaxHighlighter.mermaid
+        val mermaid = MarkupLanguages.mermaid
         assertFast("Mermaid statement blanks", mermaid, "graph TD\nend${blanks}x\nstate$blanks-\n")
         assertFast("Mermaid dashes", mermaid, "a " + "-".repeat(80_000) + "\nb ." + "-".repeat(80_000) + "x\n")
         assertFast("Mermaid crosses", mermaid, ("a-x" + "b".repeat(100) + " ").repeat(1_000) + "\n")
         assertFast("Mermaid dots", mermaid, "-." + ".".repeat(80_000) + "\n" + "-.-".repeat(30_000) + "\n")
         assertFast("Mermaid quotes and pipes", mermaid, "\"|".repeat(100_000) + "\n" + "|\"".repeat(100_000) + "x\n")
         assertFast("Mermaid first line", mermaid, "%% c\n".repeat(50_000) + "flowchart$blanks LR\n")
-        val plantuml = RSyntaxHighlighter.plantuml
+        val plantuml = MarkupLanguages.plantuml
         assertFast("PlantUML dashes", plantuml, "a " + "-".repeat(80_000) + "\nb ." + ".".repeat(80_000) + "\n")
         assertFast("PlantUML brackets", plantuml, "-[".repeat(40_000) + "\n" + "-[#".repeat(40_000) + "\n")
         assertFast("PlantUML quotes and slashes", plantuml, "\"/'".repeat(50_000) + "\n" + "/'".repeat(50_000) + "\n")

@@ -1,6 +1,6 @@
 package dev.sluide.fileviewers.code
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import org.fxmisc.richtext.model.PlainTextChange
 import org.fxmisc.richtext.model.ReadOnlyStyledDocument
 import org.fxmisc.richtext.model.Replacement
@@ -126,7 +126,7 @@ class LongLinesTest {
 
     @Test
     fun `the 627k spans of a 2 MiB line of JSON are capped in time linear in the spans`() {
-        val json = Highlighters.json
+        val json = CoreHighlighters.json
         val small = minifiedJson(1 shl 19)
         val large = minifiedJson(1 shl 21)
         val smallSpans = codeStyleSpans(small, json)
@@ -229,7 +229,7 @@ class LongLinesTest {
             (0 until 800).joinToString(",\n", "[\n", "\n]") {
                 """  {"id": $it, "name": "item$it", "tags": ["alpha", "beta"], "ok": true, "v": 7.5, "n": null}"""
             }
-        val spans = codeStyleSpans(text, Highlighters.json)
+        val spans = codeStyleSpans(text, CoreHighlighters.json)
         assertTrue(
             text.length > 70_000 && spans.spanCount > 20_000,
             "${text.length} characters, ${spans.spanCount} spans",

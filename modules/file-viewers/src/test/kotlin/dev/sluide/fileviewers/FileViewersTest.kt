@@ -210,7 +210,7 @@ class FileViewersTest {
     fun `source viewers of other modules show diffs`() {
         val source =
             object : SourceFileViewer {
-                override val sourceHighlighter = Highlighters.forLanguage("json")
+                override val sourceHighlighter = CoreHighlighters.json
 
                 override fun canOpen(file: Path) = file.extension == "http"
 
@@ -226,7 +226,7 @@ class FileViewersTest {
     fun `the diff of a source viewer is highlighted by its source highlighter`() {
         val source =
             object : SourceFileViewer {
-                override val sourceHighlighter = Highlighters.forLanguage("json")
+                override val sourceHighlighter = CoreHighlighters.json
 
                 override fun canOpen(file: Path) = file.extension == "req"
 
@@ -366,7 +366,7 @@ class FileViewersTest {
         NamedFileViewer,
         SourceFileViewer {
         override val fileNames = setOf("http-client.env.json")
-        override val sourceHighlighter = Highlighters.forLanguage("json")
+        override val sourceHighlighter = CoreHighlighters.json
 
         override fun canOpen(file: Path) = file.name.equals("http-client.env.json", ignoreCase = true)
 
@@ -377,7 +377,7 @@ class FileViewersTest {
     private class JsonStub :
         ExtensionsStub(setOf("json")),
         SourceFileViewer {
-        override val sourceHighlighter = Highlighters.json
+        override val sourceHighlighter = CoreHighlighters.json
     }
 
     @Test
@@ -411,7 +411,7 @@ class FileViewersTest {
         NamedFileViewer,
         SourceFileViewer {
         override val fileNames = setOf("Pipfile.lock")
-        override val sourceHighlighter = Highlighters.json
+        override val sourceHighlighter = CoreHighlighters.json
     }
 
     @Test
@@ -482,7 +482,7 @@ class FileViewersTest {
         ExtensionsStub(setOf("sh", "bash", "zsh", "ksh")),
         SourceFileViewer,
         ShebangViewer {
-        override val sourceHighlighter = Highlighters.shell
+        override val sourceHighlighter = CoreHighlighters.shell
 
         override fun opensInterpreter(interpreter: String) = interpreter == "bash"
     }
@@ -498,7 +498,7 @@ class FileViewersTest {
             assertSame(scripts, viewers.viewerByName(dir.resolve("deploy.sh"), ""))
             assertSame(scripts, viewers.viewerByName(dir.resolve("deploy"), "#!/bin/bash\n"))
             assertSame(shell, viewers.viewerByName(dir.resolve(".bashrc"), "#!/bin/bash\n"))
-            assertSame(Highlighters.shell, viewers.highlighterOf(viewers.viewerByName(dir.resolve("x.sh"), "")))
+            assertSame(CoreHighlighters.shell, viewers.highlighterOf(viewers.viewerByName(dir.resolve("x.sh"), "")))
         }
     }
 

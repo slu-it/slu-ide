@@ -1,8 +1,9 @@
 package dev.sluide.fileviewers.code
 
 import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.StyledRange
+import dev.sluide.fileviewers.TestHighlighters
 import dev.sluide.fileviewers.TextEditor
 import dev.sluide.fileviewers.press
 import dev.sluide.textediting.Selection
@@ -53,7 +54,7 @@ class TextAreaEditorUiTest {
         val editor =
             WaitForAsyncUtils
                 .asyncFx<TextAreaEditor> {
-                    TextAreaEditor(text, Highlighters.markdown, highlightPause = Duration.ofMillis(20))
+                    TextAreaEditor(text, TestHighlighters.of("markdown"), highlightPause = Duration.ofMillis(20))
                 }.get()
         robot.interact { container.children.setAll(editor.node) }
         return editor
@@ -103,7 +104,7 @@ class TextAreaEditorUiTest {
     fun `a text with CRLF line breaks is highlighted at the offsets the editor shows`() {
         val editor =
             assertDoesNotThrow {
-                WaitForAsyncUtils.asyncFx<TextAreaEditor> { TextAreaEditor(CRLF_JSON, Highlighters.json) }.get()
+                WaitForAsyncUtils.asyncFx<TextAreaEditor> { TextAreaEditor(CRLF_JSON, CoreHighlighters.json) }.get()
             }
 
         assertEquals(CRLF_JSON.replace("\r\n", "\n"), fx { editor.text })
@@ -166,8 +167,8 @@ class TextAreaEditorUiTest {
         assertEquals("b", fx { area.selectedText }, "replaceText and select reach the area")
         assertTrue(fx { area.isFocused })
 
-        robot.interact { editor.highlighter = Highlighters.markdown }
-        assertEquals(Highlighters.markdown, editor.highlighter)
+        robot.interact { editor.highlighter = TestHighlighters.of("markdown") }
+        assertEquals(TestHighlighters.of("markdown"), editor.highlighter)
     }
 
     @Test
@@ -215,14 +216,14 @@ class TextAreaEditorUiTest {
         robot.interact { container.children.setAll(editor.node) }
         assertTrue(fx { editor.area.getStyleOfChar(2).isEmpty() })
 
-        robot.interact { editor.highlighter = Highlighters.markdown }
+        robot.interact { editor.highlighter = TestHighlighters.of("markdown") }
         assertTrue(fx { editor.area.getStyleOfChar(2).isNotEmpty() }, "highlighted without waiting for a pause")
 
         robot.interact { editor.highlighter = null }
         assertTrue(fx { editor.area.getStyleOfChar(2).isEmpty() })
 
         robot.interact {
-            editor.highlighter = Highlighters.markdown
+            editor.highlighter = TestHighlighters.of("markdown")
             editor.area.insertText(editor.area.length, "## Sub\n")
         }
         WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) {
@@ -300,7 +301,7 @@ class TextAreaEditorUiTest {
 
         // The highlighting arrives later and keeps the overlay.
         robot.interact { editor.highlighter = null }
-        robot.interact { editor.highlighter = Highlighters.markdown }
+        robot.interact { editor.highlighter = TestHighlighters.of("markdown") }
         assertTrue(fx { "soft" in editor.area.getStyleOfChar(9) }, "kept when the highlighter changes")
 
         robot.interact { editor.replaceText("# Other\n") }
@@ -343,7 +344,7 @@ class TextAreaEditorUiTest {
                 .asyncFx<TextAreaEditor> {
                     TextAreaEditor(
                         "plain",
-                        Highlighters.markdown,
+                        TestHighlighters.of("markdown"),
                         highlightPause = Duration.ofMillis(20),
                         dispatch = { pending.add(it) },
                     )

@@ -90,3 +90,5 @@ file's.
 - NEL, LS and PS inside a scalar start a new line in the view and the copy, though the editor does not count them as
   line breaks; `data-line` follows the editor's lines. A NEL in a scalar becomes a line feed in the copy.
 - Added to [../index.md](../index.md).
+
+Note 2026-11-30 (ADR 0203): `Highlighters.yaml` is now `CoreHighlighters.yaml`.

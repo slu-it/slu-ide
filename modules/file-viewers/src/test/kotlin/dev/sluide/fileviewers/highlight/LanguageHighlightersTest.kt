@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.HighlightSpan
 import dev.sluide.fileviewers.LanguageHighlighter
 import dev.sluide.fileviewers.LanguageHighlighters
@@ -15,10 +16,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * The [SyntaxHighlighters] built by Spring from this module's `LanguageHighlighters` beans knows every fence language
- * that [MarkupLanguages.forLanguage] knows, with the same highlighters.
- */
+/** The [SyntaxHighlighters] built by Spring from this module's `LanguageHighlighters` beans. */
 class LanguageHighlightersTest {
     private val context =
         AnnotationConfigApplicationContext().apply {
@@ -33,21 +31,37 @@ class LanguageHighlightersTest {
     fun close() = context.close()
 
     @Test
-    fun `every fence language has the highlighter it had`() {
-        for (id in FENCE_LANGUAGES) {
-            val highlighter = assertNotNull(registry.forLanguage(id), id)
-            assertSame(MarkupLanguages.forLanguage(id), highlighter, id)
-        }
+    fun `the registry knows exactly these languages and aliases`() {
+        assertEquals(IDS, registry.ids.sorted())
     }
 
     @Test
-    fun `the registry knows the fence languages and Markdown's, no others`() {
-        assertEquals(FENCE_LANGUAGES.toSet() + setOf("markdown", "md", "mdx"), registry.ids)
+    fun `each bean's languages have its highlighters, aliases sharing the instance`() {
+        val expected =
+            mapOf(
+                "java" to CoreHighlighters.java,
+                "kt" to CoreHighlighters.kotlin,
+                "yml" to CoreHighlighters.yaml,
+                "svg" to CoreHighlighters.xml,
+                "jsonc" to CoreHighlighters.json,
+                "jsonl" to CoreHighlighters.json,
+                "dotenv" to CoreHighlighters.env,
+                "mmd" to MarkupLanguages.mermaid,
+                "puml" to MarkupLanguages.plantuml,
+                "bicepparam" to BicepHighlighter,
+                "bicep" to BicepHighlighter,
+                "kusto" to KqlHighlighter,
+                "gql" to GraphQlHighlighter,
+                "tf" to HclHighlighter,
+                "toml" to TomlHighlighter,
+            )
+        for ((id, highlighter) in expected) assertSame(highlighter, registry.forLanguage(id), id)
+        assertSame(registry.forLanguage("markdown"), registry.forLanguage("md"))
     }
 
     @Test
     fun `Markdown and MDX fences are highlighted by any module's language`() {
-        // Only the registry knows COBOL: a fence highlighted by MarkupLanguages.forLanguage would stay a string.
+        // Only the registry knows COBOL: a fence highlighted by a fixed set of languages would stay a string.
         val cobol = SyntaxHighlighter { listOf(HighlightSpan(0, it.length, TokenStyle.KEYWORD)) }
         AnnotationConfigApplicationContext().use { withCobol ->
             withCobol.scan("dev.sluide.fileviewers.highlight")
@@ -71,16 +85,14 @@ class LanguageHighlightersTest {
     }
 
     @Test
-    fun `Markdown and MDX highlight their fences, nested Markdown included, as they did`() {
-        for ((id, old) in listOf(
-            "markdown" to MarkupLanguages.markdown,
-            "md" to MarkupLanguages.markdown,
-            "mdx" to MarkupLanguages.mdx,
-        )) {
-            val highlighter = assertNotNull(registry.forLanguage(id), id)
-            assertEquals(old.highlight(DOCUMENT), highlighter.highlight(DOCUMENT), id)
+    fun `Markdown and MDX highlight their fences, nested Markdown included`() {
+        for (id in listOf("markdown", "md", "mdx")) {
+            val highlighted = Highlighted(DOCUMENT, assertNotNull(registry.forLanguage(id), id))
+            assertTrue(TokenStyle.KEYWORD in highlighted.stylesOf("val"), "$id: Kotlin fence")
+            assertTrue(TokenStyle.KEYWORD in highlighted.stylesOf("fun"), "$id: Kotlin in a Markdown fence")
         }
-        assertSame(registry.forLanguage("markdown"), registry.forLanguage("md"))
+        assertTrue(TokenStyle.KEYWORD in Highlighted(DOCUMENT, registry.forLanguage("mdx")!!).stylesOf("import"))
+        assertTrue(TokenStyle.KEYWORD !in Highlighted(DOCUMENT, registry.forLanguage("md")!!).stylesOf("import"))
     }
 
     private companion object {
@@ -108,17 +120,18 @@ class LanguageHighlightersTest {
             |````
             """.trimMargin()
 
-        /** The languages of [MarkupLanguages.forLanguage]'s `when`, but Markdown's and MDX's. */
-        val FENCE_LANGUAGES =
+        /** Every language id and alias of the registry, sorted. */
+        val IDS =
             """
-            java c cpp c++ cxx h hpp csharp cs c# go golang gomod go.mod go.work rust rs d scala dart vb vbnet vbscript
-            pascal delphi pas fortran f90 asm nasm x86asm vhdl kotlin kt kts groovy gradle python py ruby rb php perl pl
-            lua clojure clj edn lisp elisp emacs-lisp scheme racket tcl batch bat cmd batchfile dosbatch javascript js
-            mjs cjs jsx typescript ts tsx json jsonc xml svg html protobuf proto latex tex handlebars hbs mustache jsp dtd
-            htaccess apacheconf vue svelte yaml yml css scss sass less sql kql kusto csl graphql gql bash sh shell zsh
-            ksh powershell ps1 pwsh dockerfile docker containerfile makefile make mk ini cfg conf editorconfig gitconfig
-            properties json5 jsonl ndjson codeowners gitattributes mailmap gitignore ssh-config sshconfig ssh_config
-            sshd_config caddyfile caddy mermaid mmd plantuml puml bicep bicepparam hcl terraform tf tfvars dotenv env toml
-            """.trim().split(Regex("""\s+"""))
+            apacheconf asm bash bat batch batchfile bicep bicepparam c c# c++ caddy caddyfile cfg cjs clj clojure cmd
+            codeowners conf containerfile cpp cs csharp csl css cxx d dart delphi docker dockerfile dosbatch dotenv dtd
+            editorconfig edn elisp emacs-lisp env f90 fortran gitattributes gitconfig gitignore go go.mod go.work golang
+            gomod gql gradle graphql groovy h handlebars hbs hcl hpp htaccess html ini java javascript js json json5
+            jsonc jsonl jsp jsx kotlin kql ksh kt kts kusto latex less lisp lua mailmap make makefile markdown md mdx
+            mermaid mjs mk mmd mustache nasm ndjson pas pascal perl php pl plantuml powershell properties proto protobuf
+            ps1 puml pwsh py python racket rb rs ruby rust sass scala scheme scss sh shell sql ssh-config ssh_config
+            sshconfig sshd_config svelte svg tcl terraform tex tf tfvars toml ts tsx typescript vb vbnet vbscript vhdl
+            vue x86asm xml yaml yml zsh
+            """.trimIndent().split(Regex("""\s+"""))
     }
 }

@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.fileviewers.TestHighlighters
 import dev.sluide.fileviewers.TokenStyle
 import org.fife.ui.rsyntaxtextarea.SyntaxConstants
 import org.fife.ui.rsyntaxtextarea.TokenTypes
@@ -82,8 +83,8 @@ class RSyntaxHighlighterTest {
                 RSyntaxHighlighter.sshConfig to listOf("ssh-config"),
                 RSyntaxHighlighter.caddyfile to listOf("caddyfile"),
                 RSyntaxHighlighter.env to listOf("dotenv", "env"),
-                RSyntaxHighlighter.mermaid to listOf("mermaid", "mmd"),
-                RSyntaxHighlighter.plantuml to listOf("plantuml", "puml"),
+                MarkupLanguages.mermaid to listOf("mermaid", "mmd"),
+                MarkupLanguages.plantuml to listOf("plantuml", "puml"),
                 KqlHighlighter to listOf("kql", "kusto", "csl"),
                 GraphQlHighlighter to listOf("graphql", "gql"),
                 TomlHighlighter to listOf("toml"),
@@ -112,7 +113,7 @@ class RSyntaxHighlighterTest {
             )
         for ((highlighter, names) in expected) {
             for (name in names) {
-                assertSame(highlighter, RSyntaxHighlighter.forLanguage(name), "fence name $name")
+                assertSame(highlighter, TestHighlighters.of(name), "fence name $name")
             }
         }
     }

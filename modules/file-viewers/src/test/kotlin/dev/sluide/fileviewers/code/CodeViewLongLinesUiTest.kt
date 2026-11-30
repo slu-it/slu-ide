@@ -1,6 +1,6 @@
 package dev.sluide.fileviewers.code
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.StyledRange
 import javafx.scene.Scene
 import javafx.scene.control.Label
@@ -75,7 +75,8 @@ class CodeViewLongLinesUiTest {
             lateinit var view: CodeView
             val open =
                 timed(robot) {
-                    view = CodeView(file, Highlighters.json, highlightPause = Duration.ofMillis(1)) { results += it }
+                    view =
+                        CodeView(file, CoreHighlighters.json, highlightPause = Duration.ofMillis(1)) { results += it }
                     container.children.setAll(view.node)
                 }
             val area = view.area

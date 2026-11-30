@@ -48,3 +48,6 @@ Rejected (again): tm4e, sora-editor and tree-sitter, for the reasons above.
 - An exception to ADR 0005's rejected "hand-written highlighters", for languages without a lexer only; languages with
   a lexer stay on RSyntaxTextArea with corrections. ADR 0029's "TOML, Bicep and KQL stay plain text" is lifted.
 - Switching to TextMate grammars later would replace these objects too, behind the same `SyntaxHighlighter`.
+
+Note 2026-11-30 (ADR 0203): `RSyntaxHighlighter.forLanguage` is gone; the `SyntaxHighlighters` registry finds the
+  highlighters by language id.

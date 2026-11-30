@@ -38,3 +38,6 @@ a generic preview, not part of `http-client`.
   `keyPress` (`KeyPresses.kt`) and `MAIN_BICEP` (`BicepSamples.kt`).
 - `editor-area` uses `previews` in its UI tests, which open files in real previews.
 - Listed in [../index.md](../index.md).
+
+Note 2026-11-30 (ADR 0203): `Highlighters` is gone; use `CoreHighlighters` for a fixed language and the
+  `SyntaxHighlighters` registry for a language id.

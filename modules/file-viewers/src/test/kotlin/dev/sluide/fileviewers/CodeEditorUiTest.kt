@@ -62,7 +62,7 @@ class CodeEditorUiTest {
         robot: FxRobot,
     ): CodeEditor {
         val editor =
-            WaitForAsyncUtils.asyncFx<CodeEditor> { CodeEditors.open(file, Highlighters.forLanguage("json")) }.get()
+            WaitForAsyncUtils.asyncFx<CodeEditor> { CodeEditors.open(file, CoreHighlighters.json) }.get()
         robot.interact { container.children.setAll(editor.node) }
         return editor
     }
@@ -311,7 +311,7 @@ class CodeEditorUiTest {
     fun `a display shows highlighted text that cannot be edited, with the caret at the top`(robot: FxRobot) {
         val display = display(robot)
 
-        robot.interact { display.show("{\"a\": 1}\n", Highlighters.forLanguage("json")) }
+        robot.interact { display.show("{\"a\": 1}\n", CoreHighlighters.json) }
 
         val area = robot.area()
         assertEquals("{\"a\": 1}\n", display.text)
@@ -326,7 +326,7 @@ class CodeEditorUiTest {
         val text = "{\"a\": 1}\n".repeat(CodeEditors.HIGHLIGHT_LIMIT / 9 + 1)
         assertTrue(text.length > CodeEditors.HIGHLIGHT_LIMIT)
 
-        robot.interact { display.show(text, Highlighters.forLanguage("json")) }
+        robot.interact { display.show(text, CoreHighlighters.json) }
 
         val area = robot.area()
         assertEquals(text.length, display.text.length)
@@ -338,7 +338,7 @@ class CodeEditorUiTest {
     fun `a display highlights a text with CRLF line breaks at the offsets it shows`(robot: FxRobot) {
         val display = display(robot)
 
-        robot.interact { assertDoesNotThrow { display.show(CRLF_JSON, Highlighters.json) } }
+        robot.interact { assertDoesNotThrow { display.show(CRLF_JSON, CoreHighlighters.json) } }
 
         val area = robot.area()
         assertEquals(CRLF_JSON.replace("\r\n", "\n"), fx { display.text })
@@ -350,7 +350,7 @@ class CodeEditorUiTest {
         val display = display(robot)
         val text = "[" + "1,".repeat(3000) + "1]"
 
-        robot.interact { display.show(text, Highlighters.forLanguage("json")) }
+        robot.interact { display.show(text, CoreHighlighters.json) }
 
         val area = robot.area()
         assertEquals(MAX_SPANS_PER_LINE + 1, area.getParagraph(0).styleSpans.spanCount)

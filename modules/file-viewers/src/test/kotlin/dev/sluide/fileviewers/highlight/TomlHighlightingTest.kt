@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.fileviewers.TestHighlighters
 import dev.sluide.fileviewers.TokenStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -454,7 +455,7 @@ class TomlHighlightingTest {
     @Test
     fun `toml code fences use it`() {
         val markdown =
-            Highlighted("# Config\n\n```toml\n[tool.ruff]\nline-length = 120\n```\n", RSyntaxHighlighter.markdown)
+            Highlighted("# Config\n\n```toml\n[tool.ruff]\nline-length = 120\n```\n", TestHighlighters.of("markdown"))
         markdown.assertExactly(TokenStyle.TYPE, "[tool.ruff]")
         markdown.assertExactly(TokenStyle.PROPERTY, "line-length")
         markdown.assertExactly(TokenStyle.NUMBER, "120")

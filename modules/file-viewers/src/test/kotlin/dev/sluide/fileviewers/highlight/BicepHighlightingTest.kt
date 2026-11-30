@@ -1,6 +1,6 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.TestHighlighters
 import dev.sluide.fileviewers.TokenStyle
 import dev.sluide.fileviewers.bicep.MAIN_BICEP
 import dev.sluide.fileviewers.bicep.PARAMS_BICEP
@@ -218,7 +218,7 @@ class BicepHighlightingTest {
 
     @Test
     fun `Markdown fences and notebooks know bicep`() {
-        assertSame(BicepHighlighter, Highlighters.forLanguage("bicep"))
-        assertSame(BicepHighlighter, Highlighters.forLanguage("bicepparam"))
+        assertSame(BicepHighlighter, TestHighlighters.of("bicep"))
+        assertSame(BicepHighlighter, TestHighlighters.of("bicepparam"))
     }
 }

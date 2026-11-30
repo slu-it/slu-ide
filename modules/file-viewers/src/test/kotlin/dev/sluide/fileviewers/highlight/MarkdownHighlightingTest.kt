@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.fileviewers.TestHighlighters
 import dev.sluide.fileviewers.TokenStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,9 +41,9 @@ class MarkdownHighlightingTest {
         |
         """.trimMargin()
 
-    private val md = Highlighted(document, RSyntaxHighlighter.markdown)
+    private val md = Highlighted(document, TestHighlighters.of("markdown"))
 
-    private val mdx = Highlighted("import { Chart } from \"./chart\"\n\n$document", RSyntaxHighlighter.mdx)
+    private val mdx = Highlighted("import { Chart } from \"./chart\"\n\n$document", TestHighlighters.of("mdx"))
 
     @Test
     fun `headings, emphasis and code`() {
@@ -95,7 +96,10 @@ class MarkdownHighlightingTest {
     @Test
     fun `MDX fences are highlighted too`() {
         val jsx =
-            Highlighted("export const a = 1\n\n```jsx\nconst el = <Card title=\"x\" />\n```\n", RSyntaxHighlighter.mdx)
+            Highlighted(
+                "export const a = 1\n\n```jsx\nconst el = <Card title=\"x\" />\n```\n",
+                TestHighlighters.of("mdx"),
+            )
         assertEquals(setOf(TokenStyle.TAG), jsx.stylesOf("<Card"))
         assertEquals(setOf(TokenStyle.ATTRIBUTE), jsx.stylesOf("title"))
         assertEquals(setOf(TokenStyle.KEYWORD), jsx.stylesOf("const", 1))

@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.fileviewers.TestHighlighters
 import dev.sluide.fileviewers.TokenStyle
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -7,7 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
 
 class PlantUmlHighlightingTest {
-    private fun plantuml(text: String) = Highlighted(text, RSyntaxHighlighter.plantuml)
+    private fun plantuml(text: String) = Highlighted(text, MarkupLanguages.plantuml)
 
     @ParameterizedTest
     @ValueSource(strings = ["@startuml", "@enduml", "@startmindmap", "@endmindmap", "@startgantt", "@startjson"])
@@ -183,7 +184,7 @@ class PlantUmlHighlightingTest {
     @ParameterizedTest
     @ValueSource(strings = ["puml", "plantuml"])
     fun `code fences use it`(name: String) {
-        val markdown = Highlighted("# D\n\n```$name\n@startuml\nA -> B\n```\n", RSyntaxHighlighter.markdown)
+        val markdown = Highlighted("# D\n\n```$name\n@startuml\nA -> B\n```\n", TestHighlighters.of("markdown"))
         markdown.assertExactly(TokenStyle.KEYWORD, "@startuml")
         markdown.assertExactly(TokenStyle.OPERATOR, "->")
     }

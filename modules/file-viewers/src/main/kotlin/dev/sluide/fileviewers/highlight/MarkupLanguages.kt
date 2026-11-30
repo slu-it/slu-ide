@@ -6,8 +6,8 @@ import org.fife.ui.rsyntaxtextarea.SyntaxConstants
 import org.fife.ui.rsyntaxtextarea.TokenTypes
 
 /**
- * The highlighters of Markdown, MDX and Mermaid, and [forLanguage], which picks a code fence's highlighter among
- * all languages.
+ * The highlighters of Markdown, MDX and Mermaid, and of the other markup languages. Markdown and MDX take the lookup
+ * for their fenced code from [MarkdownHighlighters], which has the registry.
  */
 internal object MarkupLanguages {
     /**
@@ -35,13 +35,9 @@ internal object MarkupLanguages {
             languages,
         )
 
-    val markdown = markdown(::forLanguage)
-
     /** MDX: Markdown with `import`/`export` lines and JSX components, fenced code highlighted by [languages]. */
     fun mdx(languages: (String) -> SyntaxHighlighter?): SyntaxHighlighter =
         markdown(languages, lineRules = listOf(Regex("""^(?<keyword>import|export)\b""")))
-
-    val mdx = mdx(::forLanguage)
 
     /** `\verb|text|`: the delimiter is any character but a letter, `*` or blank; unclosed, the text ends the line. */
     private const val VERB = """\\verb\*?+(?<d>[^A-Za-z*\s])(?:(?!\k<d>).)*+(?:\k<d>|$)"""
@@ -222,79 +218,4 @@ internal object MarkupLanguages {
                     ),
             ),
         )
-
-    /** The highlighter for a code fence's [language] (` ```ts `), lower case, or `null` if there is none. */
-    fun forLanguage(language: String): SyntaxHighlighter? =
-        when (language) {
-            "java" -> ScriptLanguages.java
-            "c" -> CompiledLanguages.c
-            "cpp", "c++", "cxx", "h", "hpp" -> CompiledLanguages.cpp
-            "csharp", "cs", "c#" -> CompiledLanguages.csharp
-            "go", "golang" -> CompiledLanguages.go
-            "gomod", "go.mod", "go.work" -> CompiledLanguages.goMod
-            "rust", "rs" -> CompiledLanguages.rust
-            "d" -> CompiledLanguages.d
-            "scala" -> CompiledLanguages.scala
-            "dart" -> CompiledLanguages.dart
-            "vb", "vbnet", "vbscript" -> CompiledLanguages.visualBasic
-            "pascal", "delphi", "pas" -> CompiledLanguages.pascal
-            "fortran", "f90" -> CompiledLanguages.fortran
-            "asm", "nasm", "x86asm" -> CompiledLanguages.assembler
-            "vhdl" -> CompiledLanguages.vhdl
-            "kotlin", "kt", "kts" -> ScriptLanguages.kotlin
-            "groovy", "gradle" -> ScriptLanguages.groovy
-            "python", "py" -> ScriptLanguages.python
-            "ruby", "rb" -> DynamicLanguages.ruby
-            "php" -> DynamicLanguages.php
-            "perl", "pl" -> DynamicLanguages.perl
-            "lua" -> DynamicLanguages.lua
-            "clojure", "clj", "edn" -> DynamicLanguages.clojure
-            "lisp", "elisp", "emacs-lisp", "scheme", "racket" -> DynamicLanguages.lisp
-            "tcl" -> DynamicLanguages.tcl
-            "batch", "bat", "cmd", "batchfile", "dosbatch" -> DynamicLanguages.batch
-            "javascript", "js", "mjs", "cjs" -> WebLanguages.javaScript
-            "jsx" -> WebLanguages.javaScriptReact
-            "typescript", "ts" -> WebLanguages.typeScript
-            "tsx" -> WebLanguages.typeScriptReact
-            "json", "jsonc" -> WebLanguages.json
-            "xml", "svg" -> WebLanguages.xml
-            "html" -> WebLanguages.html
-            "protobuf", "proto" -> protobuf
-            "latex", "tex" -> latex
-            "handlebars", "hbs", "mustache" -> WebLanguages.handlebars
-            "jsp" -> WebLanguages.jsp
-            "dtd" -> WebLanguages.dtd
-            "htaccess", "apacheconf" -> WebLanguages.htaccess
-            "vue", "svelte" -> WebLanguages.singleFileComponent
-            "yaml", "yml" -> ConfigLanguages.yaml
-            "css" -> WebLanguages.css
-            "scss" -> WebLanguages.scss
-            "sass" -> WebLanguages.sass
-            "less" -> WebLanguages.less
-            "markdown", "md" -> markdown
-            "mdx" -> mdx
-            "sql" -> ScriptLanguages.sql
-            "kql", "kusto", "csl" -> KqlHighlighter
-            "graphql", "gql" -> GraphQlHighlighter
-            "bash", "sh", "shell", "zsh", "ksh" -> ScriptLanguages.shell
-            "powershell", "ps1", "pwsh" -> ScriptLanguages.powerShell
-            "dockerfile", "docker", "containerfile" -> ConfigLanguages.dockerfile
-            "makefile", "make", "mk" -> ConfigLanguages.makefile
-            "ini", "cfg", "conf", "editorconfig", "gitconfig" -> ConfigLanguages.ini
-            "properties" -> ConfigLanguages.properties
-            "json5", "jsonl", "ndjson" -> WebLanguages.json
-            "codeowners" -> ConfigLanguages.codeowners
-            "gitattributes" -> ConfigLanguages.gitattributes
-            "mailmap" -> ConfigLanguages.mailmap
-            "gitignore" -> ConfigLanguages.ignoreFile
-            "ssh-config", "sshconfig", "ssh_config", "sshd_config" -> ConfigLanguages.sshConfig
-            "caddyfile", "caddy" -> ConfigLanguages.caddyfile
-            "mermaid", "mmd" -> mermaid
-            "plantuml", "puml" -> plantuml
-            "bicep", "bicepparam" -> BicepHighlighter
-            "hcl", "terraform", "tf", "tfvars" -> HclHighlighter
-            "dotenv", "env" -> ConfigLanguages.env
-            "toml" -> TomlHighlighter
-            else -> null
-        }
 }
