@@ -140,7 +140,11 @@ fun interface LanguageHighlighters { fun languages(): List<LanguageHighlighter> 
 class SyntaxHighlighters(sets: List<LanguageHighlighters>) {                              // singleton bean
     fun forLanguage(id: String): SyntaxHighlighter?   // case-insensitive, ids + aliases; same instance every call
     fun fenceLanguage(info: String): String            // today's Highlighters.fenceLanguage
-}   // duplicate id across sets: IllegalStateException at construction naming both owners
+    val ids: Set<String>                               // built in P2a: every id and alias, for diagnostics and tests
+}   // duplicate id across or within sets (ids lower-cased first): IllegalStateException naming both owner classes
+// Built in P2a: Markdown/MDX resolve fences through an ObjectProvider<SyntaxHighlighters> on the first fence or front
+// matter; RSyntaxHighlighter's companion vals became getters so that touching CoreHighlighters first cannot see nulls
+// (JVM class-init order).
 object CoreHighlighters { val json: SyntaxHighlighter; val yaml: SyntaxHighlighter; /* ... */ }  // one-line RSyntax languages
 
 // editor-preview (built in dev.sluide.previews.preview first, moved by P8)
