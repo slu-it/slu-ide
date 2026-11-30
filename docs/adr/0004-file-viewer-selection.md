@@ -1,7 +1,7 @@
 # 0004. File viewers are asked in turn, the default text viewer last
 
 - Status: accepted; partly superseded by [0020](0020-editing-and-saving-files.md) (views of text are editable) and
-  [0029](0029-file-name-and-shebang-matching.md) (of the viewers that agree, the best name match wins; shebangs)
+  [0029](0029-file-name-and-shebang-matching.md) (of the viewers that agree, the best name match wins; shebangs); amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-12
 
 ## Context

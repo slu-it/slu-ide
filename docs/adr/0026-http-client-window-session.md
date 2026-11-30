@@ -1,6 +1,6 @@
 # 0026. HTTP client: a session per window and a public editable code view
 
-- Status: accepted
+- Status: accepted; amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-15
 
 ## Context

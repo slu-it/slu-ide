@@ -1,6 +1,6 @@
 # 0082. Split the UI tests of long modules into two tasks
 
-- Status: accepted
+- Status: accepted; amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-24
 
 ## Context

@@ -1,6 +1,6 @@
 # 0200. JSON Schema from our own engine: bundle, explicit download, matching, sources
 
-- Status: accepted; see [0196](0196-in-process-diagnostics-sources.md), [0145](0145-code-intelligence-module.md), [0079](0079-yaml-preview.md), [0047](0047-module-dependencies-and-shared-modules.md)
+- Status: accepted; see [0196](0196-in-process-diagnostics-sources.md), [0145](0145-code-intelligence-module.md), [0079](0079-yaml-preview.md), [0047](0047-module-dependencies-and-shared-modules.md); amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-11-29
 
 ## Context

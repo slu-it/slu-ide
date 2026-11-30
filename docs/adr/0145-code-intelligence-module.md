@@ -18,7 +18,7 @@
   [0141](0141-editor-api-for-language-features.md), [0144](0144-python-via-ty.md),
   [0108](0108-code-editor-extensions-and-context-menu.md), [0070](0070-window-services.md),
   [0101](0101-shared-data-file.md), [0084](0084-testability-logic-out-of-controls.md),
-  [0054](0054-keep-source-files-small.md)
+  [0054](0054-keep-source-files-small.md); amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-11-08
 
 ## Context

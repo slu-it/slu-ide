@@ -9,7 +9,7 @@
   [0145](0145-code-intelligence-module.md) (amendment 2026-11-29: the hover popup shared with a hover source's section,
   `refreshSources` running the analysis again at once); see
   [0195](0195-http-file-completion.md),
-  [0084](0084-testability-logic-out-of-controls.md)
+  [0084](0084-testability-logic-out-of-controls.md); amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-11-28
 
 ## Context

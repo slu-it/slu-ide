@@ -1,6 +1,6 @@
 # 0069. Previews module
 
-- Status: accepted
+- Status: accepted; amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-21
 
 ## Context

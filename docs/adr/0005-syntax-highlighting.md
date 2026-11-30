@@ -1,6 +1,6 @@
 # 0005. Syntax highlighting with RichTextFX and the RSyntaxTextArea lexers
 
-- Status: accepted; partly superseded by [0020](0020-editing-and-saving-files.md) (the code area is editable, edited code is highlighted in the background) and by [0031](0031-own-tokenizers.md) (own tokenizers for larger languages without a lexer)
+- Status: accepted; partly superseded by [0020](0020-editing-and-saving-files.md) (the code area is editable, edited code is highlighted in the background) and by [0031](0031-own-tokenizers.md) (own tokenizers for larger languages without a lexer); amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-12
 
 ## Context

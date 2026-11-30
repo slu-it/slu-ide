@@ -1,0 +1,204 @@
+# 0203. Editor modules per file type
+
+- Status: accepted; amends [0004](0004-file-viewer-selection.md), [0005](0005-syntax-highlighting.md),
+  [0026](0026-http-client-window-session.md), [0031](0031-own-tokenizers.md),
+  [0047](0047-module-dependencies-and-shared-modules.md), [0055](0055-sub-packages-within-modules.md),
+  [0069](0069-previews-module.md), [0071](0071-editor-area-module.md),
+  [0082](0082-split-ui-tests-of-long-modules.md), [0145](0145-code-intelligence-module.md),
+  [0185](0185-mutation-testing-with-pitest.md), [0196](0196-in-process-diagnostics-sources.md) and [0200](0200-json-schema-bundle-download-matching.md)
+- Date: 2026-11-30
+
+## Context
+One file type is spread over up to four places. YAML has its viewer and preview in `previews`, its highlighter and
+editor in `file-viewers`, its checks in `json-yaml` and its wiring in `ide` (`codeintelligence`). `file-viewers`
+(14.9k lines) and `previews` (11.8k) are grab bags. The "editor family" of
+[ADR 0047](0047-module-dependencies-and-shared-modules.md) has grown to 28 modules and restricts nothing: any member
+may depend on any other. And the UI tests of unrelated types run together, on every change of either, which slows
+feature work and mutation runs.
+
+The wish: a folder for the base classes and components of all editors ("from plain text editor to full Java code
+intelligence enhanced source code editor"), `simple` editors for the rudimentary ones, and one module per file type
+(group) holding that type's editor, code intelligence, syntax highlighting and preview, so that all the code of the
+JSON editor, say, is in one module.
+
+Goals: all code of a type in one module; a clean graph (type editors and domain modules never depend on each other,
+only on the editors base and foundation); fewer UI tests per module, so feature work and mutation runs get faster.
+No user-visible behaviour changes.
+
+## Decision
+**Layout.** Editor modules are nested Gradle projects `:modules:editors:<leaf>`, in `modules/editors/<leaf>/`,
+included as `include("modules:editors:<leaf>")`. Leaf names are unique across the repository (the Boot fat jar names
+jars by project name and Gradle conflates same-named projects). Foundation and domain modules stay at `modules/<name>`.
+
+**Naming.** The package is `dev.sluide.editors.<short>`: the leaf without the prefix `editor-` and the suffix
+`-editor` or `-editors`, hyphens dropped. `editor-core` is `.core`, `editor-preview` `.preview`, `editor-intelligence`
+`.intelligence`, `editor-area` `.area`, `simple-editors` `.simple`, `json-yaml-editor` `.jsonyaml`,
+`github-actions-editor` `.githubactions`, `mermaid-rendering` `.mermaidrendering`. Foundation modules keep today's
+rule (`java-common` is `dev.sluide.javacommon`). Resource paths follow the package
+(`/dev/sluide/editors/<short>/...`), so they never collide on the classpath.
+
+**Kinds.**
+- Editors base: `editor-core` (the `FileViewer` SPI and `FileViewers`, `CodeView`/`CodeEditors`, `CodeFileViewer`,
+  `CodeEditorExtension`, gutter, find, keys, diff, zoom, `FilePreview`, library code, editor settings, the plain-text
+  `DefaultTextFileViewer` as the fallback, the `SyntaxHighlighters` registry and the RSyntax adapter with the
+  one-line languages as `CoreHighlighters`), `editor-preview` (preview base, page frame, page assets, the
+  `FenceRenderer` and `MarkdownRendering` SPIs, text marks, document zoom, SVG/PNG export helpers, `imageTypes`),
+  `editor-intelligence` (today's `code-intelligence` plus the contribution point) and `editor-area` (tabs).
+- `simple-editors`: the one-line-highlighter languages, the `.env` and ignore-file editors (with `IgnoreRuleEffects`).
+- Type modules `<type>-editor`. A type gets a module of its own when it adds more than editing plus a one-line
+  highlighter: its own highlighting code, a preview or any split view, or code intelligence. The modules and what
+  goes into them: `json-yaml-editor` (JSON, JSONC, JSON5, JSON Lines, YAML), `xml-editor`, `markdown-editor`
+  (Markdown, MDX, KaTeX, HTML export), `mermaid-editor`, `plantuml-editor` (absorbs the `plantuml` engine module),
+  `notebook-editor`, `html-editor`, `image-editor` (images, SVG), `table-editor` (CSV, cookie jars), `pem-editor`,
+  `bicep-editor` (`.bicep`, `.bicepparam`, graph, tokenizer), `github-actions-editor` (the workflow editor on the
+  `github-actions` library), `kql-editor`, `hcl-editor` (Terraform), `graphql-editor`, `toml-editor`, `java-editor`,
+  `python-editor`, `typescript-editor` (TS, JS, JSX, TSX).
+- Editors library: a module under `modules/editors/` with no file type of its own, shared by at least two editor or
+  domain modules, that may depend on the editors base. Type and domain modules may depend on it. The first is
+  `mermaid-rendering` (`modules/editors/mermaid-rendering`, `dev.sluide.editors.mermaidrendering`): the Mermaid JS and
+  CSS assets and `MermaidPreview.render` for generated graphs; used by `mermaid-editor`, `markdown-editor` (the
+  Mermaid fence, through `mermaid-editor`'s renderer), `bicep-editor` and `github-actions-editor`.
+- Foundation modules stay at `modules/<name>`: `json-yaml`, `json-schema`, `github-actions`, `language-servers`,
+  `server-tools` and the others, plus the new `java-common` (`Jdks.kt`: `Jdk`, `JdkSource`, `ProjectJdk`, `Jdks`,
+  `JavaHomes`, and `JavaProjectSettings`; used by `java-editor` and `jshell`). A foundation module or editors library
+  is created when two dependents exist now or soon.
+- Domain modules (docker, gradle, http-client, shell-scripts, jshell, databases, ...) keep their specialised editors,
+  built on `editor-core`'s generic API and the registries, never on a type module.
+- Removed at the end, when empty: `file-viewers`, `previews`, `code-intelligence`, `editor-area` (moved), `java`,
+  `python`, `typescript`, `plantuml`.
+
+**Mechanisms** that replace dependencies between types:
+- Highlighters: `CoreHighlighters` (a static object in `editor-core`) holds the shared one-line RSyntax languages
+  (json, yaml, xml, html, kotlin, groovy, shell, dockerfile, sql, java, python, typescript, cookies, pem, ...). Only
+  fixed core languages may use it directly. Every lookup by language id or fence alias goes through the injected
+  `SyntaxHighlighters` registry, which also contains the core languages and the custom highlighters that type modules
+  contribute as `LanguageHighlighters` beans (Bicep, KQL, HCL, GraphQL, TOML, Mermaid, PlantUML, Markdown/MDX). The
+  static `Highlighters` object and `RSyntaxHighlighter.forLanguage` go away.
+- Fences: Markdown and notebook Markdown cells look up `FenceRenderer` beans by fence language; none found means
+  highlighted source via the registry, else plain code.
+- Notebooks reach Markdown through the `MarkdownRendering` SPI (`editor-preview`) that `markdown-editor` implements;
+  without it a Markdown cell shows as escaped text.
+- Page assets move to their owners (Mermaid JS, CSS and JS glue to `mermaid-rendering`, KaTeX to `markdown-editor`,
+  the workflow parser to `github-actions-editor`, CSV, notebook and PlantUML CSS to their modules); pages declare
+  what they need. Today's conditional loading (Mermaid only with `pre.mermaid`, KaTeX only with `.math`) is kept.
+- `IntelligenceContribution` (window-scoped beans) lets a module register its code intelligence in a window. JSON/YAML
+  wiring, the schema UI and `JsonSchemas` leave `ide` this way; likewise `HttpCompletionSource` goes to `http-client`,
+  `JShellCompletionSource` to `jshell` and `JdtlsLogExtension` to `java-editor`. `ide` keeps the generic wiring; its
+  menu items call module APIs.
+- The `.env` and `.gitignore` editors are rewritten onto the public editor API (`CodeFileViewer.extend`,
+  `ExtensibleCodeEditor`), not on `CodeView` internals; the API gets the few hooks they need.
+- Tests that need every viewer (all-viewers scan, viewer ranking and selection, comment syntax of all viewers,
+  highlighting performance, the mixed RSyntax test) move to `ide` tests (a unit scan of `dev.sluide`). Shared test
+  helpers become `testFixtures` of `editor-core` (`Highlighted`, a test registry, `FileViewers` builders) and
+  `editor-preview` (`SourceArea`, `KeyPresses`, `MouseEvents`, `ZoomEvents`).
+
+**Dependency rules** (also in [architecture.md](../architecture.md#module-rules)):
+- Editors base modules depend only on each other, without cycles, and on foundation modules.
+- An editors library may depend on the editors base and foundation modules.
+- `simple-editors` and type modules depend only on the editors base, editors libraries and foundation modules, never
+  on another type module or on a domain module.
+- Domain and feature modules may depend on the editors base, editors libraries and foundation modules (and their own
+  family), never on a type module.
+- `ide` wires everything.
+
+**Process.** The migration runs in phases with a real-app check after each. Packages that only move code (git mv,
+package rename, imports, visibility to public where a move needs it) run verify and review but no mutation run: an
+exception to the per-package mutation run of [ADR 0185](0185-mutation-testing-with-pitest.md), for moves only.
+Packages that add logic (registries, SPIs, the contribution point, the `.env`/`.gitignore` rewrite) get the full
+process.
+
+**Out of scope:** the duplicate YAML/JSON parsing of previews versus `json-yaml` (a note in `docs/ideas/`), the paused
+JSON/YAML advanced-feature rounds, splitting non-editor modules, regrouping the domain modules, behaviour changes.
+
+## Interactions
+- Highlighters: `SyntaxHighlighter` instances are shared and thread-safe (background and FX highlighting). The
+  registry never builds per lookup; tests assert identity with `assertSame`. Non-bean callers (`MarkdownRenderer`,
+  `NotebookRenderer`, `ValueViewer`, `TextFormat`, `HttpSyntaxHighlighter`, `ResponsePane`, `DetailViews`) receive the
+  registry, or a `(String) -> SyntaxHighlighter?` lookup, from the bean that builds them.
+- Fences: `line` is the 1-based `data-line` of the fence in the whole document (scroll sync,
+  `sluide.scrollToLine`); `firstContentLine` shifts error lines; notebooks pass `label` "Cell N, line" and
+  cell-relative lines as today. Sessions are created when a view attaches and closed on view dispose; `rerender`
+  fires only when a block asked since the last rerender finished (today's `DiagramRenders` rule, on the FX thread).
+  Fence content carries no `data-o` (Read Aloud offsets unchanged). Export uses `drawAll`, never placeholders.
+- Page frame order (load-bearing): base CSS, then owner CSS; base `preview.js` (sets `window.sluide`), then
+  `TextMarks.SCRIPT`, then owner scripts, then the `init` calls. Resource paths are absolute and unique per module
+  (`/dev/sluide/editors/<short>/...`), so no classpath collisions; `text-marks.js` stays beside `TextMarks`.
+- Contributions: `CodeIntelligenceWiring` injects `List<IntelligenceContribution>` and calls `contribute` once after
+  building the window's `CodeIntelligence` (FX thread); it closes the returned handles in its `close()` before the
+  intelligence. All `IntelligenceWindow` functions run on the FX thread. `JsonSchemas` stays a singleton bean (in
+  `json-yaml-editor`); its per-window registrations are made and closed by the contribution. `MainWindow` loses the
+  `schemaCopyExtension` and `jdtlsLog` lines.
+- Files near 600 lines (`MainWindow` 594, `EditorArea` 599, `PreviewFileView` 598, `EpubFileView` 600) must not grow; a
+  package that needs a line there splits the file first.
+
+## Frozen API
+Later packages use these as built. Each is built first where named and moved by the package named.
+```kotlin
+// editor-core (built in dev.sluide.fileviewers first, moved by P7)
+data class LanguageHighlighter(val ids: Set<String>, val highlighter: SyntaxHighlighter) // ids lower-case; first = canonical
+fun interface LanguageHighlighters { fun languages(): List<LanguageHighlighter> }       // one bean per module
+class SyntaxHighlighters(sets: List<LanguageHighlighters>) {                              // singleton bean
+    fun forLanguage(id: String): SyntaxHighlighter?   // case-insensitive, ids + aliases; same instance every call
+    fun fenceLanguage(info: String): String            // today's Highlighters.fenceLanguage
+}   // duplicate id across sets: IllegalStateException at construction naming both owners
+object CoreHighlighters { val json: SyntaxHighlighter; val yaml: SyntaxHighlighter; /* ... */ }  // one-line RSyntax languages
+
+// editor-preview (built in dev.sluide.previews.preview first, moved by P8)
+data class FenceBlock(val language: String, val code: String, val line: Int, val firstContentLine: Int, val label: String)
+interface FenceRenderer {                       // Spring bean
+    val languages: Set<String>                  // after fenceLanguage(): "mermaid"; "plantuml", "puml"
+    fun draws(block: FenceBlock): Boolean = true   // false: highlighted-code fallback (blank PlantUML)
+    fun session(rerender: () -> Unit, runLater: (Runnable) -> Unit): FenceSession   // one per view, FX thread
+}
+interface FenceSession : AutoCloseable {        // close() = today's DiagramRenders.detach
+    fun placeholder(block: FenceBlock): String  // HTML written at render time; must pass the safelist
+    fun insert(page: org.jsoup.nodes.Element): List<String>   // after sanitising; returns problem messages
+    fun assets(): List<PageAsset>               // only asked when the page holds a block of this renderer
+    fun drawAll(dark: Boolean)                  // export mode: blocks until every block is drawn (light and dark)
+}
+data class PageAsset(val resource: String /* absolute classpath path */, val kind: Kind, val init: String? = null)
+//   Kind = STYLE | SCRIPT; init = call appended after all scripts, e.g. "sluide.renderDiagrams();"
+interface MarkdownRendering {                   // bean from markdown-editor
+    fun session(rerender: () -> Unit, runLater: (Runnable) -> Unit): MarkdownSession
+}
+interface MarkdownSession : AutoCloseable {
+    fun body(markdown: String, folder: Path?, label: String): String   // sanitised HTML incl. fence placeholders
+    fun insert(page: org.jsoup.nodes.Element): List<String>
+    fun assets(): List<PageAsset>
+}
+
+// editor-intelligence (built in dev.sluide.codeintelligence first, moved by P9)
+interface IntelligenceContribution { fun contribute(window: IntelligenceWindow): AutoCloseable } // @Scope("window") beans
+class IntelligenceWindow(
+    val intelligence: CodeIntelligence,
+    val projectFolder: () -> Path?,
+    val openPaths: () -> List<Path>,
+    val open: (Path) -> Unit,
+    val viewOf: (Path) -> FileView?,                           // replaces the planned `reload`: JShell completion needs the view
+    val addEditorExtension: (CodeEditorExtension) -> Unit,     // collected by the wiring: the window's CodeEditorExtensions is built after it
+)
+
+// editor-core (P5)
+abstract class CodeFileViewer protected constructor(/* same params */) : ShebangViewer, SourceFileViewer {
+    override val sourceHighlighter: SyntaxHighlighter   // replaces internal `highlighter`
+    protected open val comment: CommentSyntax; protected open val defaultIndent: IndentStyle
+    protected open fun extend(editor: ExtensibleCodeEditor): AutoCloseable = AutoCloseable {} // after open, closed on dispose
+}
+// FileMatch, NameMatch public; FileViewers reads only public API.
+```
+
+## Consequences
+- More modules in total (about 20 new ones), each small and with one reason to change; finding all the code of a type
+  means opening one module.
+- Fewer UI tests per module, so a change runs the tests of its own type only, and a mutation run is narrower. The
+  `uiTestSplits` of [ADR 0082](0082-split-ui-tests-of-long-modules.md) for `previews` is re-keyed or dropped after
+  the move, by measuring.
+- What the moves need becomes public: `internal` declarations that another module now uses are decided one by one per
+  move. The first type module (`json-yaml-editor`) settles the public/internal pattern, and this ADR gains a "module
+  API" section then.
+- The migration runs in phases, with the old modules (`file-viewers`, `previews`, `code-intelligence`, `editor-area`
+  (moved), `java`, `python`, `typescript`, `plantuml`) shrinking until they are removed. Until then today's editor
+  family keeps its dependencies (see the transition note in [architecture.md](../architecture.md#module-rules));
+  each package that moves code applies the new rules to what it moves.
+- The build tooling handles modules at both depths (spotless globs, pitest test package, scripts).
+- Added to [../index.md](../index.md).

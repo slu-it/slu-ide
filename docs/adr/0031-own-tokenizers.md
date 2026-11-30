@@ -1,6 +1,6 @@
 # 0031. Own tokenizers for languages without an RSyntaxTextArea lexer
 
-- Status: accepted; amended by [0097](0097-second-file-type-round.md) (HCL and GraphQL tokenizers follow the same rules)
+- Status: accepted; amended by [0097](0097-second-file-type-round.md) (HCL and GraphQL tokenizers follow the same rules); amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-15
 
 ## Context

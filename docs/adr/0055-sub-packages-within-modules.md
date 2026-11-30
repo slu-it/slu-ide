@@ -1,6 +1,6 @@
 # 0055. Sub-packages within modules: the root holds the module's API
 
-- Status: accepted
+- Status: accepted; amended by [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-18
 
 ## Context
