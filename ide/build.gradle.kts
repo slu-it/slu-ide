@@ -74,6 +74,8 @@ dependencies {
     implementation(project(":modules:games"))
     // The Help menu's Capture Diagnostics and the JFR ring buffer started with the app (ADR 0127).
     implementation(project(":modules:diagnostics"))
+    // The Resource Monitor's recorder of JVM and child process samples, started and stopped with the app.
+    implementation(project(":modules:resource-monitor"))
     // Audio and video files play in a file view with JavaFX Media; MediaPreferences and PlaybackCoordinator are
     // singletons (ADR 0123).
     implementation(project(":modules:media"))

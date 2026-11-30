@@ -120,6 +120,7 @@ import dev.sluide.projecttrust.TrustedProjects
 import dev.sluide.python.TySpec
 import dev.sluide.python.TyUpdates
 import dev.sluide.python.settings.PythonSettingsPage
+import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
 import dev.sluide.secrets.settings.SecretsSettingsPage
@@ -321,6 +322,7 @@ class SpringWiringTest {
                         EncryptedFilesSettings::class.java,
                         EncryptedFilesSettingsPage::class.java,
                         ClipboardTextTypes::class.java,
+                        ResourceMonitor::class.java,
                     )
                 for (type in types) {
                     assertEquals(1, context.getBeanNamesForType(type).size, "bean of type ${type.simpleName}")
@@ -333,6 +335,8 @@ class SpringWiringTest {
                 context.getBean(Secrets::class.java)
                 // Two constructors as well; creating it reads nothing (shared.json is read on first use).
                 context.getBean(MediaPreferences::class.java)
+                // Two constructors: Spring takes the @Autowired one; creating it starts no recorder thread.
+                context.getBean(ResourceMonitor::class.java)
                 context.getBean(SoftWrap::class.java)
                 // The @Autowired no-argument constructor takes the default jdtls workspaces root; no Path bean is looked up.
                 context.getBean(JdtlsLogExtension::class.java)

@@ -4,6 +4,7 @@ import dev.sluide.diagnostics.Diagnostics
 import dev.sluide.ide.logging.FxWatchdog
 import dev.sluide.ide.logging.logUncaught
 import dev.sluide.python.settings.PythonSettingsPage
+import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.settings.ThemedWindows
 import dev.sluide.typescript.settings.TypeScriptSettingsPage
 import javafx.application.Application
@@ -58,10 +59,12 @@ class SluIdeApplication : Application() {
         windows.start(primaryStage, folders)
         watchdog.start()
         context.getBean(Diagnostics::class.java).startRecorder()
+        context.getBean(ResourceMonitor::class.java).startRecorder()
     }
 
     override fun stop() {
         watchdog.stop()
+        context.getBean(ResourceMonitor::class.java).stop()
         context.close()
     }
 }
