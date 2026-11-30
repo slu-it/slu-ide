@@ -93,6 +93,7 @@ import dev.sluide.projects.ProjectPicker
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.TrustedProjects
+import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.scratches.SCRATCH_TYPES
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
@@ -242,6 +243,7 @@ class ProjectWindowsUiTest {
                 register(DatabasesSettings::class.java)
                 register(Secrets::class.java)
                 register(Diagnostics::class.java)
+                register(ResourceMonitor::class.java)
                 // Read Aloud with an engine that is never ready: no test synthesizes or opens a sound line.
                 register(PlaybackCoordinator::class.java)
                 registerBean(SpeechEngines::class.java, Supplier { SpeechEngines(listOf(NoSpeechEngine)) })

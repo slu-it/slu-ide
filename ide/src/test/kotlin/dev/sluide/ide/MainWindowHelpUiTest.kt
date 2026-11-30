@@ -3,6 +3,7 @@ package dev.sluide.ide
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.ide.help.WindowHelp
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
@@ -10,6 +11,7 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.stage.Stage
+import javafx.stage.Window
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
@@ -22,10 +24,12 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** UI tests of the main window's Help menu (ADR 0127). Needs a display, see the `uiTest` Gradle task. */
+/** UI tests of the main window's Help menu (ADR 0127, 0202). Needs a display, see the `uiTest` Gradle task. */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
 class MainWindowHelpUiTest : MainWindowUiFixture() {
@@ -34,14 +38,21 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
 
     private fun help(robot: FxRobot) = menu(robot, "Help")
 
+    private fun Menu.item(text: String) = items.first { it.text == text }
+
     @Test
-    fun `Help is the last menu with Capture, Reveal, a separator and About`(robot: FxRobot) {
+    fun `Help is the last menu with Resource Monitor, Capture, Reveal, a separator and About`(robot: FxRobot) {
         val bar = robot.lookup(".menu-bar").queryAs(MenuBar::class.java)
         assertEquals("Help", bar.menus.last().text)
         val items = help(robot).items
-        assertEquals(listOf("Capture Diagnostics", "Reveal Diagnostics Folder"), items.take(2).map { it.text })
-        assertTrue(items[2] is SeparatorMenuItem)
-        assertEquals("About Thoreau", items[3].text)
+        assertEquals(
+            listOf("Resource Monitor", "Capture Diagnostics", "Reveal Diagnostics Folder"),
+            items.take(3).map { it.text },
+        )
+        assertTrue(items[3] is SeparatorMenuItem)
+        assertEquals("About Thoreau", items[4].text)
+        assertEquals(5, items.size)
+        assertNull(items[0].accelerator)
         assertEquals(
             KeyCodeCombination(
                 KeyCode.D,
@@ -49,8 +60,23 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
                 KeyCombination.ALT_DOWN,
                 KeyCombination.SHIFT_DOWN,
             ),
-            items[0].accelerator,
+            items[1].accelerator,
         )
+    }
+
+    @Test
+    fun `Resource Monitor opens the app's Resource Monitor window`(robot: FxRobot) {
+        val item = help(robot).items.firstOrNull { it.text == "Resource Monitor" }
+        assertNotNull(item, "the item")
+        try {
+            robot.interact { item.fire() }
+
+            robot.interact {
+                assertTrue(Window.getWindows().any { it.isShowing && (it as? Stage)?.title == "Resource Monitor" })
+            }
+        } finally {
+            robot.interact { resourceMonitor.stop() }
+        }
     }
 
     @Test
@@ -63,7 +89,7 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
             tasks = t
             done(report)
         }
-        robot.interact { help(robot).items[0].fire() }
+        robot.interact { help(robot).item("Capture Diagnostics").fire() }
         assertTrue(info.orEmpty().isNotEmpty())
         assertSame(backgroundTasks.last(), tasks)
         assertContentEquals(listOf(report), mainWindow.openPaths)
@@ -74,7 +100,7 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
         val errors = mutableListOf<String>()
         mainWindow.showError = { _, message -> errors += message }
         mainWindow.help.capture = { _, _, _, _, failed -> failed(IllegalStateException("no disk")) }
-        robot.interact { help(robot).items[0].fire() }
+        robot.interact { help(robot).item("Capture Diagnostics").fire() }
         assertEquals(listOf("Could not capture diagnostics: no disk"), errors)
     }
 
@@ -91,8 +117,9 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
                     BackgroundTasks(),
                     {},
                     { _, _ -> },
+                    {},
                 ).helpMenu(stage)
-            item = menu.items[0]
+            item = menu.item("Capture Diagnostics")
         }
         assertFalse(item.isDisable)
         robot.interact { capturing.set(true) }
@@ -106,9 +133,17 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
         val folder = project.resolve("diagnostics")
         var opened: Path? = null
         val window =
-            WindowHelp(folder, SimpleBooleanProperty(false), { _, _, _, _, _ -> }, BackgroundTasks(), {}, { _, _ -> })
+            WindowHelp(
+                folder,
+                SimpleBooleanProperty(false),
+                { _, _, _, _, _ -> },
+                BackgroundTasks(),
+                {},
+                { _, _ -> },
+                {},
+            )
         window.openFolder = { opened = it }
-        robot.interact { window.helpMenu(stage).items[1].fire() }
+        robot.interact { window.helpMenu(stage).item("Reveal Diagnostics Folder").fire() }
         assertEquals(folder, opened)
         assertTrue(
             java.nio.file.Files
@@ -120,7 +155,7 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
     fun `About Thoreau shows the about dialog`(robot: FxRobot) {
         var shownFor: Stage? = null
         mainWindow.help.showAbout = { shownFor = it }
-        robot.interact { help(robot).items[3].fire() }
+        robot.interact { help(robot).item("About Thoreau").fire() }
         assertEquals(stage, shownFor)
     }
 
@@ -134,7 +169,7 @@ class MainWindowHelpUiTest : MainWindowUiFixture() {
             done = d
             failed = f
         }
-        robot.interact { help(robot).items[0].fire() }
+        robot.interact { help(robot).item("Capture Diagnostics").fire() }
         robot.interact {
             mainWindow.dispose()
             done(project.resolve("report.txt").createFile())

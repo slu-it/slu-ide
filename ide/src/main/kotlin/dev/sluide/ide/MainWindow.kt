@@ -73,6 +73,7 @@ import dev.sluide.ide.trust.WindowTrust
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
+import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsDialog
@@ -153,6 +154,7 @@ class MainWindow(
     private val miniGolf: MiniGolf,
     private val pipePuzzle: PipePuzzle,
     diagnostics: Diagnostics,
+    resourceMonitor: ResourceMonitor,
     private val softWrap: SoftWrap,
     private val codeIntelligence: CodeIntelligenceWiring,
     private val findInFiles: FindInFilesWiring,
@@ -320,8 +322,9 @@ class MainWindow(
             showError = { s, m -> showError(s, m) },
         )
 
-    /** The Help menu: Capture Diagnostics, Reveal Diagnostics Folder, About Thoreau (ADR 0127). */
-    internal val help = windowHelp(diagnostics, backgroundTasks, editorArea) { s, m -> showError(s, m) }
+    /** The Help menu: Resource Monitor, Capture and Reveal Diagnostics, About Thoreau (ADR 0127, 0202). */
+    internal val help =
+        windowHelp(diagnostics, resourceMonitor, backgroundTasks, editorArea) { s, m -> showError(s, m) }
 
     /** Compare Files of the explorer: two files side by side in a read-only tab (ADR 0113). */
     private val comparisons =

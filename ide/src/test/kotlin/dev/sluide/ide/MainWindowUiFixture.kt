@@ -101,6 +101,7 @@ import dev.sluide.projects.ProjectPicker
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.TrustedProjects
+import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
 import dev.sluide.settings.FontSettings
@@ -171,6 +172,9 @@ abstract class MainWindowUiFixture {
     lateinit var home: Path
 
     internal val projectService = ProjectService()
+
+    /** Its recorder is never started; a test that opens its window stops it. */
+    internal val resourceMonitor = ResourceMonitor()
     internal lateinit var stage: Stage
     internal lateinit var fileExplorer: FileExplorerView
     internal lateinit var editorArea: EditorArea
@@ -591,6 +595,7 @@ abstract class MainWindowUiFixture {
             PipePuzzle(PipePuzzlePreferences(projectData), gameZoom).also(pipePuzzleGames::add),
             // Only its folder and capturing flag are read; the tests replace the capture.
             Diagnostics(),
+            resourceMonitor,
             softWrap,
             codeIntelligence,
             FindInFilesWiring(fileExplorer, editorArea, codeIntelligence, fileViewers, fontSettings)
