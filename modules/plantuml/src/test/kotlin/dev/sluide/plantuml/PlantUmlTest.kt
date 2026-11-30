@@ -16,10 +16,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.ScheduledFuture
-import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.ThreadFactory
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Level
 import kotlin.test.AfterTest
@@ -285,20 +282,6 @@ class PlantUmlTest {
         )
         assertEquals(emptyList(), killed.toList())
         timers.shutdownNow()
-    }
-
-    /** Keeps the timers instead of running them: the test fires them itself. */
-    private class HeldTimers : ScheduledThreadPoolExecutor(1, { Thread(it).apply { isDaemon = true } }) {
-        val held: MutableList<Runnable> = Collections.synchronizedList(mutableListOf())
-
-        override fun schedule(
-            command: Runnable,
-            delay: Long,
-            unit: TimeUnit,
-        ): ScheduledFuture<*> {
-            held += command
-            return super.schedule({}, 1, TimeUnit.DAYS)
-        }
     }
 
     @Test

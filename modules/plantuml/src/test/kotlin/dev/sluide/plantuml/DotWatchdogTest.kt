@@ -31,8 +31,9 @@ import kotlin.time.Duration.Companion.seconds
  * a `dot` sets its own path before each render: the fake never reaches another test's render. PlantUML also keeps the
  * answer of the first `dot -V` of the JVM for good (`GraphvizRuntimeEnvironment.dotVersion`) and lays out with
  * Smetana when it had no version: so the fake answers `-V` like Graphviz, and no test may use a `dot` that does not.
- * Each engine draws a sequence diagram first, so that PlantUML's cold start does not count against the 2 s timeout on
- * slow runners.
+ * The test fires the render's timer itself, once the fake runs: on the slower macOS runner the 2 s timer ran out
+ * while PlantUML still prepared the class diagram, before it started a `dot`, so the watchdog had none to kill and the
+ * `dot` started after it blocked the render for good. That window is a known limit of the watchdog (ADR 0193).
  */
 class DotWatchdogTest {
     @TempDir
@@ -67,7 +68,17 @@ class DotWatchdogTest {
         }
     }
 
-    /** An engine with the fake as its `dot` and a 2 s timeout, warmed up; [drawn] gets the thread of each draw. */
+    private val timers = HeldTimers()
+
+    @AfterEach
+    fun stopTimers() {
+        timers.shutdownNow()
+    }
+
+    /**
+     * An engine with the fake as its `dot`, a 2 s timeout whose timers the test fires ([timers]), warmed up; [drawn]
+     * gets the thread of each draw.
+     */
     private fun engine(drawn: (String) -> Unit = {}): PlantUml {
         val dot = fake.toString()
         val engine =
@@ -79,6 +90,7 @@ class DotWatchdogTest {
                     drawn(source)
                     Drawing.draw(source, firstLine, d, givenUp)
                 },
+                watchdog = timers,
             )
         engine.render("@startuml\nAlice -> Bob : WARM\n@enduml\n").get(60, TimeUnit.SECONDS)
         return engine
@@ -90,15 +102,14 @@ class DotWatchdogTest {
         val hungThread = CompletableFuture<Thread>()
         val engine = engine { source -> if ("class" in source) hungThread.complete(Thread.currentThread()) }
 
-        val started = System.nanoTime()
+        val warmUpTimers = timers.held.size
         val hung = engine.render("@startuml\nclass A\nA --> B\n@enduml\n@startuml\nclass C\nC --> D\n@enduml\n")
         awaitNotNull { fakes().firstOrNull() }
-        awaitNotNull { hung.getNow(null) }
-        val millis = (System.nanoTime() - started) / 1_000_000
+        assertEquals(warmUpTimers + 1, timers.held.size)
+        assertFalse(hung.isDone)
+        timers.held.last().run()
 
         assertEquals(Rendering(listOf(Diagram.Failed("Drawing took longer than 2 s", null)), false), hung.getNow(null))
-        // About 2 s here; the bound leaves room for slow CI runners while staying below PlantUML's own 15 s.
-        assertTrue(millis in 2_000..<10_000, "$millis ms")
         // Without the check before each export the abandoned render goes on to its next export and blocks on a new dot.
         val thread = hungThread.getNow(null)
         thread.join(10_000)

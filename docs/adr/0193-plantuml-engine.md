@@ -103,7 +103,9 @@ engine, module `plantuml`; the views that show it (the `.puml` preview, fences, 
 - The tests run the real library in-process. The test with the real `dot` runs only where `dot` is installed (the
   sandbox has `/usr/bin/dot`; the macOS CI runner may not). The watchdog test compiles a fake `dot` with `cc` (skipped
   without a C compiler): it answers `-V` like Graphviz and hangs on the layout with its output open; as a native
-  program its `command()` is its own path, where a shell script would report its interpreter. Every `dot` a test sets
+  program its `command()` is its own path, where a shell script would report its interpreter. The test fires the
+  render's timer itself once the fake runs: with a real 2 s timer the macOS runner was still preparing the class
+  diagram when it ran out, inside the window above. Every `dot` a test sets
   answers `-V`: PlantUML keeps the JVM's first answer for good, and pitest runs all tests in one JVM. A C compiler
   that is there but fails the build fails the test.
 - Known gaps: `@startdot` blocks fail ("Syntax Error? (Assumed diagram type: dot)"); `@startditaa` draws PlantUML's
