@@ -8,8 +8,8 @@ the anchors in reach. Decisions: [ADR 0201](../adr/0201-in-process-symbol-source
 - Every YAML editor (`.yml`, `.yaml`): files in tabs, the source of the YAML preview, of the Compose and the workflow
   views. JSON editors have no anchors and are not touched.
 - The editor must be writable for Rename; the others work in a read-only one too.
-- Over 5 MiB of text (the limit of the live checks and the schema) there are no symbols, no anchor hover and no `*`
-  completion; the schema's part stays as it is.
+- Over 5 MiB of text (the schema's limit, `SCHEMA_TEXT_LIMIT`) there is no navigation, rename, anchor hover or `*`
+  completion; the schema's part stays as it is. The two anchor warnings still apply above it.
 
 ## The binding rule
 - An alias binds to the nearest **preceding** definition of its name in the same `---` document. A redefined anchor
