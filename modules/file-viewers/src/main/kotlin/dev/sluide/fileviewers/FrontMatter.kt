@@ -1,5 +1,7 @@
 package dev.sluide.fileviewers
 
+import dev.sluide.fileviewers.highlight.frontMatter as frontMatterOf
+
 /**
  * Front matter at the start of a Markdown file: [language] `yaml` or `toml`; its content runs from [contentStart] to
  * [contentEnd] (the text between the marker lines, ending after the last content line's line break, empty for
@@ -11,3 +13,9 @@ data class FrontMatter(
     val contentEnd: Int,
     val end: Int,
 )
+
+/**
+ * The YAML (`---`) or TOML (`+++`) front matter at the start of the Markdown [text], or `null` if there is none. The
+ * same rule the Markdown source highlighting uses.
+ */
+fun frontMatter(text: String): FrontMatter? = frontMatterOf(text)

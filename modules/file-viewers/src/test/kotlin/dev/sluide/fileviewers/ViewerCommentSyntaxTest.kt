@@ -110,7 +110,7 @@ class ViewerCommentSyntaxTest {
                 LessFileViewer() to CommentSyntax.SLASHES,
                 SassFileViewer() to CommentSyntax.SLASHES,
                 CssFileViewer() to CommentSyntax.CSS,
-                MdxFileViewer() to CommentSyntax.XML,
+                MdxFileViewer(TestHighlighters.registry) to CommentSyntax.XML,
                 SingleFileComponentFileViewer() to CommentSyntax.XML,
                 ProtobufFileViewer() to CommentSyntax.SLASHES,
                 LatexFileViewer() to CommentSyntax.PERCENT,

@@ -55,3 +55,9 @@ class SyntaxHighlighters(
      */
     fun fenceLanguage(info: String): String = fenceLanguageOf(info)
 }
+
+/**
+ * The language of a code fence's [info] string (` ```ts title="x" ` gives `ts`), lower case, for
+ * [SyntaxHighlighters.forLanguage]; empty if there is none.
+ */
+fun fenceLanguage(info: String): String = fenceLanguageOf(info)

@@ -134,7 +134,7 @@ class CodeFileViewersTest {
             JspFileViewer() to listOf("index.jsp", "footer.jspf", "card.tag"),
             DtdFileViewer() to listOf("note.dtd", "latin1.ent"),
             HtaccessFileViewer() to listOf(".htaccess", "site.htaccess"),
-            MdxFileViewer() to listOf("docs.mdx"),
+            MdxFileViewer(TestHighlighters.registry) to listOf("docs.mdx"),
             CssFileViewer() to listOf("site.css"),
             ScssFileViewer() to listOf("_vars.scss"),
             LessFileViewer() to listOf("theme.less"),
