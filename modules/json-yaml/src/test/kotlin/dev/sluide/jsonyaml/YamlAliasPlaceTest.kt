@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** `YamlAnchors.aliasPlace`: where a started alias may be completed and which anchors are in reach. */
 class YamlAliasPlaceTest {
@@ -29,6 +30,27 @@ class YamlAliasPlaceTest {
         expected: String?,
     ) {
         assertEquals(expected, place(marked))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["*|", "a: *|", "a: *ab|", "a: *a|b", "a: **|", "a: &x 1\nb: *x|"])
+    fun `a caret right after a star and its name typed so far starts an alias`(marked: String) {
+        val caret = marked.indexOf('|')
+
+        assertTrue(YamlAnchors.startsAlias(marked.removeRange(caret, caret + 1), caret))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["|*", "a: |*x", "|", "ab|", "a: *a b|", "a: *a.|", "a: *a,|", "a: 2|*"])
+    fun `a caret elsewhere does not start an alias`(marked: String) {
+        val caret = marked.indexOf('|')
+
+        assertFalse(YamlAnchors.startsAlias(marked.removeRange(caret, caret + 1), caret))
+    }
+
+    @Test
+    fun `a caret outside the text does not start an alias`() {
+        assertFalse(YamlAnchors.startsAlias("a: *x", 99))
     }
 
     @Test

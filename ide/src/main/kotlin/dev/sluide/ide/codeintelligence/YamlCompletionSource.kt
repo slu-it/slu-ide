@@ -48,7 +48,7 @@ internal class YamlCompletionSource(
         text: String,
         caret: Int,
     ): SourceCompletions? {
-        if (text.length > SCHEMA_TEXT_LIMIT || !afterStar(text, caret)) return null
+        if (text.length > SCHEMA_TEXT_LIMIT || !YamlAnchors.startsAlias(text, caret)) return null
         val index = indexes.get(text) { false } ?: return null
         val place = YamlAnchors.aliasPlace(text, caret, index) ?: return null
         val items =
@@ -56,17 +56,6 @@ internal class YamlCompletionSource(
                 SourceCompletion(it.name, it.name, anchorDetail(text, it), null, place.replaceEnd)
             }
         return SourceCompletions(place.replaceStart, items)
-    }
-
-    /** Whether [caret] is right after `*` and the name characters typed behind it: the only place an alias is started. */
-    private fun afterStar(
-        text: String,
-        caret: Int,
-    ): Boolean {
-        if (caret > text.length) return false
-        var i = caret
-        while (i > 0 && YamlAnchors.isNameChar(text[i - 1])) i--
-        return i > 0 && text[i - 1] == '*'
     }
 }
 

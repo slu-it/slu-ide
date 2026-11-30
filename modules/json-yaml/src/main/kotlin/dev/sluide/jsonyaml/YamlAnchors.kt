@@ -148,7 +148,7 @@ object YamlAnchors {
      * Whether [c] is a character of an anchor or alias name as SnakeYAML's scanner reads it: a name ends at a blank or
      * break and at `:,[]{}/.*&`, and NUL is none.
      */
-    fun isNameChar(c: Char) = c != '\u0000' && !isBlank(c) && c !in FLOW_INDICATORS && c !in REFUSED
+    private fun isNameChar(c: Char) = c != '\u0000' && !isBlank(c) && c !in FLOW_INDICATORS && c !in REFUSED
 
     /**
      * The `*` of the alias name that [caret] is in or right after. Whether an alias can start there (after `: `, `- `,
@@ -162,6 +162,15 @@ object YamlAnchors {
         while (i > 0 && isNameChar(text[i - 1])) i--
         return if (i > 0 && text[i - 1] == '*') i - 1 else null
     }
+
+    /**
+     * Whether [caret] is right after a `*` and the name characters typed behind it, the only place an alias is started
+     * (a cheap check on the text before the caret; [aliasPlace] decides the rest). False for a caret outside the text.
+     */
+    fun startsAlias(
+        text: String,
+        caret: Int,
+    ): Boolean = caret in 0..text.length && starBefore(text, caret) != null
 
     private fun isLineBreak(c: Char) = c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029'
 
