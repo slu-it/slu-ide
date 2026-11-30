@@ -130,9 +130,9 @@ class CodeIntelligenceWiring(
         // YAML adds the anchors after `*` in front of the schema's completion (ADR 0201): one source per file.
         intelligence.addCompletionSource(
             ::isYamlFile,
-            YamlCompletionSource(
-                anchorIndexes,
-            ) { file, text, caret -> schemaCompletions(jsonSchemas, file, text, caret, folder()) },
+            YamlCompletionSource(anchorIndexes, folder) { file, text, caret, root ->
+                schemaCompletions(jsonSchemas, file, text, caret, root)
+            },
         )
         intelligence.addHoverSource(json, JsonYamlSchemaHover(jsonSchemas, folder))
         intelligence.addHoverSource(::isYamlFile, YamlHover(JsonYamlSchemaHover(jsonSchemas, folder), anchorIndexes))

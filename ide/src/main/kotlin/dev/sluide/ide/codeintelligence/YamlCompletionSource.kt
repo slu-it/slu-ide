@@ -12,13 +12,14 @@ private const val DETAIL_LIMIT = 60
 
 /**
  * The completion of YAML editors: the anchors in reach after `*` (typed, or Ctrl+Space in a started alias name),
- * otherwise what [schema] answers for the file, text and caret. Reads the text and caret on the FX thread, where it is
- * called; the answer comes from a virtual thread and the future always completes normally, with no items on any
+ * otherwise what [schema] answers for the file, text, caret and project folder. Reads the text, caret and project
+ * folder on the FX thread, where it is called; the answer comes from a virtual thread and the future always completes normally, with no items on any
  * failure.
  */
 internal class YamlCompletionSource(
     private val indexes: YamlAnchorIndexCache = YamlAnchorIndexCache(),
-    private val schema: (Path, String, Int) -> SourceCompletions,
+    private val projectFolder: () -> Path? = { null },
+    private val schema: (Path, String, Int, Path?) -> SourceCompletions,
 ) : CompletionSource {
     override val triggerCharacters: List<String> get() = super.triggerCharacters + "*"
 
@@ -28,11 +29,12 @@ internal class YamlCompletionSource(
     ): CompletableFuture<SourceCompletions> {
         val file = editor.file.value
         val text = editor.text
+        val root = projectFolder()
         val future = CompletableFuture<SourceCompletions>()
         Thread.startVirtualThread {
             val answer =
                 try {
-                    aliases(text, caret) ?: schema(file, text, caret)
+                    aliases(text, caret) ?: schema(file, text, caret, root)
                 } catch (_: Throwable) {
                     SourceCompletions(caret, emptyList())
                 }

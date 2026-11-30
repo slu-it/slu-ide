@@ -15,6 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /** The anchors after `*` against the schema's answer elsewhere. */
 class YamlCompletionSourceTest {
@@ -45,7 +46,7 @@ class YamlCompletionSourceTest {
     private val schemaItem = SourceCompletion("from-schema")
     private val schemaAnswer = SourceCompletions(7, listOf(schemaItem))
 
-    private val source = YamlCompletionSource { _, _, _ -> schemaAnswer }
+    private val source = YamlCompletionSource { _, _, _, _ -> schemaAnswer }
 
     private fun complete(
         text: String,
@@ -114,7 +115,7 @@ class YamlCompletionSourceTest {
     @Test
     fun `the schema is asked with the file, the text and the caret`() {
         var asked: List<Any> = emptyList()
-        val completion = YamlCompletionSource { f, t, c -> schemaAnswer.also { asked = listOf(f, t, c) } }
+        val completion = YamlCompletionSource { f, t, c, _ -> schemaAnswer.also { asked = listOf(f, t, c) } }
 
         complete("k: v", 4, completion)
 
@@ -130,14 +131,22 @@ class YamlCompletionSourceTest {
 
     @Test
     fun `a failure answers with no items`() {
-        val failing = YamlCompletionSource { _, _, _ -> error("boom") }
+        val failing = YamlCompletionSource { _, _, _, _ -> error("boom") }
 
         assertEquals(SourceCompletions(4, emptyList()), complete("k: v", 4, failing))
     }
 
     @Test
     fun `a failing index answers with no items after a star`() {
-        val failing = YamlCompletionSource(YamlAnchorIndexCache { _, _ -> error("boom") }) { _, _, _ -> schemaAnswer }
+        val failing =
+            YamlCompletionSource(
+                YamlAnchorIndexCache {
+                    _,
+                    _,
+                    ->
+                    error("boom")
+                },
+            ) { _, _, _, _ -> schemaAnswer }
 
         assertEquals(SourceCompletions(4, emptyList()), complete("c: *", 4, failing))
     }
@@ -153,7 +162,7 @@ class YamlCompletionSourceTest {
                     stopped = cancelled()
                     YamlAnchors.index(t, cancelled)
                 },
-            ) { _, _, _ -> schemaAnswer }
+            ) { _, _, _, _ -> schemaAnswer }
 
         // the caret is right after the star; the `#`s behind it are name characters, a 5 MiB name
         val answer = complete(text, head.length, completion)
@@ -164,7 +173,7 @@ class YamlCompletionSourceTest {
 
     @Test
     fun `a stopped index goes to the schema`() {
-        val stopped = YamlCompletionSource(YamlAnchorIndexCache { _, _ -> null }) { _, _, _ -> schemaAnswer }
+        val stopped = YamlCompletionSource(YamlAnchorIndexCache { _, _ -> null }) { _, _, _, _ -> schemaAnswer }
 
         assertEquals(schemaAnswer, complete("c: *", 4, stopped))
     }
@@ -180,7 +189,7 @@ class YamlCompletionSourceTest {
                     ->
                     YamlAnchors.index(t, c).also { indexed++ }
                 },
-            ) { _, _, _ ->
+            ) { _, _, _, _ ->
                 schemaAnswer
             }
 
@@ -208,6 +217,24 @@ class YamlCompletionSourceTest {
         val text = "a: &x 1\nb: ab*"
 
         assertEquals(schemaAnswer, complete(text, text.length))
+    }
+
+    @Test
+    fun `the project folder is read on the calling thread and passed to the schema`() {
+        var readOn: Thread? = null
+        var passed: Path? = null
+        val completion =
+            YamlCompletionSource(
+                projectFolder = {
+                    readOn = Thread.currentThread()
+                    Path.of("/proj")
+                },
+            ) { _, _, _, root -> schemaAnswer.also { passed = root } }
+
+        complete("k: v", 4, completion)
+
+        assertSame(Thread.currentThread(), readOn)
+        assertEquals(Path.of("/proj"), passed)
     }
 
     @Test
