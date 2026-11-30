@@ -16,6 +16,9 @@ dependencies {
     // Deliberate module API dependency: terminals use the terminal font, store their scroll settings with
     // SettingsStore and add a SettingsPage (ADR 0008, 0067).
     api(project(":modules:settings"))
+    // Deliberate module dependency: the shell of every terminal is labelled for the Resource Monitor (tab name or run
+    // title, and the folder's name). ChildProcessLabel appears in no public signature, so no api.
+    implementation(project(":modules:child-processes"))
     implementation(libs.spring.context)
     implementation(libs.pty4j)
     implementation(libs.jediterm.core)

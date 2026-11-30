@@ -9,6 +9,8 @@ import com.jediterm.terminal.emulator.mouse.MouseButtonCodes
 import com.jediterm.terminal.emulator.mouse.MouseFormat
 import com.jediterm.terminal.emulator.mouse.MouseMode
 import com.jediterm.terminal.model.TerminalSelection
+import dev.sluide.childprocesses.ChildProcessLabel
+import dev.sluide.childprocesses.ChildProcessLabels
 import dev.sluide.terminal.view.Modifiers
 import dev.sluide.terminal.view.TerminalMouse
 import org.junit.jupiter.api.AfterEach
@@ -17,12 +19,14 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -41,9 +45,10 @@ class TerminalSessionTest {
     private fun start(
         size: TermSize = TermSize(80, 24),
         onCopy: (String) -> Unit = {},
+        label: ChildProcessLabel? = null,
     ) {
         assumeTrue(Files.isExecutable(Path.of("/bin/sh")), "no /bin/sh")
-        session = TerminalSession(dir, NoDisplay, size, listOf("/bin/sh"), System.getenv(), onCopy)
+        session = TerminalSession(dir, NoDisplay, size, listOf("/bin/sh"), System.getenv(), onCopy, label)
         // Input sent before the prompt is echoed first and its output then shares a line with the prompt.
         await("a prompt") { screenLines().any { it.isNotBlank() } }
     }
@@ -215,6 +220,32 @@ class TerminalSessionTest {
 
         assertTrue(session.process.waitFor(5, TimeUnit.SECONDS))
         assertFalse(session.isAlive)
+    }
+
+    /** The pid and start instant of the session's shell, read while it runs (pty4j's process has no handle). */
+    private fun shell(): Pair<Long, Instant?> {
+        val shell = ProcessHandle.of(session.process.pid()).orElseThrow()
+        return shell.pid() to shell.info().startInstant().orElse(null)
+    }
+
+    @Test
+    fun `a labelled shell is registered until the session is closed`() {
+        start(label = ChildProcessLabel("Terminal 1", "app"))
+        val (pid, started) = shell()
+        assertEquals(ChildProcessLabel("Terminal 1", "app"), ChildProcessLabels.labelOf(pid, started))
+
+        session.close()
+
+        // Right after close, before the shell has surely ended: closing removes it, not only the shell's exit.
+        assertNull(ChildProcessLabels.labelOf(pid, started))
+    }
+
+    @Test
+    fun `a shell without a label is not registered`() {
+        start()
+        val (pid, started) = shell()
+
+        assertNull(ChildProcessLabels.labelOf(pid, started))
     }
 
     @Test

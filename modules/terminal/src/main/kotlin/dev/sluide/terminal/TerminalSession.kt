@@ -17,6 +17,8 @@ import com.jediterm.terminal.model.TerminalTextBuffer
 import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
 import com.pty4j.WinSize
+import dev.sluide.childprocesses.ChildProcessLabel
+import dev.sluide.childprocesses.ChildProcessLabels
 import java.nio.file.Path
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -36,7 +38,8 @@ internal const val TERMINAL_TYPE = "xterm-256color"
  * [buffer]. The emulator reads on a background thread and reports changes to [display] from there. Text a program
  * puts on the clipboard with OSC 52 goes to [onCopy] on that thread too, when the output is read and before the
  * emulator sees it ([Osc52Filter]). Throws [java.io.IOException] if the shell cannot be started (e.g. [command] does
- * not exist).
+ * not exist). With a [label], the shell is labelled in [ChildProcessLabels] for the Resource Monitor until [close] or its
+ * exit.
  */
 internal class TerminalSession(
     folder: Path,
@@ -45,6 +48,7 @@ internal class TerminalSession(
     command: List<String>,
     environment: Map<String, String>,
     onCopy: (String) -> Unit = {},
+    label: ChildProcessLabel? = null,
 ) : AutoCloseable {
     // Started first: if it fails (IOException), the display has not been called yet, so no repaint of a view without
     // a session is scheduled.
@@ -56,6 +60,13 @@ internal class TerminalSession(
             .setInitialRows(size.rows)
             .setRedirectErrorStream(true)
             .start()
+
+    // Right after the start, so that the Resource Monitor names the shell; pty4j's process has no toHandle(). A shell
+    // that has ended already is not labelled.
+    private val registration: AutoCloseable? =
+        label?.let { (name, project) ->
+            ProcessHandle.of(process.pid()).map { ChildProcessLabels.register(it, name, project) }.orElse(null)
+        }
 
     // The terminal sets the current style, the buffer writes text with it: they must share the state.
     private val styleState = StyleState()
@@ -153,8 +164,9 @@ internal class TerminalSession(
     /** Resizes the screen buffer and tells the shell about the new size. */
     fun resize(size: TermSize) = starter.postResize(size, RequestOrigin.User)
 
-    /** Ends the shell and the emulator thread. */
+    /** Ends the shell and the emulator thread, and removes the shell's label. */
     override fun close() {
+        registration?.close()
         starter.requestEmulatorStop()
         // destroy() alone is not enough: it sends SIGTERM, which interactive shells such as bash ignore. Closing the
         // connector right after it closes the pseudo terminal, and that hangup (SIGHUP) is what ends the shell and
