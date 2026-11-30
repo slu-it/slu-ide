@@ -25,6 +25,9 @@ dependencies {
     api(project(":modules:project-data"))
     // Deliberate module dependency: the session's reader and stderr threads are logged NamedThreads (ADR 0060).
     implementation(project(":modules:background-tasks"))
+    // Deliberate module dependency: the agent process is labelled "JShell" in ChildProcessLabels for the Resource
+    // Monitor; no public signature has its types.
+    implementation(project(":modules:child-processes"))
     // Deliberate module API dependency: JShellFileViewer is a public SourceFileViewer, ExtensionFileViewer showing a
     // CodeEditor beside the transcript (ADR 0191, as shell-scripts, ADR 0089).
     api(project(":modules:file-viewers"))

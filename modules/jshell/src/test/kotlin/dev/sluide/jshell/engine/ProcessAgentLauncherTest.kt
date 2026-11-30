@@ -1,5 +1,7 @@
 package dev.sluide.jshell.engine
 
+import dev.sluide.childprocesses.ChildProcessLabel
+import dev.sluide.childprocesses.ChildProcessLabels
 import dev.sluide.java.Jdk
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -95,5 +97,33 @@ class ProcessAgentLauncherTest {
         val deadline = System.nanoTime() + 10_000_000_000
         while (child.isAlive && System.nanoTime() < deadline) Thread.sleep(20)
         assertFalse(child.isAlive, "the child process")
+    }
+
+    @Test
+    fun `a running agent is labelled JShell without a project`() {
+        val agent =
+            ProcessAgentLauncher(
+                classPath = { emptyList() },
+            ).launch(jdk("echo \$\$\nread line"))
+        try {
+            val pid =
+                agent.stdout
+                    .bufferedReader()
+                    .readLine()
+                    .trim()
+                    .toLong()
+            val start =
+                ProcessHandle
+                    .of(pid)
+                    .orElseThrow()
+                    .info()
+                    .startInstant()
+                    .orElse(null)
+
+            assertEquals(ChildProcessLabel("JShell", null), ChildProcessLabels.labelOf(pid, start))
+        } finally {
+            agent.kill()
+        }
+        assertTrue(agent.waitFor(10_000))
     }
 }

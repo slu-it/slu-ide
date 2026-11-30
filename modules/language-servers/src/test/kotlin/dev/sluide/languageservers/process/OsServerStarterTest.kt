@@ -1,5 +1,7 @@
 package dev.sluide.languageservers.process
 
+import dev.sluide.childprocesses.ChildProcessLabel
+import dev.sluide.childprocesses.ChildProcessLabels
 import dev.sluide.languageservers.LanguageServers
 import dev.sluide.languageservers.ServerCommand
 import dev.sluide.languageservers.ServerState
@@ -88,5 +90,36 @@ class OsServerStarterTest {
         assertFalse(process in LiveServerProcesses.all())
         awaitTrue("crash noticed") { servers!!.state(spec).value is ServerState.Restarting }
         assertEquals(ServerState.Restarting(1), servers!!.state(spec).value)
+    }
+
+    @Test
+    fun `a server process is labelled with its name and the project's folder while it runs`() {
+        val (spec, process) = running()
+
+        val label = ChildProcessLabels.labelOf(process.pid(), process.info().startInstant().orElse(null))
+
+        assertEquals(ChildProcessLabel("${spec.name} language server", folder.fileName.toString()), label)
+    }
+
+    @Test
+    fun `a server whose root is a filesystem root is labelled without a project`() {
+        val before = LiveServerProcesses.all()
+        val server =
+            OsServerStarter.start(
+                "root-test#1",
+                "Root test",
+                command,
+                Path.of(System.getProperty("user.dir")).root,
+            )
+        try {
+            val process = (LiveServerProcesses.all() - before).single()
+
+            val label = ChildProcessLabels.labelOf(process.pid(), process.info().startInstant().orElse(null))
+
+            assertEquals(null, label?.project)
+            assertEquals("Root test language server", label?.label)
+        } finally {
+            server.destroyTree()
+        }
     }
 }

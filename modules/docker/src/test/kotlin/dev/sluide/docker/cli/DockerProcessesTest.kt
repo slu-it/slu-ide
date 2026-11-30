@@ -1,5 +1,7 @@
 package dev.sluide.docker.cli
 
+import dev.sluide.childprocesses.ChildProcessLabel
+import dev.sluide.childprocesses.ChildProcessLabels
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
@@ -321,5 +323,47 @@ class DockerProcessesTest {
 
         assertGone(pid)
         assertEquals(emptyList(), ends)
+    }
+
+    @Test
+    fun `a stream is labelled with Docker and its subcommand while it runs, never with the other arguments`() {
+        val cli = processes("""echo ${'$'}${'$'} > "${dir.resolve("pid")}"; exec sleep 30""")
+
+        val handle = cli.stream(listOf("events", "--format", "secret"), false, { _, _ -> }, { })
+        try {
+            val pid = pidIn("pid")
+            val start =
+                ProcessHandle
+                    .of(pid)
+                    .orElseThrow()
+                    .info()
+                    .startInstant()
+                    .orElse(null)
+
+            assertEquals(ChildProcessLabel("Docker events", null), ChildProcessLabels.labelOf(pid, start))
+        } finally {
+            handle.close()
+        }
+    }
+
+    @Test
+    fun `a stream without arguments still starts and is labelled just Docker`() {
+        val cli = processes("""echo ${'$'}${'$'} > "${dir.resolve("pid")}"; exec sleep 30""")
+
+        val handle = cli.stream(emptyList(), false, { _, _ -> }, { })
+        try {
+            val pid = pidIn("pid")
+            val start =
+                ProcessHandle
+                    .of(pid)
+                    .orElseThrow()
+                    .info()
+                    .startInstant()
+                    .orElse(null)
+
+            assertEquals(ChildProcessLabel("Docker", null), ChildProcessLabels.labelOf(pid, start))
+        } finally {
+            handle.close()
+        }
     }
 }

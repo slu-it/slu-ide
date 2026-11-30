@@ -1,6 +1,7 @@
 package dev.sluide.docker.cli
 
 import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.childprocesses.ChildProcessLabels
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -167,6 +168,9 @@ internal class DockerProcesses(
      * `null` for exit code 0, else a [DockerException] with the CLI's message, unless the handle was closed first.
      * Closing kills the CLI; a callback that runs at that moment may still finish, none starts afterwards.
      *
+     * The process is labelled "Docker <first argument>" in [ChildProcessLabels]; the first argument is always the
+     * subcommand verb the app chose (`events`, `logs`, `stats`), never user input.
+     *
      * @throws DockerException if the CLI cannot be started.
      */
     fun stream(
@@ -180,7 +184,12 @@ internal class DockerProcesses(
         val shown = arguments.joinToString(" ").take(300)
         log.log(System.Logger.Level.INFO, "$name stream start $shown")
         val started = System.nanoTime()
+        // Taken before the start: an empty list must not leave a started CLI without its handle.
+        val verb = arguments.firstOrNull().orEmpty()
         val process = start(arguments, mergeErrors, name, null, emptyMap())
+        // Only the verb: the other arguments (a container name, a filter) can carry secrets. The label goes away by
+        // itself when the CLI ends (onExit), so the returned handle stays unused.
+        ChildProcessLabels.register(process.toHandle(), "Docker $verb".trim(), null)
         // Set once, by whoever comes first: close() or the end of the stream; only that one acts.
         val done = AtomicBoolean()
         val open = { !done.get() }

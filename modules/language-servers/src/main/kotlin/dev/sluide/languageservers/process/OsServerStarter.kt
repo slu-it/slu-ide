@@ -1,6 +1,7 @@
 package dev.sluide.languageservers.process
 
 import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.childprocesses.ChildProcessLabels
 import dev.sluide.languageservers.ServerCommand
 import java.io.IOException
 import java.io.InputStream
@@ -24,6 +25,7 @@ internal const val STDERR_LINES = 2_000
 internal object OsServerStarter : ServerStarter {
     override fun start(
         name: String,
+        displayName: String,
         command: ServerCommand,
         root: Path,
     ): ServerProcess {
@@ -38,6 +40,9 @@ internal object OsServerStarter : ServerStarter {
         val process = builder.start()
         val handle = process.toHandle()
         LiveServerProcesses.add(handle)
+        // The returned handle stays unused: the label goes away by itself when the process ends (onExit). Only the
+        // spec's name and the project's folder, never the arguments (they can carry secrets).
+        ChildProcessLabels.register(handle, "$displayName language server", root.fileName?.toString())
         log.log(
             System.Logger.Level.INFO,
             "lsp $name start ${arguments.joinToString(" ").take(300)} (in $directory), pid ${process.pid()}",

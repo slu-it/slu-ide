@@ -185,7 +185,7 @@ internal class ServerLifecycle(
         val name = "${spec.id}#${processNumbers.incrementAndGet()}"
         val process =
             try {
-                starter.start(name, command, root)
+                starter.start(name, spec.name, command, root)
             } catch (e: IOException) {
                 crashed(gen, "${spec.name} language server could not be started: ${e.message}")
                 return

@@ -1,5 +1,6 @@
 package dev.sluide.jshell.engine
 
+import dev.sluide.childprocesses.ChildProcessLabels
 import dev.sluide.java.Jdk
 import dev.sluide.jshell.AgentLauncher
 import dev.sluide.jshell.AgentProcess
@@ -28,7 +29,10 @@ internal class ProcessAgentLauncher(
                 .toString()
         val command =
             listOf(java) + jvmOptions + listOf("-cp", classPath().joinToString(File.pathSeparator), AGENT_MAIN)
-        return ProcessAgent(ProcessBuilder(command).start())
+        val process = ProcessBuilder(command).start()
+        // The label goes away by itself when the agent ends (onExit), so the returned handle stays unused.
+        ChildProcessLabels.register(process.toHandle(), "JShell", null)
+        return ProcessAgent(process)
     }
 }
 

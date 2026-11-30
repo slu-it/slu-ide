@@ -113,8 +113,8 @@ internal class ServerLifecycleStaleTest : ServerLifecycleTestBase() {
         val reached = CountDownLatch(1)
         val release = CountDownLatch(1)
         starter =
-            ServerStarter { name, command, root ->
-                val process = fake.start(name, command, root) as FakeProcess
+            ServerStarter { name, displayName, command, root ->
+                val process = fake.start(name, displayName, command, root) as FakeProcess
                 if (fake.processes.size > 1) {
                     process
                 } else {
@@ -330,13 +330,13 @@ internal class ServerLifecycleStaleTest : ServerLifecycleTestBase() {
         val fake = fakeStarter()
         val calls = AtomicInteger()
         starter =
-            ServerStarter { name, command, root ->
+            ServerStarter { name, displayName, command, root ->
                 if (calls.getAndIncrement() == 0) {
                     reached.countDown()
                     held.await(5, TimeUnit.SECONDS)
                     throw IllegalStateException("too late")
                 }
-                fake.start(name, command, root)
+                fake.start(name, displayName, command, root)
             }
         val lifecycle = lifecycle()
         lifecycle.ensureStarted(false)

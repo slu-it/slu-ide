@@ -351,6 +351,7 @@ internal class FakeStarter(
     val processes = CopyOnWriteArrayList<FakeProcess>()
     val roots = CopyOnWriteArrayList<Path>()
     val commands = CopyOnWriteArrayList<ServerCommand>()
+    val displayNames = CopyOnWriteArrayList<String>()
     private val starts =
         java.util.concurrent.atomic
             .AtomicInteger()
@@ -359,12 +360,14 @@ internal class FakeStarter(
 
     override fun start(
         name: String,
+        displayName: String,
         command: ServerCommand,
         root: Path,
     ): ServerProcess {
         val index = starts.getAndIncrement()
         beforeStart(index)
         roots.add(root)
+        displayNames.add(displayName)
         commands.add(command)
         return FakeProcess(name, newServer(index), holdsEnd(index)).also { processes += it }
     }

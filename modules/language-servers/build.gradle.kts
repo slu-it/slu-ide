@@ -26,6 +26,9 @@ dependencies {
     // Foundation to foundation: the project watch that feeds workspace/didChangeWatchedFiles watches the project's
     // folders one by one with the window's FileWatcher, which the LanguageServers constructor takes (ADR 0142).
     api(project(":modules:file-watcher"))
+    // Foundation to foundation: every server process is labelled in ChildProcessLabels for the Resource Monitor
+    // ("<spec name> language server" with the project's folder name); no public signature has its types.
+    implementation(project(":modules:child-processes"))
 
     // The fixtures resolve lsp4j's Gson like the main code, from the Spring Boot BOM.
     testFixturesImplementation(platform(libs.spring.boot.dependencies))

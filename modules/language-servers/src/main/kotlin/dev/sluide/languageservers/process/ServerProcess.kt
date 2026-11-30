@@ -32,9 +32,15 @@ internal interface ServerProcess {
 
 /** Starts a server process for a command in a project folder. */
 internal fun interface ServerStarter {
-    /** @throws IOException if the process cannot be started. */
+    /**
+     * [name] identifies the process in the log; [displayName] is the spec's name users see (labels the process for the
+     * Resource Monitor as "<displayName> language server").
+     *
+     * @throws IOException if the process cannot be started.
+     */
     fun start(
         name: String,
+        displayName: String,
         command: ServerCommand,
         root: Path,
     ): ServerProcess

@@ -66,6 +66,7 @@ internal class ServerLifecycleTest : ServerLifecycleTestBase() {
         assertEquals("off", params.trace)
         assertEquals(listOf("adjusted"), params.capabilities.general.positionEncodings)
         assertEquals("Thoreau", params.clientInfo.name)
+        assertEquals(listOf("Test"), starter.displayNames, "the spec's name users see, not the log's process name")
     }
 
     @Test
@@ -262,7 +263,7 @@ internal class ServerLifecycleTest : ServerLifecycleTestBase() {
         failure: RuntimeException,
         message: String,
     ) {
-        starter = ServerStarter { _, _, _ -> throw failure }
+        starter = ServerStarter { _, _, _, _ -> throw failure }
         val lifecycle = lifecycle()
 
         lifecycle.ensureStarted(false)
@@ -319,8 +320,8 @@ internal class ServerLifecycleTest : ServerLifecycleTestBase() {
     private fun brokenStdinStarter(breaks: (String) -> Boolean) {
         val fake = fakeStarter()
         starter =
-            ServerStarter { name, command, root ->
-                HookedStdin(fake.start(name, command, root) as FakeProcess) { message ->
+            ServerStarter { name, displayName, command, root ->
+                HookedStdin(fake.start(name, displayName, command, root) as FakeProcess) { message ->
                     if (breaks(message)) throw IOException("stdin is gone")
                 }
             }

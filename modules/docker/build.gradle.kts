@@ -25,6 +25,9 @@ dependencies {
     // Deliberate module dependency: Compose commands run with a CommandRunner in a RunPane, through the window's
     // CommandRunSession, like shell scripts (ADR 0088, ADR 0119).
     implementation(project(":modules:command-runs"))
+    // Deliberate module dependency: the CLI's streams (events, logs, stats) are labelled in ChildProcessLabels for the
+    // Resource Monitor; no public signature has its types.
+    implementation(project(":modules:child-processes"))
     // Deliberate module API dependency: DockerSettings stores the executable with SettingsStore and adds a
     // SettingsPage (ADR 0067).
     api(project(":modules:settings"))

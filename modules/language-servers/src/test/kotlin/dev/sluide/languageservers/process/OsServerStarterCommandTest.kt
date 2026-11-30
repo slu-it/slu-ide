@@ -46,7 +46,7 @@ class OsServerStarterCommandTest {
     ): ServerProcess {
         val command =
             ServerCommand(Path.of("/bin/sh"), listOf("-c", script) + arguments, environment, workingDirectory)
-        return OsServerStarter.start("n#1", command, root).also { started += it }
+        return OsServerStarter.start("n#1", "N", command, root).also { started += it }
     }
 
     private fun ServerProcess.stdout() = input.bufferedReader().readText()
