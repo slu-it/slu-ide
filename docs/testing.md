@@ -247,8 +247,10 @@ CI once.
   Reproduce with `-XX:ActiveProcessorCount=3`.
 - **Stack depth:** x64 runners overflowed a recursion of 1000 levels that passes here. Keep nesting caps modest
   (previews use 200-250) and try a deep case with `-Xss512k`.
-- **Time limits:** runners are 4-9 times slower than the sandbox. A performance test asserts how time grows (e.g. 2x
-  input, at most ~3x time) or keeps a margin of 10x over the local time. Measure the growth in the test thread's CPU
+- **Time limits:** runners are 4-12 times slower than the sandbox. A performance test asserts how time grows (e.g. 2x
+  input, at most ~3x time), compares with a smaller case in the same run, or keeps a margin of 10x over the local
+  time; so does a hang guard (`future.get(timeout)`) around a big input, and a fixture that must fit a time budget of
+  the code (a regex budget) sits far inside it. Measure the growth in the test thread's CPU
   time (`ManagementFactory.getThreadMXBean().currentThreadCpuTime`), not `System.nanoTime()`: the larger input
   triggers young GCs the smaller one misses, and their pauses grow with fewer GC threads (a linear scanner measured
   9x for 4x the text on the 3-core macOS runner). Reproduce with `-XX:ActiveProcessorCount=3` and `-Xlog:gc`.
@@ -267,6 +269,11 @@ CI once.
   script, or fails its reader, right after starting it may kill the shell before its first command ran: a pid file it
   was to write never appears. Let the script print a line after the step the test relies on, and act only once the
   line was read (`DockerProcessesTest`). Reproduce with a `sleep 0.3` before that step.
+- **Timers racing a slow step:** a test whose real timer must run out after some step of the code under test (a
+  watchdog that kills the `dot` a render started) loses the race on a slow runner when the step comes late: the
+  macOS runner was still preparing a class diagram when the 2 s timer ran out. Hand the code a held-timer executor
+  and fire the timer once the step is seen (`DotWatchdogTest`, `HeldTimers`). Reproduce with a `Thread.sleep`
+  before the step.
 - **Git encodings:** git converts commit messages to `i18n.commitEncoding` differently per OS (iconv). Tests read
   messages with `--encoding=UTF-8`, as the app does.
 - **File watching:** the macOS JDK polls (every 2 s, by path, mtime per entry): late events, no events for a folder
