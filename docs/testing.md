@@ -193,6 +193,9 @@ A behavior is tested once, at the lowest level that can see it
   thread sent it never reaches the fake, so "the server got n requests" after a latest-wins sequence depends on
   timing. Wait for each request to arrive before the next step cancels it (`CompletionModelTest`), or assert on the
   last request only.
+- A test of a click that moves the caret (Shortcut+click, a link) places it where a plain click would land elsewhere:
+  the editor's mouse events fired in code-editor UI tests put a plain click's caret on the line above, same column
+  (`SourceSymbolsUiTest`), so a jump target there cannot fail the test.
 
 ## Fakes of external servers
 A fake that behaves unlike the real server (ADR 0178, "Evaluation") makes tests and code agree on the same wrong
