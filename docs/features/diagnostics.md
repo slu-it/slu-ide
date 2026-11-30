@@ -9,6 +9,8 @@ what ran on which thread; the user can send the folder.
 
 ## Help menu
 The last menu of every window.
+- **Resource Monitor** opens the app-wide window with Thoreau's CPU, memory, threads and GC time over the last hours
+  and its running child processes ([resource-monitor.md](resource-monitor.md)).
 - **Capture Diagnostics** (Shortcut+Alt+Shift+D) samples for 10 s, shown as the background task "Capturing
   diagnostics…" (its cancel ends the sampling early; the report is still written). The report opens as a tab and
   `Diagnostics report opened: <file>` is logged. The item is disabled in every window while a capture runs; a failure

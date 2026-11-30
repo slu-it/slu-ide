@@ -388,6 +388,13 @@ File does not react to it while a terminal has the focus.
 | Escape in the diff | Clear the line selection |
 | Shift+F10 or the menu key in the diff | Open the context menu of the selected lines |
 
+## Resource Monitor window
+[resource-monitor.md](resource-monitor.md)
+
+| Keys | Action |
+|---|---|
+| Shortcut+W | Close the Resource Monitor window (Help → Resource Monitor has no key binding) |
+
 ## TODO panel
 [todos.md](todos.md)
 
