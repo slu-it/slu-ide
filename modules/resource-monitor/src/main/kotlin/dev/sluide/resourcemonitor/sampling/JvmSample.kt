@@ -12,7 +12,11 @@ internal data class JvmSample(
     val time: Instant,
     /** Thoreau's process CPU time over the interval, in % of all cores (0..100). */
     val processCpu: Double?,
-    /** The summed CPU time of the current descendants over the interval, in % of all cores. */
+    /**
+     * The CPU time the current descendants used over the interval, in % of all cores: for each one listed in the previous
+     * sample too (same pid and start) its CPU time since then, for each one started since its whole CPU time. A process
+     * that ended between two samples is not listed, so its last interval is lost (an accepted undercount).
+     */
     val childrenCpu: Double?,
     /** The whole machine's CPU load, in % (0..100). */
     val machineCpu: Double?,
