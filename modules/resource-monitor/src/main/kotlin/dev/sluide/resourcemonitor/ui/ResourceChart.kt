@@ -1,5 +1,6 @@
 package dev.sluide.resourcemonitor.ui
 
+import javafx.geometry.Side
 import javafx.scene.chart.LineChart
 import javafx.scene.chart.NumberAxis
 import javafx.scene.chart.XYChart
@@ -30,6 +31,8 @@ internal class ResourceChart(
             this.title = title
             animated = false
             createSymbols = false
+            // A legend below the plot is hidden whenever it does not fit, which a quarter of the window often is not.
+            legendSide = Side.RIGHT
         }
 
     /** Shows [data] over [time]; the lines are created on the first call and keep their nodes from then on. */

@@ -258,6 +258,21 @@ class ResourceMonitorWindowUiTest {
     }
 
     @Test
+    fun `every chart shows its legend at the window's default size`(robot: FxRobot) {
+        val window = window(robot)
+
+        eventually {
+            val legends =
+                fx {
+                    listOf(window.cpu, window.memory, window.threads, window.gc).map { chart ->
+                        chart.chart.lookup(".chart-legend")?.let { it.isVisible && it.layoutBounds.height > 0 }
+                    }
+                }
+            assertEquals(List(4) { true }, legends, "legend shown with a height, per chart")
+        }
+    }
+
+    @Test
     fun `the charts show their titles, named lines with the samples, and their axes`(robot: FxRobot) {
         recorder.history.add(sampleAt(NOW.minusSeconds(400)))
         recorder.history.add(sampleAt(NOW, processCpu = 12.0))
