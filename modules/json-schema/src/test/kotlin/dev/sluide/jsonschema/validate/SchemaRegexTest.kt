@@ -129,7 +129,11 @@ class SchemaRegexTest {
         assertEquals(0, timeouts.get())
     }
 
-    private fun slowStrings(count: Int) = "[" + (1..count).joinToString(",") { "\"${"a".repeat(21)}b\"" } + "]"
+    /** [count] strings that `^(.*a){25}$` fails on; each match takes about 25 ms here with 21 `a`s, 1.5 ms with 17. */
+    private fun slowStrings(
+        count: Int,
+        a: Int = 21,
+    ) = "[" + (1..count).joinToString(",") { "\"${"a".repeat(a)}b\"" } + "]"
 
     private val slowItems = """{"items":{"pattern":"^(.*a){25}${'$'}"}}"""
 
@@ -154,7 +158,9 @@ class SchemaRegexTest {
     @Test
     fun `the patterns of one validation share a budget, then every pattern passes`() {
         val store = SchemaFixtures.fakeStore(cache, mapOf("s.json" to slowItems))
-        val doc = SchemaFixtures.json(slowStrings(300))
+        // Short enough that the first match ends within the budget on runners many times slower than the sandbox, long
+        // enough that 300 matches never do: 21 `a`s made the first match alone outlast it on CI.
+        val doc = SchemaFixtures.json(slowStrings(300, a = 17))
         val started = System.nanoTime()
 
         val found =
