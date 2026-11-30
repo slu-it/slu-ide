@@ -19,14 +19,22 @@ plugins {
 // `./gradlew spotlessApply` formats, `spotlessCheck` (part of `check`/`build`) verifies. Rules: .editorconfig
 // Targets name the source folders only. With `**/*.kt` plus a `build/` exclude, spotlessKotlin failed twice under
 // parallel execution with "Could not read path …/build/…" while other tasks wrote build/; naming the source folders
-// avoids that walk. A new top-level source folder (e.g. buildSrc/) must be added to the targets.
+// avoids that walk. A new top-level source folder (e.g. buildSrc/) must be added to the targets. Modules sit at two
+// depths, `modules/<name>` and the nested `modules/editors/<leaf>` (ADR 0203). The nested depth is named through
+// `modules/editors/*`, so no pattern ever enters the build/ folder of a depth-1 module (`modules/*/*/src` would).
 spotless {
     kotlin {
-        target("ide/src/**/*.kt", "modules/*/src/**/*.kt", "tools/*/src/**/*.kt")
+        target("ide/src/**/*.kt", "modules/*/src/**/*.kt", "modules/editors/*/src/**/*.kt", "tools/*/src/**/*.kt")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
-        target("*.gradle.kts", "ide/*.gradle.kts", "modules/*/*.gradle.kts", "tools/*/*.gradle.kts")
+        target(
+            "*.gradle.kts",
+            "ide/*.gradle.kts",
+            "modules/*/*.gradle.kts",
+            "modules/editors/*/*.gradle.kts",
+            "tools/*/*.gradle.kts",
+        )
         ktlint(libs.versions.ktlint.get())
     }
 }
@@ -240,6 +248,23 @@ subprojects {
 }
 
 /**
+ * The test package pitest mutates by default: `dev.sluide.<name without hyphens>.*` for modules at `modules/<name>`, and
+ * `dev.sluide.editors.<short>.*` for the nested `:modules:editors:<leaf>`, where `<short>` is the leaf without the
+ * prefix `editor-` and the suffix `-editor` or `-editors`, hyphens dropped (`editor-core` is `core`, `json-yaml-editor`
+ * is `jsonyaml`; ADR 0203).
+ */
+fun pitestTestPackages(
+    path: String,
+    name: String,
+): String =
+    if (path.startsWith(":modules:editors:")) {
+        val short = name.removePrefix("editor-").removeSuffix("-editors").removeSuffix("-editor")
+        "dev.sluide.editors.${short.replace("-", "")}.*"
+    } else {
+        "dev.sluide.${name.replace("-", "")}.*"
+    }
+
+/**
  * Mutation testing with pitest for every Kotlin module outside `:tools`, driven by `-Psluide.pitest.*` properties
  * (`classes`, `tests`, `lines`, `ui`, `displays`, `threads`). The mutators, the report and the plugin
  * `tools/pitest-kotlin` (junk filter, allow-list of lines) are fixed here; `pitest` is no part of `check`. UI runs
@@ -268,7 +293,7 @@ fun Project.configurePitest() {
             .launcherFor(extensions.getByType<JavaPluginExtension>().toolchain)
             .map { it.executablePath.asFile.absolutePath }
     val unitThreads = 4
-    val testPackages = "dev.sluide.${project.name.replace("-", "")}.*"
+    val testPackages = pitestTestPackages(project.path, project.name)
     val alsaConfigPath = nullAlsaConfigPath.takeIf { project.path in nullAlsaProjects }
     val rootDirectory = rootProject.projectDir
     // The display locks are shared by the modules of one Gradle call (parallel UI runs must not lease one display).

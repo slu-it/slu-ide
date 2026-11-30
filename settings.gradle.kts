@@ -21,6 +21,8 @@ dependencyResolutionManagement {
     }
 }
 
+// Editor modules are nested: include("modules:editors:<leaf>") for the folder modules/editors/<leaf> (ADR 0203). The
+// parent project :modules:editors needs no build file of its own.
 include("modules:file-explorer")
 include("modules:file-icons")
 include("modules:file-viewers")

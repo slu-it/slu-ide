@@ -138,10 +138,14 @@ if ! git -C "$main" merge-base --is-ancestor master "$branch"; then
     modules=()
     while IFS= read -r file; do
       case "$file" in
+        # `modules/editors/<leaf>/...` is the nested project `:modules:editors:<leaf>` (ADR 0203)
+        modules/editors/*/*) m=":modules:editors:$(cut -d/ -f3 <<<"$file")" ;;
         modules/*/*) m=":modules:$(cut -d/ -f2 <<<"$file")" ;;
         ide/*) m=":ide" ;;
         *) continue ;;
       esac
+      # a module that no longer exists (moved or deleted, or the bare `modules/editors` parent) has no build file
+      [ "$m" = ":ide" ] || [ -f "$wt/$(tr : / <<<"${m#:}")/build.gradle.kts" ] || continue
       [[ " ${modules[*]:-} " == *" $m "* ]] || modules+=("$m")
     done < <(git -C "$wt" diff --name-only --no-renames "master...$branch")
     if [ ${#modules[@]} -gt 0 ]; then

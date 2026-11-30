@@ -5,12 +5,16 @@
 # are CPU-style totals, not the wall-clock time of the build.
 # Stale results are skipped (and named on stderr): a task folder whose newest report is more than 10 minutes older
 # than the module's newest one, and uiTest when uiTestPart1/2 results of the module are at least as new.
-# Usage: .claude/scripts/test-times.sh [module-path...]   (e.g. modules/previews ide; default: all modules)
+# Usage: .claude/scripts/test-times.sh [module-path...]   (e.g. modules/previews ide; default: ide and all modules, nested ones too)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 if [ "$#" -eq 0 ]; then
-  set -- ide modules/*
+  # `ide` and every module with a build file, at both depths (ADR 0203); the bare `modules/editors` has none.
+  set -- ide
+  for build in modules/*/build.gradle.kts modules/*/*/build.gradle.kts; do
+    [ -f "$build" ] && set -- "$@" "$(dirname "$build")"
+  done
 fi
 
 # Modification time in seconds of the newest XML report in a folder (0 if none).
