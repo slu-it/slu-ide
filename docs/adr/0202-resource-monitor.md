@@ -1,6 +1,7 @@
 # 0202. Resource Monitor
 
-- Status: accepted
+- Status: accepted; amends [0086](0086-embedded-command-terminals.md) (an embedded terminal's shell is labelled with
+  its run's title)
 - Date: 2026-11-30
 
 ## Context
