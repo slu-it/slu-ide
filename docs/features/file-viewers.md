@@ -362,7 +362,8 @@ the Bicep graph and `BicepParamFileViewer`.
     `run()` (`WindowScriptRuns` in `ide`, [ADR 0089](../adr/0089-running-shell-scripts.md)).
   - Highlighters: `Highlighters.forLanguage(name)` for embedded code, the named `Highlighters.json`, `xml`, `yaml`,
     `html`, `markdown`, `mermaid`, `plantuml`, `bicep`, `groovy`, `kotlin`, `shell`, `cookies` and `pem`, and
-    `Highlighters.fenceLanguage(info)` for the language of a code fence.
+    `Highlighters.fenceLanguage(info)` for the language of a code fence; their replacements, the `SyntaxHighlighters`
+    registry and `CoreHighlighters`, are in "Highlighters by language" below.
     `SyntaxHighlighter`, `HighlightSpan` and `TokenStyle` are public.
   - `BicepResourceGraph.of(text)` gives a Bicep file's resource graph as Mermaid (`mermaid`, `isEmpty`, `note`).
   - `SourceSplit(source, other, otherLabel, buttonStyleClass, initial)` puts a source beside another side in a
@@ -381,7 +382,8 @@ the Bicep graph and `BicepParamFileViewer`.
   `RSyntaxHighlighter`'s companion, extend `CodeFileViewer` like `PythonFileViewer` does, and add a row to
   `CodeFileViewersTest` and a `<Language>HighlightingTest`. A larger language without a lexer gets its own
   `SyntaxHighlighter` object instead ([ADR 0031](../adr/0031-own-tokenizers.md), rules there), plus cases in
-  `HighlightingPerformanceTest`. Add its names to `MarkupLanguages.forLanguage` too: that list decides which fenced code
+  `HighlightingPerformanceTest`. Add its names to `MarkupLanguages.forLanguage` too, and the same names to its
+  `LanguageHighlighters` bean and to `LanguageHighlightersTest` (below): that list decides which fenced code
   (` ```py `) in Markdown and which notebook languages are highlighted. It knows `java`; `c`; `cpp` `c++` `cxx` `h`
   `hpp`; `csharp` `cs` `c#`; `go` `golang`; `gomod` `go.mod` `go.work`; `rust` `rs`; `d`; `scala`; `dart`; `vb` `vbnet`
   `vbscript`; `pascal` `delphi` `pas`; `fortran` `f90`; `asm` `nasm` `x86asm`; `vhdl`; `kotlin` `kt` `kts`; `groovy`
@@ -396,3 +398,28 @@ the Bicep graph and `BicepParamFileViewer`.
   `terraform` `tf` `tfvars`; `dotenv` `env`; `toml`.
 - Not yet implemented: encodings other than UTF-8 and Windows-1252, and views of binary files other than images
   and audio or video (`.xlsx`, `.pptx`, SQLite).
+
+## Highlighters by language
+
+Code that knows a language only by its name (a Markdown code fence, a notebook cell, an HTTP body's type) looks its
+highlighter up in the `SyntaxHighlighters` bean (`forLanguage(id)`: case-insensitive over the canonical names and
+aliases, the same shared instance on every call, `null` for an unknown language; `fenceLanguage(info)` gives a fence's
+language). Code that highlights a file asks `FileViewers.highlighterFor` instead, which picks by the file name as the
+viewers do.
+
+- The registry is built once from every `LanguageHighlighters` bean: each module contributes one, listing its
+  `LanguageHighlighter(ids, highlighter)` entries (ids lower case, the first the canonical name). An id that two
+  entries claim, in one module or in two, fails the construction with an `IllegalStateException` naming the id and
+  both beans' classes, so the application context does not start. `ids` lists every id and alias, for diagnostics and
+  tests.
+- `CoreHighlighters` holds the shared highlighters of the one-line RSyntaxTextArea languages (`json`, `yaml`, `xml`,
+  `html`, `kotlin`, `groovy`, `shell`, `dockerfile`, `sql`, `cookies`, `pem`, …), for code that always highlights the
+  same language; `CoreLanguageHighlighters` contributes them under their fence names. Bicep, KQL, HCL, GraphQL, TOML,
+  Mermaid, PlantUML and Markdown/MDX are contributed by beans of their own (`BicepHighlighters`, …,
+  `MarkdownHighlighters`), each in its own file so that it can move to its type's module.
+- Markdown and MDX highlight fenced code and front matter through the registry, looked up on the first fence or front matter (the
+  registry is built from `MarkdownHighlighters` too), so a fence may be in any module's language, Markdown included.
+- `LanguageHighlightersTest` checks that the registry knows exactly the names of `MarkupLanguages.forLanguage`, each
+  with the same highlighter, that Markdown and MDX highlight as before, and that their fences reach a language only
+  another bean contributes. Until the callers move to the registry, the static
+  `Highlighters` and `MarkupLanguages.forLanguage` stay as they are.
