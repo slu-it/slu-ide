@@ -2,7 +2,7 @@
 
 **Modules:** `json-yaml` (`KeyPaths`, `KeyPathIndex`, `KeyPathNotation`) and `code-intelligence` (status crumbs, menus,
 Go to field; [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlKeyPaths.kt` maps the
-index to the seam (labels, prefixes, copies) and `CodeIntelligenceWiring` registers the two sources; decision in
+index to the seam (labels, prefixes, copies) and `JsonYamlContribution` registers the two sources; decision in
 [ADR 0197](../adr/0197-key-paths-at-the-caret.md)
 
 People need the path of a value all the time (jq, yq, kubectl, Helm, Spring). The editor shows the path of the value at

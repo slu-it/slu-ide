@@ -1,4 +1,4 @@
-package dev.sluide.ide.codeintelligence
+package dev.sluide.jshell.completion
 
 import dev.sluide.codeintelligence.SourceCompletion
 import dev.sluide.codeintelligence.SourceCompletions

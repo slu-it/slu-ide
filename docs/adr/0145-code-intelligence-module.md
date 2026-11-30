@@ -227,3 +227,15 @@ Rejected: a hover section from the diagnostics source (a source of documentation
 come from different modules); a status item next to the crumbs inside the key path item (an editor with a schema and
 no key paths would have no row); an editor API for ordered status items (a change in `file-viewers` for one case that
 the re-add covers); rebuilding the banner on every run (it reruns after each pause in typing).
+
+## Amendment 2026-11-30: contributions
+
+The window's wiring in `ide` no longer registers language-specific sources itself. A window-scoped bean implementing
+`IntelligenceContribution` (`contribute(window: IntelligenceWindow): AutoCloseable`) adds its sources to the window's
+`CodeIntelligence` and its editor extensions through `IntelligenceWindow.addEditorExtension`; `CodeIntelligenceWiring`
+injects the list, calls each once when it is built (`IntelligenceContributions`), exposes the added extensions after its
+own and closes the handles in reverse order before the intelligence. `JShellCompletionSource` and
+`HttpCompletionSource` moved into the `jshell` and `http-client` modules with their contributions; the JSON and YAML
+sources, the schema copies and `JdtlsLogExtension` are contributed from `ide` (ADR 0203 moves them further).
+`IntelligenceWindow.viewOf` replaces a plain reload callback, because JShell completion needs the view. Order among
+contributions is `@Order`: the jdtls log first, then JSON and YAML.

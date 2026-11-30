@@ -2,7 +2,7 @@
 
 **Modules:** `json-yaml` (`JsonFormat`, `YamlFormat`, `SortKeys`) and `code-intelligence` (context menu items,
 Shortcut+Alt+L, the edit; [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlFormat.kt`
-maps the transforms to the seam (indent, scope, outcome), `CodeMenu.kt` is the Code menu and `CodeIntelligenceWiring`
+maps the transforms to the seam (indent, scope, outcome), `CodeMenu.kt` is the Code menu and `JsonYamlContribution`
 registers the two sources; decision in [ADR 0198](../adr/0198-format-sources.md)
 
 Config files are written by hand and by tools, and their layout drifts. Reformat lays a file out the same way every

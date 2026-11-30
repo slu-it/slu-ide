@@ -83,4 +83,4 @@ The YAML preview's **Resolved** mode expands aliases and `<<` merges; see [yaml-
 ## Implementation
 `ide/.../codeintelligence/`: `YamlAnchorSymbols` (the symbol source over `YamlAnchors` of json-yaml, with
 `YamlAnchorIndexCache`, one entry, shared with the hover and the completion), `YamlHover` (`anchorHover` composed with
-the schema hover), `YamlCompletionSource`; registered in `CodeIntelligenceWiring`.
+the schema hover), `YamlCompletionSource`; registered in `JsonYamlContribution`.

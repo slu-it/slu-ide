@@ -89,11 +89,14 @@ import dev.sluide.gradle.view.GradleKotlinFileViewer
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.HttpEnvironmentFileViewer
 import dev.sluide.httpclient.HttpFileViewer
+import dev.sluide.httpclient.completion.HttpCompletionContribution
 import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
+import dev.sluide.ide.codeintelligence.JdtlsLogContribution
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.codeintelligence.JsonSchemas
+import dev.sluide.ide.codeintelligence.JsonYamlContribution
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
@@ -104,6 +107,7 @@ import dev.sluide.java.OutputIgnoreChecks
 import dev.sluide.java.settings.JavaProjectSettingsPage
 import dev.sluide.java.settings.JavaSettingsPage
 import dev.sluide.java.trust.MavenTrustCheck
+import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.MediaFileViewer
 import dev.sluide.media.MediaPreferences
@@ -315,6 +319,10 @@ class SpringWiringTest {
                         OutputIgnoreChecks::class.java,
                         InstallPrompts::class.java,
                         CodeIntelligenceWiring::class.java,
+                        JsonYamlContribution::class.java,
+                        JdtlsLogContribution::class.java,
+                        HttpCompletionContribution::class.java,
+                        JShellCompletionContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                         EditorSettingsPage::class.java,
@@ -404,6 +412,10 @@ class SpringWiringTest {
                         MiniGolf::class.java,
                         PipePuzzle::class.java,
                         CodeIntelligenceWiring::class.java,
+                        JsonYamlContribution::class.java,
+                        JdtlsLogContribution::class.java,
+                        HttpCompletionContribution::class.java,
+                        JShellCompletionContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                     )

@@ -74,11 +74,14 @@ import dev.sluide.git.cli.GitCli
 import dev.sluide.gitlog.GitLogView
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession
+import dev.sluide.httpclient.completion.HttpCompletionContribution
 import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
+import dev.sluide.ide.codeintelligence.JdtlsLogContribution
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.codeintelligence.JsonSchemas
+import dev.sluide.ide.codeintelligence.JsonYamlContribution
 import dev.sluide.ide.codeintelligence.SchemaCopies
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.jshell.JShellWiring
@@ -93,6 +96,7 @@ import dev.sluide.jshell.AgentProcess
 import dev.sluide.jshell.JShellFileViewer
 import dev.sluide.jshell.JShellSession
 import dev.sluide.jshell.SessionEvent
+import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.PlaybackCoordinator
@@ -280,6 +284,9 @@ abstract class MainWindowUiFixture {
 
     /** The code intelligence of the windows a test created, without language specs; closed after it. */
     internal val codeIntelligences = mutableListOf<CodeIntelligenceWiring>()
+
+    /** The window's JSON and YAML contributions, as they were built. */
+    internal val jsonYamls = mutableListOf<JsonYamlContribution>()
 
     /** The JSON schemas of the window, in a temp cache; a test overrides it to fake the download. */
     internal open val jsonSchemas: JsonSchemas by lazy {
@@ -493,6 +500,7 @@ abstract class MainWindowUiFixture {
         val tasks = BackgroundTasks().also(backgroundTasks::add)
         val commandRuns = CommandRunSession(terminals, tasks, argumentHistories).also(commandRunSessions::add)
         val dockerSession = DockerSession(dockerSettings).also(dockerSessions::add)
+        val jsonYaml = JsonYamlContribution(jsonSchemas, tasks).also(jsonYamls::add)
         val codeIntelligence =
             CodeIntelligenceWiring(
                 emptyList(),
@@ -504,8 +512,12 @@ abstract class MainWindowUiFixture {
                 fileViewers,
                 fontSettings,
                 editorArea,
-                jsonSchemas,
-                tasks,
+                listOf(
+                    JdtlsLogContribution(JdtlsLogExtension()),
+                    jsonYaml,
+                    HttpCompletionContribution(),
+                    JShellCompletionContribution(),
+                ),
             ).also(codeIntelligences::add)
         return MainWindow(
             projectService,
@@ -570,7 +582,7 @@ abstract class MainWindowUiFixture {
             ).also(translates::add),
             Barcodes(BarcodeOptionsStore(projectData)).also(barcodes::add),
             LibraryCodeExtension(LibraryCodeSettings(SettingsStore(settingsDir.resolve("settings.properties")))),
-            JdtlsLogExtension(),
+            jsonYaml,
             GitFileComparison(git),
             Docker(dockerSession, terminals, tasks, DockerRunStore(projectData)).also(dockers::add),
             dockerSession,

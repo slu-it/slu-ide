@@ -1,4 +1,4 @@
-package dev.sluide.ide.codeintelligence
+package dev.sluide.httpclient.completion
 
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.SourceCompletion

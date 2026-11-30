@@ -1,6 +1,6 @@
 # 0195. Completion in `.http` files from our own source
 
-- Status: accepted; builds on [0025](0025-http-client.md) (the `.http` subset) and the completion sources of
+- Status: accepted, amended 2026-11-30 (registration by a contribution); builds on [0025](0025-http-client.md) (the `.http` subset) and the completion sources of
   [0145](0145-code-intelligence-module.md) (amendment 2026-11-21)
 - Date: 2026-11-28
 
@@ -68,3 +68,11 @@ Rejected:
 - Nested names (`{{db.host}}`) are not offered, only the top-level names of an environment, though the resolver also
   reads paths.
 - Added to [../index.md](../index.md).
+
+## Amendment 2026-11-30: registered by a contribution in http-client
+The decision above keeps `http-client` and `code-intelligence` apart, with `ide` mapping the DTOs. That changed with
+the contribution point of [ADR 0145](0145-code-intelligence-module.md) (amendment 2026-11-30, `IntelligenceContribution`)
+and ADR 0203: `http-client` depends on `code-intelligence` (`api`), `HttpCompletionSource`
+(the mapping to `SourceCompletions`, `isHttpFile`) moved into it (package `dev.sluide.httpclient.completion`), and the
+window-scoped `HttpCompletionContribution` registers it with the window's intelligence. `ide` no longer maps or registers
+anything for `.http`. The completion engine, its API and its behaviour are unchanged.

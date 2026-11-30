@@ -21,6 +21,9 @@ dependencies {
     // Contributes the requests family (cURL <-> .http request) to the Converting tool; both modules are in the editor
     // family (ADR 0115, 0116).
     implementation(project(":modules:converting"))
+    // The completion of .http editors is an IntelligenceContribution to the window's code intelligence (ADR 0145);
+    // api: the public contribution bean exposes its types.
+    api(project(":modules:code-intelligence"))
     // Certificate passphrases can be saved encrypted with the one key of the saved secrets, and are listed on
     // Settings -> Secrets through its SavedSecretSource API (ADR 0122); api: the public SavedPassphrases takes Secrets
     // and implements SavedSecretSource.

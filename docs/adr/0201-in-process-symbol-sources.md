@@ -87,7 +87,7 @@ Rejected:
   jumps keep going through the host as before.
 
 ## Amendment: the YAML source (round 5, P4)
-`YamlAnchorSymbols` in `ide` is the first source (registered for YAML files in `CodeIntelligenceWiring`), over
+`YamlAnchorSymbols` in `ide` is the first source (registered for YAML files in `CodeIntelligenceWiring`, since ADR 0145's contributions amendment in `JsonYamlContribution`), over
 json-yaml's `YamlAnchors` index. See [../features/yaml-anchors.md](../features/yaml-anchors.md).
 - **Binding:** an alias binds to the nearest preceding definition in its `---` document (the index's rule, not ours).
   On an alias or an anchor, `usages` are the bound aliases and `renamable` is true; an undefined alias has no

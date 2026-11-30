@@ -25,6 +25,9 @@ dependencies {
     api(project(":modules:project-data"))
     // Deliberate module dependency: the session's reader and stderr threads are logged NamedThreads (ADR 0060).
     implementation(project(":modules:background-tasks"))
+    // The completion of .jsh editors is an IntelligenceContribution to the window's code intelligence (ADR 0145);
+    // api: the public contribution bean exposes its types.
+    api(project(":modules:code-intelligence"))
     // Deliberate module dependency: the agent process is labelled "JShell" in ChildProcessLabels for the Resource
     // Monitor; no public signature has its types.
     implementation(project(":modules:child-processes"))

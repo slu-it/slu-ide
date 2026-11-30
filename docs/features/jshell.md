@@ -44,8 +44,9 @@ for later: [ideas/jshell-later.md](../ideas/jshell-later.md).
   waits for that start. Without a JDK with JShell, before the JDK is looked up, when the session cannot start, or when
   no answer comes within 2 seconds, no popup shows ("Searching…" after `Ctrl+Space` closes again). Completion also
   answers while a snippet runs. `Shortcut+Enter` with the popup open runs the snippet; the popup does not take it.
-- The `ide` module gives `.jsh` editors this completion with a `CompletionSource` of the code intelligence
-  (`JShellCompletionSource`, [ADR 0145](../adr/0145-code-intelligence-module.md), amendment); a file renamed away from
+- The module gives `.jsh` editors this completion with a `CompletionSource` of the code intelligence
+  (`JShellCompletionSource`, registered by the window-scoped `JShellCompletionContribution`,
+  [ADR 0145](../adr/0145-code-intelligence-module.md), amendments); a file renamed away from
   `.jsh` loses it. `.jsh` files get no other code intelligence (no language server, no hover).
 
 ## The JDK
@@ -101,8 +102,8 @@ What `ide` uses of the module, all from its root package, nothing from `view/` o
   (`JShellWiring`, [ADR 0070](../adr/0070-window-services.md)) and told by `projectJdkChanged()` when the project's JDK
   setting changes; built with `JShellJdks`, and `JShellSession` with `SessionEvent` for the session start;
 - `JShellEditorExtensions` for "Evaluate Selection in JShell" in `.java` editors;
-- `JShellFileView` (`runAll()`, `complete(caret)`) and its `Completions`, for Run All after Evaluate Selection and for
-  the completion of `.jsh` editors (`JShellCompletionSource`).
+- `JShellFileView` (`runAll()`) for Run All after Evaluate Selection; its `complete(caret)` and `Completions` serve the
+  module's own `JShellCompletionContribution`, not `ide`.
 
 ## Out of scope
 See [ideas/jshell-later.md](../ideas/jshell-later.md): the project's class path, Enable Preview, results aligned with

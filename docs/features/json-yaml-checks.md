@@ -2,7 +2,7 @@
 
 **Modules:** `json-yaml` (`JsonChecks`, `YamlChecks`, `jsonDialectOf`, `isYamlFile`) and `code-intelligence` (the
 display, [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlDiagnostics.kt` maps the
-findings and `CodeIntelligenceWiring` registers the two sources; decision in
+findings and `JsonYamlContribution` registers the two sources; decision in
 [ADR 0196](../adr/0196-in-process-diagnostics-sources.md)
 
 A mistake in a JSON or YAML file shows as you type, and so does text that parses but is probably not what you meant

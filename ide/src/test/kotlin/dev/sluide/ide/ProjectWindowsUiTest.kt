@@ -70,11 +70,14 @@ import dev.sluide.git.cli.GitCli
 import dev.sluide.gitlog.GitLogView
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession
+import dev.sluide.httpclient.completion.HttpCompletionContribution
 import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
+import dev.sluide.ide.codeintelligence.JdtlsLogContribution
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.codeintelligence.JsonSchemas
+import dev.sluide.ide.codeintelligence.JsonYamlContribution
 import dev.sluide.ide.codeintelligence.SchemaTestRefs
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
@@ -85,6 +88,7 @@ import dev.sluide.ide.translation.NoTranslationEngine
 import dev.sluide.ide.translation.noModelInstaller
 import dev.sluide.java.JavaProjectSettings
 import dev.sluide.java.OutputIgnoreChecks
+import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.PlaybackCoordinator
@@ -321,6 +325,10 @@ class ProjectWindowsUiTest {
                     MiniGolf::class.java,
                     PipePuzzle::class.java,
                     CodeIntelligenceWiring::class.java,
+                    JsonYamlContribution::class.java,
+                    JdtlsLogContribution::class.java,
+                    HttpCompletionContribution::class.java,
+                    JShellCompletionContribution::class.java,
                     FindInFilesWiring::class.java,
                     JShellWiring::class.java,
                     LibraryCodeSettings::class.java,

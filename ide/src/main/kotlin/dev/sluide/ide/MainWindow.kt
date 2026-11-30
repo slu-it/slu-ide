@@ -44,7 +44,7 @@ import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.HttpClientSetup
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
-import dev.sluide.ide.codeintelligence.JdtlsLogExtension
+import dev.sluide.ide.codeintelligence.JsonYamlContribution
 import dev.sluide.ide.compare.WindowFileComparison
 import dev.sluide.ide.conversions.WindowConversions
 import dev.sluide.ide.encryptedfiles.WindowEncryptedFiles
@@ -139,7 +139,7 @@ class MainWindow(
     private val translate: Translate,
     private val barcodes: Barcodes,
     private val libraryCode: LibraryCodeExtension,
-    private val jdtlsLog: JdtlsLogExtension,
+    private val jsonYaml: JsonYamlContribution,
     gitFileComparison: GitFileComparison,
     private val docker: Docker,
     private val dockerSession: DockerSession,
@@ -258,7 +258,7 @@ class MainWindow(
 
     /** What the explorer's moves and deletions do to the per-file project data and the tabs (ADR 0091). */
     private val explorerProjectData =
-        ExplorerProjectData(fileExplorer, editorArea, projectData, { folder }, codeIntelligence::forgetSchemaChoices)
+        ExplorerProjectData(fileExplorer, editorArea, projectData, { folder }, jsonYaml::forgetSchemaChoices)
 
     /** The TODO panel at the right of the window and the View menu's TODOs item (ADR 0102). */
     private val todos = WindowTodos(todoPanel, editorArea, fontSettings) { openWebPage(it) }
@@ -387,7 +387,7 @@ class MainWindow(
                             selectOpened = ::selectOpenedFile,
                             panels = listOf(explorer.menuItem(), gitLog.gitLogMenuItem(), todos.menuItem()),
                             intelligence = codeIntelligence.intelligence,
-                            schemaUpdates = codeIntelligence.schemaUpdates,
+                            schemaUpdates = jsonYaml.schemaUpdates,
                             findInFiles = findInFiles,
                             gitLog = gitLog,
                             tools = tools,
@@ -483,8 +483,7 @@ class MainWindow(
                 add(codeIntelligence.editorExtension)
                 add(findInFiles.editorExtension)
                 add(libraryCode)
-                add(jdtlsLog)
-                add(codeIntelligence.schemaCopyExtension)
+                codeIntelligence.contributedExtensions.forEach { add(it) }
             },
         )
         jshell.register(editorArea, stage, scratches)

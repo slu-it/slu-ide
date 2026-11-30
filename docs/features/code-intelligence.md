@@ -361,3 +361,13 @@ All keys are listed in [keyboard-shortcuts.md](keyboard-shortcuts.md), "Code int
 **Alt+Enter** (quick fixes), **F2** / **Shift+F2** (next / previous problem), **Shift+F6** (rename), **Shortcut+F12**
 (file structure), **Shortcut+Alt+Shift+O** (go to symbol), and the keys of the popups and fields (Up, Down, Page Up,
 Page Down, Home, End, Enter, Tab, Escape).
+
+## Contributions
+Decision in [ADR 0145](../adr/0145-code-intelligence-module.md) (amendment 2026-11-30). A module adds its sources to a
+window's code intelligence with a window-scoped bean implementing `IntelligenceContribution`; the window's wiring calls
+`contribute` once with an `IntelligenceWindow` (the intelligence, the project folder, the open paths, `open`, `viewOf`
+and `addEditorExtension`), keeps the returned handle and closes the handles in reverse order before the intelligence.
+Extensions a contribution adds go into the window's code editor extensions after the intelligence's own, in
+contribution order (`@Order`). Contributions today: `.http` completion (`http-client`), `.jsh` completion (`jshell`),
+JSON and YAML (`ide`, which also holds the Update Downloaded Schemas action and the schema copies' extension) and the
+jdtls log (`ide`).
