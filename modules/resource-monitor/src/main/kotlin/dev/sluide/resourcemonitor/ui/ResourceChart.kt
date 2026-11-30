@@ -10,7 +10,6 @@ import java.time.ZoneId
 
 /** One of the Resource Monitor's line charts over time: x in epoch milliseconds, y from 0. FX thread only. */
 internal class ResourceChart(
-    title: String,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
     private val xAxis =
@@ -28,7 +27,6 @@ internal class ResourceChart(
     private val yAxis = NumberAxis()
     val chart =
         LineChart(xAxis, yAxis).apply {
-            this.title = title
             animated = false
             createSymbols = false
             // A legend below the plot is hidden whenever it does not fit, which a quarter of the window often is not.
@@ -40,12 +38,9 @@ internal class ResourceChart(
         data: ChartData,
         time: TimeRange,
     ) {
+        chart.title = data.title
         if (chart.data.isEmpty()) {
             chart.data.setAll(data.series.map { line -> XYChart.Series<Number, Number>().apply { name = line.name } })
-            // Only now: each change of the chart's series list resets the style classes of all their line nodes.
-            for ((series, line) in chart.data.zip(data.series)) {
-                if (line.dashed) series.node.styleClass += DASHED
-            }
         }
         for ((series, line) in chart.data.zip(data.series)) {
             series.data.setAll(
@@ -69,7 +64,6 @@ internal class ResourceChart(
     }
 
     private companion object {
-        const val DASHED = "dashed-series"
         const val TICKS = 5
     }
 }

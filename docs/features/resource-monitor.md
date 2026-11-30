@@ -18,7 +18,8 @@ Recorded from the app's start every 2 seconds, in memory only; the last 3 hours 
 the span: **10 m**, **30 m**, **1 h** or **3 h**; a span longer than the app has run shows from its start, but at least
 the last 5 minutes. The charts follow new samples while the window shows.
 - **CPU (% of all cores):** Thoreau, its child processes, and the whole machine, from 0 to 100.
-- **Memory (MiB):** heap used, heap committed, heap max (dashed), non-heap used and resident memory (RSS).
+- **Memory (MiB):** heap used, heap committed, non-heap used and resident memory (RSS); the title names the heap's
+  maximum, e.g. "Memory (MiB, heap max 4,608)".
 - **Threads:** Thoreau's live threads.
 - **GC time (% of interval):** the share of each interval the garbage collector took.
 

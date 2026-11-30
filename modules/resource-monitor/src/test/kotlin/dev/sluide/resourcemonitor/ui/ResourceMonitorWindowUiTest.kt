@@ -29,7 +29,6 @@ import javafx.scene.control.TreeTableRow
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.Region
-import javafx.scene.shape.Path
 import javafx.stage.Screen
 import javafx.stage.Stage
 import javafx.stage.Window
@@ -275,13 +274,13 @@ class ResourceMonitorWindowUiTest {
     @Test
     fun `the charts show their titles, named lines with the samples, and their axes`(robot: FxRobot) {
         recorder.history.add(sampleAt(NOW.minusSeconds(400)))
-        recorder.history.add(sampleAt(NOW, processCpu = 12.0))
+        recorder.history.add(sampleAt(NOW, processCpu = 12.0).copy(heapMax = 4608L * 1024 * 1024))
         val window = window(robot)
         val charts = listOf(window.cpu, window.memory, window.threads, window.gc)
 
         robot.interact {
             assertEquals(
-                listOf("CPU (% of all cores)", "Memory (MiB)", "Threads", "GC time (% of interval)"),
+                listOf("CPU (% of all cores)", "Memory (MiB, heap max 4,608)", "Threads", "GC time (% of interval)"),
                 charts.map { it.chart.title },
             )
             for (chart in charts.map { it.chart }) {
@@ -437,19 +436,6 @@ class ResourceMonitorWindowUiTest {
             }
         } finally {
             fast.stop()
-        }
-    }
-
-    @Test
-    fun `the heap max line is dashed, the others are solid`(robot: FxRobot) {
-        recorder.history.add(sampleAt(NOW))
-        val window = window(robot)
-
-        robot.interact {
-            val dashes =
-                window.memory.chart.data
-                    .map { (it.node as Path).strokeDashArray.toList() }
-            assertEquals(listOf(emptyList(), emptyList(), listOf(6.0, 4.0), emptyList(), emptyList()), dashes)
         }
     }
 

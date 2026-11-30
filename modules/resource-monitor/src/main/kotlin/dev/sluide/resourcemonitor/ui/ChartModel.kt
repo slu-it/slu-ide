@@ -3,8 +3,10 @@ package dev.sluide.resourcemonitor.ui
 import dev.sluide.resourcemonitor.sampling.JvmSample
 import dev.sluide.resourcemonitor.sampling.downsample
 import java.time.Instant
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.roundToLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -25,12 +27,11 @@ internal enum class Span(
 internal data class Series(
     val name: String,
     val points: List<Pair<Instant, Double>>,
-    /** Drawn dashed, as a limit rather than a measurement. */
-    val dashed: Boolean = false,
 )
 
-/** One chart's lines; its y axis starts at 0 and ends at [yUpper], or fits the values when that is `null`. */
+/** One chart: its [title] and lines; its y axis starts at 0 and ends at [yUpper], or fits the values when `null`. */
 internal data class ChartData(
+    val title: String,
     val series: List<Series>,
     val yUpper: Double?,
 )
@@ -66,9 +67,8 @@ internal fun chartsOf(
 
     fun series(
         name: String,
-        dashed: Boolean = false,
         value: (JvmSample) -> Double?,
-    ) = Series(name, downsample(shown, maxPoints, value), dashed)
+    ) = Series(name, downsample(shown, maxPoints, value))
 
     fun mib(bytes: Long?): Double? = bytes?.let { it / BYTES_PER_MIB }
 
@@ -78,6 +78,7 @@ internal fun chartsOf(
         time = timeRange(samples.firstOrNull()?.time, spanStart, now),
         cpu =
             ChartData(
+                "CPU (% of all cores)",
                 listOf(
                     series("Thoreau") { it.processCpu },
                     series("Child processes") { it.childrenCpu },
@@ -87,19 +88,35 @@ internal fun chartsOf(
             ),
         memory =
             ChartData(
+                memoryTitle(samples.lastOrNull()?.heapMax),
                 listOf(
                     series("Heap used") { mib(it.heapUsed) },
                     series("Heap committed") { mib(it.heapCommitted) },
-                    series("Heap max", dashed = true) { mib(it.heapMax) },
                     series("Non-heap used") { mib(it.nonHeapUsed) },
                     series("Resident") { mib(it.rss) },
                 ),
                 yUpper = null,
             ),
-        threads = ChartData(listOf(series("Live threads") { it.threads.toDouble() }), yUpper = null),
-        gc = ChartData(listOf(gc), yUpper = max(GC_MIN_UPPER, ceil(largestGc / GC_MIN_UPPER) * GC_MIN_UPPER)),
+        threads = ChartData("Threads", listOf(series("Live threads") { it.threads.toDouble() }), yUpper = null),
+        gc =
+            ChartData(
+                "GC time (% of interval)",
+                listOf(gc),
+                yUpper = max(GC_MIN_UPPER, ceil(largestGc / GC_MIN_UPPER) * GC_MIN_UPPER),
+            ),
     )
 }
+
+/**
+ * "Memory (MiB, heap max 4,608)" with [heapMax] in whole MiB, grouped; a line of it would squash the others into the
+ * bottom of the chart. Plain "Memory (MiB)" when the heap has no maximum or there is no sample.
+ */
+private fun memoryTitle(heapMax: Long?): String =
+    if (heapMax == null) {
+        "Memory (MiB)"
+    } else {
+        "Memory (MiB, heap max %,d)".format(Locale.ROOT, (heapMax / BYTES_PER_MIB).roundToLong())
+    }
 
 /**
  * From the span's start, or from the first sample when that is later, to [now]; at least [MIN_RANGE] long, so that the

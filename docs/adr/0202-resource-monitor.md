@@ -25,9 +25,11 @@ downsampled to at most 600 points by the largest value per bucket, so a spike su
 sources:
 1. **CPU, % of all cores (0–100):** Thoreau (process CPU time delta per interval and core count), child processes and
    the machine (`OperatingSystemMXBean.cpuLoad`).
-2. **Memory, MiB:** heap used, committed and max (dashed), non-heap used (`MemoryMXBean`), and the resident set: Linux
-   reads `VmRSS` from `/proc/self/status` every sample, macOS runs `ps -o rss= -p <pid>` every third sample (6 s,
-   the value is held in between), with an argument list and a timeout, never interactive.
+2. **Memory, MiB:** heap used and committed, non-heap used (`MemoryMXBean`), and the resident set: Linux reads `VmRSS`
+   from `/proc/self/status` every sample, macOS runs `ps -o rss= -p <pid>` every third sample (6 s, the value is held
+   in between), with an argument list and a timeout, never interactive. The heap's maximum is in the chart's title
+   ("Memory (MiB, heap max 4,608)", from the latest sample), not a line: at several GB it squashed the other lines
+   into the bottom tenth of the chart.
 3. **Threads:** the live thread count (`ThreadMXBean`).
 4. **GC time, % of interval:** the summed `GarbageCollectorMXBean.collectionTime` deltas per interval.
 

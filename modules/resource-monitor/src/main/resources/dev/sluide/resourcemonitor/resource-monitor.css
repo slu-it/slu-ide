@@ -3,8 +3,3 @@
 .resource-monitor {
     -fx-font-family: "System";
 }
-
-/* A limit, not a measurement: the heap's maximum. */
-.resource-monitor .chart-series-line.dashed-series {
-    -fx-stroke-dash-array: 6 4;
-}

@@ -100,15 +100,14 @@ class ChartModelTest {
     }
 
     @Test
-    fun `the memory chart shows the heap, non-heap and resident memory in MiB, the heap max dashed`() {
+    fun `the memory chart shows the heap used and committed, non-heap and resident memory in MiB`() {
         val samples =
             listOf(
-                sample(ago(4.seconds), heapMax = null, rss = null),
+                sample(ago(4.seconds), rss = null),
                 sample(
                     ago(2.seconds),
                     heapUsed = 3 * MIB / 2,
                     heapCommitted = 2 * MIB,
-                    heapMax = 8 * MIB,
                     nonHeapUsed = MIB / 4,
                     rss = 100 * MIB,
                 ),
@@ -117,16 +116,53 @@ class ChartModelTest {
         val memory = chartsOf(samples, 10.minutes, NOW).memory
 
         assertEquals(null, memory.yUpper)
-        assertEquals(
-            listOf("Heap used", "Heap committed", "Heap max", "Non-heap used", "Resident"),
-            memory.series.map { it.name },
-        )
-        assertEquals(listOf(false, false, true, false, false), memory.series.map { it.dashed })
+        assertEquals(listOf("Heap used", "Heap committed", "Non-heap used", "Resident"), memory.series.map { it.name })
         assertEquals(listOf(10.0, 1.5), memory.series[0].values())
         assertEquals(listOf(20.0, 2.0), memory.series[1].values())
-        assertEquals(listOf(ago(2.seconds) to 8.0), memory.series[2].points)
-        assertEquals(listOf(5.0, 0.25), memory.series[3].values())
-        assertEquals(listOf(ago(2.seconds) to 100.0), memory.series[4].points)
+        assertEquals(listOf(5.0, 0.25), memory.series[2].values())
+        assertEquals(listOf(ago(2.seconds) to 100.0), memory.series[3].points)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "4608|Memory (MiB, heap max 4,608)",
+            "4608.6|Memory (MiB, heap max 4,609)",
+            "512|Memory (MiB, heap max 512)",
+            "|Memory (MiB)",
+        ],
+    )
+    fun `the memory chart's title shows the latest heap max in whole MiB, grouped`(
+        latestMib: Double?,
+        title: String,
+    ) {
+        val samples =
+            listOf(
+                sample(ago(4.seconds), heapMax = 64 * MIB),
+                sample(
+                    NOW,
+                    heapMax =
+                        latestMib?.let {
+                            (
+                                it *
+                                    MIB
+                            ).toLong()
+                        },
+                ),
+            )
+
+        assertEquals(title, chartsOf(samples, 10.minutes, NOW).memory.title)
+    }
+
+    @Test
+    fun `the other charts have their titles, the memory chart a plain one without samples`() {
+        val charts = chartsOf(emptyList(), 10.minutes, NOW)
+
+        assertEquals(
+            listOf("CPU (% of all cores)", "Memory (MiB)", "Threads", "GC time (% of interval)"),
+            listOf(charts.cpu, charts.memory, charts.threads, charts.gc).map { it.title },
+        )
     }
 
     @Test
@@ -177,7 +213,7 @@ class ChartModelTest {
         val charts = chartsOf(samples, 3.hours, NOW)
 
         val all = listOf(charts.cpu, charts.memory, charts.threads, charts.gc).flatMap { it.series }
-        assertEquals(10, all.size, "every line")
+        assertEquals(9, all.size, "every line")
         assertEquals(List(all.size) { 600 }, all.map { it.points.size })
         assertEquals(
             95.0,

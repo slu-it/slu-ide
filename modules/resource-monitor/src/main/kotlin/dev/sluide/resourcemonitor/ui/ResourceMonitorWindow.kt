@@ -64,10 +64,10 @@ internal class ResourceMonitorWindow(
     private var listener: AutoCloseable? = null
     private var refresher: ScheduledExecutorService? = null
 
-    internal val cpu = ResourceChart("CPU (% of all cores)")
-    internal val memory = ResourceChart("Memory (MiB)")
-    internal val threads = ResourceChart("Threads")
-    internal val gc = ResourceChart("GC time (% of interval)")
+    internal val cpu = ResourceChart()
+    internal val memory = ResourceChart()
+    internal val threads = ResourceChart()
+    internal val gc = ResourceChart()
 
     internal val processes = ProcessTable(::stop)
 
