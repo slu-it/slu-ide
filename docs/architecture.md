@@ -8,6 +8,7 @@ assembled from Gradle modules.
 |------|---------|
 | `ide/` | Application module: launcher, Spring Boot configuration, main window. Produces the fat jar (`./gradlew :ide:bootJar`). |
 | `modules/<name>/` | One Gradle module per capability; see [Modules](#modules) below. |
+| `modules/editors/<name>/` | Nested editor modules (project `:modules:editors:<name>`), [ADR 0203](adr/0203-editor-modules-per-file-type.md). |
 | `tools/<name>/` | Build tools that are not capability modules; see [Build tools](#build-tools) below. |
 | `gradle/libs.versions.toml` | Single place for dependency and plugin versions. |
 | `docs/` | This documentation. Start at [index.md](index.md). |
@@ -36,7 +37,7 @@ assembled from Gradle modules.
 | `terminal` | feature | Shells in editor tabs, and one-command terminals embedded in other modules' views. | [0007](adr/0007-terminal.md), [0086](adr/0086-embedded-command-terminals.md) |
 | `docker-sandbox` | feature | `sbx` (Docker sandboxes) in terminal tabs. | [0010](adr/0010-docker-sandbox.md) |
 | `http-client` | feature | `.http` files: requests run from the editor with environments and auth. | [0025](adr/0025-http-client.md), [0026](adr/0026-http-client-window-session.md) |
-| `github-actions` | feature (library, no Spring beans) | GitHub Actions workflows as Mermaid flowcharts: decodes the bundled workflow parser's JSON (`model`, incl. `uses:` references and matrix counts), follows local reusable workflows and actions within the repository (`resolve`, `RepositoryFiles`; manifests read with SnakeYAML in `actions`) and remote ones in other repositories through the `RemoteSources` interface (`RemoteReader`, `RemoteText`), and draws triggers, jobs, steps, `needs` and nested expansions (`mermaid`); `previews` runs the parser and shows the chart, `ide` implements `RemoteSources`. | [0075](adr/0075-github-actions-workflow-graph.md), [0076](adr/0076-cache-of-remote-action-sources.md) |
+| `github-actions` | foundation (library, no Spring beans) | GitHub Actions workflows as Mermaid flowcharts: decodes the bundled workflow parser's JSON (`model`, incl. `uses:` references and matrix counts), follows local reusable workflows and actions within the repository (`resolve`, `RepositoryFiles`; manifests read with SnakeYAML in `actions`) and remote ones in other repositories through the `RemoteSources` interface (`RemoteReader`, `RemoteText`), and draws triggers, jobs, steps, `needs` and nested expansions (`mermaid`); `previews` runs the parser and shows the chart, `ide` implements `RemoteSources`. | [0075](adr/0075-github-actions-workflow-graph.md), [0076](adr/0076-cache-of-remote-action-sources.md) |
 | `plantuml` | feature (library, no Spring beans) | PlantUML diagrams drawn in-process by the bundled MIT build of PlantUML: `PlantUml.render` turns a source (any number of `@start…@end…` blocks) into a `Rendering` of light and dark SVGs or `Failed` diagrams with the caller's line, one render at a time on one thread with a watchdog that abandons a hung render and kills its `dot`; PlantUML runs in its SANDBOX profile (no local files, no URLs, the stdlib works). `GraphvizLocator` finds `dot` once per run, else Smetana lays out; `plantUmlBlocks` tells a source with blocks. Internals in `engine` (`Drawing`, `DotProcesses`). | [0193](adr/0193-plantuml-engine.md) |
 | `command-runs` | feature | The run machinery of views that run one command per run in an embedded terminal: `RunJob` (a run and its texts), `RunState`, the `RunPane` (arguments, the collapsible history section, status line with Stop and Rerun, terminal slot), `CommandRunner` (one run at a time, the question before stopping, Ctrl+C then kill, background row, tab marker, close warning, recording the arguments of started runs), the window's `CommandRunSession` (terminals, background tasks, argument histories, stop thread), the run-argument histories (`ArgumentHistories`, a bean over the project data and the expanded setting; `ArgumentHistory`, one view's file) and `ShellWords`. | [0088](adr/0088-shared-command-runs.md), [0091](adr/0091-argument-history-of-runs.md) |
 | `gradle` | feature | Gradle builds: finding the wrapper or a global `gradle` (`detect`), the bundled init script and the task model it reads (`tasks`), the project trust check (`trust`), the window's `GradleSession` (task lists per build, load claims, stale marks) and the Gradle view of build files with its task tree, its jobs (`GradleJob`) and `BuildTasks` (`view`); runs go through `command-runs`. | [0085](adr/0085-gradle-integration.md), [0088](adr/0088-shared-command-runs.md) |
@@ -85,16 +86,39 @@ has no UI of its own may be a plain library without Spring beans (`github-action
 modules are small and meant for sharing; they may be plain libraries without Spring beans.
 
 ## Module rules
-- Modules (`modules/*`) never depend on `ide`. `ide` depends on all feature modules and wires them together.
+- Modules (`modules/*` and `modules/editors/*`) never depend on `ide`. `ide` depends on all feature modules and wires them together.
 - Modules may depend on other modules ([ADR 0047](adr/0047-module-dependencies-and-shared-modules.md)), without cycles
   (Gradle refuses cycles anyway), but only on a module of the same capability family (`git-log` -> `git`) or on a small
-  foundation module meant for sharing (`settings`, `file-watcher`, `text-editing`, `text-types`, `json-yaml`,
+  foundation module meant for sharing (`settings`, `file-watcher`, `text-editing`, `text-types`, `json-yaml`, `github-actions`,
   `json-schema`, `file-icons`, `image-limits`, `test-support` (tests only), `project-trust`, `background-tasks`,
   `child-processes`, `project-data`, `secrets`, `local-models`, `language-servers`, `server-tools`, `library-code`). Unrelated feature
   modules do not depend on each other: `ide` wires them through callbacks (`git-log` with `editor-area` and
   `file-viewers`, `git` with the explorer's markers). When two modules need the same piece of a third, it is extracted
   into a small module rather than depending on the whole feature module. The families are defined under
   [Modules](#modules).
+- Editor modules ([ADR 0203](adr/0203-editor-modules-per-file-type.md)) follow stricter rules; the kinds are
+  described in the ADR:
+  - Editors base modules (`modules/editors/editor-*`) depend only on each other (acyclic) and on foundation modules.
+  - An editors library (a module under `modules/editors/` with no file type of its own, shared by at least two editor
+    or domain modules, e.g. `mermaid-rendering`) may depend on the editors base and foundation modules; type and
+    domain modules may depend on it.
+  - `simple-editors` and the type modules (`modules/editors/*-editor`) depend only on the editors base, editors
+    libraries and foundation modules, never on another type module or a domain module.
+  - Domain and feature modules may depend on the editors base, editors libraries and foundation modules (and their
+    own family), never on a type module.
+  - `ide` wires everything.
+  - After the transition the editor family no longer includes editor modules: it is the set of domain modules that
+    remain (`terminal`, `command-runs`, `http-client`, `docker`, `docker-sandbox`, `gradle`, `shell-scripts`,
+    `coloring`, `codecs`, `barcodes`, `converting`, `databases`, `games`, `media`, `speech`, `translation`,
+    `encrypted-files`, `ebooks`, `pdf`, `code-review`, `find-in-files`, `jshell`), which keep their
+    existing edges among themselves (regrouping them is out of scope). The Java family ends: `jshell` depends on the
+    foundation module `java-common`.
+  - Transition (ADR 0203): until the moves are done, today's editor-family modules (`editor-area`, `file-viewers`,
+    `previews`, `terminal`, `docker-sandbox`, `http-client`, `github-actions`, `command-runs`, `gradle`,
+    `shell-scripts`, `coloring`, `codecs`, `barcodes`, `converting`, `docker`, `databases`, `games`, `media`,
+    `speech`, `translation`, `code-intelligence`, `encrypted-files`, `ebooks`, `pdf`, `code-review`,
+    `find-in-files`, `jshell`, `plantuml`) keep their current dependencies; each package that moves code applies the
+    new rules to what it moves.
 - Every module dependency is listed in [Module dependencies](#module-dependencies) with its reason and commented in
   the module's `build.gradle.kts`.
 - Feature modules expose UI as JavaFX nodes/controls registered as Spring beans (`@Component`), so `ide` can inject them.
@@ -405,6 +429,10 @@ test setup from the root build).
 ## Package convention
 `dev.sluide.<module>` per module, e.g. `dev.sluide.fileexplorer`, `dev.sluide.fileviewers`, `dev.sluide.ide`. All must live below
 `dev.sluide` to be found by component scanning.
+
+Editor modules under `modules/editors/` use `dev.sluide.editors.<short>` ([ADR 0203](adr/0203-editor-modules-per-file-type.md)):
+`<short>` is the leaf without the prefix `editor-` and the suffix `-editor` or `-editors`, hyphens dropped
+(`editor-core` is `core`, `simple-editors` is `simple`, `json-yaml-editor` is `jsonyaml`).
 
 The root package of a module holds its API: what other modules' main code imports, plus launch points. Everything
 else lives in sub-packages of files that belong together, by feature or by layer, e.g. `dev.sluide.previews.markdown`,

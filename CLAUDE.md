@@ -8,7 +8,7 @@ new ones too (ADR 0032).
 - Find docs with the Grep tool on `docs/index.md` (case-insensitive, pattern like `word|other`) for your task's words,
   unless your brief already names the docs to read; don't Read the index whole. Open only the documents whose rows match; do not
   read all of `docs/`.
-- Layout: `ide/` (app, fat jar), `modules/<name>/` (one Gradle module per capability), `docs/`, `.claude/`, `.github/`.
+- Layout: `ide/` (app, fat jar), `modules/<name>/` and `modules/editors/<name>/` (one Gradle module per capability), `docs/`, `.claude/`, `.github/`.
   Module and package rules: `docs/architecture.md`.
 
 ## Commands
