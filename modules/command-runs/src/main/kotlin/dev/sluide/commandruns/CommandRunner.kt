@@ -119,7 +119,7 @@ class CommandRunner<J : RunJob>(
             }
         val next =
             try {
-                embed(folder(), line, session.terminals.environment + environment, job.label)
+                embed(folder(), line, session.terminals.environment + environment, job.processLabel)
             } catch (e: TerminalStartException) {
                 return failedToStart(e.message ?: "The command could not be started")
             }

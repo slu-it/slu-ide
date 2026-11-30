@@ -14,8 +14,9 @@ data class ChildProcessLabel(
  * "Terminal 1" next to a pid instead of only the executable. A process is identified by its pid and its start
  * instant, so a reused pid finds no label of an ended process.
  *
- * A label names a process the way the app already shows it (a tab name, a run's title); it is never built from the
- * command line or arguments read from the process, which can carry secrets. Thread-safe.
+ * A label names a process the way the app already shows it (a tab name, a run's name such as "Gradle" or "Script:
+ * deploy.sh"). It never contains arguments, neither those the user typed nor those read from the process, because
+ * they can carry secrets. Thread-safe.
  */
 object ChildProcessLabels {
     /** Compared by identity, so that an older registration of the same pid never removes a newer one. */

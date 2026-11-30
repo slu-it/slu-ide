@@ -34,4 +34,14 @@ class RunTextsTest {
         )
         assertEquals("build.gradle is still loading tasks.", load.closeWarning("build.gradle"))
     }
+
+    @Test
+    fun `the Resource Monitor names Gradle runs without their tasks and arguments`() {
+        val withArgument = GradleJob.Tasks(listOf(":app:publish", "-Ptoken=secret"))
+
+        assertEquals(
+            listOf("Gradle", "Gradle", "Gradle: loading tasks"),
+            listOf(test, withArgument, load).map { it.processLabel },
+        )
+    }
 }

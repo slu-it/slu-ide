@@ -7,7 +7,7 @@ import kotlin.time.Duration
 
 /**
  * What a run of the view does: tasks, or loading the task list (which runs Gradle as well). Tasks keep the default
- * texts of a [RunJob]; the load has its own.
+ * texts of a [RunJob] but the process label, which names no tasks; the load has its own.
  */
 internal sealed interface GradleJob : RunJob {
     override val backgroundName: String get() = "Gradle: $label"
@@ -16,10 +16,15 @@ internal sealed interface GradleJob : RunJob {
         val arguments: List<String>,
     ) : GradleJob {
         override val label = arguments.joinToString(" ")
+
+        // The tasks and arguments are typed by the user and can carry secrets (-Ptoken=...).
+        override val processLabel = "Gradle"
     }
 
     data object LoadTasks : GradleJob {
         override val label = "loading tasks"
+
+        override val processLabel = "Gradle: loading tasks"
 
         override fun runningText(elapsed: Duration) = "▶ Loading tasks… ${elapsedText(elapsed)}"
 

@@ -14,5 +14,8 @@ internal data class ScriptJob(
 
     override val backgroundName: String get() = "Script: $label"
 
+    // Without the arguments, which the user typed and which can carry secrets.
+    override val processLabel: String get() = "Script: $fileName"
+
     override fun closeWarning(fileName: String): String = "$fileName is still running."
 }

@@ -31,6 +31,12 @@ interface RunJob {
     /** The name of the job's row among the background tasks. */
     val backgroundName: String
 
+    /**
+     * How the Resource Monitor names this run's process: never contains arguments the user typed (they can carry
+     * secrets).
+     */
+    val processLabel: String get() = backgroundName
+
     /** Why closing the view of [fileName] while this job runs should be confirmed. */
     fun closeWarning(fileName: String): String = "$fileName is still running $label."
 }

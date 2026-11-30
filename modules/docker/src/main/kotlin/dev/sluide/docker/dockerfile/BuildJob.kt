@@ -12,4 +12,7 @@ internal data class BuildJob(
     val fileName: String,
 ) : RunJob {
     override val backgroundName: String get() = "Build: $label ($fileName)"
+
+    // Without the tag the user typed.
+    override val processLabel: String get() = "Build: $fileName"
 }

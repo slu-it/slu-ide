@@ -38,6 +38,8 @@ class CommandRunnerUiTest {
         override val label: String,
     ) : RunJob {
         override val backgroundName = "Job: $label"
+
+        override val processLabel = "Process: $label"
     }
 
     /** A terminal that, like the contract allows, reports its end only later, never during [close]. */
@@ -98,7 +100,7 @@ class CommandRunnerUiTest {
     }
 
     @Test
-    fun `a run's terminal gets the job's label and the terminals' environment plus its own variables, which override`(
+    fun `a run's terminal gets the job's process label, and the terminals' environment overridden by its own variables`(
         robot: FxRobot,
     ) {
         robot.interact {
@@ -119,7 +121,7 @@ class CommandRunnerUiTest {
 
             assertEquals(baseEnvironment, seen[0])
             assertEquals(mapOf("SHELL" to "/bin/sh", "KEEP" to "base", "OVER" to "extra", "EXTRA_VAR" to "1"), seen[1])
-            assertEquals(listOf("a", "b"), labels, "the label, not the background row's name")
+            assertEquals(listOf("Process: a", "Process: b"), labels, "the process label, not the label or row name")
             runner.dispose()
         }
     }

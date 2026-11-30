@@ -13,4 +13,9 @@ class BuildJobTest {
             BuildJob("build Dockerfile", "app.Dockerfile").backgroundName,
         )
     }
+
+    @Test
+    fun `the Resource Monitor names a build by its file, without the typed tag`() {
+        assertEquals("Build: app.Dockerfile", BuildJob("build myapp:1.0", "app.Dockerfile").processLabel)
+    }
 }

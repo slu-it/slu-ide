@@ -29,6 +29,11 @@ class RunTextsTest {
     }
 
     @Test
+    fun `the Resource Monitor names a run like its background row by default`() {
+        assertEquals("Job: test", test.processLabel)
+    }
+
+    @Test
     fun `the default status line names the job and how it went`() {
         assertEquals("▶ test — running 0:42", test.runningText(42.seconds))
         assertEquals("✔ test — finished in 1:03", test.endedText(RunState.Finished(63.seconds)))

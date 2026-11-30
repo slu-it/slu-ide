@@ -96,4 +96,9 @@ class ScriptCommandTest {
         assertEquals("deploy.sh is still running.", job.closeWarning("deploy.sh"))
         assertEquals("Script: deploy.sh", ScriptJob("deploy.sh", emptyList()).backgroundName)
     }
+
+    @Test
+    fun `the Resource Monitor names a run by the script alone, without its arguments`() {
+        assertEquals("Script: deploy.sh", ScriptJob("deploy.sh", listOf("--token", "secret")).processLabel)
+    }
 }
