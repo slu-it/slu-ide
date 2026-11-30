@@ -557,9 +557,10 @@ abstract class MainWindowUiFixture {
             projectData,
             TodoPanel(todos).also(todoPanels::add),
             fontSettings,
+            TestHighlighters.registry,
             Coloring(SavedColors(projectData)).also(colorings::add),
             Codecs(),
-            Converting(convertingFamilies, fontSettings).also(convertings::add),
+            Converting(convertingFamilies, fontSettings, TestHighlighters.registry).also(convertings::add),
             ClipboardTextTypes(convertingFamilies),
             // An engine that is never ready: no test synthesizes or opens a sound line.
             ReadAloud(
@@ -592,6 +593,7 @@ abstract class MainWindowUiFixture {
                 QueryHistory(),
                 DatabasesSettings(SettingsStore(settingsDir.resolve("settings.properties"))),
                 tasks,
+                TestHighlighters.registry,
                 fontSettings,
                 // Creating it touches no secret store; nothing here saves a password.
                 Secrets(),

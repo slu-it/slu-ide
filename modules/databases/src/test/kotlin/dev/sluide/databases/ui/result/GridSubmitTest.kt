@@ -53,6 +53,8 @@ class GridSubmitTest {
                 logged += text to error
             }
 
+            override fun highlighter(language: String) = error("not used")
+
             override fun primaryKey(
                 session: dev.sluide.databases.session.DbSession,
                 ref: TableRef,

@@ -85,6 +85,7 @@ class ConsolePopupsUiTest {
                 history,
                 { 2 },
                 { 100 },
+                { null },
                 SimpleStringProperty(""),
                 { stage },
                 { it.run() },

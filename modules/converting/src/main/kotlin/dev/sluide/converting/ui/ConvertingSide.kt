@@ -1,11 +1,13 @@
 package dev.sluide.converting.ui
 
 import dev.sluide.converting.TextFormat
+import dev.sluide.converting.highlighterIn
 import dev.sluide.converting.model.ConvertingModel
 import dev.sluide.converting.model.Side
 import dev.sluide.converting.model.Status
 import dev.sluide.converting.model.TargetChoice
 import dev.sluide.fileviewers.CodeEditors
+import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.fileviewers.WrappingToolbar
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Insets
@@ -41,6 +43,7 @@ internal class ConvertingSide(
     private val model: ConvertingModel,
     private val side: Side,
     private val editorCss: ObservableValue<String>,
+    private val languages: (String) -> SyntaxHighlighter?,
     private val chooseFile: (Window?) -> Path?,
     private val chooseSaveFile: (Window?, String) -> Path?,
     private val openScratch: ((extension: String, text: String) -> Unit)?,
@@ -48,7 +51,7 @@ internal class ConvertingSide(
     private var highlighted: TextFormat? = model.format(side)
 
     // Created with the model's text, so that a tab opened again has no undo step that empties the side.
-    private val editor = CodeEditors.text(model.text(side), highlighted?.highlighter)
+    private val editor = CodeEditors.text(model.text(side), highlighted?.highlighterIn(languages))
     private var updating = false
 
     /** The source's read error marked in the editor; a new one comes with every conversion that fails. */
@@ -192,7 +195,7 @@ internal class ConvertingSide(
         val format = model.format(side)
         if (format !== highlighted) {
             highlighted = format
-            editor.highlighter = format?.highlighter
+            editor.highlighter = format?.highlighterIn(languages)
         }
         val isSource = side == model.source
         val pick = model.pick(side)

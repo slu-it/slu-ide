@@ -5,6 +5,7 @@ import dev.sluide.databases.result.TableRef
 import dev.sluide.databases.session.DbSession
 import dev.sluide.databases.session.StatementOutcome
 import dev.sluide.databases.ui.ConnectionEntry
+import dev.sluide.fileviewers.SyntaxHighlighter
 import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.control.Tab
@@ -28,6 +29,7 @@ class ResultArea(
     private val entry: ConnectionEntry,
     private val pageSize: () -> Int,
     private val fetchAllCap: () -> Int,
+    private val highlighters: (String) -> SyntaxHighlighter?,
     private val fx: (Runnable) -> Unit = Platform::runLater,
     private val clock: () -> LocalTime = LocalTime::now,
     private val clipboard: (String) -> Unit = ::systemClipboard,
@@ -80,6 +82,8 @@ class ResultArea(
             ) = this@ResultArea.log(text, error)
 
             override fun copyToClipboard(text: String) = clipboard(text)
+
+            override fun highlighter(language: String) = highlighters(language)
 
             override fun openScratch(
                 baseName: String,

@@ -30,6 +30,7 @@ import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.FileViewers
 import dev.sluide.fileviewers.SoftWrap
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.fileviewers.library.LibraryCodeExtension
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.games.BlockBreaker
@@ -195,6 +196,7 @@ class ProjectWindowsUiTest {
                 registerBean(EncryptedFiles::class.java, Supplier { EncryptedFiles() })
                 registerBean(ProjectPicker::class.java, Supplier { ProjectPicker(recentProjects) })
                 registerBean(FontSettings::class.java, Supplier { FontSettings(store) })
+                registerBean(SyntaxHighlighters::class.java, Supplier { TestHighlighters.registry })
                 registerBean(TerminalScrollSettings::class.java, Supplier { TerminalScrollSettings(store) })
                 registerBean(ThemedWindows::class.java, Supplier { ThemedWindows(ThemeSettings(store)) })
                 registerBean(

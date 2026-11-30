@@ -7,6 +7,7 @@ import dev.sluide.databases.session.ColumnInfo
 import dev.sluide.databases.session.StatementOutcome
 import dev.sluide.databases.ui.ConnectionEntry
 import dev.sluide.databases.ui.FakeSession
+import dev.sluide.fileviewers.SyntaxHighlighter
 import javafx.event.ActionEvent
 import javafx.event.Event
 import javafx.scene.Node
@@ -97,6 +98,7 @@ abstract class ResultEditingUiFixture {
     internal var lastCursor = FakeCursor(emptyList(), emptyList())
     internal val entry = ConnectionEntry(config, "k").apply { connected(fake) }
     internal val scratch = mutableListOf<Triple<String, String, String>>()
+    internal val jsonHighlighter = SyntaxHighlighter { emptyList() }
     internal lateinit var area: ResultArea
     internal val mac = System.getProperty("os.name").lowercase().contains("mac")
 
@@ -104,7 +106,16 @@ abstract class ResultEditingUiFixture {
 
     internal fun startArea(stage: Stage) {
         val record: (String, String, String) -> Unit = { name, ext, text -> scratch += Triple(name, ext, text) }
-        area = ResultArea(entry, { 2 }, { 100 }, clipboard = {}, openScratch = record)
+        area =
+            ResultArea(entry, { 2 }, { 100 }, {
+                if (it ==
+                    "json"
+                ) {
+                    jsonHighlighter
+                } else {
+                    null
+                }
+            }, clipboard = {}, openScratch = record)
         area.primaryKeyLookup = { _, _ -> CompletableFuture.completedFuture(listOf("id")) }
         stage.scene = Scene(area.node as Parent, 700.0, 400.0)
         stage.show()

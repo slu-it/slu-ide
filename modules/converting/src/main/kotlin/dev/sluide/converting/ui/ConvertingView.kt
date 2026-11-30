@@ -2,6 +2,7 @@ package dev.sluide.converting.ui
 
 import dev.sluide.converting.model.ConvertingModel
 import dev.sluide.converting.model.Side
+import dev.sluide.fileviewers.SyntaxHighlighter
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Insets
 import javafx.geometry.Pos
@@ -25,6 +26,7 @@ import java.nio.file.Path
 internal class ConvertingView(
     private val model: ConvertingModel,
     editorCss: ObservableValue<String>,
+    languages: (String) -> SyntaxHighlighter?,
     chooseFile: (Window?) -> Path?,
     chooseSaveFile: (Window?, String) -> Path?,
     openScratch: ((extension: String, text: String) -> Unit)?,
@@ -32,7 +34,7 @@ internal class ConvertingView(
     private val options = OptionsBar(model)
     private val sides =
         Side.entries.associateWith { side ->
-            ConvertingSide(model, side, editorCss, chooseFile, chooseSaveFile, openScratch)
+            ConvertingSide(model, side, editorCss, languages, chooseFile, chooseSaveFile, openScratch)
         }
 
     val node: Node =

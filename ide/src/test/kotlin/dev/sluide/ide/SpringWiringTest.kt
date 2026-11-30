@@ -430,7 +430,11 @@ class SpringWiringTest {
                 // The Converting tool gets the format families of all modules through its generic list parameter.
                 val familiesParameter =
                     MethodParameter(
-                        Converting::class.java.getConstructor(List::class.java, FontSettings::class.java),
+                        Converting::class.java.getConstructor(
+                            List::class.java,
+                            FontSettings::class.java,
+                            SyntaxHighlighters::class.java,
+                        ),
                         0,
                     )
                 val families =

@@ -24,6 +24,7 @@ import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -137,6 +138,15 @@ class ResultEditingUiTest : ResultEditingUiFixture() {
         openAllAsCsv()
         waitUntil(robot) { scratch.isNotEmpty() }
         assertEquals(listOf("result" to "csv"), scratch.map { it.first to it.second })
+    }
+
+    @Test
+    fun `the value viewer highlights a value as the language it looks like, from the area's lookup`(robot: FxRobot) {
+        showRows(robot)
+        val editing = tab().view.gridEditing
+
+        assertSame(jsonHighlighter, editing.valueHighlighter(ValueRequest("name", "{\"a\": 1}", true)))
+        assertNull(editing.valueHighlighter(ValueRequest("name", "plain", true)))
     }
 
     @Test

@@ -26,6 +26,8 @@ import dev.sluide.databases.ui.console.ConnectionWorkspace
 import dev.sluide.databases.ui.dialog.ConnectionTester
 import dev.sluide.databases.ui.tree.ObjectTreeView
 import dev.sluide.editorarea.EditorTab
+import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.secrets.Secrets
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
@@ -75,6 +77,8 @@ class Databases internal constructor(
     internal val settings: DatabasesSettings,
     /** The window's background tasks; connecting is one. */
     internal val backgroundTasks: BackgroundTasks,
+    /** The highlighter of a language id, for the value viewer. */
+    private val highlighters: (String) -> SyntaxHighlighter?,
     /** The dialogs of the tab over the window it is in. */
     private val dialogs: (owner: () -> Window?) -> DatabaseDialogs = ::FxDatabaseDialogs,
     /** Opens one JDBC connection (blocking, never on the FX thread). */
@@ -95,6 +99,7 @@ class Databases internal constructor(
         history: QueryHistory,
         settings: DatabasesSettings,
         backgroundTasks: BackgroundTasks,
+        syntaxHighlighters: SyntaxHighlighters,
         fontSettings: FontSettings,
         secrets: Secrets,
     ) : this(
@@ -103,6 +108,7 @@ class Databases internal constructor(
         history,
         settings,
         backgroundTasks,
+        syntaxHighlighters::forLanguage,
         ::FxDatabaseDialogs,
         editorCss = fontSettings.font(FontArea.EDITOR).map(FontSpec::toCss),
         savedPasswords = SecretsPasswords(secrets),
@@ -212,6 +218,7 @@ class Databases internal constructor(
             history,
             { settings.pageSize.get() },
             { settings.fetchAllCap.get() },
+            highlighters,
             editorCss,
             { window() },
             openScratch = { name, extension, text -> openScratch(name, extension, text) },

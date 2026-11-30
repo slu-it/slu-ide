@@ -1,5 +1,6 @@
 package dev.sluide.converting.ui
 
+import dev.sluide.converting.TestHighlighters
 import dev.sluide.converting.data.DataFamily
 import dev.sluide.converting.model.ConvertingModel
 import dev.sluide.converting.model.ConvertingScheduler
@@ -33,6 +34,8 @@ import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,6 +68,7 @@ class ConvertingViewUiTest {
     private var fileToSave: Path? = null
     private val suggestedNames = mutableListOf<String>()
     private val scratches = mutableListOf<Pair<String, String>>()
+    private val asked = CopyOnWriteArrayList<String>()
     private lateinit var view: ConvertingView
 
     @Start
@@ -78,6 +82,7 @@ class ConvertingViewUiTest {
         ConvertingView(
             model,
             SimpleStringProperty("-fx-font-family: \"Monospaced\";"),
+            { language -> asked.add(language).let { TestHighlighters.registry.forLanguage(language) } },
             { _: Window? -> fileToOpen },
             { _: Window?, name: String ->
                 suggestedNames += name
@@ -140,6 +145,18 @@ class ConvertingViewUiTest {
         assertEquals("Detect: JSON", fx { picker(Side.LEFT).text })
         assertEquals("YAML", fx { picker(Side.RIGHT).text })
         assertEquals(Side.LEFT, model.source, "the right side's new text is not reported as an edit")
+    }
+
+    @Test
+    fun `the editors highlight a format as its language, looked up in the registry`(robot: FxRobot) {
+        type(robot, Side.LEFT, """{"a": 1}""")
+
+        // The detected JSON and the YAML it converts to: each side asks for its format's language, and the
+        // highlighter styles a key as a property (the highlighting runs in the background).
+        assertTrue("json" in asked && "yaml" in asked, "asked for $asked")
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            fx { "property" in area(Side.LEFT).getStyleOfChar(1) && "property" in area(Side.RIGHT).getStyleOfChar(0) }
+        }
     }
 
     @Test
@@ -287,6 +304,25 @@ class ConvertingViewUiTest {
         robot.interact { fileItem(Side.RIGHT, "Open as Scratch").fire() }
 
         assertEquals(listOf("yaml" to "a: 1\n"), scratches)
+    }
+
+    @Test
+    fun `a view opened on a model that has formats highlights them at once`(robot: FxRobot) {
+        type(robot, Side.LEFT, """{"a": 1}""")
+        robot.interact { view.dispose() }
+
+        lateinit var second: ConvertingView
+        robot.interact {
+            second = newView()
+            view.node.scene.root = second.node as Parent
+        }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            fx {
+                "property" in area(Side.LEFT, second).getStyleOfChar(1) &&
+                    "property" in area(Side.RIGHT, second).getStyleOfChar(0)
+            }
+        }
     }
 
     @Test

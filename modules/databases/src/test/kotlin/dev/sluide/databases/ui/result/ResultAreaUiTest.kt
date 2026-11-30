@@ -53,7 +53,7 @@ class ResultAreaUiTest {
 
     @Start
     fun start(stage: Stage) {
-        area = ResultArea(entry, { 2 }, { 100 }, clipboard = { copied += it })
+        area = ResultArea(entry, { 2 }, { 100 }, { null }, clipboard = { copied += it })
         stage.scene = Scene(area.node as Parent, 600.0, 400.0)
         stage.show()
     }
@@ -474,7 +474,7 @@ class ResultAreaUiTest {
         val other = ConnectionEntry(config, "k2")
         lateinit var closedArea: ResultArea
         robot.interact {
-            closedArea = ResultArea(other, { 2 }, { 100 })
+            closedArea = ResultArea(other, { 2 }, { 100 }, { null })
             closedArea.openData(TableRef(DatabaseKind.POSTGRESQL, null, "t"))
         }
         val pane = closedArea.node as TabPane

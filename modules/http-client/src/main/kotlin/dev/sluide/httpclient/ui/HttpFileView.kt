@@ -3,6 +3,7 @@ package dev.sluide.httpclient.ui
 import dev.sluide.fileviewers.CodeEditor
 import dev.sluide.fileviewers.EditableFileView
 import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.curl.PrivateValuesAnswer
@@ -63,12 +64,13 @@ private val log = System.getLogger(HttpFileView::class.java.name)
 internal class HttpFileView(
     file: Path,
     private val editor: CodeEditor,
+    languages: (String) -> SyntaxHighlighter?,
 ) : EditableFileView by editor {
     /** The file shown; it changes when the file is [moved]. */
     var file: Path = file.toAbsolutePath().normalize()
         private set
 
-    val response = ResponsePane()
+    val response = ResponsePane(languages)
 
     val runButton =
         Button("Run", FontIcon(MaterialDesignP.PLAY)).apply {

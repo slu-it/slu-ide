@@ -10,6 +10,7 @@ import dev.sluide.databases.session.Page
 import dev.sluide.databases.session.RowCursor
 import dev.sluide.databases.session.StatementOutcome
 import dev.sluide.databases.sql.SqlSplitter
+import dev.sluide.fileviewers.SyntaxHighlighter
 import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.control.Label
@@ -37,6 +38,9 @@ internal interface ResultHost : ExportHost {
         text: String,
         error: Boolean,
     )
+
+    /** The highlighter of the language [language] (a value viewer's content), or `null` for plain text. */
+    fun highlighter(language: String): SyntaxHighlighter?
 
     /** The primary key columns of [ref] (empty: none), read on the metadata connection. */
     fun primaryKey(

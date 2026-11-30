@@ -8,7 +8,9 @@ import dev.sluide.converting.ReadResult
 import dev.sluide.converting.TextFormat
 import dev.sluide.converting.WriteResult
 import dev.sluide.converting.convert
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.httpclient.TestHighlighters
 import dev.sluide.httpclient.ui.HttpSyntaxHighlighter
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -21,22 +23,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RequestFamilyTest {
-    private val family = RequestFamily()
+    private val family = RequestFamily(TestHighlighters.registry)
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("detection")
     fun `detects curl commands and http requests`(
         text: String,
-        format: TextFormat?,
+        kind: String?,
     ) {
         val expected =
-            when (format) {
+            when (kind) {
                 null -> emptyList()
-                CurlFormat -> listOf(FormatMatch(CurlFormat, 100))
-                else -> listOf(FormatMatch(HttpRequestFormat, 90))
+                "curl" -> listOf(FormatMatch(CurlFormat, 100))
+                else -> listOf(FormatMatch(family.http, 90))
             }
         assertEquals(expected, family.detect(text))
     }
@@ -45,19 +48,30 @@ class RequestFamilyTest {
     fun `only curl output has the shell option`() {
         assertEquals(listOf(RequestFamily.SHELL), family.writeOptions(CurlFormat))
         assertEquals(listOf("POSIX", "cmd", "PowerShell"), RequestFamily.SHELL.choices)
-        assertEquals(emptyList(), family.writeOptions(HttpRequestFormat))
+        assertEquals(emptyList(), family.writeOptions(family.http))
         assertEquals(emptyList(), family.readOptions(CurlFormat))
     }
 
     @Test
     fun `http requests are highlighted as in the editor of http files`() {
-        assertIs<HttpSyntaxHighlighter>(HttpRequestFormat.highlighter)
+        assertIs<HttpSyntaxHighlighter>(family.http.highlighter)
+    }
+
+    @Test
+    fun `a JSON body of an http request is highlighted with the registry's JSON highlighter`() {
+        val text = "POST https://x\nContent-Type: application/json\n\n{\"a\": 1}\n"
+        val key = text.indexOf("\"a\"")
+
+        val spans = checkNotNull(family.http.highlighter).highlight(text)
+
+        assertTrue(spans.any { it.start == key && it.end == key + 3 && it.style == TokenStyle.PROPERTY }, "$spans")
     }
 
     @Test
     fun `curl commands are highlighted as bash and the family converts no files`() {
-        assertEquals(Highlighters.forLanguage("bash"), CurlFormat.highlighter)
-        assertNotNull(CurlFormat.highlighter)
+        assertEquals("bash", CurlFormat.language)
+        // The tool looks the language up in the registry.
+        assertNull(CurlFormat.highlighter)
         assertFalse(family.convertsFiles)
     }
 
@@ -96,7 +110,7 @@ class RequestFamilyTest {
         assertFalse(HttpRequestReader.detects(text))
         assertEquals(emptyList(), family.detect(text))
         assertIs<ReadResult.Failed>(HttpRequestReader.read(text))
-        assertIs<ReadResult.Failed>(family.read(text, HttpRequestFormat, OptionValues()))
+        assertIs<ReadResult.Failed>(family.read(text, family.http, OptionValues()))
     }
 
     @Test
@@ -178,8 +192,8 @@ class RequestFamilyTest {
             """.trimIndent()
         val options = OptionValues().with("shell", shell)
 
-        val curl = family.convert(http, HttpRequestFormat, CurlFormat, options) as ConversionResult.Converted
-        val back = family.convert(curl.text, CurlFormat, HttpRequestFormat, options) as ConversionResult.Converted
+        val curl = family.convert(http, family.http, CurlFormat, options) as ConversionResult.Converted
+        val back = family.convert(curl.text, CurlFormat, family.http, options) as ConversionResult.Converted
 
         assertEquals(http, back.text)
     }
@@ -196,11 +210,11 @@ class RequestFamilyTest {
             curl -X DELETE https://x/b
             """.trimIndent() + "\n"
 
-        val http = family.convert(curl, CurlFormat, HttpRequestFormat, OptionValues()) as ConversionResult.Converted
+        val http = family.convert(curl, CurlFormat, family.http, OptionValues()) as ConversionResult.Converted
         val back =
             family.convert(
                 http.text,
-                HttpRequestFormat,
+                family.http,
                 CurlFormat,
                 OptionValues(),
             ) as ConversionResult.Converted
@@ -211,7 +225,10 @@ class RequestFamilyTest {
 
     @Test
     fun `is a Spring bean of the FormatFamily type`() {
-        AnnotationConfigApplicationContext(RequestFamily::class.java).use { context ->
+        AnnotationConfigApplicationContext().use { context ->
+            context.scan("dev.sluide.fileviewers.highlight")
+            context.register(SyntaxHighlighters::class.java, RequestFamily::class.java)
+            context.refresh()
             assertEquals(
                 listOf("Requests"),
                 context.getBeansOfType(FormatFamily::class.java).values.map { it.name },
@@ -223,13 +240,13 @@ class RequestFamilyTest {
         @JvmStatic
         fun detection() =
             listOf(
-                Arguments.of("curl https://x", CurlFormat),
-                Arguments.of("\n  $ curl -s https://x", CurlFormat),
-                Arguments.of("curl.exe https://x", CurlFormat),
-                Arguments.of("GET https://x", HttpRequestFormat),
-                Arguments.of("https://x/a", HttpRequestFormat),
-                Arguments.of("### Users\n# @no-redirect\nPOST {{host}}/users\nA: b\n\nbody", HttpRequestFormat),
-                Arguments.of("@host = x\n\nGET https://{{host}}", HttpRequestFormat),
+                Arguments.of("curl https://x", "curl"),
+                Arguments.of("\n  $ curl -s https://x", "curl"),
+                Arguments.of("curl.exe https://x", "curl"),
+                Arguments.of("GET https://x", "http"),
+                Arguments.of("https://x/a", "http"),
+                Arguments.of("### Users\n# @no-redirect\nPOST {{host}}/users\nA: b\n\nbody", "http"),
+                Arguments.of("@host = x\n\nGET https://{{host}}", "http"),
                 Arguments.of("GET https://x\nnot a header", null),
                 Arguments.of("a: b", null),
                 Arguments.of("{\"a\": 1}", null),

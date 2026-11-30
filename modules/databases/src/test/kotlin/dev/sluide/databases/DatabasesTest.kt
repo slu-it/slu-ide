@@ -55,6 +55,7 @@ class DatabasesTest {
             QueryHistory(),
             settings,
             BackgroundTasks.forTests(),
+            { null },
             { dialogs },
             { c, p -> connect(c, p) },
             { it.run() },

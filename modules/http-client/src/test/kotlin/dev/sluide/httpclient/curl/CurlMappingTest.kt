@@ -4,6 +4,7 @@ import dev.sluide.converting.ConversionResult
 import dev.sluide.converting.OptionValues
 import dev.sluide.converting.ReadResult
 import dev.sluide.converting.convert
+import dev.sluide.httpclient.TestHighlighters
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -12,16 +13,16 @@ import java.time.Duration
 import kotlin.test.assertEquals
 
 class CurlMappingTest {
-    private val family = RequestFamily()
+    private val family = RequestFamily(TestHighlighters.registry)
 
-    private fun toHttp(curl: String) = family.convert(curl, CurlFormat, HttpRequestFormat, OptionValues())
+    private fun toHttp(curl: String) = family.convert(curl, CurlFormat, family.http, OptionValues())
 
     private fun httpText(curl: String) = (toHttp(curl) as ConversionResult.Converted).text
 
     private fun toCurl(
         http: String,
         shell: Shell = Shell.POSIX,
-    ) = family.convert(http, HttpRequestFormat, CurlFormat, OptionValues().with("shell", shell.label))
+    ) = family.convert(http, family.http, CurlFormat, OptionValues().with("shell", shell.label))
 
     private fun request(curl: String) =
         ((family.read(curl, CurlFormat, OptionValues()) as ReadResult.Read).content.single())
@@ -136,7 +137,7 @@ class CurlMappingTest {
         assertEquals(curl.trimIndent() + "\n", written.text)
         // What is written reads back as the same request.
         val read = (family.read(written.text, CurlFormat, OptionValues()) as ReadResult.Read).content
-        val original = (family.read(http, HttpRequestFormat, OptionValues()) as ReadResult.Read).content
+        val original = (family.read(http, family.http, OptionValues()) as ReadResult.Read).content
         assertEquals(original, read)
     }
 

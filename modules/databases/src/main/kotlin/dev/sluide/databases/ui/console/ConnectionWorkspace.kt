@@ -8,6 +8,7 @@ import dev.sluide.databases.ui.DatabasesTabModel
 import dev.sluide.databases.ui.cancelFirst
 import dev.sluide.databases.ui.result.ResultArea
 import dev.sluide.databases.ui.tree.WorkspaceActions
+import dev.sluide.fileviewers.SyntaxHighlighter
 import javafx.application.Platform
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Orientation
@@ -45,6 +46,7 @@ class ConnectionWorkspace internal constructor(
     private val history: QueryHistory,
     private val pageSize: () -> Int,
     private val fetchAllCap: () -> Int,
+    private val highlighters: (String) -> SyntaxHighlighter?,
     private val editorCss: ObservableValue<String>,
     private val window: () -> Window?,
     private val fx: (Runnable) -> Unit = Platform::runLater,
@@ -125,7 +127,7 @@ class ConnectionWorkspace internal constructor(
     internal fun add(): Console {
         counter++
         val title = if (counter == 1) "Console" else "Console $counter"
-        val results = ResultArea(entry, pageSize, fetchAllCap, fx, openScratch = openScratch)
+        val results = ResultArea(entry, pageSize, fetchAllCap, highlighters, fx, openScratch = openScratch)
         val pane = ConsolePane(entry, model, history, pageSize, editorCss, results, fx, gate)
         val completion =
             CompletionPopup(pane, entry.config.get().kind, catalog, onCatalogLoaded)

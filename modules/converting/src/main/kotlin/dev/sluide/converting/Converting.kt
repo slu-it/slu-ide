@@ -8,6 +8,7 @@ import dev.sluide.converting.ui.ConvertingTab
 import dev.sluide.converting.ui.ConvertingView
 import dev.sluide.editorarea.EditorTab
 import dev.sluide.fileviewers.CodeEditorExtension
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec
@@ -30,13 +31,14 @@ import java.nio.file.Path
 class Converting internal constructor(
     families: List<FormatFamily<*>>,
     fontSettings: FontSettings,
+    private val highlighters: SyntaxHighlighters,
     dispatch: (Runnable) -> Unit,
     scheduler: ConvertingScheduler,
 ) : AutoCloseable {
     /** Converts with all [families] (Spring beans of any module), results handed to the FX thread. */
     @Autowired
-    constructor(families: List<FormatFamily<*>>, fontSettings: FontSettings) :
-        this(families, fontSettings, Platform::runLater, ConvertingScheduler.singleThread())
+    constructor(families: List<FormatFamily<*>>, fontSettings: FontSettings, highlighters: SyntaxHighlighters) :
+        this(families, fontSettings, highlighters, Platform::runLater, ConvertingScheduler.singleThread())
 
     /** Shows the Converting tab of the window (opening it if needed); set by ide. */
     var showTab: () -> Unit = {}
@@ -53,7 +55,10 @@ class Converting internal constructor(
 
     /** A new Converting tab on [model]. */
     fun createTab(): EditorTab =
-        ConvertingTab(model, ConvertingView(model, editorCss, ::chooseFile, ::chooseSaveFile, openScratch))
+        ConvertingTab(
+            model,
+            ConvertingView(model, editorCss, highlighters::forLanguage, ::chooseFile, ::chooseSaveFile, openScratch),
+        )
 
     /** Extends the window's code editors with "Open Selection in Converting" and "Open in Converting" (ADR 0115). */
     val editorExtension: CodeEditorExtension = OpenInConvertingExtension(::open)

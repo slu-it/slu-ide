@@ -5,6 +5,7 @@ import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.WindowServices
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.HttpFileViewer
+import dev.sluide.httpclient.TestHighlighters
 import dev.sluide.httpclient.auth.TokenEndpoint
 import dev.sluide.httpclient.curl.PrivateValuesAnswer
 import dev.sluide.httpclient.curl.privateValuesQuestion
@@ -59,7 +60,7 @@ class HttpFileViewUiTest {
     lateinit var dir: Path
 
     private val container = StackPane()
-    private val viewer = HttpFileViewer()
+    private val viewer = HttpFileViewer(TestHighlighters.registry)
     private val server = TestServer()
 
     /** The log lines of the background tasks of the requests. */
@@ -177,6 +178,29 @@ class HttpFileViewUiTest {
         assertTrue(view.runButton.isDisable)
         assertEquals("Requests run in an IDE window", view.runButton.tooltip.text)
         assertFalse(view.response.node in view.split.items)
+    }
+
+    @Test
+    fun `a response body is highlighted as its language through the viewer's registry`(robot: FxRobot) {
+        val view = openHosted(twoRequests(), robot)
+        val status = StatusLine("200 OK", StatusKind.SUCCESS, emptyList())
+
+        robot.interact {
+            view.response.show(
+                ResponseContent(status, "{\"a\": 1}", null, "json", null, "", "", emptyList()),
+            )
+        }
+
+        // The highlighting runs in the background; the key `"a"` starts at offset 1.
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            WaitForAsyncUtils
+                .asyncFx<Boolean> {
+                    val area =
+                        view.response.body.node
+                            .lookup(".code-area") as CodeArea
+                    "property" in area.getStyleOfChar(1)
+                }.get()
+        }
     }
 
     @Test

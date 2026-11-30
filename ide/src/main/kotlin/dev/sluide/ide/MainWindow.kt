@@ -23,6 +23,7 @@ import dev.sluide.fileviewers.CodeEditorExtensions
 import dev.sluide.fileviewers.EditableFileView
 import dev.sluide.fileviewers.FileViewers
 import dev.sluide.fileviewers.SoftWrap
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.fileviewers.library.LibraryCodeExtension
 import dev.sluide.games.BlockBreaker
 import dev.sluide.games.Doubles
@@ -131,6 +132,7 @@ class MainWindow(
     projectData: ProjectDataStore,
     todoPanel: TodoPanel,
     fontSettings: FontSettings,
+    highlighters: SyntaxHighlighters,
     private val coloring: Coloring,
     private val codecs: Codecs,
     private val converting: Converting,
@@ -261,7 +263,7 @@ class MainWindow(
         ExplorerProjectData(fileExplorer, editorArea, projectData, { folder }, jsonYaml::forgetSchemaChoices)
 
     /** The TODO panel at the right of the window and the View menu's TODOs item (ADR 0102). */
-    private val todos = WindowTodos(todoPanel, editorArea, fontSettings) { openWebPage(it) }
+    private val todos = WindowTodos(todoPanel, editorArea, fontSettings, highlighters) { openWebPage(it) }
 
     /**
      * The remote files of the workflow graphs (ADR 0076): from the shared cache, the origin's host first if the

@@ -1,7 +1,7 @@
 package dev.sluide.httpclient.ui
 
 import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.httpclient.send.ExchangeResult
 import dev.sluide.httpclient.send.HttpFailure
 import dev.sluide.httpclient.send.HttpResult
@@ -21,7 +21,9 @@ import javafx.scene.layout.VBox
  * highlighted by its `Content-Type`), the headers and the request as sent. A failure (e.g. an unresolved variable or a
  * refused connection) takes the place of the body.
  */
-internal class ResponsePane {
+internal class ResponsePane(
+    private val languages: (String) -> SyntaxHighlighter?,
+) {
     val status = Label().apply { styleClass += "http-status" }
     val details = Label().apply { styleClass += "http-details" }
     val notes = VBox().apply { styleClass += "http-notes" }
@@ -114,7 +116,7 @@ internal class ResponsePane {
         val raw = content.rawBody
         this.raw.isDisable = raw == null
         val text = if (this.raw.isSelected && raw != null) raw else content.body
-        body.show(text, content.language?.let(Highlighters::forLanguage))
+        body.show(text, content.language?.let(languages))
     }
 }
 

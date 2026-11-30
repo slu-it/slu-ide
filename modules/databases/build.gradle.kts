@@ -43,4 +43,6 @@ dependencies {
     testImplementation(project(":modules:test-support"))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    // The UI tests read the style classes of the code views, which are RichTextFX code areas.
+    testImplementation(libs.richtextfx)
 }

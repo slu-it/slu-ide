@@ -24,13 +24,16 @@ import javafx.scene.input.KeyEvent
 import javafx.scene.layout.Pane
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,6 +77,7 @@ class ConnectionWorkspaceUiTest {
                 QueryHistory(),
                 { 2 },
                 { 100 },
+                { null },
                 SimpleStringProperty(""),
                 { stage },
                 { it.run() },
@@ -124,6 +128,24 @@ class ConnectionWorkspaceUiTest {
             workspace.consoles.forEach { it.results.openScratch("result", "csv", "a,b") }
         }
         assertEquals(List(2) { Triple("result", "csv", "a,b") }, scratches)
+    }
+
+    @Test
+    fun `the console editor highlights SQL`(robot: FxRobot) {
+        robot.interact { console().pane.editor.replaceText("select 1") }
+
+        // The highlighting runs in the background.
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            fx(
+                robot,
+            ) {
+                (
+                    console()
+                        .pane.editor.node
+                        .lookup(".code-area") as CodeArea
+                ).getStyleOfChar(1).contains("keyword")
+            }
+        }
     }
 
     @Test

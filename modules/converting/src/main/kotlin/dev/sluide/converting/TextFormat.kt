@@ -1,6 +1,5 @@
 package dev.sluide.converting
 
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.SyntaxHighlighter
 
 /** A text format of a [FormatFamily], e.g. JSON. */
@@ -11,15 +10,22 @@ interface TextFormat {
     /** The label in the format pickers (`JSON`). */
     val name: String
 
-    /** The language `Highlighters.forLanguage` highlights the format with (`json`); `null` means plain text. */
+    /** The language id the format is highlighted with (`json`), looked up in the registry; `null` means plain text. */
     val language: String?
 
     /** File extensions without the dot; the first one is written by Save as and Convert to. */
     val extensions: List<String>
 
     /**
-     * Highlights the format's text in the tool's sides; by default the highlighter of [language] (plain without one).
-     * Families override it for formats file-viewers has no language for, e.g. the HTTP client's requests.
+     * The format's own highlighter, for formats the registry has no language for, e.g. the HTTP client's requests;
+     * `null` (the default) leaves it to [language].
      */
-    val highlighter: SyntaxHighlighter? get() = language?.let(Highlighters::forLanguage)
+    val highlighter: SyntaxHighlighter? get() = null
 }
+
+/**
+ * The highlighter that shows this format's text: its own [TextFormat.highlighter], else the [languages] lookup (the
+ * registry) of its [TextFormat.language]; plain text (`null`) without either.
+ */
+internal fun TextFormat.highlighterIn(languages: (String) -> SyntaxHighlighter?): SyntaxHighlighter? =
+    highlighter ?: language?.let(languages)

@@ -8,6 +8,7 @@ import dev.sluide.converting.ReadResult
 import dev.sluide.converting.TextFormat
 import dev.sluide.converting.WriteResult
 import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.httpclient.ui.HttpSyntaxHighlighter
 import org.springframework.stereotype.Component
 
@@ -20,14 +21,16 @@ internal object CurlFormat : TextFormat {
 }
 
 /** Requests of the HTTP client's `.http` files. */
-internal object HttpRequestFormat : TextFormat {
+internal class HttpRequestFormat(
+    languages: (String) -> SyntaxHighlighter?,
+) : TextFormat {
     override val id = "http"
     override val name = "HTTP request"
     override val language = "http"
     override val extensions = listOf("http", "rest")
 
-    /** The `.http` editor's own highlighter, which `Highlighters.forLanguage` does not know. */
-    override val highlighter: SyntaxHighlighter = HttpSyntaxHighlighter()
+    /** The `.http` editor's own highlighter, which the registry does not know. */
+    override val highlighter: SyntaxHighlighter = HttpSyntaxHighlighter(languages)
 }
 
 /**
@@ -35,16 +38,22 @@ internal object HttpRequestFormat : TextFormat {
  * requests, converted through [CurlRequest]s. `{{variables}}` stay as written.
  */
 @Component
-internal class RequestFamily : FormatFamily<List<CurlRequest>> {
+internal class RequestFamily(
+    highlighters: SyntaxHighlighters,
+) : FormatFamily<List<CurlRequest>> {
     override val name = "Requests"
-    override val formats: List<TextFormat> = listOf(CurlFormat, HttpRequestFormat)
+
+    /** The `.http` requests format; its bodies are highlighted by the registry's languages. */
+    val http = HttpRequestFormat(highlighters::forLanguage)
+
+    override val formats: List<TextFormat> = listOf(CurlFormat, http)
 
     override fun detect(text: String): List<FormatMatch> =
         guarded({ emptyList() }) {
             when {
                 text.isBlank() -> emptyList()
                 CurlTokenizer.looksLikeCurl(text) -> listOf(FormatMatch(CurlFormat, CURL_SCORE))
-                HttpRequestReader.detects(text) -> listOf(FormatMatch(HttpRequestFormat, HTTP_SCORE))
+                HttpRequestReader.detects(text) -> listOf(FormatMatch(http, HTTP_SCORE))
                 else -> emptyList()
             }
         }

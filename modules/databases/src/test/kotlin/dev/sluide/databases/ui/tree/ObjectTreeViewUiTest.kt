@@ -541,6 +541,7 @@ class ObjectTreeViewUiTest {
                 QueryHistory(),
                 DatabasesSettings(SettingsStore(dir.resolve("settings.properties"))),
                 BackgroundTasks.forTests(),
+                { null },
                 { FakeDialogs() },
                 { _, _ -> error("not connected") },
                 { it.run() },

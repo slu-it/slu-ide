@@ -7,6 +7,7 @@ import dev.sluide.databases.result.Editability
 import dev.sluide.databases.result.TableRef
 import dev.sluide.databases.session.ColumnInfo
 import dev.sluide.databases.session.DbSession
+import dev.sluide.fileviewers.SyntaxHighlighter
 import javafx.beans.InvalidationListener
 import javafx.scene.Node
 import javafx.scene.control.Button
@@ -60,8 +61,12 @@ internal class GridEditing(
 ) : CellMarks {
     /** Shows the value viewer; null: nothing to apply. Tests replace it. */
     var showValue: (ValueRequest) -> String? = {
-        ValueViewer.show(it, grid.table.scene?.window, host::copyToClipboard)
+        ValueViewer.show(it, grid.table.scene?.window, host::copyToClipboard, valueHighlighter(it))
     }
+
+    /** The highlighter of the language [request]'s text looks like (JSON, XML), from the host; null: plain text. */
+    internal fun valueHighlighter(request: ValueRequest): SyntaxHighlighter? =
+        ValueLanguage.of(request.text)?.let(host::highlighter)
 
     /** Asks before DELETEs that are committed at once (rows, table); tests replace it. */
     var confirmDelete: (Int, String) -> Boolean = { count, table ->

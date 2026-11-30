@@ -29,7 +29,7 @@ class ConvertingTest {
     private fun converting(): Converting {
         val fonts = FontArea.entries.associateWith { FontSpec("Monospaced", 13.0) }
         val fontSettings = FontSettings(SettingsStore(dir.resolve("settings.properties")), fonts)
-        return Converting(listOf(family), fontSettings, { it.run() }, scheduler)
+        return Converting(listOf(family), fontSettings, TestHighlighters.registry, { it.run() }, scheduler)
     }
 
     @Test

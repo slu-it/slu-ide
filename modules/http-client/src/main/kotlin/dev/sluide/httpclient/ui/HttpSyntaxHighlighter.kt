@@ -1,7 +1,6 @@
 package dev.sluide.httpclient.ui
 
 import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.Highlighters
 import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.fileviewers.TokenStyle
 import dev.sluide.httpclient.parse.HttpFile
@@ -23,7 +22,7 @@ import dev.sluide.httpclient.vars.Template
  * Stateless, so thread-safe as [SyntaxHighlighter] requires.
  */
 internal class HttpSyntaxHighlighter(
-    private val languages: (String) -> SyntaxHighlighter? = Highlighters::forLanguage,
+    private val languages: (String) -> SyntaxHighlighter?,
 ) : SyntaxHighlighter {
     override fun highlight(text: String): List<HighlightSpan> {
         val file = HttpFileParser.parse(text)

@@ -2,7 +2,7 @@ package dev.sluide.ide.todos
 
 import dev.sluide.editorarea.EditorArea
 import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.ide.isMac
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
@@ -47,10 +47,14 @@ internal class WindowTodos(
     private val todoPanel: TodoPanel,
     private val editorArea: EditorArea,
     fontSettings: FontSettings,
+    highlighters: SyntaxHighlighters,
     private val openWebPage: (URI) -> Unit,
 ) {
     /** The editor font as CSS, for the description editors of the dialog. */
     private val editorCss = fontSettings.font(FontArea.EDITOR).map(FontSpec::toCss)
+
+    /** The highlighter of the description editors of the dialog. */
+    private val markdown = checkNotNull(highlighters.forLanguage("markdown"))
 
     /** The main split the panel is the last item of; set by [attach]. */
     private var split: SplitPane? = null
@@ -109,7 +113,7 @@ internal class WindowTodos(
 
     /** Makes the dialog's description field: a Markdown code editor in the editor font. */
     private fun descriptionEditor(text: String): DescriptionEditor {
-        val editor = CodeEditors.text(text, Highlighters.markdown)
+        val editor = CodeEditors.text(text, markdown)
         editor.node.styleProperty().bind(editorCss)
         return object : DescriptionEditor {
             override val node: Node get() = editor.node

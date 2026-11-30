@@ -1,7 +1,7 @@
 package dev.sluide.databases.ui.result
 
 import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.Highlighters
+import dev.sluide.fileviewers.SyntaxHighlighter
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBar
@@ -62,15 +62,16 @@ internal object ValueLanguage {
 /** The dialog of the value viewer (Shift+Enter in the grid). */
 internal object ValueViewer {
     /**
-     * Shows [request] and returns the text to apply, or null (Cancel, Close). Copy hands the complete text to [copy].
+     * Shows [request] highlighted by [highlighter] and returns the text to apply, or null (Cancel, Close). Copy hands
+     * the complete text to [copy].
      * A read-only request is shown in a display that cannot be edited. Call on the FX thread.
      */
     fun show(
         request: ValueRequest,
         owner: Window?,
         copy: (String) -> Unit,
+        highlighter: SyntaxHighlighter?,
     ): String? {
-        val highlighter = ValueLanguage.of(request.text)?.let { Highlighters.forLanguage(it) }
         val node: Node
         val currentText: () -> String
         if (request.editable) {

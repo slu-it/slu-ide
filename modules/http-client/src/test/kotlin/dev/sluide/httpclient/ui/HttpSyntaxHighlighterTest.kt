@@ -10,13 +10,14 @@ import dev.sluide.fileviewers.TokenStyle.OPERATOR
 import dev.sluide.fileviewers.TokenStyle.PROPERTY
 import dev.sluide.fileviewers.TokenStyle.STRING
 import dev.sluide.fileviewers.TokenStyle.TAG
+import dev.sluide.httpclient.TestHighlighters
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HttpSyntaxHighlighterTest {
-    private val highlighter = HttpSyntaxHighlighter()
+    private val highlighter = HttpSyntaxHighlighter(TestHighlighters.lookup)
 
     private val sample =
         """
@@ -191,7 +192,7 @@ class HttpSyntaxHighlighterTest {
         val text = "GET http://x\n\n" + "> {%\n  client.log(1)\n%}\n".repeat(scripts)
 
         val started = System.nanoTime()
-        val spans = HttpSyntaxHighlighter().highlight(text)
+        val spans = HttpSyntaxHighlighter(TestHighlighters.lookup).highlight(text)
         val elapsed = Duration.ofNanos(System.nanoTime() - started)
 
         assertEquals(scripts, spans.count { it.style == OPERATOR && text.startsWith("%}", it.start) })
