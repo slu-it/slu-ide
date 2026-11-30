@@ -1,6 +1,6 @@
 ---
 paths:
-  - "modules/*/src/main/**/*.kt"
+  - "modules/**/src/main/**/*.kt"
   - "ide/src/main/**/*.kt"
 ---
 
