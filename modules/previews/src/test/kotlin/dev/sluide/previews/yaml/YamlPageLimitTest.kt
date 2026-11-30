@@ -1,7 +1,7 @@
 package dev.sluide.previews.yaml
 
 import org.jsoup.Jsoup
-import kotlin.system.measureTimeMillis
+import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -198,16 +198,37 @@ class YamlPageLimitTest {
     @Test
     fun `a page cut under a huge key takes no time for the folds it leaves out`() {
         val key = "k".repeat(4_000_000)
-        val resolved = "l1: &l1 [x]\n? $key\n: [${list("*l1", 49_000)}]\n"
-        val written = "? $key\n: [${list("[1]", 49_000)}]\n"
+        val threads = ManagementFactory.getThreadMXBean()
 
-        for ((text, isResolved) in listOf(resolved to true, written to false)) {
-            lateinit var html: String
-            val millis = measureTimeMillis { html = page(text, isResolved) }
+        // The CPU time of one page on this thread, and the page.
+        fun timed(
+            text: String,
+            isResolved: Boolean,
+        ): Pair<Long, String> {
+            val start = threads.currentThreadCpuTime
+            val html = page(text, isResolved)
+            return threads.currentThreadCpuTime - start to html
+        }
 
-            assertTrue(html.contains("Showing the first part of the page"), "resolved $isResolved")
-            // The old walk took 13 s; the bound leaves room for a loaded machine.
-            assertTrue(millis < 3000, "resolved $isResolved took $millis ms")
+        for (isResolved in listOf(true, false)) {
+            fun text(folds: Int) =
+                if (isResolved) {
+                    "l1: &l1 [x]\n? $key\n: [${list("*l1", folds)}]\n"
+                } else {
+                    "? $key\n: [${list("[1]", folds)}]\n"
+                }
+            val (fewNanos, few) = timed(text(490), isResolved)
+            val (manyNanos, many) = timed(text(49_000), isResolved)
+
+            assertTrue(few.contains("Showing the first part of the page"), "resolved $isResolved")
+            assertTrue(many.contains("Showing the first part of the page"), "resolved $isResolved")
+            // Both pages are cut after their first folds, so 100 times the folds left out cost next to nothing. The
+            // old walk built the path of every fold left out: 13 s for 49,000. Compared with the few-fold page in the
+            // same run instead of a limit in ms: 3 s left no room over the 1.7 s each page takes here (3.5 s on CI).
+            assertTrue(
+                manyNanos < 3 * fewNanos,
+                "resolved $isResolved: ${manyNanos / 1_000_000} ms against ${fewNanos / 1_000_000} ms",
+            )
         }
     }
 
