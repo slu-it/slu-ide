@@ -1,7 +1,8 @@
 # 0086. Embedded terminals that run one command per run
 
 - Status: accepted; amended by [0087](0087-commands-in-an-interactive-login-shell.md) (commands run in an interactive
-  login shell) and [0088](0088-shared-command-runs.md) (the run machinery is shared in `command-runs`)
+  login shell), [0088](0088-shared-command-runs.md) (the run machinery is shared in `command-runs`) and
+  [0202](0202-resource-monitor.md) (an embedded terminal's shell is labelled with its run's title)
 - Date: 2026-10-24
 
 ## Context

@@ -111,7 +111,7 @@ updated when the summary or keywords no longer fit.
 | [0083](adr/0083-zooming-document-previews.md) | Document previews zoom with `WebView.zoom` | zoom, `WebView.zoom`, document previews, Shortcut+wheel | amends 0033 |
 | [0084](adr/0084-testability-logic-out-of-controls.md) | Controls are thin adapters; test each behavior at the lowest level | testability, pure functions, host interface, UI test level, wiring test | amended by 0178 |
 | [0085](adr/0085-gradle-integration.md) | Gradle integration: wrapper detection, trust, task tree, runs | `gradle` module, `gradlew`, `GradleTrustCheck`, init script, `GradleSession` | amended by 0087, 0088 |
-| [0086](adr/0086-embedded-command-terminals.md) | Other views embed one-command terminals | `Terminals.embed`, `EmbeddedTerminal`, exit code, Ctrl+C | amends 0007; amended by 0087, 0088 |
+| [0086](adr/0086-embedded-command-terminals.md) | Other views embed one-command terminals | `Terminals.embed`, `EmbeddedTerminal`, exit code, Ctrl+C | amends 0007; amended by 0087, 0088, 0202 |
 | [0087](adr/0087-commands-in-an-interactive-login-shell.md) | Commands run in an interactive login shell (`$SHELL -l -i -c`) | login shell, `.zshrc`, `loginShellFinds`, SDKMAN, nvm | amends 0010, 0085, 0086; amended by 0117 |
 | [0088](adr/0088-shared-command-runs.md) | Shared run machinery in module `command-runs` | `command-runs`, `RunJob`, `RunPane`, `CommandRunner`, `CommandRunSession`, `ShellWords` | amends 0085, 0086; amended by 0091 |
 | [0089](adr/0089-running-shell-scripts.md) | Module `shell-scripts` runs scripts as files in the login shell | `.sh`, Run, Shortcut+Enter, `ShellScriptFileViewer`, `ShellFileViewer`, `RunnableFileView`, chmod | amended by 0091 |
@@ -227,7 +227,7 @@ updated when the summary or keywords no longer fit.
 | [0199](adr/0199-long-lines.md) | Very long lines: at most 2000 style spans per line, no soft wrap while a line has over 20,000 characters | long lines, minified, span budget, `MAX_SPANS_PER_LINE`, `withinSpanBudget`, `LongLineWrap`, soft wrap, banner, freeze, performance | amends 0130; see 0099, 0005, 0054 |
 | [0200](adr/0200-json-schema-bundle-download-matching.md) | JSON Schema from our own engine: pinned bundle, download on click, matching order, sources | JSON Schema, `json-schema`, SchemaStore, bundle, `SchemaMatcher`, `SchemaStore`, `SchemaCatalog`, download, networknt, Kubernetes, modeline, glob | see 0196, 0145, 0079, 0047 |
 | [0201](adr/0201-in-process-symbol-sources.md) | Symbol sources inside the app give editors without a server go to definition, usages, occurrences, rename | `SymbolSource`, `addSymbolSource`, `SourceSymbol`, `sourcesymbols`, `SymbolEditor`, go to definition, find usages, rename, occurrences, Navigate, Back | amends 0146, 0149, 0145; see 0196, 0197, 0198, 0084, 0054 |
-| [0202](adr/0202-resource-monitor.md) | Resource Monitor: app-wide Help window with 3 h of JVM charts and the child process tree with Stop Process | Resource Monitor, Help menu, CPU, memory, RSS, threads, GC, child processes, `ChildProcessLabels`, `ProcessStopper`, pid, privacy | see 0127, 0180, 0047 |
+| [0202](adr/0202-resource-monitor.md) | Resource Monitor: app-wide Help window with 3 h of JVM charts and the child process tree with Stop Process | Resource Monitor, Help menu, CPU, memory, RSS, threads, GC, child processes, `ChildProcessLabels`, `ProcessStopper`, pid, privacy | amends 0086; see 0127, 0180, 0047 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features

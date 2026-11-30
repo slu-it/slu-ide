@@ -35,7 +35,7 @@ A process that ended disappears; "No child processes running" shows when there a
 |---|---|
 | Process | The name Thoreau gave it (see below), else the executable |
 | Executable | The executable's file name, "?" when the system does not report it |
-| Folder | The folder of the terminal or run, empty when none: a terminal opened on a subfolder shows that folder's name |
+| Folder | The folder of the terminal, run or language server (the project root's name), empty when none: a terminal opened on a subfolder shows that folder's name, an SBX tab the home folder's |
 | PID | The process id |
 | Uptime | `h:mm:ss`, `d h:mm:ss` from one day on |
 | CPU % | Of one core (like `top`) since the last refresh, empty on the first |
@@ -51,14 +51,19 @@ The numeric columns sort as numbers.
 - the JShell agent: "JShell";
 - the Docker CLI streams: "Docker events", "Docker logs", "Docker stats".
 
-Short-lived helpers (git, ssh-add, the file manager) and the children of a terminal's shell show their executable.
+Short-lived helpers (git, ssh-add, espeak-ng for Read Aloud, the file manager) and the children of a terminal's shell
+show their executable.
 
 ## Stop Process…
 The context menu of a row has **Stop Process…** (disabled without a selection). It asks "Stop <name> (PID n) and its
 k child processes? Unsaved work in them is lost." (for a process without children: "Stop <name> (PID n)? Unsaved
 work in it is lost."), with Stop and Cancel; Cancel is the default. Stop ends the children first, then the process
-(SIGTERM); whatever still runs after 5 seconds is killed. The row disappears with the next refresh. A terminal whose
-shell was stopped shows "(exited N)" in its tab as usual.
+(SIGTERM); whatever still runs after 5 seconds is killed. The row disappears with the next refresh. What the owner
+then does:
+- a terminal whose shell was stopped shows "(exited N)" in its tab as usual;
+- a stopped language server counts as a crash: a WARNING, a restart after the backoff (a new row with the same label
+  and a new PID), and repeated stops count towards the crash limit, after which the server stays failed;
+- a stopped "Docker events" makes the Docker tab show the engine as unavailable and retry.
 
 ## Privacy
 Nothing is written to disk. Command arguments, command lines and environments are never read: they can hold secrets.

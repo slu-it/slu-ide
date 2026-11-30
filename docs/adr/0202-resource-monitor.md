@@ -73,7 +73,12 @@ off the FX thread; the row vanishes with the next refresh.
 - Every module that starts a long-lived process should register a label; an unregistered one still shows, with its
   executable only.
 - Gradle daemons, which detach, are not listed; neither is anything else that leaves the tree.
-- Linux and macOS only (`/proc`, `ps`). CI runs the unit tests on macOS too, but not the UI tests; the macOS `ps`
-  paths for memory, `ProcessHandle.Info`'s values for children (CPU time, command) and the window itself were not
-  checked by hand on macOS.
+- Stopping a process is seen by its owner as the process ending on its own: a terminal shows "(exited N)" (ADR 0180);
+  a language server counts it as a crash (`ServerLifecycle`: a WARNING, a restart after the backoff with a new PID
+  under the same label, and repeated stops count towards the crash limit, after which the server stays failed);
+  stopping "Docker events" turns the Docker tab's engine state to unavailable and it retries (`DockerSession`).
+- Linux and macOS only (`/proc`, `ps`). CI runs the unit tests on macOS too, but not the UI tests (only
+  `.github/workflows/macos-ui-tests.yml` does, when started by hand); the macOS `ps` paths for memory,
+  `ProcessHandle.Info`'s values for children (CPU time, command) and the window itself were not checked by hand on
+  macOS.
 - Add the ADR to [../index.md](../index.md). Feature page: [resource-monitor.md](../features/resource-monitor.md).
