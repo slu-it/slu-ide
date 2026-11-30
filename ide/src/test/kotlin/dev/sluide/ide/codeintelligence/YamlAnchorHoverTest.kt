@@ -290,4 +290,48 @@ class YamlAnchorHoverTest {
 
         assertEquals("```yaml\n${"v".repeat(199)}…\n```\n\nAnchor `&d`, line 1", anchorPart(text, onAlias(text)))
     }
+
+    @Test
+    fun `a hover away from an alias never indexes, one on an alias does`() {
+        val text = "a: &x 1\nb: *x\nc: 22\n"
+        var indexed = 0
+        val hover =
+            YamlHover(schemaPart(null), YamlAnchorIndexCache { t, c -> YamlAnchors.index(t, c).also { indexed++ } })
+        val star = text.indexOf("*x")
+
+        for (offset in listOf(0, 3, text.indexOf("&x") + 1, star - 1, text.length, 99, -1)) {
+            hover.hover(file, text, offset) { false }
+        }
+        assertEquals(0, indexed)
+
+        for (offset in listOf(star, star + 1, star + 2)) {
+            assertEquals(
+                "```yaml\n1\n```\n\nAnchor `&x`, line 1",
+                hover.hover(file, text, offset) { false },
+                "offset $offset",
+            )
+        }
+        assertEquals(1, indexed, "one index for the same text")
+    }
+
+    @Test
+    fun `a hover on the end of an alias name at the end of the text shows the anchor part`() {
+        val text = "a: &x 1\nb: *x"
+
+        assertEquals(
+            "```yaml\n1\n```\n\nAnchor `&x`, line 1",
+            YamlHover(schemaPart(null)).hover(file, text, text.length) { false },
+        )
+    }
+
+    @Test
+    fun `a hover on a star at the very start of the text is looked up`() {
+        var indexed = 0
+        val hover =
+            YamlHover(schemaPart(null), YamlAnchorIndexCache { t, c -> YamlAnchors.index(t, c).also { indexed++ } })
+
+        assertNull(hover.hover(file, "*x\n", 0) { false })
+
+        assertEquals(1, indexed)
+    }
 }

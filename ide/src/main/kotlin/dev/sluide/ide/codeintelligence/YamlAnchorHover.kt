@@ -3,6 +3,7 @@ package dev.sluide.ide.codeintelligence
 import dev.sluide.codeintelligence.HoverSource
 import dev.sluide.jsonyaml.YamlAnchor
 import dev.sluide.jsonyaml.YamlAnchorIndex
+import dev.sluide.jsonyaml.YamlAnchors
 import java.nio.file.Path
 
 private const val MAX_LINES = 20
@@ -89,6 +90,15 @@ internal fun anchorHover(
     return "${fence}yaml\n$shown\n$fence$more\n\nAnchor $span$name$padding$span, line $line"
 }
 
+/** Whether [offset] is on a `*`, its name or right after it: the only places the index has an alias to show. */
+private fun mayBeOnAlias(
+    text: String,
+    offset: Int,
+): Boolean =
+    text.length <= SCHEMA_TEXT_LIMIT &&
+        offset in 0..text.length &&
+        (YamlAnchors.startsAlias(text, offset) || (offset < text.length && text[offset] == '*'))
+
 /** The hover of YAML editors: the anchor part of an alias first, then what [schema] says, below a rule. */
 internal class YamlHover(
     private val schema: HoverSource,
@@ -100,7 +110,7 @@ internal class YamlHover(
         offset: Int,
         cancelled: () -> Boolean,
     ): String? {
-        val index = if (text.length > SCHEMA_TEXT_LIMIT) null else indexes.get(text, cancelled)
+        val index = if (mayBeOnAlias(text, offset)) indexes.get(text, cancelled) else null
         val anchorPart = index?.let { anchorHover(text, offset, it) }
         val schemaPart = schema.hover(file, text, offset, cancelled)
         return when {
