@@ -14,10 +14,13 @@ internal object MarkupLanguages {
      * Markdown: headings and bold as keywords, emphasis as type, inline HTML as markup with component names made
      * tags by [WebLanguages.markupTags]. The lexer reports inline and fenced code as preprocessor, shown as string
      * here, and a link's or image's text and target as regex and annotation, both shown as `attribute`. Fenced code
-     * with a language that [forLanguage] knows is highlighted as that language ([FencedCodeHighlighter]), and so is
+     * with a language that [languages] knows is highlighted as that language ([FencedCodeHighlighter]), and so is
      * front matter at the very start (YAML or TOML, its marker lines as annotations).
      */
-    private fun markdown(lineRules: List<Regex>): SyntaxHighlighter =
+    fun markdown(
+        languages: (String) -> SyntaxHighlighter?,
+        lineRules: List<Regex> = emptyList(),
+    ): SyntaxHighlighter =
         FencedCodeHighlighter(
             RSyntaxHighlighter(
                 SyntaxConstants.SYNTAX_STYLE_MARKDOWN,
@@ -29,13 +32,16 @@ internal object MarkupLanguages {
                     ),
                 lineRules = WebLanguages.markupTags + lineRules,
             ),
-            ::forLanguage,
+            languages,
         )
 
-    val markdown = markdown(lineRules = emptyList())
+    val markdown = markdown(::forLanguage)
 
-    /** MDX: Markdown with `import`/`export` lines and JSX components. */
-    val mdx = markdown(lineRules = listOf(Regex("""^(?<keyword>import|export)\b""")))
+    /** MDX: Markdown with `import`/`export` lines and JSX components, fenced code highlighted by [languages]. */
+    fun mdx(languages: (String) -> SyntaxHighlighter?): SyntaxHighlighter =
+        markdown(languages, lineRules = listOf(Regex("""^(?<keyword>import|export)\b""")))
+
+    val mdx = mdx(::forLanguage)
 
     /** `\verb|text|`: the delimiter is any character but a letter, `*` or blank; unclosed, the text ends the line. */
     private const val VERB = """\\verb\*?+(?<d>[^A-Za-z*\s])(?:(?!\k<d>).)*+(?:\k<d>|$)"""
