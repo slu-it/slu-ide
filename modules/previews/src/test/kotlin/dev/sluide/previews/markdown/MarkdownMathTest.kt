@@ -1,7 +1,7 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -56,10 +56,10 @@ class MarkdownMathTest {
         val withMath = MarkdownRenderer.render("\$x\$", dir, TestHighlighters.lookup)
         val without = MarkdownRenderer.render("no math", dir, TestHighlighters.lookup)
 
-        assertTrue(Vendor.katexJs in withMath && "sluide.renderMath()" in withMath)
-        assertTrue(Vendor.katexCss in withMath && "data:font/woff;base64," in withMath)
+        assertTrue(MathAssets.KATEX.text() in withMath && "sluide.renderMath()" in withMath)
+        assertTrue(MathAssets.KATEX_STYLE.text() in withMath && "data:font/woff;base64," in withMath)
         assertFalse("url(fonts/" in withMath)
-        assertFalse(Vendor.katexJs in without || Vendor.katexCss in without)
+        assertFalse(MathAssets.KATEX.text() in without || MathAssets.KATEX_STYLE.text() in without)
     }
 
     @Test

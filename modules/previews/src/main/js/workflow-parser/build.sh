@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-out=../../resources/dev/sluide/previews/vendor/workflow-parser
+out=../../resources/dev/sluide/previews/workflow/vendor/workflow-parser
 meta=node_modules/.workflow-parser-meta.json
 
 # npm ci installs exactly the lockfile and verifies every tarball's integrity hash; no install scripts run.

@@ -1,6 +1,8 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.PreviewPage
+import dev.sluide.previews.preview.text
+import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -35,13 +37,21 @@ class ExportRenderingTest {
     }
 
     @Test
+    fun `the export's drawing page has the previews' stylesheet, in whose font Mermaid measures text`() {
+        // Checked once in the WebView: a sequence diagram is drawn 3 px narrower without it.
+        val page = Jsoup.parse(WebViewExportRenderer.page(math = false, diagrams = true))
+
+        assertEquals(listOf(PreviewPage.STYLESHEET.text().trim()), page.select("style").map { it.data().trim() })
+    }
+
+    @Test
     fun `the export's page loads KaTeX only for math and Mermaid only for diagrams`() {
         // By name: a failure would print the libraries whole.
         fun names(libraries: List<String>) =
             libraries.map {
-                if (it == Vendor.katexJs) {
+                if (it == MathAssets.KATEX.text()) {
                     "KaTeX"
-                } else if (it == Vendor.mermaidJs) {
+                } else if (it == MermaidAssets.LIBRARY.text()) {
                     "Mermaid"
                 } else {
                     "?"

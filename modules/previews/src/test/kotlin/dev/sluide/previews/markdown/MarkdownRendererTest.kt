@@ -4,7 +4,7 @@ import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.TextMarks
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -217,9 +217,9 @@ class MarkdownRendererTest {
         assertEquals("graph TD; A-->B<script>\n", diagram?.attr("data-source"))
         assertEquals("graph TD; A-->B<script>\n", diagram?.wholeText())
         assertEquals("2", diagram?.attr("data-line"))
-        assertTrue(Vendor.mermaidJs in withDiagram && "sluide.renderDiagrams()" in withDiagram)
+        assertTrue(MermaidAssets.LIBRARY.text() in withDiagram && "sluide.renderDiagrams()" in withDiagram)
         assertFalse(
-            Vendor.mermaidJs in
+            MermaidAssets.LIBRARY.text() in
                 MarkdownRenderer.render(
                     "```kotlin\nval x = 1\n```\n",
                     dir,

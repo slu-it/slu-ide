@@ -5,7 +5,7 @@ import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.plantuml.PlantUmlHtml
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
@@ -201,8 +201,8 @@ class MarkdownHtmlExportTest {
                 .contains("matchMedia("),
         )
         assertTrue(doc.select("[src]:not(img), link").isEmpty())
-        assertFalse(html.contains(Vendor.mermaidJs.take(SAMPLE)))
-        assertFalse(html.contains(Vendor.katexJs.take(SAMPLE)))
+        assertFalse(html.contains(MermaidAssets.LIBRARY.text().take(SAMPLE)))
+        assertFalse(html.contains(MathAssets.KATEX.text().take(SAMPLE)))
         assertFalse("data-o" in html, "the preview's text runs are not exported")
     }
 
@@ -213,7 +213,7 @@ class MarkdownHtmlExportTest {
         assertFalse(diagram.contains("KaTeX_Main"))
         val math = page("\$x\$\n\n```mermaid\ngraph TD; A-->B\n```\n").html
         assertTrue(math.contains("KaTeX_Main"))
-        assertTrue(math.length < SMALL + Vendor.katexCss.length, "${math.length}")
+        assertTrue(math.length < SMALL + MathAssets.KATEX_STYLE.text().length, "${math.length}")
     }
 
     @Test

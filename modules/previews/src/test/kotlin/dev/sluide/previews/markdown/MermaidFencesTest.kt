@@ -41,7 +41,7 @@ class MermaidFencesTest {
         assertEquals(
             listOf(
                 PageAsset(
-                    "/dev/sluide/previews/vendor/mermaid/mermaid.min.js",
+                    "/dev/sluide/previews/markdown/vendor/mermaid/mermaid.min.js",
                     PageAsset.Kind.SCRIPT,
                     "sluide.renderDiagrams();",
                 ),

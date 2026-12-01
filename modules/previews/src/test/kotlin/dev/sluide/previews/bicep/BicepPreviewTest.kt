@@ -1,8 +1,9 @@
 package dev.sluide.previews.bicep
 
 import dev.sluide.fileviewers.BicepResourceGraph
+import dev.sluide.previews.markdown.MermaidAssets
 import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +30,10 @@ class BicepPreviewTest {
 
         assertNull(page.selectFirst("pre.mermaid"))
         assertEquals("No resources or modules in this file.", page.selectFirst("p.diagram-note")?.text())
-        assertTrue(page.select("script").none { Vendor.mermaidJs in it.data() }, "no Mermaid without a diagram")
+        assertTrue(
+            page.select("script").none { MermaidAssets.LIBRARY.text() in it.data() },
+            "no Mermaid without a diagram",
+        )
     }
 
     @Test

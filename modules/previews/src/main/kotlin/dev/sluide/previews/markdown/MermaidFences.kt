@@ -4,7 +4,6 @@ import dev.sluide.previews.preview.FenceBlock
 import dev.sluide.previews.preview.FenceRenderer
 import dev.sluide.previews.preview.FenceSession
 import dev.sluide.previews.preview.PageAsset
-import dev.sluide.previews.preview.Vendor
 import org.jsoup.nodes.DataNode
 import org.jsoup.nodes.Element
 import org.springframework.beans.factory.annotation.Autowired
@@ -51,7 +50,7 @@ internal class MermaidFences(
     /** Nothing to insert: the page's script draws the diagrams. */
     override fun insert(page: Element): List<String> = emptyList()
 
-    override fun assets(): List<PageAsset> = listOf(Vendor.MERMAID)
+    override fun assets(): List<PageAsset> = MermaidAssets.all
 
     /**
      * Replaces the diagrams in [page] by their drawings as [renderer] gives them (Mermaid's sanitised SVG in both themes,

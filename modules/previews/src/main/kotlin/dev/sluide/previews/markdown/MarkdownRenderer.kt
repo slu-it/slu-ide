@@ -8,7 +8,6 @@ import dev.sluide.previews.preview.FenceSessions
 import dev.sluide.previews.preview.LinkTarget
 import dev.sluide.previews.preview.PageAsset
 import dev.sluide.previews.preview.PreviewPage
-import dev.sluide.previews.preview.Vendor
 import dev.sluide.previews.preview.resolveLink
 import dev.sluide.previews.preview.writeHighlighted
 import org.commonmark.ext.autolink.AutolinkExtension
@@ -224,7 +223,7 @@ internal object MarkdownRenderer {
         assets: List<PageAsset> = emptyList(),
     ): String {
         if (standalone) {
-            val katex = if (body.selectFirst(".math-rendered") != null) listOf(Vendor.KATEX_STYLE) else emptyList()
+            val katex = if (body.selectFirst(".math-rendered") != null) listOf(MathAssets.KATEX_STYLE) else emptyList()
             return PreviewPage.standalone(
                 body,
                 assets + katex,
@@ -233,7 +232,7 @@ internal object MarkdownRenderer {
                 THEME_SCRIPT,
             )
         }
-        val math = if (body.selectFirst(".math") != null) listOf(Vendor.KATEX_STYLE, Vendor.KATEX) else emptyList()
+        val math = if (body.selectFirst(".math") != null) MathAssets.all else emptyList()
         return PreviewPage.render(body, dark, math + assets, textMarks, title, extraStyles)
     }
 

@@ -2,7 +2,7 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import kotlin.io.path.Path
 import kotlin.test.Test
@@ -23,7 +23,7 @@ class MermaidPreviewTest {
         assertTrue(diagram.hasAttr("data-errors"))
         assertEquals(source, diagram.attr("data-source"))
         assertEquals(source, diagram.wholeText())
-        assertTrue(Vendor.mermaidJs in page && "sluide.renderDiagrams()" in page)
+        assertTrue(MermaidAssets.LIBRARY.text() in page && "sluide.renderDiagrams()" in page)
         assertTrue(document.body().hasClass("mermaid-file") && document.body().hasClass("zoomable"))
         assertTrue(!document.body().hasClass("dark"))
         assertTrue(Jsoup.parse(MermaidPreview.render(source, dark = true)).body().hasClass("dark"))

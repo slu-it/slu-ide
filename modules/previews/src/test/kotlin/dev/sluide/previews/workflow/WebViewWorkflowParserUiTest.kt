@@ -184,6 +184,15 @@ class WebViewWorkflowParserUiTest {
     }
 
     @Test
+    fun `a parser of its own loads its own page with the bundled parser`() {
+        // Not the shared one, whose page an earlier test may have loaded already.
+        val json = mapper.readTree(WebViewWorkflowParser().parse("ci.yml", "on: push\njobs:\n  a:\n    runs-on: x\n"))
+
+        assertEquals(1, json.path("schema").asInt())
+        assertEquals(listOf("a"), json.jobIds())
+    }
+
+    @Test
     fun `the parser keeps answering after many calls`() {
         val text = WorkflowFiles.workflow("ci.yml").readText()
         repeat(300) { index ->

@@ -13,9 +13,9 @@ Facts were checked against the repository on 2026-11-07; items marked "unverifie
 | Kokoro models fp32/fp16/int8, voices file | release `model-files-v1.1` (model `v1.0`) | download on click | `modules/speech/src/main/kotlin/dev/sluide/speech/install/KokoroVariant.kt` | bytes + sha256 per file, same file |
 | Kokoro vocab | kokoro-onnx commit `46417b4` | bundled resource | `modules/speech/src/main/resources/dev/sluide/speech/kokoro/NOTICE-kokoro-onnx.txt` | commit id only |
 | Opus-MT models (Xenova) | per pair, commit per repo | download on click | `modules/translation/src/main/resources/dev/sluide/translation/opus-mt-catalog.tsv` | bytes + sha256 per file, same file |
-| KaTeX (+ woff fonts) | 0.18.9 | vendored | `modules/previews/src/main/resources/dev/sluide/previews/vendor/README.md` | npm sha512 in README |
+| KaTeX (+ woff fonts) | 0.18.9 | vendored | `modules/previews/src/main/resources/dev/sluide/previews/markdown/vendor/README.md` | npm sha512 in README |
 | Mermaid | 11.17.2 | vendored | same README | npm sha512 in README |
-| Workflow parser bundle | @actions/workflow-parser 0.3.61, esbuild 0.28.2 | built, vendored | `modules/previews/src/main/js/workflow-parser/package.json` + `package-lock.json` | lockfile `integrity`; bundle sha256 in vendor README |
+| Workflow parser bundle | @actions/workflow-parser 0.3.61, esbuild 0.28.2 | built, vendored | `modules/previews/src/main/js/workflow-parser/package.json` + `package-lock.json` | lockfile `integrity`; bundle sha256 in `.../previews/workflow/vendor/README.md` |
 | Simple Icons path data (postgresql, mariadb) | 14.0.0 | vendored | comment of `modules/databases/src/main/kotlin/dev/sluide/databases/ui/cards/DbIcons.kt` | sha256 of both SVGs in that comment |
 | Word Guess word lists | ENABLE2K, SCOWL commit `1e5b7d3`, german-wordlist commit `1071d87`, Leipzig news 2023 | bundled text | `modules/games/src/main/resources/dev/sluide/games/wordguess/NOTICE-word-lists.txt` | sha256 per source in that file |
 | Gradle wrapper | 9.8.1 | build tool | `gradle/wrapper/gradle-wrapper.properties`, vendored `gradle/wrapper/gradle-wrapper.jar` | `distributionSha256Sum`; jar: `gradle-<v>-wrapper.jar.sha256` |
@@ -67,14 +67,16 @@ its catalog sha256. Tests: `verify.sh :modules:translation TranslationSettingsPa
 with a downloaded pair.
 
 ## Preview libraries (vendored JavaScript)
-Folder `modules/previews/src/main/resources/dev/sluide/previews/vendor/`, loaded by `Vendor.kt`; its `README.md` is the
+Each library lies in the resource folder of the package that loads it, as a page asset (ADR 0203): Mermaid and KaTeX in
+`modules/previews/src/main/resources/dev/sluide/previews/markdown/vendor/` (`MermaidAssets.kt`, `MathAssets.kt`), the
+workflow parser in `.../previews/workflow/vendor/` (`WebViewWorkflowParser.kt`); each folder's `README.md` is the
 record.
 - Mermaid 11.17.2 (`dist/mermaid.min.js`), KaTeX 0.18.9 (`katex.min.js`, `katex.min.css`, `dist/fonts/*.woff`; woff2
   is not loaded from `data:` URIs by JavaFX WebKit). Source: npm registry tarballs; sha512 in the README table.
   Licence: MIT.
 - Workflow parser bundle `workflow-parser/workflow-parser.min.js`: built with esbuild 0.28.2 from
   @actions/workflow-parser and @actions/expressions 0.3.61 (MIT), yaml 2.9.1 (ISC), cronstrue 2.59.0 (MIT). Bundle
-  sha256 `856267e8...` in the README. `npm ci` checks each tarball against `package-lock.json`.
+  sha256 `856267e8...` in its README. `npm ci` checks each tarball against `package-lock.json`.
   Procedure: `modules/previews/src/main/js/workflow-parser/README.md`, "Updating versions".
 
 - Tests: `MermaidPreviewTest`, `MermaidPreviewUiTest` (Mermaid); `PreviewFileViewUiTest`, `ExportRendererUiTest` (KaTeX,
@@ -83,7 +85,7 @@ record.
 
 **Update (KaTeX and Mermaid).** `curl -s https://registry.npmjs.org/<pkg>/latest` gives `version` and `dist.integrity`;
 download `dist.tarball`, compare its sha512 (`openssl dgst -sha512 -binary f.tgz | base64`) with `dist.integrity`, copy
-exactly the files listed in `vendor/README.md`, copy the tarball's `LICENSE` into `vendor/katex` or `vendor/mermaid`,
+exactly the files listed in `markdown/vendor/README.md`, copy the tarball's `LICENSE` into `vendor/katex` or `vendor/mermaid`,
 confirm it is still permissive (MIT, ISC, Apache-2.0, BSD), update the README table including the licence column. Tests:
 `verify.sh :modules:previews MermaidPreviewUiTest PreviewFileViewUiTest ExportRendererUiTest` (the last two typeset with
 KaTeX). Real-app check: a Markdown file with a formula and a Mermaid diagram in the preview.

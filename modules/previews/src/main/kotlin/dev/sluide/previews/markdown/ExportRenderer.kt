@@ -2,7 +2,7 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.HtmlPage
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.text
 import javafx.application.Platform
 import javafx.beans.value.ChangeListener
 import javafx.concurrent.Worker
@@ -211,8 +211,8 @@ internal class WebViewExportRenderer(
         private fun JsonNode.string(): String? = if (isString) asString() else null
     }
 
-    private companion object {
-        val mapper: JsonMapper = JsonMapper.builder().build()
+    internal companion object {
+        private val mapper: JsonMapper = JsonMapper.builder().build()
 
         /**
          * The driver's page with the libraries it needs for [math] and [diagrams]; built for each call, since it is
@@ -223,13 +223,15 @@ internal class WebViewExportRenderer(
             diagrams: Boolean,
         ) = HtmlPage.render(
             dark = false,
+            // Mermaid measures some text (a sequence diagram's messages) in the page's font: the preview's, so that
+            // the export draws the diagram as the preview does.
             styles = listOf(HtmlPage.resource("/dev/sluide/previews/preview.css")),
             scripts = exportLibraries(math, diagrams) + DRIVER,
         ) {}
 
         // Reads the input from the bridge and answers through it: first the formulas as KaTeX's HTML (null: not
         // typeset), then each diagram, drawn in both themes or with Mermaid's error.
-        const val DRIVER =
+        private const val DRIVER =
             """
 async function sluideExportRender() {
     try {
@@ -290,4 +292,7 @@ internal fun exportRendering(
 internal fun exportLibraries(
     math: Boolean,
     diagrams: Boolean,
-): List<String> = listOfNotNull(Vendor.katexJs.takeIf { math }, Vendor.mermaidJs.takeIf { diagrams })
+): List<String> {
+    val libraries = listOfNotNull(MathAssets.KATEX.takeIf { math }, MermaidAssets.LIBRARY.takeIf { diagrams })
+    return libraries.map { it.text() }
+}

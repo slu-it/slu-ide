@@ -3,7 +3,8 @@ package dev.sluide.previews.workflow
 import dev.sluide.githubactions.WorkflowParser
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.HtmlPage
-import dev.sluide.previews.preview.Vendor
+import dev.sluide.previews.preview.PageAsset
+import dev.sluide.previews.preview.text
 import javafx.application.Platform
 import javafx.beans.value.ChangeListener
 import javafx.concurrent.Worker
@@ -22,7 +23,7 @@ import java.util.concurrent.TimeoutException
 private val log = System.getLogger(WebViewWorkflowParser::class.java.name)
 
 /**
- * Runs GitHub's workflow parser, bundled with our entry ([Vendor.workflowParserJs], ADR 0075), in a hidden [WebEngine]
+ * Runs GitHub's workflow parser, bundled with our entry ([PARSER], ADR 0075), in a hidden [WebEngine]
  * of its own: no `WebView`, a page holding nothing but the bundle, created on the FX thread when first needed and kept
  * for the next calls.
  *
@@ -142,7 +143,7 @@ internal class WebViewWorkflowParser(
             engine.isJavaScriptEnabled = true
             engine.loadWorker.stateProperty().addListener(listener)
             engine.loadPage(
-                HtmlPage.render(dark = false, styles = emptyList(), scripts = listOf(Vendor.workflowParserJs)) {},
+                HtmlPage.render(dark = false, styles = emptyList(), scripts = listOf(PARSER.text())) {},
             )
         }
 
@@ -176,5 +177,15 @@ internal class WebViewWorkflowParser(
     companion object {
         /** The parser of every workflow view; its engine is created when the first workflow is parsed. */
         val shared = WebViewWorkflowParser()
+
+        /**
+         * GitHub's workflow parser with our entry (`sluideWorkflowParser`), built from `src/main/js/workflow-parser`
+         * into `workflow/vendor` (versions in its `README.md`).
+         */
+        val PARSER =
+            PageAsset(
+                "/dev/sluide/previews/workflow/vendor/workflow-parser/workflow-parser.min.js",
+                PageAsset.Kind.SCRIPT,
+            )
     }
 }

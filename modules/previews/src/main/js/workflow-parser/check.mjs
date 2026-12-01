@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const bundle = join(here, "../../resources/dev/sluide/previews/vendor/workflow-parser/workflow-parser.min.js");
+const bundle = join(here, "../../resources/dev/sluide/previews/workflow/vendor/workflow-parser/workflow-parser.min.js");
 const args = process.argv.slice(2);
 const compare = args.includes("--compare");
 let files = args.filter(a => a !== "--compare");
