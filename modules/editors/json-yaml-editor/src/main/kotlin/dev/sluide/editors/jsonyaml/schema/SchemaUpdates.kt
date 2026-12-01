@@ -25,8 +25,8 @@ class SchemaUpdates(
     /** Whether an update of this window runs; the menu item is disabled meanwhile. */
     val running: ReadOnlyBooleanProperty = runningWrapper.readOnlyProperty
 
-    /** Shows the message of a finished update to the user; tests replace it, since an `Alert` blocks. */
-    var showResult: (Window?, String) -> Unit = { owner, message ->
+    /** Shows the message of a finished update to the user; tests replace it through `testShowResult`, since an `Alert` blocks. */
+    internal var showResult: (Window?, String) -> Unit = { owner, message ->
         Alert(Alert.AlertType.INFORMATION)
             .apply {
                 initOwner(owner)

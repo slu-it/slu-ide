@@ -4,6 +4,7 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
 import dev.sluide.editors.jsonyaml.schema.testInMemorySchemaChoices
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
+import dev.sluide.editors.jsonyaml.schema.testShowResult
 import dev.sluide.ide.MainWindowUiFixture
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
@@ -91,7 +92,7 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
         eventually(robot) { assertTrue(robot.lookup(".code-area").queryAllAs(CodeArea::class.java).size == 1) }
         WaitForAsyncUtils
             .asyncFx {
-                jsonYamls.single().schemaUpdates.showResult = { _, message ->
+                jsonYamls.single().schemaUpdates.testShowResult = { _, message ->
                     messages += message
                     shown.countDown()
                 }
@@ -124,7 +125,7 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
         val messages = CopyOnWriteArrayList<String>()
         robot.interact { projectService.open(project) }
         WaitForAsyncUtils
-            .asyncFx { jsonYamls.single().schemaUpdates.showResult = { _, message -> messages += message } }
+            .asyncFx { jsonYamls.single().schemaUpdates.testShowResult = { _, message -> messages += message } }
             .get()
         eventually(robot) { assertEquals("Update Downloaded Schemas", item(robot).text) }
         val update = item(robot)

@@ -53,7 +53,7 @@ class JsonYamlContribution(
     backgroundTasks: BackgroundTasks,
 ) : IntelligenceContribution {
     /** Opens the copies of Open Schema read-only; the window adds it to its code editors' extensions. */
-    val schemaCopyExtension: CodeEditorExtension = SchemaCopyExtension(jsonSchemas.copies)
+    private val schemaCopyExtension: CodeEditorExtension = SchemaCopyExtension(jsonSchemas.copies)
 
     /** Code → Update Downloaded Schemas of the window. */
     val schemaUpdates = SchemaUpdates(jsonSchemas, backgroundTasks)

@@ -8,6 +8,7 @@ import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaRef
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.projectdata.ProjectDataStore
+import javafx.stage.Window
 
 /*
  * What the wiring tests of other modules need of the module's internals: the factories and getters below. The classes
@@ -50,3 +51,10 @@ val testJsonFormatSource: FormatSource get() = jsonFormatSource
 
 /** The format source of YAML editors. */
 val testYamlFormatSource: FormatSource get() = yamlFormatSource
+
+/** Replaces how the message of a finished update shows (the real one is an `Alert`, which blocks). */
+var SchemaUpdates.testShowResult: (Window?, String) -> Unit
+    get() = showResult
+    set(value) {
+        showResult = value
+    }
