@@ -1,6 +1,6 @@
 package dev.sluide.previews.image
 
-import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.imagelimits.TestImages
 import dev.sluide.previews.press
 import dev.sluide.previews.preview.PreviewFileView

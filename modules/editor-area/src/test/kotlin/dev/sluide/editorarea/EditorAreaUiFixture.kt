@@ -1,12 +1,12 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewer
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.TextDiff
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.settings.FontSettings

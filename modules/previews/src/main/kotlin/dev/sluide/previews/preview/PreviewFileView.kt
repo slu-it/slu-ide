@@ -1,15 +1,15 @@
 package dev.sluide.previews.preview
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.DiskContent
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileContent
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.FocusWhenShown
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.DiskContent
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TextDiff
 import dev.sluide.textediting.CommentSyntax
 import javafx.application.ColorScheme
 import javafx.application.Platform

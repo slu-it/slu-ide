@@ -1,8 +1,8 @@
 package dev.sluide.translation.editor
 
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.translation.MAX_READ_BYTES
 import dev.sluide.translation.isMarkdownName
 import javafx.scene.control.MenuItem

@@ -1,8 +1,8 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.TextEditableView
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.TextEditableView
 import java.nio.file.Path
 
 /**

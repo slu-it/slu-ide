@@ -13,7 +13,7 @@ javafx {
 dependencies {
     // Deliberate module API dependency: EncryptedFileViewer is a public ExtensionFileViewer whose view shows the inner
     // type's view from FileViewers.contentViewerFor over decrypted FileContent (ADR 0162).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: unlocking runs Argon2 on a logged thread (NamedThreads, ADR 0060).
     implementation(project(":modules:background-tasks"))
     // Argon2id derives the key of a password slot (ADR 0162); the JDK has no Argon2.
@@ -32,4 +32,9 @@ dependencies {
     testImplementation(project(":modules:previews"))
     // The tests read the inner views' RichTextFX areas.
     testImplementation(libs.richtextfx)
+
+    // Test-only dependency: the tests build the registry of all languages, with the highlighters the viewers add.
+    testImplementation(project(":modules:file-viewers"))
+    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

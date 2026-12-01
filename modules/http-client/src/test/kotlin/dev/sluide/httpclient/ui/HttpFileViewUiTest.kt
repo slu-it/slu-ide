@@ -1,8 +1,8 @@
 package dev.sluide.httpclient.ui
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.HttpFileViewer
 import dev.sluide.httpclient.TestHighlighters

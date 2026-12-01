@@ -11,7 +11,7 @@ import dev.sluide.codereview.ReviewFileContent
 import dev.sluide.codereview.ReviewRevision
 import dev.sluide.codereview.ReviewScope
 import dev.sluide.codereview.ReviewSource
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import dev.sluide.git.GitCancellation
 import dev.sluide.git.GitChange
 import dev.sluide.git.GitChangedFile

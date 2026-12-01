@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence
 
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.FileView
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.FileView
 import java.nio.file.Path
 
 /**

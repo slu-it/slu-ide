@@ -1,11 +1,11 @@
 package dev.sluide.httpclient
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.SourceFileViewer
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.SourceFileViewer
 import dev.sluide.httpclient.env.EnvironmentFiles
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

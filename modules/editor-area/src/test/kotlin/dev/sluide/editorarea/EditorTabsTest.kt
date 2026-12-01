@@ -1,9 +1,9 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.DiffFileView
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.DiffFileView
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.TextDiff
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.collections.ListChangeListener

@@ -33,7 +33,7 @@ dependencies {
     implementation(project(":modules:child-processes"))
     // Deliberate module API dependency: JShellFileViewer is a public SourceFileViewer, ExtensionFileViewer showing a
     // CodeEditor beside the transcript (ADR 0191, as shell-scripts, ADR 0089).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // The toolbar's icons: Material Design Icons, like the shell scripts' (ADR 0012).
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)

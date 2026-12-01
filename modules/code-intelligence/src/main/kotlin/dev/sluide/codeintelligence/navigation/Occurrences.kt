@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.navigation
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.ui.fxDelay
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import dev.sluide.languageservers.RequestSlot
 import org.eclipse.lsp4j.DocumentHighlight
 import org.eclipse.lsp4j.DocumentHighlightKind

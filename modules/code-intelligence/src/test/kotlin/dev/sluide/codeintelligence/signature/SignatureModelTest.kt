@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.signature
 import dev.sluide.codeintelligence.BoundEditor
 import dev.sluide.codeintelligence.FeatureServer
 import dev.sluide.codeintelligence.awaitTrue
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.TextChange
 import dev.sluide.languageservers.ServerState
 import org.eclipse.lsp4j.ParameterInformation
 import org.eclipse.lsp4j.SignatureHelp

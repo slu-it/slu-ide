@@ -1,6 +1,6 @@
 package dev.sluide.games.sudoku.ui
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.ui.GameZoomControls
 import dev.sluide.games.sudoku.Level
 import dev.sluide.games.sudoku.SudokuSize

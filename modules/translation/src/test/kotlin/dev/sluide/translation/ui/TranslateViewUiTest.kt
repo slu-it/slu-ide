@@ -1,6 +1,6 @@
 package dev.sluide.translation.ui
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.localmodels.InstallState
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.translation.TranslationPreferences

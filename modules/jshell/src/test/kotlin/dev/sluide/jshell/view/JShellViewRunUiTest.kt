@@ -1,8 +1,8 @@
 package dev.sluide.jshell.view
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.SplitMode
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.jshell.FakeAgent
 import dev.sluide.jshell.JShellFileViewer
 import javafx.event.Event

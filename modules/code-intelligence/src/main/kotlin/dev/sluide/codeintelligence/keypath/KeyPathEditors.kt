@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.keypath
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /**
  * The key paths of each editor a key path source is attached to (ADR 0197), for the features that act on them (copy,

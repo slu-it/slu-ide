@@ -166,7 +166,7 @@ class JShellViewJdkUiTest : JShellViewUiFixture() {
         val wrap = fx { editorOf.softWrapButton }
 
         assertTrue(fx { wrap.isVisible && wrap.isManaged })
-        robot.interact { view.split.mode.set(dev.sluide.fileviewers.SplitMode.OTHER) }
+        robot.interact { view.split.mode.set(dev.sluide.editors.core.SplitMode.OTHER) }
         assertTrue(fx { !wrap.isVisible && !wrap.isManaged })
     }
 

@@ -8,8 +8,8 @@ import dev.sluide.codereview.list.ReviewDiffView
 import dev.sluide.codereview.model.ExpandDirection
 import dev.sluide.codereview.model.ReviewLayout
 import dev.sluide.codereview.model.ReviewRow
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewers
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings

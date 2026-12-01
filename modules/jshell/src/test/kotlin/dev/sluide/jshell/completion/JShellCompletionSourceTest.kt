@@ -2,9 +2,9 @@ package dev.sluide.jshell.completion
 
 import dev.sluide.codeintelligence.SourceCompletion
 import dev.sluide.codeintelligence.SourceCompletions
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FileView
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileView
 import dev.sluide.jshell.Completions
 import dev.sluide.jshell.JShellFileView
 import javafx.beans.property.SimpleObjectProperty

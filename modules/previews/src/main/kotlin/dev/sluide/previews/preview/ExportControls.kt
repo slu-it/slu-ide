@@ -2,9 +2,9 @@ package dev.sluide.previews.preview
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.FileContent
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.Platform
 import javafx.geometry.Insets
 import javafx.scene.control.Alert

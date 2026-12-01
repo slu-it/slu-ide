@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.navigation
 
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration

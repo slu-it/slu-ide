@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.workspace
 import dev.sluide.codeintelligence.InstallPrompts
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.languageservers.EnvironmentProblem
 import javafx.collections.ObservableSet
 import javafx.geometry.Pos

@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.completion
 
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.TextChange
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource

@@ -1,6 +1,6 @@
 package dev.sluide.ebooks.view
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.speech.ReadAloud
 import dev.sluide.speech.ReadAloudControls
 import dev.sluide.speech.ReadAloudSurface

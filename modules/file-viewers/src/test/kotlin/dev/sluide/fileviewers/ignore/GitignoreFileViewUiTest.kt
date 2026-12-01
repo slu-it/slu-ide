@@ -1,15 +1,20 @@
 package dev.sluide.fileviewers.ignore
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.code.CodeFileViewer
+import dev.sluide.editors.core.code.CodeViewDriver
+import dev.sluide.editors.core.code.GUTTER_STYLE
+import dev.sluide.editors.core.code.codeView
+import dev.sluide.editors.core.code.isCodeView
 import dev.sluide.fileviewers.IgnoreFileEffects
 import dev.sluide.fileviewers.IgnoreLineEffect
 import dev.sluide.fileviewers.IgnoreRuleEffects
-import dev.sluide.fileviewers.WrappingToolbar
-import dev.sluide.fileviewers.code.CodeView
-import dev.sluide.fileviewers.code.Gutter
 import dev.sluide.fileviewers.languages.IgnoreFileViewer
+import dev.sluide.textediting.CommentSyntax
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Label
@@ -102,7 +107,7 @@ class GitignoreFileViewUiTest {
     private fun dotNodes(robot: FxRobot): Map<String, Node> {
         WaitForAsyncUtils.waitForFxEvents()
         return robot
-            .lookup(".${Gutter.GUTTER_STYLE}")
+            .lookup(".$GUTTER_STYLE")
             .queryAllAs(HBox::class.java)
             .mapNotNull { row ->
                 val dot =
@@ -119,7 +124,7 @@ class GitignoreFileViewUiTest {
 
     @Test
     fun `dots show the effect of each pattern line, none for comments and blanks`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as CodeView
+        val view = open(".gitignore", robot).codeView()
         assertEquals(
             mapOf("2" to "ignore-rule-active", "4" to "ignore-rule-tracked", "5" to "ignore-rule-none"),
             kinds(robot),
@@ -143,20 +148,20 @@ class GitignoreFileViewUiTest {
     @Test
     fun `other ignore files stay plain code views`(robot: FxRobot) {
         val view = open(".dockerignore", robot)
-        assertTrue(view is CodeView)
+        assertTrue(view.isCodeView())
         assertTrue(dotNodes(robot).isEmpty())
     }
 
     @Test
     fun `an edited line loses its dot`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as CodeView
+        val view = open(".gitignore", robot).codeView()
         robot.interact { view.area.insertText(view.area.getAbsolutePosition(1, 5), "s") }
         assertEquals(mapOf("4" to "ignore-rule-tracked", "5" to "ignore-rule-none"), kinds(robot))
     }
 
     @Test
     fun `saving looks the effects up again`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as CodeView
+        val view = open(".gitignore", robot).codeView()
         val before = lookups
         robot.interact {
             view.area.appendText("more\n")
@@ -167,7 +172,7 @@ class GitignoreFileViewUiTest {
 
     @Test
     fun `renamed away from gitignore the view keeps its text and loses its dots`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as CodeView
+        val view = open(".gitignore", robot).codeView()
         robot.interact { view.area.appendText("more\n") }
         var moved = false
         robot.interact { moved = view.moved(dir.resolve("notes.txt")) }
@@ -180,24 +185,23 @@ class GitignoreFileViewUiTest {
     fun `replacing all of many matches shifts the dots once`(robot: FxRobot) {
         val file = dir.resolve(".gitignore").apply { writeText((1..50).joinToString("") { "build$it/\n" }) }
         var told = 0
-        val viewer = IgnoreFileViewer()
-        val view =
-            WaitForAsyncUtils
-                .asyncFx<CodeView> {
-                    CodeView(file, viewer.sourceHighlighter, viewer.comment, viewer.defaultIndent, ownToolbar = true)
-                        .also { view ->
-                            // Counts how often the dots are told of a change of the text.
-                            val counting =
-                                object : ExtensibleCodeEditor by view.extensible {
-                                    override fun onTextChanged(action: () -> Unit): Subscription =
-                                        view.extensible.onTextChanged {
-                                            told++
-                                            action()
-                                        }
+        // The gitignore viewer, with the dots told of the text through a counting wrapper of the editor.
+        val viewer =
+            object : CodeFileViewer(setOf("gitignore"), CoreHighlighters.ignoreFile, CommentSyntax.HASH) {
+                override fun extend(editor: ExtensibleCodeEditor): AutoCloseable {
+                    // Counts how often the dots are told of a change of the text.
+                    val counting =
+                        object : ExtensibleCodeEditor by editor {
+                            override fun onTextChanged(action: () -> Unit): Subscription =
+                                editor.onTextChanged {
+                                    told++
+                                    action()
                                 }
-                            view.closeOnDispose(GitignoreDots(counting))
                         }
-                }.get()
+                    return GitignoreDots(counting)
+                }
+            }
+        val view = WaitForAsyncUtils.asyncFx<CodeViewDriver> { viewer.open(file).codeView() }.get()
         robot.interact { container.children.setAll(view.node) }
 
         robot.interact {

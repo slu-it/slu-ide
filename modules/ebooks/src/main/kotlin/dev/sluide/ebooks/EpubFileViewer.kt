@@ -8,8 +8,8 @@ import dev.sluide.ebooks.view.EpubViewConfig
 import dev.sluide.ebooks.view.ProjectDataPositionStore
 import dev.sluide.ebooks.view.ReaderReadAloud
 import dev.sluide.ebooks.view.ReaderSearch
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileView
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileView
 import dev.sluide.projectdata.ProjectDataStore
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component

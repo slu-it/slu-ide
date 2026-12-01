@@ -8,7 +8,7 @@ import dev.sluide.codeintelligence.KeyPathSource
 import dev.sluide.codeintelligence.binding.SourcePosition
 import dev.sluide.codeintelligence.ui.CaretNote
 import dev.sluide.codeintelligence.ui.fxDelay
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.control.ContextMenu

@@ -10,7 +10,7 @@ import dev.sluide.codeintelligence.HoverSourceEntry
 import dev.sluide.codeintelligence.KeyPathSourceEntry
 import dev.sluide.codeintelligence.StatusSourceEntry
 import dev.sluide.codeintelligence.SymbolSourceEntry
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.languageservers.LanguageServers
 import dev.sluide.textediting.TextPosition
 import java.nio.file.Path

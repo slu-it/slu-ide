@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import java.util.concurrent.CompletableFuture
 
 /**

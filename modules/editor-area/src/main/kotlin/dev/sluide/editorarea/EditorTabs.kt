@@ -1,9 +1,9 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.ConstantValue
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewer
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ConstantValue
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.ViewActivity
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper

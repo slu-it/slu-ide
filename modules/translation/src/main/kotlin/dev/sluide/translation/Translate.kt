@@ -3,7 +3,7 @@ package dev.sluide.translation
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.CodeEditorExtension
+import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.localmodels.ModelInstaller
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings

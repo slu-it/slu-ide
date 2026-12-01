@@ -6,9 +6,9 @@ import dev.sluide.codereview.model.ReviewLine
 import dev.sluide.codereview.model.ReviewLineSource
 import dev.sluide.codereview.model.ReviewRow
 import dev.sluide.codereview.model.ReviewSide
+import dev.sluide.editors.core.DiffKind
 import dev.sluide.fileicons.fileIconFor
 import dev.sluide.fileicons.show
-import dev.sluide.fileviewers.DiffKind
 import javafx.geometry.Orientation
 import javafx.geometry.Pos
 import javafx.scene.Node

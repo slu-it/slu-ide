@@ -5,7 +5,7 @@ import dev.sluide.codeintelligence.SourceSymbol
 import dev.sluide.codeintelligence.rename.RenameView
 import dev.sluide.codeintelligence.rename.caretAfterRename
 import dev.sluide.codeintelligence.rename.wantedName
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 private val log = System.getLogger(SourceRename::class.java.name)
 

@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.semantic
 
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import org.eclipse.lsp4j.SemanticTokensLegend
 import org.eclipse.lsp4j.jsonrpc.json.MessageJsonHandler
 import org.junit.jupiter.api.Test

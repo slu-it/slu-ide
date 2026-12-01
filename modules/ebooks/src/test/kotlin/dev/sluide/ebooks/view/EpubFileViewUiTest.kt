@@ -4,7 +4,7 @@ import dev.sluide.ebooks.TestChapter
 import dev.sluide.ebooks.TestEpub
 import dev.sluide.ebooks.TestToc
 import dev.sluide.ebooks.TocItem
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.application.ColorScheme
 import javafx.event.Event

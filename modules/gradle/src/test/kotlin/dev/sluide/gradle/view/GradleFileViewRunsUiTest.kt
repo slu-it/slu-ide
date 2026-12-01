@@ -1,6 +1,6 @@
 package dev.sluide.gradle.view
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.ListView

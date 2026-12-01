@@ -1,10 +1,10 @@
 package dev.sluide.encryptedfiles.ui
 
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewers
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component

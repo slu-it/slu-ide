@@ -12,7 +12,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the editor asks the file viewers for the view of a file.
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module API dependency: open files are watched for changes on disk (ADR 0006).
     api(project(":modules:file-watcher"))
     // Deliberate module API dependency: file views use the editor font from the settings (ADR 0008).
@@ -27,4 +27,9 @@ dependencies {
     testImplementation(project(":modules:previews"))
     // Diff views are RichTextFX code areas; the tests read their text.
     testImplementation(libs.richtextfx)
+
+    // Test-only dependency: the tests open files in the language viewers (Python, env) and build the registry of all languages.
+    testImplementation(project(":modules:file-viewers"))
+    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

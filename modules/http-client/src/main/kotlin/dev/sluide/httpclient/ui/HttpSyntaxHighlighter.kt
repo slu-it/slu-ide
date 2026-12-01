@@ -1,8 +1,8 @@
 package dev.sluide.httpclient.ui
 
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle
 import dev.sluide.httpclient.parse.HttpFile
 import dev.sluide.httpclient.parse.HttpFileParser
 import dev.sluide.httpclient.parse.LineKind

@@ -1,8 +1,8 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle
 import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertEquals

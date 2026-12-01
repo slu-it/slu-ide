@@ -25,6 +25,8 @@ dependencies {
     // Deliberate module dependency: the soft wrap switch of the editors is kept in the shared data file; SoftWrap takes
     // the ProjectDataStore (ADR 0101, ADR 0130).
     implementation(project(":modules:project-data"))
+    // Deliberate module API dependency: EditorSettingsPage is a SettingsPage (ADR 0008, ADR 0067).
+    api(project(":modules:settings"))
     // Deliberate module dependency: library code opens read-only (ADR 0150).
     implementation(project(":modules:library-code"))
     // Code views: RichTextFX renders, RSyntaxTextArea only provides its lexers (ADR 0005).
@@ -34,8 +36,14 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
-    // The fixtures build the registry with Spring, like the app does.
+    // The fixtures build the registry with Spring (from the Spring Boot BOM, like the main code) and assert with
+    // kotlin.test, like the tests that use Highlighted.
+    testFixturesImplementation(platform(libs.spring.boot.dependencies))
     testFixturesImplementation(libs.spring.context)
+    testFixturesImplementation(libs.kotlin.test.junit5)
+    testFixturesImplementation(libs.testfx.core)
+    // CodeViewDriver gives the tests of the language viewers the text area of the code view.
+    testFixturesImplementation(libs.richtextfx)
 
     // Generic test helpers: LogCapture (ADR 0186).
     testImplementation(project(":modules:test-support"))

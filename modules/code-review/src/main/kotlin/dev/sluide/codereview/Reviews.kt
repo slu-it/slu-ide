@@ -5,7 +5,7 @@ import dev.sluide.codereview.window.ReviewActions
 import dev.sluide.codereview.window.ReviewPrefs
 import dev.sluide.codereview.window.ReviewWindow
 import dev.sluide.codereview.window.reviewWindowBounds
-import dev.sluide.fileviewers.FileViewers
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
 import javafx.geometry.Rectangle2D

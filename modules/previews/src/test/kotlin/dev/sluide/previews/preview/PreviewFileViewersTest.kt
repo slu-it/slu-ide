@@ -1,6 +1,6 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer

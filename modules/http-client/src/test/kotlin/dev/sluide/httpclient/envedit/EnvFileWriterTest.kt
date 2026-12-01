@@ -1,6 +1,6 @@
 package dev.sluide.httpclient.envedit
 
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.httpclient.env.EnvironmentFiles
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI

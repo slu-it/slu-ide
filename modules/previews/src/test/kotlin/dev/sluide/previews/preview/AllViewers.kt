@@ -1,19 +1,19 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewer
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.SoftWrap
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.SoftWrap
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.ClassPathBeanDefinitionScanner
 import org.springframework.core.type.filter.AssignableTypeFilter
 import org.springframework.core.type.filter.RegexPatternTypeFilter
 import java.nio.file.Path
 
-/** The packages whose viewers the application's component scan finds: those of the core and of the previews. */
-private val VIEWER_PACKAGES = arrayOf("dev.sluide.fileviewers", "dev.sluide.previews")
+/** The packages whose viewers the application's component scan finds: the editor core, language viewers, previews. */
+private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors.core", "dev.sluide.fileviewers", "dev.sluide.previews")
 
-private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.fileviewers\\.(library|settings)\\..*").toPattern()
+private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.editors\\.core\\.(library|settings)\\..*").toPattern()
 
 /**
  * Every viewer bean, found by a component scan as in the application, so that the core's viewers need no import here.

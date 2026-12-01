@@ -1,12 +1,12 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.ContentFileViewer
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileContent
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.SourceFileViewer
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.isTextFile
+import dev.sluide.editors.core.ContentFileViewer
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.SourceFileViewer
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.isTextFile
 import dev.sluide.textediting.CommentSyntax
 import java.nio.file.Files
 import java.nio.file.Path

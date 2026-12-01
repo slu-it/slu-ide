@@ -13,6 +13,9 @@ javafx {
 dependencies {
     // Deliberate module API dependency: a game is shown as an EditorTab (ADR 0110).
     api(project(":modules:editor-area"))
+    // Deliberate module dependency: the game views use the editors' shared pieces FocusWhenShown (focus once shown) and
+    // WrappingToolbar (their toolbars); no public signature has its types.
+    implementation(project(":modules:editors:editor-core"))
     // Deliberate module dependency: the best times and the last board size are kept in the shared data file (field
     // `minesweeper`, ADR 0101).
     implementation(project(":modules:project-data"))

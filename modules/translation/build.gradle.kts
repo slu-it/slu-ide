@@ -15,7 +15,7 @@ dependencies {
     api(project(":modules:editor-area"))
     // Deliberate module API dependency: both sides are TextEditors, and "Translate" joins the code editors' context
     // menu as a CodeEditorExtension (ADR 0108, ADR 0126).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: Settings → Translation is a settings page; the sides use the editor font.
     implementation(project(":modules:settings"))
     // Deliberate module dependency: model downloads are background tasks; translation runs on logged named threads

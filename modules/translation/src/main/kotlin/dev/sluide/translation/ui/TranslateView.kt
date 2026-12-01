@@ -1,7 +1,7 @@
 package dev.sluide.translation.ui
 
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.translation.session.TranslateModel
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue

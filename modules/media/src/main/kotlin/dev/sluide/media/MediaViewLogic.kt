@@ -1,6 +1,6 @@
 package dev.sluide.media
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import javafx.util.Duration
 import java.nio.file.attribute.FileTime
 

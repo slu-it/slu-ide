@@ -6,7 +6,7 @@ import dev.sluide.codereview.ReviewException
 import dev.sluide.codereview.ReviewFileContent
 import dev.sluide.codereview.ReviewRevision
 import dev.sluide.codereview.ReviewScope
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import dev.sluide.git.GitPulls
 import dev.sluide.git.GitRebases
 import dev.sluide.git.GitReviews

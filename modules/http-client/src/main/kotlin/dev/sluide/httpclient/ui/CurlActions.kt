@@ -2,8 +2,8 @@ package dev.sluide.httpclient.ui
 
 import dev.sluide.converting.ReadResult
 import dev.sluide.converting.WriteResult
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.EditorMenuTarget
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.curl.CopiedCommand
 import dev.sluide.httpclient.curl.CurlCopy

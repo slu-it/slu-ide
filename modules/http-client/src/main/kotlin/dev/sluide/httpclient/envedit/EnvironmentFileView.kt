@@ -1,11 +1,11 @@
 package dev.sluide.httpclient.envedit
 
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.TextEditableView
-import dev.sluide.fileviewers.WrappingToolbar
-import dev.sluide.fileviewers.readTextFile
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.readTextFile
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.problemSummary
 import javafx.animation.PauseTransition

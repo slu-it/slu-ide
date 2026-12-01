@@ -20,6 +20,8 @@ springBoot {
 dependencies {
     implementation(libs.spring.boot.starter)
     implementation(project(":modules:file-explorer"))
+    // The editors' base: MainWindow and the diff and compare tabs use FileViewers, the code views and the diff views.
+    implementation(project(":modules:editors:editor-core"))
     implementation(project(":modules:file-viewers"))
     // Needed only for the Spring beans: the previews are FileViewers found by component scan (ADR 0069).
     implementation(project(":modules:previews"))
@@ -124,6 +126,8 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // File views are RichTextFX code areas; the tests read their text.
     testImplementation(libs.richtextfx)
+    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // The Navigate menu's test binds a Python editor to an in-process fake language server.
     testImplementation(testFixtures(project(":modules:language-servers")))
     // The JShell wiring's test runs sessions on the module's fake agent, replaying its recordings.

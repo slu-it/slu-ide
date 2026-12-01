@@ -4,7 +4,7 @@ import dev.sluide.codeintelligence.edits.PlannedEdit
 import dev.sluide.codeintelligence.edits.WorkspaceEditResult
 import dev.sluide.codeintelligence.edits.planOf
 import dev.sluide.codeintelligence.navigation.shownPath
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import org.eclipse.lsp4j.PrepareRenameDefaultBehavior
 import org.eclipse.lsp4j.PrepareRenameResult
 import org.eclipse.lsp4j.Range

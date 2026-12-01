@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.diagnostics
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.Node
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.Region

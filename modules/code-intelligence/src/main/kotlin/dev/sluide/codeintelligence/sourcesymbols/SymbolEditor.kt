@@ -4,7 +4,7 @@ import dev.sluide.codeintelligence.SourceRenameResult
 import dev.sluide.codeintelligence.SourceSymbol
 import dev.sluide.codeintelligence.SymbolSource
 import dev.sluide.codeintelligence.binding.SourcePosition
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.textediting.TextPosition
 import java.nio.file.Path
 import java.util.concurrent.Executor

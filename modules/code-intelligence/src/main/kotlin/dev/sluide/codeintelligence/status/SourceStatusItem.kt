@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.status
 import dev.sluide.codeintelligence.SourceBanner
 import dev.sluide.codeintelligence.SourceStatus
 import dev.sluide.codeintelligence.StatusAction
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.geometry.Pos
 import javafx.scene.control.Button
 import javafx.scene.control.ContextMenu

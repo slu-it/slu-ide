@@ -1,6 +1,6 @@
 package dev.sluide.fileviewers.ignore
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.fileviewers.IgnoreRuleEffects
 import javafx.scene.Node
 import javafx.scene.control.Tooltip

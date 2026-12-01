@@ -1,6 +1,6 @@
 package dev.sluide.games.sudoku.ui
 
-import dev.sluide.fileviewers.FocusWhenShown
+import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.formatTime

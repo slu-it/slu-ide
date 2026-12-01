@@ -1,7 +1,7 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.previews.preview.FenceSessions
 import dev.sluide.previews.preview.MarkdownRendering

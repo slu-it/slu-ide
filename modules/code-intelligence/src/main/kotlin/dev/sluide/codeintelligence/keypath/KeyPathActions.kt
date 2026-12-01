@@ -4,7 +4,7 @@ import dev.sluide.codeintelligence.COPY_KEY_PATH_KEYS
 import dev.sluide.codeintelligence.GO_TO_KEY_PATH_KEYS
 import dev.sluide.codeintelligence.KeyPathLookup
 import dev.sluide.codeintelligence.KeyPathPlace
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.Node
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem

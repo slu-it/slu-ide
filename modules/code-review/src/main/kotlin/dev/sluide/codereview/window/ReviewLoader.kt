@@ -17,7 +17,7 @@ import dev.sluide.codereview.model.ReviewSelection
 import dev.sluide.codereview.model.prepareFile
 import dev.sluide.codereview.model.range
 import dev.sluide.codereview.model.treeOrder
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper

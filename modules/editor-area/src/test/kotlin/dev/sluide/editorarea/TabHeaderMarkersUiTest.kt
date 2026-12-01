@@ -1,6 +1,6 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.scene.Node

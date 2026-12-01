@@ -1,7 +1,10 @@
 package dev.sluide.fileviewers
 
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.code.CodeFileViewer
 import dev.sluide.fileviewers.bicep.BicepParamFileViewer
-import dev.sluide.fileviewers.code.CodeFileViewer
 import dev.sluide.fileviewers.languages.AssemblerFileViewer
 import dev.sluide.fileviewers.languages.BatchFileViewer
 import dev.sluide.fileviewers.languages.CFileViewer

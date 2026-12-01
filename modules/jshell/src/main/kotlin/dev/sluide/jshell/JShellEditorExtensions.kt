@@ -1,6 +1,6 @@
 package dev.sluide.jshell
 
-import dev.sluide.fileviewers.CodeEditorExtension
+import dev.sluide.editors.core.CodeEditorExtension
 import javafx.scene.control.MenuItem
 import kotlin.io.path.extension
 

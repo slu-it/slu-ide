@@ -1,8 +1,8 @@
 package dev.sluide.ide.git
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.TextDiff
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.git.GitStatus
 import dev.sluide.git.GitStatusService

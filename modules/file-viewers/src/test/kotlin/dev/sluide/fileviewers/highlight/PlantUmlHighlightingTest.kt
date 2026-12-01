@@ -1,7 +1,8 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.editors.core.TokenStyle
+import dev.sluide.editors.core.highlight.Highlighted
 import dev.sluide.fileviewers.TestHighlighters
-import dev.sluide.fileviewers.TokenStyle
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource

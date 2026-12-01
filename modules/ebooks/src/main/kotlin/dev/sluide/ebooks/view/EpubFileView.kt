@@ -2,10 +2,10 @@ package dev.sluide.ebooks.view
 
 import dev.sluide.ebooks.BookPage
 import dev.sluide.ebooks.TocItem
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.FocusWhenShown
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.previews.DocumentZoom
 import dev.sluide.previews.TextMarks
 import dev.sluide.previews.loadPage

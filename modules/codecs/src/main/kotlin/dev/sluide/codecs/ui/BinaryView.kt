@@ -4,7 +4,7 @@ import dev.sluide.codecs.binary.HexDump
 import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Status
 import dev.sluide.codecs.conversion.TextContent
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.TextArea

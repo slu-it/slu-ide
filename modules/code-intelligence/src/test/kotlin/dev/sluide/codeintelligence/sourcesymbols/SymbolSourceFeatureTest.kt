@@ -11,7 +11,7 @@ import dev.sluide.codeintelligence.navigation.FakeTargetView
 import dev.sluide.codeintelligence.navigation.OCCURRENCE_CSS
 import dev.sluide.codeintelligence.navigation.OCCURRENCE_LAYER
 import dev.sluide.codeintelligence.rename.FakeRenameView
-import dev.sluide.fileviewers.PreviewTexts
+import dev.sluide.editors.core.PreviewTexts
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.test.assertEquals

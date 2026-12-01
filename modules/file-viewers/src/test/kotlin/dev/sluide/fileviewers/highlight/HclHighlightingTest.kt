@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.editors.core.highlight.Highlighted
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

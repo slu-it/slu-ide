@@ -1,8 +1,8 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.CodeEditorExtensions
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.yaml.YamlFileViewer
 import javafx.concurrent.Worker

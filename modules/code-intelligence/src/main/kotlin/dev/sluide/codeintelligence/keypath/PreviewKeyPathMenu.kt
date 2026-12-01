@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.keypath
 
 import dev.sluide.codeintelligence.KeyPathPlace
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 

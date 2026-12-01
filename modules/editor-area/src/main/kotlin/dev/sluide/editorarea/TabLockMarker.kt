@@ -12,7 +12,7 @@ internal const val TAB_LOCK_STYLE_CLASS = "tab-lock"
 
 /**
  * Shows a lock icon in [header] right before [title] while [locked] is true (a view's
- * [dev.sluide.fileviewers.FileView.readOnlyMarked]), and removes it when it turns false. The tooltip is [text],
+ * [dev.sluide.editors.core.FileView.readOnlyMarked]), and removes it when it turns false. The tooltip is [text],
  * asked each time the icon is shown. The returned subscription
  * ends the following and removes the icon.
  */

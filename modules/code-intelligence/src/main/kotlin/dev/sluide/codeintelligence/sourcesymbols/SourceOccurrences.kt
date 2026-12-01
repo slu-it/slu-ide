@@ -6,8 +6,8 @@ import dev.sluide.codeintelligence.navigation.OCCURRENCE_LAYER
 import dev.sluide.codeintelligence.navigation.OccurrenceHost
 import dev.sluide.codeintelligence.navigation.occurrenceClass
 import dev.sluide.codeintelligence.navigation.wordAt
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StyledRange
 import org.eclipse.lsp4j.DocumentHighlightKind
 
 /**

@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.sourcesymbols
 import dev.sluide.codeintelligence.FakeCodeEditor
 import dev.sluide.codeintelligence.SourceRenameResult
 import dev.sluide.codeintelligence.rename.FakeRenameView
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.testsupport.LogCapture
 import org.junit.jupiter.api.Test
 import java.nio.file.Path

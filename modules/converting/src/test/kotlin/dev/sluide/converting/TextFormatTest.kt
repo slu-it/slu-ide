@@ -1,8 +1,8 @@
 package dev.sluide.converting
 
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle
 import kotlin.test.Test
 import kotlin.test.assertNull
 import kotlin.test.assertSame

@@ -2,7 +2,7 @@ package dev.sluide.ebooks.view
 
 import dev.sluide.ebooks.TestChapter
 import dev.sluide.ebooks.TestEpub
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.speech.ReadAloudSurface
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue

@@ -10,7 +10,7 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-/* Keep in sync with the zoom controls beside them (zoom-controls.css in file-viewers). */
+/* Keep in sync with the zoom controls beside them (zoom-controls.css in editor-core). */
 .pdf-button {
     -fx-padding: 2 10 2 10;
     -fx-font-size: 0.9em;

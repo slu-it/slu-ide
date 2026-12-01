@@ -1,6 +1,6 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import javafx.scene.web.WebEngine
 import java.io.IOException
 import java.nio.file.Path

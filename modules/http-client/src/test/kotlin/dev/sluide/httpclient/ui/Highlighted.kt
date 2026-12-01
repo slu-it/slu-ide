@@ -1,8 +1,8 @@
 package dev.sluide.httpclient.ui
 
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle
 import kotlin.test.assertTrue
 
 /** A [text] together with its highlighting, for asserting which parts get which style. */

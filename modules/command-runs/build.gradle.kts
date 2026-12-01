@@ -18,7 +18,7 @@ dependencies {
     // stop thread is one of NamedThreads (ADRs 0060, 0061).
     api(project(":modules:background-tasks"))
     // Deliberate module API dependency: the runner's activity is the tab marker of a file view (ViewActivity).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module API dependency: ArgumentHistories keeps the run-argument history of each file in the project data
     // (ADR 0090, ADR 0091).
     api(project(":modules:project-data"))

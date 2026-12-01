@@ -4,7 +4,7 @@ import dev.sluide.codeintelligence.SourceRange
 import dev.sluide.codeintelligence.SourceRenameResult
 import dev.sluide.codeintelligence.SourceSymbol
 import dev.sluide.codeintelligence.SymbolSource
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.jsonyaml.YamlAliasRef
 import dev.sluide.jsonyaml.YamlAnchor
 import dev.sluide.jsonyaml.YamlAnchorIndex

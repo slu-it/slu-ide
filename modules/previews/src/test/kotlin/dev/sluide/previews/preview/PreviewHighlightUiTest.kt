@@ -1,11 +1,11 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.CodeEditorExtensions
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.OffsetEdit
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer

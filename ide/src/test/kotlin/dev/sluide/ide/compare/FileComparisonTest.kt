@@ -1,6 +1,6 @@
 package dev.sluide.ide.compare
 
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import dev.sluide.git.GitFileDiff
 import dev.sluide.git.GitHunk
 import org.junit.jupiter.params.ParameterizedTest

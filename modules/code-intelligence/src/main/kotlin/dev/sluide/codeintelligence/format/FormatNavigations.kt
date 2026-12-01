@@ -2,7 +2,7 @@ package dev.sluide.codeintelligence.format
 
 import dev.sluide.codeintelligence.FormatAction
 import dev.sluide.codeintelligence.ui.hasFocus
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /**
  * The editors of one window with a format source and the one that has the focus, for the Code menu. Each window's

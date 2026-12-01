@@ -1,8 +1,8 @@
 package dev.sluide.barcodes.editor
 
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.MenuItem
 
 /**

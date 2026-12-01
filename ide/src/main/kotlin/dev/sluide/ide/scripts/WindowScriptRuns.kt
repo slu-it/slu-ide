@@ -1,10 +1,10 @@
 package dev.sluide.ide.scripts
 
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.RunnableFileView
+import dev.sluide.editors.core.RunnableFileViewer
 import dev.sluide.fileexplorer.FileAction
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewer
-import dev.sluide.fileviewers.RunnableFileView
-import dev.sluide.fileviewers.RunnableFileViewer
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignP
 import java.nio.file.Path

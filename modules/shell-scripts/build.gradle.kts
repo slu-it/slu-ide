@@ -13,7 +13,7 @@ javafx {
 dependencies {
     // Deliberate module API dependency: ShellScriptFileViewer is a public SourceFileViewer, ExtensionFileViewer,
     // ShebangViewer and RunnableFileViewer showing a CodeEditor (ADR 0089).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: scripts run with a CommandRunner in a RunPane, through the window's
     // CommandRunSession; arguments are split and quoted with ShellWords (ADR 0088).
     implementation(project(":modules:command-runs"))
@@ -24,4 +24,7 @@ dependencies {
 
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+
+    // Test-only dependency: the tests compare the script viewer with the Shell language viewer.
+    testImplementation(project(":modules:file-viewers"))
 }

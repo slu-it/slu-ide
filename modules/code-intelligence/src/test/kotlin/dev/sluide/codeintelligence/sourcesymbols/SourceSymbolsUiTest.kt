@@ -11,8 +11,8 @@ import dev.sluide.codeintelligence.SymbolSource
 import dev.sluide.codeintelligence.addSymbolSource
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.syncingServer
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.FakeLanguageServers
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.application.Platform

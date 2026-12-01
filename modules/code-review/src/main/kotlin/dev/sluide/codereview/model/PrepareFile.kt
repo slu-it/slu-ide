@@ -1,12 +1,12 @@
 package dev.sluide.codereview.model
 
 import dev.sluide.codereview.ReviewFileContent
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.WordChanges
-import dev.sluide.fileviewers.wordChanges
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.WordChanges
+import dev.sluide.editors.core.wordChanges
 import java.security.MessageDigest
 import java.util.HexFormat
 

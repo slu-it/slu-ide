@@ -2,10 +2,10 @@ package dev.sluide.codeintelligence.navigation
 
 import dev.sluide.codeintelligence.binding.SourcePosition
 import dev.sluide.codeintelligence.ui.CaretPopup
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FilePreview
-import dev.sluide.fileviewers.PreviewTexts
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FilePreview
+import dev.sluide.editors.core.PreviewTexts
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.beans.value.ObservableValue
 import javafx.scene.input.KeyEvent
 import javafx.util.Subscription

@@ -3,9 +3,9 @@ package dev.sluide.shellscripts
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.commandruns.ArgumentHistories
 import dev.sluide.commandruns.CommandRunSession
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.SplitMode
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore

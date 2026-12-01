@@ -1,8 +1,8 @@
 package dev.sluide.ide.encryptedfiles
 
 import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.core.FileView
 import dev.sluide.encryptedfiles.EncryptedFiles
-import dev.sluide.fileviewers.FileView
 import javafx.beans.binding.Bindings
 import javafx.beans.value.ObservableBooleanValue
 import javafx.scene.control.MenuItem

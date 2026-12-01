@@ -1,7 +1,7 @@
 package dev.sluide.fileviewers.languages
 
-import dev.sluide.fileviewers.code.CodeFileViewer
-import dev.sluide.fileviewers.highlight.RSyntaxHighlighter
+import dev.sluide.editors.core.code.CodeFileViewer
+import dev.sluide.editors.core.highlight.RSyntaxHighlighter
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
 

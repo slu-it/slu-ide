@@ -1,12 +1,12 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.ConstantBoolean
-import dev.sluide.fileviewers.DiffFileView
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewer
-import dev.sluide.fileviewers.TextDiff
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ConstantBoolean
+import dev.sluide.editors.core.DiffFileView
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.core.ViewActivity
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableBooleanValue

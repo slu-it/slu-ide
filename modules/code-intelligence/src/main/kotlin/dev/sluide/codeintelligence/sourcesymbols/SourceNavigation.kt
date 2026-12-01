@@ -4,7 +4,7 @@ import dev.sluide.codeintelligence.SourceSymbol
 import dev.sluide.codeintelligence.navigation.TargetChooser
 import dev.sluide.codeintelligence.navigation.sortedUsages
 import dev.sluide.codeintelligence.navigation.wordAt
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /** The note when the source knows no definition, as a server's empty answer says it. */
 private const val NO_DECLARATION = "No declaration found"

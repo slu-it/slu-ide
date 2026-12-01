@@ -1,6 +1,6 @@
 package dev.sluide.pdf.view
 
-import dev.sluide.fileviewers.FocusWhenShown
+import dev.sluide.editors.core.FocusWhenShown
 import javafx.beans.value.ChangeListener
 import javafx.event.EventHandler
 import javafx.scene.Node

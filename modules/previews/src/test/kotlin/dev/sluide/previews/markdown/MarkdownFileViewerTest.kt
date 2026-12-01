@@ -1,8 +1,8 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.TokenStyle
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences

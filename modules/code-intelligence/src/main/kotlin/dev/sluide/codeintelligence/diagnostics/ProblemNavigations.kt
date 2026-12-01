@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.diagnostics
 
 import dev.sluide.codeintelligence.ui.hasFocus
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /**
  * The [ProblemNavigation] of every editor of a window, bound or not, and the one that has the focus, for the Navigate

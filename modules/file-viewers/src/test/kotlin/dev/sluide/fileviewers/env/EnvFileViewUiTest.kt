@@ -1,9 +1,14 @@
 package dev.sluide.fileviewers.env
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.TextChange
-import dev.sluide.fileviewers.code.CodeView
-import dev.sluide.fileviewers.press
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.TextChange
+import dev.sluide.editors.core.code.CodeFileViewer
+import dev.sluide.editors.core.code.CodeViewDriver
+import dev.sluide.editors.core.code.codeView
+import dev.sluide.editors.core.code.openCodeView
+import dev.sluide.editors.core.press
+import dev.sluide.textediting.CommentSyntax
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ToggleButton
@@ -57,24 +62,17 @@ class EnvFileViewUiTest {
         robot: FxRobot,
         name: String = ".env",
         dispatch: ((Runnable) -> Unit)? = null,
-    ): CodeView {
+    ): CodeViewDriver {
         val file = dir.resolve(name).apply { writeText(text) }
         val viewer = EnvFileViewer()
         val view =
             WaitForAsyncUtils
-                .asyncFx<CodeView> {
+                .asyncFx<CodeViewDriver> {
                     if (dispatch == null) {
-                        viewer.open(file) as CodeView
+                        viewer.open(file).codeView()
                     } else {
                         // As the viewer opens it, with the highlighting handed to [dispatch].
-                        CodeView(
-                            file,
-                            viewer.sourceHighlighter,
-                            viewer.comment,
-                            viewer.defaultIndent,
-                            ownToolbar = true,
-                            dispatch = dispatch,
-                        ).also { it.closeOnDispose(EnvValueMasks(it.extensible)) }
+                        openCodeView(file, viewer, dispatch) { EnvValueMasks(it) }
                     }
                 }.get()
         robot.interact {
@@ -84,12 +82,12 @@ class EnvFileViewUiTest {
         return view
     }
 
-    private fun CodeView.isMasked(snippet: String): Boolean {
+    private fun CodeViewDriver.isMasked(snippet: String): Boolean {
         val start = area.text.indexOf(snippet)
         return (start until start + snippet.length).all { "masked" in area.getStyleOfChar(it) }
     }
 
-    private fun CodeView.isShown(snippet: String): Boolean {
+    private fun CodeViewDriver.isShown(snippet: String): Boolean {
         val start = area.text.indexOf(snippet)
         return (start until start + snippet.length).none { "masked" in area.getStyleOfChar(it) }
     }
@@ -185,30 +183,29 @@ class EnvFileViewUiTest {
     fun `replacing all of many matches masks the text once`(robot: FxRobot) {
         val file = dir.resolve(".env").apply { writeText((1..50).joinToString("") { "KEY$it=value$it\n" }) }
         var told = 0
-        val viewer = EnvFileViewer()
-        val view =
-            WaitForAsyncUtils
-                .asyncFx<CodeView> {
-                    CodeView(file, viewer.sourceHighlighter, viewer.comment, viewer.defaultIndent, ownToolbar = true)
-                        .also { view ->
-                            // Counts how often the masks are told of a change of the text.
-                            val counting =
-                                object : ExtensibleCodeEditor by view.extensible {
-                                    override fun onTextChanged(action: () -> Unit): Subscription =
-                                        view.extensible.onTextChanged {
-                                            told++
-                                            action()
-                                        }
-
-                                    override fun onTextChange(listener: (TextChange) -> Unit): AutoCloseable =
-                                        view.extensible.onTextChange {
-                                            told++
-                                            listener(it)
-                                        }
+        // The env viewer, with the masks told of the text through a counting wrapper of the editor.
+        val viewer =
+            object : CodeFileViewer(setOf("env"), CoreHighlighters.env, CommentSyntax.HASH) {
+                override fun extend(editor: ExtensibleCodeEditor): AutoCloseable {
+                    // Counts how often the masks are told of a change of the text.
+                    val counting =
+                        object : ExtensibleCodeEditor by editor {
+                            override fun onTextChanged(action: () -> Unit): Subscription =
+                                editor.onTextChanged {
+                                    told++
+                                    action()
                                 }
-                            view.closeOnDispose(EnvValueMasks(counting))
+
+                            override fun onTextChange(listener: (TextChange) -> Unit): AutoCloseable =
+                                editor.onTextChange {
+                                    told++
+                                    listener(it)
+                                }
                         }
-                }.get()
+                    return EnvValueMasks(counting)
+                }
+            }
+        val view = WaitForAsyncUtils.asyncFx<CodeViewDriver> { viewer.open(file).codeView() }.get()
         robot.interact { container.children.setAll(view.node, elsewhere) }
 
         robot.interact {

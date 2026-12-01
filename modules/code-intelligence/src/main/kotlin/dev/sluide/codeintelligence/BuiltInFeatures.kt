@@ -19,8 +19,8 @@ import dev.sluide.codeintelligence.workspace.ConfigProblem
 import dev.sluide.codeintelligence.workspace.ConfigProblemsFeature
 import dev.sluide.codeintelligence.workspace.EnvironmentBannerFeature
 import dev.sluide.codeintelligence.workspace.WorkspaceStatusFeature
-import dev.sluide.fileviewers.PreviewTexts
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.PreviewTexts
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.beans.value.ObservableValue
 import javafx.collections.ObservableMap
 import javafx.collections.ObservableSet

@@ -1,9 +1,9 @@
 package dev.sluide.codeintelligence.ui
 
 import dev.sluide.codeintelligence.EditorUiFixture
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FilePreview
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FilePreview
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.textediting.TextPosition
 import javafx.beans.property.SimpleStringProperty
 import javafx.geometry.Orientation

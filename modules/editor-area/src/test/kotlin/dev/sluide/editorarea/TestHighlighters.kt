@@ -1,16 +1,9 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.SyntaxHighlighters
-import org.springframework.context.annotation.AnnotationConfigApplicationContext
+import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.core.syntaxHighlighters
 
-/** The registry of all file-viewers languages, built the way Spring builds it, for the viewers under test. */
+/** The registry of all languages, built the way Spring builds it, for the viewers under test. */
 internal object TestHighlighters {
-    val registry: SyntaxHighlighters by lazy {
-        AnnotationConfigApplicationContext()
-            .apply {
-                scan("dev.sluide.fileviewers.highlight")
-                register(SyntaxHighlighters::class.java)
-                refresh()
-            }.getBean(SyntaxHighlighters::class.java)
-    }
+    val registry: SyntaxHighlighters by lazy { syntaxHighlighters("dev.sluide.fileviewers.highlight") }
 }

@@ -1,8 +1,8 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.FileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.FileViewer
 import javafx.scene.control.Label
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
@@ -93,7 +93,7 @@ class EditorAreaTextEditsUiTest : EditorAreaUiFixture() {
         assertSame(field, focusOwner())
     }
 
-    /** Opens `.label` files in a view that shows them but is no [dev.sluide.fileviewers.TextEditableView]. */
+    /** Opens `.label` files in a view that shows them but is no [dev.sluide.editors.core.TextEditableView]. */
     private class LabelViewer : FileViewer {
         override fun canOpen(file: Path) = file.toString().endsWith(".label")
 

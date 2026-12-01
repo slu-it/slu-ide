@@ -14,7 +14,7 @@ import dev.sluide.codeintelligence.status.StatusFeature
 import dev.sluide.codeintelligence.status.StatusView
 import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.codeintelligence.ui.SourceHoverFeature
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.languageservers.ServerAvailability
 import dev.sluide.languageservers.ServerState
 import javafx.collections.FXCollections

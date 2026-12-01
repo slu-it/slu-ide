@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.keypath
 
 import dev.sluide.codeintelligence.KeyPathTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /** The Go to field as the flow sees it: a field for one query with a problem line under it. FX thread. */
 internal interface GoToView {

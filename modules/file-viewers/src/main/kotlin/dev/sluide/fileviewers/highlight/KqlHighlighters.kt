@@ -1,7 +1,7 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.fileviewers.LanguageHighlighter
-import dev.sluide.fileviewers.LanguageHighlighters
+import dev.sluide.editors.core.LanguageHighlighter
+import dev.sluide.editors.core.LanguageHighlighters
 import org.springframework.stereotype.Component
 
 /** Kusto Query Language, by its fence language and aliases. */

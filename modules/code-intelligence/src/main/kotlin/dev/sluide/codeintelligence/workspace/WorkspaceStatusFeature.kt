@@ -2,7 +2,7 @@ package dev.sluide.codeintelligence.workspace
 
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.languageservers.WorkspaceStatus
 import javafx.scene.Node
 import javafx.scene.control.Control

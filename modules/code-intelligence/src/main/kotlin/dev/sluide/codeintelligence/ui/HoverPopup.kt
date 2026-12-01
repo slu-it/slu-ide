@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.ui
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.diagnostics.EditorDiagnostics
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.animation.PauseTransition
 import javafx.scene.Node
 import javafx.scene.control.ScrollPane

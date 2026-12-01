@@ -7,7 +7,7 @@ import dev.sluide.ebooks.EpubReader
 import dev.sluide.ebooks.EpubResult
 import dev.sluide.ebooks.TestChapter
 import dev.sluide.ebooks.TestEpub
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node

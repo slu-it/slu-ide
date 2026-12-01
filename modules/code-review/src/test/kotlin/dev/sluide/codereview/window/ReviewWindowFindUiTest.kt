@@ -7,7 +7,7 @@ import dev.sluide.codereview.model.ReviewRow
 import dev.sluide.codereview.model.modified
 import dev.sluide.codereview.model.prepareFile
 import dev.sluide.codereview.model.textDiff
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore

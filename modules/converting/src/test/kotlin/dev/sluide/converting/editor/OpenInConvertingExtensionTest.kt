@@ -1,8 +1,8 @@
 package dev.sluide.converting.editor
 
 import dev.sluide.converting.model.ConvertingModel
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node

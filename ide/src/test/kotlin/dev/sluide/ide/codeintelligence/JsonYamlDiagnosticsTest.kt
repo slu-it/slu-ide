@@ -3,7 +3,7 @@ package dev.sluide.ide.codeintelligence
 import dev.sluide.codeintelligence.DiagnosticsSource
 import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.SourceSeverity
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.jsonyaml.Finding

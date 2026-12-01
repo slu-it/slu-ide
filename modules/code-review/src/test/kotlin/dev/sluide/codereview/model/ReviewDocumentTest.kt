@@ -3,7 +3,7 @@ package dev.sluide.codereview.model
 import dev.sluide.codereview.ReviewChange
 import dev.sluide.codereview.ReviewFile
 import dev.sluide.codereview.ReviewFileContent
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import javafx.collections.ListChangeListener
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments

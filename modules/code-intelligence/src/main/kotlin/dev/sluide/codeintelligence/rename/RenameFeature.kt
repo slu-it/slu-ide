@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.edits.WorkspaceEditTarget
 import dev.sluide.codeintelligence.edits.WorkspaceEdits
 import dev.sluide.codeintelligence.navigation.navigationBlocker
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.textediting.TextPosition
 import javafx.scene.control.MenuItem
 

@@ -1,6 +1,6 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.binding.Bindings
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty

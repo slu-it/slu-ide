@@ -9,7 +9,7 @@ import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitServerHandled
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.SourcePosition
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.languageservers.LibraryDocument
 import dev.sluide.languageservers.LspUris
 import javafx.collections.FXCollections

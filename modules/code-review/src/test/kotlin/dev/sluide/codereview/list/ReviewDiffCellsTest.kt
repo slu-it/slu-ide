@@ -5,7 +5,7 @@ import dev.sluide.codereview.ReviewFile
 import dev.sluide.codereview.model.ExpandDirection
 import dev.sluide.codereview.model.NoticeKind
 import dev.sluide.codereview.model.ReviewRow
-import dev.sluide.fileviewers.DiffKind
+import dev.sluide.editors.core.DiffKind
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import kotlin.test.Test

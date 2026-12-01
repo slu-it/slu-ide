@@ -1,6 +1,6 @@
 package dev.sluide.jshell
 
-import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.java.JavaHomes
 import dev.sluide.java.Jdk
 import dev.sluide.projectdata.ProjectDataStore

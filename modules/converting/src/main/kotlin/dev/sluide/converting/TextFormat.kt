@@ -1,6 +1,6 @@
 package dev.sluide.converting
 
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 
 /** A text format of a [FormatFamily], e.g. JSON. */
 interface TextFormat {

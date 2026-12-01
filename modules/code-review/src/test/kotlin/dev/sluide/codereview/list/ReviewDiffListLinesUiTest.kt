@@ -7,8 +7,8 @@ import dev.sluide.codereview.model.ReviewRow
 import dev.sluide.codereview.model.modified
 import dev.sluide.codereview.model.prepareFile
 import dev.sluide.codereview.model.textDiff
-import dev.sluide.fileviewers.DiffKind
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.DiffKind
+import dev.sluide.editors.core.LineChange
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.Parent

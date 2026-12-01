@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.FormatAction
 import dev.sluide.codeintelligence.FormatSource
 import dev.sluide.codeintelligence.REFORMAT_KEYS
 import dev.sluide.codeintelligence.ui.CaretNote
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.application.Platform
 import java.util.concurrent.Executor
 

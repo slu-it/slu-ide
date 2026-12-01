@@ -5,7 +5,7 @@ import dev.sluide.codecs.editor.OpenSelectionExtension
 import dev.sluide.codecs.ui.CodecsTab
 import dev.sluide.codecs.ui.CodecsView
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.CodeEditorExtension
+import dev.sluide.editors.core.CodeEditorExtension
 import javafx.stage.FileChooser
 import javafx.stage.Window
 import org.springframework.context.annotation.Scope

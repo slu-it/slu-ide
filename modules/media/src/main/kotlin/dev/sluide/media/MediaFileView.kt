@@ -1,8 +1,8 @@
 package dev.sluide.media
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FocusWhenShown
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ViewActivity
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue

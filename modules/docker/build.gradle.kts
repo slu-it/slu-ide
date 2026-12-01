@@ -21,7 +21,7 @@ dependencies {
     // Deliberate module API dependency: the Inspect tabs show the JSON in a read-only, highlighted CodeDisplay
     // (CodeEditors, Highlighters), and ComposeFileViewer is a public SourceFileViewer, NamedFileViewer and
     // RunnableFileViewer showing a CodeEditor with a gutter column (ADR 0119).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: Compose commands run with a CommandRunner in a RunPane, through the window's
     // CommandRunSession, like shell scripts (ADR 0088, ADR 0119).
     implementation(project(":modules:command-runs"))

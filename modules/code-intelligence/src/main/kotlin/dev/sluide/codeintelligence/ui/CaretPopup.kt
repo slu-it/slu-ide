@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.ui
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.Node

@@ -1,8 +1,8 @@
 package dev.sluide.codeintelligence.diagnostics
 
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.TextChange
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node

@@ -8,8 +8,8 @@ import dev.sluide.converting.ReadResult
 import dev.sluide.converting.TextFormat
 import dev.sluide.converting.WriteResult
 import dev.sluide.converting.convert
-import dev.sluide.fileviewers.SyntaxHighlighters
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.core.TokenStyle
 import dev.sluide.httpclient.TestHighlighters
 import dev.sluide.httpclient.ui.HttpSyntaxHighlighter
 import org.junit.jupiter.api.Test
@@ -226,7 +226,7 @@ class RequestFamilyTest {
     @Test
     fun `is a Spring bean of the FormatFamily type`() {
         AnnotationConfigApplicationContext().use { context ->
-            context.scan("dev.sluide.fileviewers.highlight")
+            context.scan("dev.sluide.editors.core.highlight", "dev.sluide.fileviewers.highlight")
             context.register(SyntaxHighlighters::class.java, RequestFamily::class.java)
             context.refresh()
             assertEquals(

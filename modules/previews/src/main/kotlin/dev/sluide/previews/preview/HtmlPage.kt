@@ -1,6 +1,6 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import org.jsoup.nodes.Entities
 
 /**
@@ -68,7 +68,7 @@ object HtmlPage {
 /**
  * Writes [code] with the tokens of [highlighter] (none: all plain), as fenced code in Markdown and code cells in
  * notebooks show it: plain parts through [text], tokens through [token] with their CSS class from `syntax.css`
- * of file-viewers.
+ * of editor-core.
  */
 fun writeHighlighted(
     code: String,

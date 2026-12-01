@@ -10,7 +10,7 @@ import dev.sluide.codeintelligence.diagnostics.LspTestServer
 import dev.sluide.codeintelligence.edits.BindingEditTarget
 import dev.sluide.codeintelligence.edits.WorkspaceEdits
 import dev.sluide.codeintelligence.ui.CaretOverlays
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.LspUris
 import org.eclipse.lsp4j.CodeAction
 import org.eclipse.lsp4j.CodeActionOptions

@@ -7,7 +7,7 @@ import dev.sluide.databases.result.Editability
 import dev.sluide.databases.result.TableRef
 import dev.sluide.databases.session.ColumnInfo
 import dev.sluide.databases.session.DbSession
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.beans.InvalidationListener
 import javafx.scene.Node
 import javafx.scene.control.Button

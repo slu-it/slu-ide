@@ -4,8 +4,8 @@ import dev.sluide.codereview.find.FindMatch
 import dev.sluide.codereview.model.ExpandDirection
 import dev.sluide.codereview.model.ReviewLineSource
 import dev.sluide.codereview.model.ReviewRow
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.fileicons.FILE_ICONS_CSS
-import dev.sluide.fileviewers.FileViewers
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.collections.ListChangeListener

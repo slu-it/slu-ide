@@ -13,7 +13,7 @@ import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.keypath.KeyPathFeature
 import dev.sluide.codeintelligence.ui.CaretOverlays
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.collections.FXCollections
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.AfterEach

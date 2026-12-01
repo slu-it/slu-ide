@@ -1,14 +1,14 @@
 package dev.sluide.jshell.view
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.SourceSplit
-import dev.sluide.fileviewers.SplitMode
-import dev.sluide.fileviewers.TextEditableView
-import dev.sluide.fileviewers.ViewActivity
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.SourceSplit
+import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.ViewActivity
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.jshell.Completions
 import dev.sluide.jshell.JShellFileView
 import dev.sluide.jshell.JShellJdk

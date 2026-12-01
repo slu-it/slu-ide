@@ -1,6 +1,6 @@
 package dev.sluide.speech.ui
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.media.PlaybackSpeeds
 import dev.sluide.speech.engine.Gender
 import javafx.geometry.Pos

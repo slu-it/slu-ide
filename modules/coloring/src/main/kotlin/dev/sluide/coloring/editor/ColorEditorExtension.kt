@@ -4,9 +4,9 @@ import dev.sluide.coloring.color.CssColor
 import dev.sluide.coloring.detect.ColorFinder
 import dev.sluide.coloring.detect.FoundColor
 import dev.sluide.coloring.detect.SourceKind
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.Node
 import javafx.scene.control.MenuItem
 import javafx.util.Subscription

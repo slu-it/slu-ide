@@ -4,7 +4,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.codeintelligence.IntelligenceContribution
 import dev.sluide.codeintelligence.IntelligenceWindow
 import dev.sluide.codeintelligence.addSymbolSource
-import dev.sluide.fileviewers.CodeEditorExtension
+import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.ide.WINDOW_SCOPE
 import dev.sluide.jsonyaml.isYamlFile
 import dev.sluide.jsonyaml.jsonDialectOf

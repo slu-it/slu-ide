@@ -1,9 +1,9 @@
 package dev.sluide.encryptedfiles.ui
 
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewers
 import dev.sluide.settings.SettingsStore
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane

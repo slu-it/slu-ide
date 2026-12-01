@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.rename
 
 import dev.sluide.codeintelligence.ui.CaretNote
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.Alert
 import javafx.scene.control.ButtonBar.ButtonData
 import javafx.scene.control.ButtonType

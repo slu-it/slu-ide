@@ -1,9 +1,9 @@
 package dev.sluide.previews.preview
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters

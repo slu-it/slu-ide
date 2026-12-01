@@ -1,6 +1,6 @@
 package dev.sluide.speech.ui
 
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 

@@ -15,7 +15,10 @@ dependencies {
     // Deliberate module API dependency: the previews are FileViewers whose source side is the public CodeEditors and
     // whose highlighting comes from Highlighters (ADR 0069); the zoom steps, keys and stylesheet are shared
     // from its zoom package (ADR 0083).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
+    // Deliberate module dependency: the Bicep preview draws the resource graph that file-viewers builds
+    // (BicepResourceGraph).
+    implementation(project(":modules:file-viewers"))
     // Deliberate module dependency: exports and image downloads run on logged threads and as window tasks,
     // ADRs 0060, 0061.
     implementation(project(":modules:background-tasks"))
@@ -49,4 +52,7 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // The tests read the source's RichTextFX area (SourceArea.kt).
     testImplementation(libs.richtextfx)
+
+    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

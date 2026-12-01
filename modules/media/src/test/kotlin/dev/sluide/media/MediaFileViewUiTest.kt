@@ -1,7 +1,7 @@
 package dev.sluide.media
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.event.Event
 import javafx.scene.Node

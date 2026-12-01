@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.rename
 
 import dev.sluide.codeintelligence.edits.WorkspaceEditResult
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.LanguageServerNotRunningException
 import dev.sluide.languageservers.LspUris
 import org.eclipse.lsp4j.Position

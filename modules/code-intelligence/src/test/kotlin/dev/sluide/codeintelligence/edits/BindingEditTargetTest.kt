@@ -10,8 +10,8 @@ import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitReply
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.diagnostics.LspTestServer
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.LspUris
 import javafx.collections.FXCollections
 import org.eclipse.lsp4j.FileChangeType

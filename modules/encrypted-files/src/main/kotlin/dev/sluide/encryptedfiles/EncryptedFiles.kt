@@ -1,11 +1,11 @@
 package dev.sluide.encryptedfiles
 
+import dev.sluide.editors.core.FileView
 import dev.sluide.encryptedfiles.ui.EncryptedFileView
 import dev.sluide.encryptedfiles.ui.lockAllQuestion
 import dev.sluide.encryptedfiles.ui.showLockAllMessage
 import dev.sluide.encryptedfiles.ui.showLockAllQuestion
 import dev.sluide.encryptedfiles.ui.stayedUnlockedText
-import dev.sluide.fileviewers.FileView
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.property.ReadOnlyIntegerWrapper
 import javafx.beans.value.ObservableBooleanValue

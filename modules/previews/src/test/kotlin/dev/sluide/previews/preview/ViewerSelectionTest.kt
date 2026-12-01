@@ -1,8 +1,8 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.TextDiff
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer

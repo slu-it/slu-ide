@@ -1,7 +1,7 @@
 package dev.sluide.speech.ui
 
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase
 import javafx.scene.Node

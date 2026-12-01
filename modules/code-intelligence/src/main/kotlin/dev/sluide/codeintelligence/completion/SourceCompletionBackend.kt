@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.completion
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.SourceCompletions
 import dev.sluide.codeintelligence.binding.LineIndex
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import org.eclipse.lsp4j.CompletionItem
 import org.eclipse.lsp4j.CompletionTriggerKind
 import org.eclipse.lsp4j.MarkupContent

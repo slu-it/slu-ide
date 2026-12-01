@@ -1,7 +1,7 @@
 package dev.sluide.codereview.model
 
 import dev.sluide.codereview.ReviewFileContent
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test

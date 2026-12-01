@@ -1,8 +1,8 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.TextDiff
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import javafx.beans.property.SimpleStringProperty
 import javafx.scene.control.Label

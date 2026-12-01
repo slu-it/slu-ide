@@ -11,27 +11,20 @@ javafx {
 }
 
 dependencies {
-    // Deliberate module dependency: highlighting runs on logged threads, ADR 0060.
-    implementation(project(":modules:background-tasks"))
+    // Deliberate module dependency: the language viewers are CodeFileViewers, their highlighters SyntaxHighlighters
+    // (ADR 0203). An api dependency: the viewers' signatures have the base's types, and the modules that show files
+    // take the editors from here.
+    api(project(":modules:editors:editor-core"))
     implementation(libs.spring.context)
-    // Deliberate module dependency: code views read, edit and save text with its encoding (UTF-8, else Windows-1252),
-    // line endings and changes on disk (text-editing). An api dependency: ExtensibleCodeEditor's positions are
-    // text-editing's TextPosition (ADR 0141).
+    // Deliberate module dependency: viewers state their comment syntax and indent style (text-editing). An api
+    // dependency: ExtensibleCodeEditor's positions are text-editing's TextPosition (ADR 0141).
     api(project(":modules:text-editing"))
-    // Deliberate module dependency: the soft wrap switch of the editors is kept in the shared data file; SoftWrap takes
-    // the ProjectDataStore (ADR 0101, ADR 0130).
-    implementation(project(":modules:project-data"))
-    // Deliberate module dependency: library code opens read-only (ADR 0150).
-    implementation(project(":modules:library-code"))
-    // Code views: RichTextFX renders, RSyntaxTextArea only provides its lexers (ADR 0005).
-    implementation(libs.richtextfx)
+    // Language highlighters: RSyntaxTextArea only provides its lexers (ADR 0005).
     implementation(libs.rsyntaxtextarea)
-    // Toolbar icons of the find bar and the diff views: Material Design Icons, like the file explorer's (ADR 0012).
-    implementation(libs.ikonli.javafx)
-    implementation(libs.ikonli.materialdesign2)
 
-    // Generic test helpers: LogCapture (ADR 0186).
-    testImplementation(project(":modules:test-support"))
+    // Highlighted, the registry of the core languages and CodeViewDriver, press (the highlighting and viewer tests).
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
+    testImplementation(libs.richtextfx)
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }

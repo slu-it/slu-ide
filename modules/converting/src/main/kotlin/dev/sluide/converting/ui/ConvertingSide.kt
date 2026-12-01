@@ -6,9 +6,9 @@ import dev.sluide.converting.model.ConvertingModel
 import dev.sluide.converting.model.Side
 import dev.sluide.converting.model.Status
 import dev.sluide.converting.model.TargetChoice
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Insets
 import javafx.geometry.Pos

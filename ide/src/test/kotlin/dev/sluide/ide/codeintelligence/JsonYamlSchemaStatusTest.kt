@@ -2,8 +2,8 @@ package dev.sluide.ide.codeintelligence
 
 import dev.sluide.codeintelligence.SourceStatus
 import dev.sluide.codeintelligence.StatusAction
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaChoice

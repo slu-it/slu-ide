@@ -1,6 +1,6 @@
 package dev.sluide.findinfiles
 
-import dev.sluide.fileviewers.PreviewTexts
+import dev.sluide.editors.core.PreviewTexts
 import dev.sluide.findinfiles.search.FileText
 import dev.sluide.findinfiles.search.SearchLimits
 import dev.sluide.findinfiles.search.readText

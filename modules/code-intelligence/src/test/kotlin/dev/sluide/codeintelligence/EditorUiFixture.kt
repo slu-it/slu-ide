@@ -1,11 +1,11 @@
 package dev.sluide.codeintelligence
 
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.CodeEditorExtensions
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import javafx.event.Event
 import javafx.geometry.Bounds

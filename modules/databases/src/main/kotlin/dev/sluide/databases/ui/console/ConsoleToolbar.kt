@@ -3,7 +3,7 @@ package dev.sluide.databases.ui.console
 import dev.sluide.databases.connect.CommitMode
 import dev.sluide.databases.ui.ConnectionEntry
 import dev.sluide.databases.ui.DatabasesTabModel
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
 import javafx.geometry.Orientation

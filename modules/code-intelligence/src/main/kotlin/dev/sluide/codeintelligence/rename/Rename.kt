@@ -9,7 +9,7 @@ import dev.sluide.codeintelligence.navigation.navigationBlocker
 import dev.sluide.codeintelligence.navigation.sameFile
 import dev.sluide.codeintelligence.navigation.unavailable
 import dev.sluide.codeintelligence.navigation.wordAt
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.LanguageServerNotRunningException
 import dev.sluide.languageservers.RequestSlot
 import org.eclipse.lsp4j.PrepareRenameParams

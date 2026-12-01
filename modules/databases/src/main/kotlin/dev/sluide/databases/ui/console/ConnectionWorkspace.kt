@@ -8,7 +8,7 @@ import dev.sluide.databases.ui.DatabasesTabModel
 import dev.sluide.databases.ui.cancelFirst
 import dev.sluide.databases.ui.result.ResultArea
 import dev.sluide.databases.ui.tree.WorkspaceActions
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.application.Platform
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Orientation

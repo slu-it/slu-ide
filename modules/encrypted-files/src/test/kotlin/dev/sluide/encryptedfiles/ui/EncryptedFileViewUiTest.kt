@@ -1,5 +1,7 @@
 package dev.sluide.encryptedfiles.ui
 
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.KdfParams
 import dev.sluide.encryptedfiles.LockChoice
@@ -8,8 +10,6 @@ import dev.sluide.encryptedfiles.SluencException
 import dev.sluide.encryptedfiles.SluencFailure
 import dev.sluide.encryptedfiles.SluencFormat
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewers
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.settings.SettingsStore
@@ -433,7 +433,7 @@ class EncryptedFileViewUiTest {
         assertEquals("dev.sluide.previews.preview.PreviewFileView", innerClass(view))
         robot.interact { view.lock() }
         unlock(view, robot)
-        assertEquals("dev.sluide.fileviewers.code.CodeView", innerClass(view))
+        assertEquals("dev.sluide.editors.core.code.CodeView", innerClass(view))
         robot.interact {
             area(view).insertText(0, "moved ")
             view.save()

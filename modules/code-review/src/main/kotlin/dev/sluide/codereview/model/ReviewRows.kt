@@ -1,8 +1,8 @@
 package dev.sluide.codereview.model
 
 import dev.sluide.codereview.ReviewFile
-import dev.sluide.fileviewers.DiffKind
-import dev.sluide.fileviewers.HighlightSpan
+import dev.sluide.editors.core.DiffKind
+import dev.sluide.editors.core.HighlightSpan
 
 /** How the diff shows the two sides. */
 internal enum class ReviewLayout { UNIFIED, SPLIT }

@@ -5,8 +5,8 @@ import dev.sluide.codeintelligence.FormatRequest
 import dev.sluide.codeintelligence.FormatResult
 import dev.sluide.codeintelligence.FormatSource
 import dev.sluide.codeintelligence.REFORMAT_KEYS
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.OffsetEdit
 import javafx.scene.control.MenuItem
 import java.util.concurrent.Executor
 

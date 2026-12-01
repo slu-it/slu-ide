@@ -2,7 +2,7 @@ package dev.sluide.converting.ui
 
 import dev.sluide.converting.model.ConvertingModel
 import dev.sluide.converting.model.Side
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Insets
 import javafx.geometry.Pos

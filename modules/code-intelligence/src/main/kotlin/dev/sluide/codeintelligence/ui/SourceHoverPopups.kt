@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.ui
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /** Where a section of a source editor's hover goes: the diagnostics' first, then the hover source's. */
 internal enum class SourceHoverSection { DIAGNOSTICS, SOURCE }

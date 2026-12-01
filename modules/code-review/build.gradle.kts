@@ -14,7 +14,7 @@ dependencies {
     // Deliberate module API dependency: ReviewFileContent.Text carries LineChanges; the rows carry DiffKind and
     // HighlightSpan, files are prepared with a SyntaxHighlighter and the word diff, and the window takes FileViewers
     // (ADR 0168).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: the files pane shows file-type icons (ADR 0012, ADR 0168). Declared with the
     // module so that the window's packages do not touch this file.
     implementation(project(":modules:file-icons"))

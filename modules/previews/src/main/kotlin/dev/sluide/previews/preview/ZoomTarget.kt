@@ -1,6 +1,6 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.editors.core.zoom.ZoomSteps
 import javafx.scene.web.WebEngine
 import javafx.scene.web.WebView
 

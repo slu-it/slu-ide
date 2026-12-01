@@ -1,7 +1,7 @@
 package dev.sluide.docker.compose
 
 import dev.sluide.docker.settings.DockerSettings
-import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.SettingsStore
 import org.junit.jupiter.api.io.TempDir

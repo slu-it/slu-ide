@@ -7,9 +7,9 @@ import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitServerHandled
 import dev.sluide.codeintelligence.edits.WorkspaceEdits
 import dev.sluide.codeintelligence.symbols.SymbolServer
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.LspUris
 import javafx.collections.FXCollections
 import org.eclipse.lsp4j.Position

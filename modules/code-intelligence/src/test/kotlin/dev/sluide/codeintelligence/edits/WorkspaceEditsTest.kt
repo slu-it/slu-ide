@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.edits
 
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.LspUris
 import org.eclipse.lsp4j.CreateFile
 import org.eclipse.lsp4j.Position

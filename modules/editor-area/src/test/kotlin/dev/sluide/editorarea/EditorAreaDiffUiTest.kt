@@ -1,7 +1,7 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.TextDiff
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.preview.FenceRenderers
 import javafx.event.Event

@@ -4,7 +4,7 @@ import dev.sluide.codeintelligence.DiagnosticsSource
 import dev.sluide.codeintelligence.SourceDiagnostic
 import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.SourceSeverity
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.jsonschema.RequiredFix
 import dev.sluide.jsonschema.SchemaFinding
 import dev.sluide.jsonschema.SchemaRef

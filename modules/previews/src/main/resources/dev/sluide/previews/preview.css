@@ -1,7 +1,7 @@
 /*
  * The base of every page of the preview WebView (PreviewPage); what one kind of page needs is in its owner's
  * stylesheet, in its package's folder (Markdown math, Mermaid, PlantUML, tables, Jupyter). Token classes come from
- * TokenStyle, colours match syntax.css in file-viewers: the token colours (one rule per TokenStyle.styleClass) are
+ * TokenStyle, colours match syntax.css in editor-core: the token colours (one rule per TokenStyle.styleClass) are
  * duplicated there for the code views; keep the two in sync. Dark colours apply when PreviewFileView sets the class
  * "dark" on the body.
  */

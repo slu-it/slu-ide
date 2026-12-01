@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.navigation
 import dev.sluide.codeintelligence.BoundEditorHarness
 import dev.sluide.codeintelligence.ManualDelays
 import dev.sluide.codeintelligence.awaitTrue
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import org.eclipse.lsp4j.DocumentHighlight
 import org.eclipse.lsp4j.DocumentHighlightKind
 import org.eclipse.lsp4j.Position

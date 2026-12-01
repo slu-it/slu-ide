@@ -1,10 +1,10 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.CodeEditorExtensions
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.Scene

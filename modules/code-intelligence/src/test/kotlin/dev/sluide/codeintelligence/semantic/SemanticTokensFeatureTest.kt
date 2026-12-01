@@ -5,7 +5,7 @@ import dev.sluide.codeintelligence.ManualDelays
 import dev.sluide.codeintelligence.awaitReply
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.diagnostics.LspTestServer
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import dev.sluide.languageservers.ServerState
 import org.eclipse.lsp4j.Registration
 import org.eclipse.lsp4j.RegistrationParams

@@ -1,6 +1,6 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode

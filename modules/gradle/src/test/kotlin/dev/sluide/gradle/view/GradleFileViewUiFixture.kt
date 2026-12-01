@@ -3,8 +3,8 @@ package dev.sluide.gradle.view
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.commandruns.ArgumentHistories
 import dev.sluide.commandruns.CommandRunSession
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.gradle.GradleSession
 import dev.sluide.gradle.tasks.GradleTask
 import dev.sluide.projectdata.ProjectDataStore

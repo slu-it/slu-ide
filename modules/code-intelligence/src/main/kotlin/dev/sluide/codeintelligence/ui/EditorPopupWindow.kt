@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.ui
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.application.Platform
 import javafx.geometry.BoundingBox
 import javafx.geometry.Bounds

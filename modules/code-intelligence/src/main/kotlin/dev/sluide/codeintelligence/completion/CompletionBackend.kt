@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.completion
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.languageservers.RequestSlot
 import org.eclipse.lsp4j.CompletionContext
 import org.eclipse.lsp4j.CompletionItem

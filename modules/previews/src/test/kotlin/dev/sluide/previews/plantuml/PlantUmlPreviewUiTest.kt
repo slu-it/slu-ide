@@ -1,6 +1,6 @@
 package dev.sluide.previews.plantuml
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences

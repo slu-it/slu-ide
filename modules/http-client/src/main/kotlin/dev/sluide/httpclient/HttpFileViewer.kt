@@ -1,11 +1,11 @@
 package dev.sluide.httpclient
 
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.SourceFileViewer
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.SyntaxHighlighters
-import dev.sluide.fileviewers.isTextFile
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.SourceFileViewer
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.core.isTextFile
 import dev.sluide.httpclient.ui.HttpFileView
 import dev.sluide.httpclient.ui.HttpSyntaxHighlighter
 import org.springframework.stereotype.Component

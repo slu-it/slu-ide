@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.binding
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.TextChange
 import java.nio.file.Path
 import java.util.concurrent.Executor
 import kotlin.time.Duration

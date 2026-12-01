@@ -1,7 +1,7 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.Node
 
 /**

@@ -5,7 +5,7 @@ import dev.sluide.codeintelligence.EditorUiFixture
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.symbols.SymbolServer
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.languageservers.FakeLanguageServers
 import dev.sluide.languageservers.LspUris
 import javafx.application.Platform

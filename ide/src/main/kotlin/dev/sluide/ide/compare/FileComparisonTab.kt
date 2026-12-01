@@ -1,7 +1,7 @@
 package dev.sluide.ide.compare
 
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.DiffFileView
+import dev.sluide.editors.core.DiffFileView
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node

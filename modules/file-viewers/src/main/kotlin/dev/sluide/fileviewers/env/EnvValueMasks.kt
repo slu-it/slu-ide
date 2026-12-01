@@ -1,7 +1,7 @@
 package dev.sluide.fileviewers.env
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StyledRange
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.scene.control.ToggleButton

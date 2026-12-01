@@ -6,8 +6,8 @@ import dev.sluide.codeintelligence.SourceDiagnostic
 import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.SourceSeverity
 import dev.sluide.codeintelligence.binding.SourceRunner
-import dev.sluide.fileviewers.OffsetEdit
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.StyledRange
 import dev.sluide.testsupport.LogCapture
 import org.junit.jupiter.api.Test
 import java.nio.file.Path

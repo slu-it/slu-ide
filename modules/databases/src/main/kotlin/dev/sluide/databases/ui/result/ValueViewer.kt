@@ -1,7 +1,7 @@
 package dev.sluide.databases.ui.result
 
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBar

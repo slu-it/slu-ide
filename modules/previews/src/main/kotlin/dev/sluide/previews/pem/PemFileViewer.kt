@@ -1,7 +1,7 @@
 package dev.sluide.previews.pem
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.readTextSample
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.readTextSample
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer

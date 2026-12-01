@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.diagnostics
 
 import com.google.gson.Gson
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.TextChange
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.DocumentDiagnosticReport
 import org.eclipse.lsp4j.Position

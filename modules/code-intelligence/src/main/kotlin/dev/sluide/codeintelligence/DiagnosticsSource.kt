@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence
 
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import java.nio.file.Path
 
 /**

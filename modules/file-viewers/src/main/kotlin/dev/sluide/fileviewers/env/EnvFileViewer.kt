@@ -1,8 +1,8 @@
 package dev.sluide.fileviewers.env
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.code.CodeFileViewer
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.code.CodeFileViewer
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
 

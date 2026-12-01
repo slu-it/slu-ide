@@ -6,7 +6,7 @@ import dev.sluide.barcodes.engine.GenerateOptions
 import dev.sluide.barcodes.engine.QrEcc
 import dev.sluide.barcodes.model.BarcodeModel
 import dev.sluide.barcodes.model.quietZoneToKeep
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.event.ActionEvent
 import javafx.geometry.Pos
 import javafx.scene.Node

@@ -1,7 +1,7 @@
 package dev.sluide.previews.bicep
 
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.fileviewers.BicepResourceGraph
-import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.markdown.MermaidPreview
 import dev.sluide.previews.preview.Preview

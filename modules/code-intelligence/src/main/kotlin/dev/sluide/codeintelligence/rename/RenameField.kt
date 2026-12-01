@@ -2,7 +2,7 @@ package dev.sluide.codeintelligence.rename
 
 import dev.sluide.codeintelligence.ui.POPUP_CSS
 import dev.sluide.codeintelligence.ui.popupPosition
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.Label
 import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode

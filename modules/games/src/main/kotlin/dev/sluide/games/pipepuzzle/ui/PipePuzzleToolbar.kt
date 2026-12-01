@@ -1,6 +1,6 @@
 package dev.sluide.games.pipepuzzle.ui
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.pipepuzzle.BoardSize
 import dev.sluide.games.pipepuzzle.Look
 import dev.sluide.games.pipepuzzle.Mode

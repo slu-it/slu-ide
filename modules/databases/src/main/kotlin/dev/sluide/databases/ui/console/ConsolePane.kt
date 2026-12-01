@@ -8,9 +8,9 @@ import dev.sluide.databases.ui.ConnectFailures
 import dev.sluide.databases.ui.ConnectionEntry
 import dev.sluide.databases.ui.DatabasesTabModel
 import dev.sluide.databases.ui.result.ResultArea
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.TextEditor
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.TextEditor
 import javafx.application.Platform
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node

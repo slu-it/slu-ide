@@ -12,8 +12,8 @@ import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.completion.CompletionFeature
 import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.codeintelligence.ui.HoverFeature
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.FakeLanguageServers
 import dev.sluide.languageservers.LspUris
 import javafx.application.Platform

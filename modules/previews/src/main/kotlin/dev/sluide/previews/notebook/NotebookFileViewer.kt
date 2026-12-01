@@ -1,9 +1,9 @@
 package dev.sluide.previews.notebook
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.MarkdownRendering
 import dev.sluide.previews.preview.Preview

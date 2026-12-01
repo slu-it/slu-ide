@@ -1,7 +1,8 @@
 package dev.sluide.fileviewers.languages
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.code.CodeView
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.code.CodeViewDriver
+import dev.sluide.editors.core.code.codeView
 import javafx.application.ColorScheme
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane
@@ -58,7 +59,7 @@ class PythonFileViewerUiTest {
     @Test
     fun `token colours follow the colour scheme of the window`(robot: FxRobot) {
         val file = dir.resolve("main.py").apply { writeText("def main():\n    pass\n") }
-        val view = WaitForAsyncUtils.asyncFx<CodeView> { PythonFileViewer().open(file) as CodeView }.get()
+        val view = WaitForAsyncUtils.asyncFx<CodeViewDriver> { PythonFileViewer().open(file).codeView() }.get()
         robot.interact { container.children.setAll(view.node) }
 
         fun keywordFill(scheme: ColorScheme): Paint {

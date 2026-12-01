@@ -1,7 +1,7 @@
 package dev.sluide.ide.git
 
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.TextDiff
 import dev.sluide.git.GitChange
 import dev.sluide.git.GitHunk
 import dev.sluide.gitlog.WorkingTreeFileDiff

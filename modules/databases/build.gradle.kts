@@ -16,7 +16,7 @@ dependencies {
     api(project(":modules:editor-area"))
     // Deliberate module API dependency: the consoles are embedded SQL code editors (CodeEditors.text, Highlighters)
     // and the value viewer highlights JSON and XML (ADR 0121).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module API dependency: DatabasesSettings stores page size, fetch cap and timeout with SettingsStore
     // and adds a SettingsPage (ADR 0067).
     api(project(":modules:settings"))

@@ -1,7 +1,7 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.TextEditableView
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.TextEditableView
 import javafx.scene.Group
 import java.nio.file.Path
 import kotlin.test.Test

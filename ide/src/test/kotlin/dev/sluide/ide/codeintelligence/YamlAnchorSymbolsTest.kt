@@ -2,7 +2,7 @@ package dev.sluide.ide.codeintelligence
 
 import dev.sluide.codeintelligence.SourceRange
 import dev.sluide.codeintelligence.SourceRenameResult
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.jsonyaml.YamlAnchors
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource

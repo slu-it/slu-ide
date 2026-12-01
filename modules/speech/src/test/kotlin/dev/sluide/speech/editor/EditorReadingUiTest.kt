@@ -1,10 +1,10 @@
 package dev.sluide.speech.editor
 
-import dev.sluide.fileviewers.CodeEditorExtensions
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.speech.session.ReadingPosition
 import dev.sluide.speech.session.ReadingState
 import dev.sluide.speech.ui.FakeHost

@@ -4,8 +4,8 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.codeintelligence.navigation.NavigationServer
 import dev.sluide.codeintelligence.navigation.location
 import dev.sluide.codeintelligence.symbols.SymbolServer
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.DocumentGate
 import dev.sluide.languageservers.EnvironmentProblem
 import dev.sluide.languageservers.FakeLanguageServers

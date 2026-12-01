@@ -15,7 +15,7 @@ dependencies {
     api(project(":modules:editor-area"))
     // Deliberate module API dependency: the sides are in-memory code editors highlighted per format, and a
     // TextFormat names its SyntaxHighlighter (ADR 0115).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // The sides use the editor font; Converting takes FontSettings.
     api(project(":modules:settings"))
     // The data family is a Spring bean, collected with the families of other modules (ADR 0115).
@@ -34,4 +34,9 @@ dependencies {
     testImplementation(libs.richtextfx)
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+
+    // Test-only dependency: the format tests build the registry of all languages, with the highlighters the viewers add.
+    testImplementation(project(":modules:file-viewers"))
+    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

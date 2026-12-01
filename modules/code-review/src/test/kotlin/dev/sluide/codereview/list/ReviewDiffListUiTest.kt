@@ -9,9 +9,9 @@ import dev.sluide.codereview.model.ReviewRow
 import dev.sluide.codereview.model.modified
 import dev.sluide.codereview.model.prepareFile
 import dev.sluide.codereview.model.textDiff
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.TokenStyle
 import javafx.event.Event
 import javafx.geometry.Orientation
 import javafx.scene.Node
@@ -75,7 +75,8 @@ class ReviewDiffListUiTest {
     ) {
         val highlighter =
             if (highlight) {
-                dev.sluide.fileviewers.SyntaxHighlighter { listOf(HighlightSpan(0, 3, TokenStyle.KEYWORD)) }
+                dev.sluide.editors.core
+                    .SyntaxHighlighter { listOf(HighlightSpan(0, 3, TokenStyle.KEYWORD)) }
             } else {
                 null
             }

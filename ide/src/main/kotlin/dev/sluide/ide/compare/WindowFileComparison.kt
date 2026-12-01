@@ -2,8 +2,8 @@ package dev.sluide.ide.compare
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editorarea.EditorArea
-import dev.sluide.fileviewers.DiffFileView
-import dev.sluide.fileviewers.FileViewers
+import dev.sluide.editors.core.DiffFileView
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.git.GitFileComparison
 import dev.sluide.git.GitFileDiff
 import javafx.application.Platform

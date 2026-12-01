@@ -6,7 +6,7 @@ import dev.sluide.barcodes.engine.grouped
 import dev.sluide.barcodes.model.BarcodeModel
 import dev.sluide.barcodes.model.Source
 import dev.sluide.barcodes.payload.Payloads
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.binding.Bindings
 import javafx.geometry.Insets
 import javafx.geometry.Pos

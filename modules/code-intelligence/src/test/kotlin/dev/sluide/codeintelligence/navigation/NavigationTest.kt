@@ -5,7 +5,7 @@ import dev.sluide.codeintelligence.FakeCodeEditor
 import dev.sluide.codeintelligence.NavigationHistory
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.SourcePosition
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.languageservers.ServerState
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test

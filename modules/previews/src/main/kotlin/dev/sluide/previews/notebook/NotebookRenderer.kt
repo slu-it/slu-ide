@@ -1,6 +1,6 @@
 package dev.sluide.previews.notebook
 
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.previews.preview.MarkdownSession
 import dev.sluide.previews.preview.PageAsset
 import dev.sluide.previews.preview.PreviewHtml

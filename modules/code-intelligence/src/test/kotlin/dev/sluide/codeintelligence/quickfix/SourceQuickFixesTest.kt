@@ -8,7 +8,7 @@ import dev.sluide.codeintelligence.SourceSeverity
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsFeature
 import dev.sluide.codeintelligence.diagnostics.SourceDiagnosticsRunner
 import dev.sluide.codeintelligence.ui.CaretOverlays
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow

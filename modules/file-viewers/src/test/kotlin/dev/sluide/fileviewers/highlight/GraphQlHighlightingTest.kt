@@ -1,6 +1,7 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.TokenStyle
+import dev.sluide.editors.core.highlight.Highlighted
 import kotlin.test.Test
 import kotlin.test.assertFalse
 

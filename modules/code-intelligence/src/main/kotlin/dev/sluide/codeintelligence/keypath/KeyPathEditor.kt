@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.KeyPathPlace
 import dev.sluide.codeintelligence.KeyPathSource
 import dev.sluide.codeintelligence.binding.SourcePosition
 import dev.sluide.codeintelligence.binding.SourceRunner
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import java.util.concurrent.Executor
 import kotlin.time.Duration
 

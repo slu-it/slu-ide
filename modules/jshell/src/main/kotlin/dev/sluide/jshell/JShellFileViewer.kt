@@ -1,12 +1,12 @@
 package dev.sluide.jshell
 
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.SourceFileViewer
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.isTextFile
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.SourceFileViewer
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.isTextFile
 import dev.sluide.jshell.view.JShellView
 import org.springframework.stereotype.Component
 import java.nio.file.Files

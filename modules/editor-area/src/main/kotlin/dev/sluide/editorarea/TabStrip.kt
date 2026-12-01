@@ -1,6 +1,6 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import javafx.animation.Animation
 import javafx.animation.KeyFrame
 import javafx.animation.Timeline

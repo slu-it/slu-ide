@@ -1,10 +1,10 @@
 package dev.sluide.httpclient.ui
 
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.curl.PrivateValuesAnswer
 import dev.sluide.httpclient.env.Environment

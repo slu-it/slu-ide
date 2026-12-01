@@ -5,9 +5,9 @@ import dev.sluide.codeintelligence.EditorUiFixture
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.SourcePosition
-import dev.sluide.fileviewers.ConstantValue
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.PreviewTexts
+import dev.sluide.editors.core.ConstantValue
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.PreviewTexts
 import dev.sluide.languageservers.FakeLanguageServers
 import javafx.application.ColorScheme
 import javafx.application.Platform

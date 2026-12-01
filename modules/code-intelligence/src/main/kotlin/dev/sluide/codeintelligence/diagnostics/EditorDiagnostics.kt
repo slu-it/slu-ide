@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.diagnostics
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /** Who shows an editor's diagnostics now: a language server's ([DiagnosticsFeature]) or a source's. FX thread. */
 internal fun interface DiagnosticsOwner {

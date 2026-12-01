@@ -1,7 +1,7 @@
 package dev.sluide.commandruns
 
 import dev.sluide.backgroundtasks.BackgroundTask
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.terminal.EmbeddedTerminal
 import dev.sluide.terminal.TerminalStartException
 import javafx.animation.Animation

@@ -1,7 +1,7 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.fenceLanguage
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.fenceLanguage
 import dev.sluide.previews.preview.FenceBlock
 import dev.sluide.previews.preview.FenceSessions
 import dev.sluide.previews.preview.PageAsset
@@ -26,7 +26,7 @@ import org.commonmark.renderer.html.HtmlRenderer
 import org.jsoup.nodes.Element
 import java.nio.file.Path
 import java.util.UUID
-import dev.sluide.fileviewers.frontMatter as frontMatterOf
+import dev.sluide.editors.core.frontMatter as frontMatterOf
 
 /**
  * Renders Markdown (CommonMark with GitHub's tables, strikethrough, task lists and autolinks) to the HTML page of the

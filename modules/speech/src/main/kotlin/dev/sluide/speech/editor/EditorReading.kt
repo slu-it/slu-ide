@@ -1,7 +1,7 @@
 package dev.sluide.speech.editor
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.speech.MAX_READ_BYTES
 import dev.sluide.speech.isMarkdownName
 import dev.sluide.speech.ui.ReadAloudModel

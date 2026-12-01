@@ -1,10 +1,10 @@
 package dev.sluide.findinfiles.ui
 
-import dev.sluide.fileviewers.FilePreview
-import dev.sluide.fileviewers.PreviewPlace
-import dev.sluide.fileviewers.PreviewTexts
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.FilePreview
+import dev.sluide.editors.core.PreviewPlace
+import dev.sluide.editors.core.PreviewTexts
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.findinfiles.search.FileHits
 import dev.sluide.findinfiles.search.LineHit
 import dev.sluide.textediting.SearchOptions

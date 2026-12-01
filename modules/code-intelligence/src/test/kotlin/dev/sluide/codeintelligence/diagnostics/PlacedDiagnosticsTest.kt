@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.diagnostics
 
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.TextChange
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.DiagnosticCodeDescription
 import org.eclipse.lsp4j.DiagnosticRelatedInformation

@@ -1,6 +1,7 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.highlight.RSyntaxHighlighter
 import dev.sluide.fileviewers.bicep.MAIN_BICEP
 import dev.sluide.fileviewers.env.EnvValues
 import kotlin.test.Test

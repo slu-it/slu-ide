@@ -3,7 +3,7 @@ package dev.sluide.httpclient.completion
 import dev.sluide.codeintelligence.CompletionSource
 import dev.sluide.codeintelligence.SourceCompletion
 import dev.sluide.codeintelligence.SourceCompletions
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.httpclient.HttpCompletion
 import dev.sluide.httpclient.HttpCompletions
 import java.nio.file.Path

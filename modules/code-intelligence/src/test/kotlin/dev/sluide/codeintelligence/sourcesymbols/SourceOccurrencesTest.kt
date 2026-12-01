@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.SourceRange
 import dev.sluide.codeintelligence.SourceSymbol
 import dev.sluide.codeintelligence.navigation.OCCURRENCE_LAYER
 import dev.sluide.codeintelligence.navigation.OccurrenceModel
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.test.assertEquals

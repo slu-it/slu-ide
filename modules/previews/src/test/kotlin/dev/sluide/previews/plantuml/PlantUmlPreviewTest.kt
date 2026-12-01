@@ -1,7 +1,7 @@
 package dev.sluide.previews.plantuml
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
 import javafx.beans.property.ObjectProperty

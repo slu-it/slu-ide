@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.ui.CaretNote
 import dev.sluide.codeintelligence.ui.CaretOverlays
 import dev.sluide.codeintelligence.ui.CaretPopup
 import dev.sluide.codeintelligence.ui.PopupCell
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.MenuItem
 
 internal const val STALE_FIXES_MESSAGE = "The text changed. Ask for the quick fixes again."

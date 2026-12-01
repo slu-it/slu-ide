@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.keypath
 
 import dev.sluide.codeintelligence.ui.hasFocus
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /**
  * The editors of one window with key paths and the one that has the focus, for the Navigate menu's Go to Path. Each

@@ -7,7 +7,7 @@ import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.TestTimers
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.TextChange
 import dev.sluide.languageservers.TrustGate
 import javafx.scene.control.IndexRange
 import org.eclipse.lsp4j.CompletionItem

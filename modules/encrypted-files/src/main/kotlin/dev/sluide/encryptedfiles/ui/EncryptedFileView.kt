@@ -1,16 +1,16 @@
 package dev.sluide.encryptedfiles.ui
 
+import dev.sluide.editors.core.ContentFileViewer
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.FileKey
 import dev.sluide.encryptedfiles.LockChoice
 import dev.sluide.encryptedfiles.SluencException
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
-import dev.sluide.fileviewers.ContentFileViewer
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileContent
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.FocusWhenShown
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableBooleanValue

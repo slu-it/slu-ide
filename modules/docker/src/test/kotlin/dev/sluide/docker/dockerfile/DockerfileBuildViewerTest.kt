@@ -1,11 +1,11 @@
 package dev.sluide.docker.dockerfile
 
 import dev.sluide.docker.settings.DockerSettings
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewers
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.SettingsStore
 import org.junit.jupiter.api.io.TempDir

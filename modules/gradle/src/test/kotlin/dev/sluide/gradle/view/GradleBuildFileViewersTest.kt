@@ -1,8 +1,8 @@
 package dev.sluide.gradle.view
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewers
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.fileviewers.languages.GroovyFileViewer
 import dev.sluide.fileviewers.languages.KotlinFileViewer
 import org.junit.jupiter.api.io.TempDir

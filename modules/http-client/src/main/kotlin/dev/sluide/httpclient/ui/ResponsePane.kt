@@ -1,7 +1,7 @@
 package dev.sluide.httpclient.ui
 
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.httpclient.send.ExchangeResult
 import dev.sluide.httpclient.send.HttpFailure
 import dev.sluide.httpclient.send.HttpResult

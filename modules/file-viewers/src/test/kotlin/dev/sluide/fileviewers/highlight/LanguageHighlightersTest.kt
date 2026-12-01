@@ -1,12 +1,13 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.LanguageHighlighter
-import dev.sluide.fileviewers.LanguageHighlighters
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.SyntaxHighlighters
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.LanguageHighlighter
+import dev.sluide.editors.core.LanguageHighlighters
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.core.TokenStyle
+import dev.sluide.editors.core.highlight.Highlighted
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import java.util.function.Supplier
 import kotlin.test.AfterTest
@@ -20,7 +21,7 @@ import kotlin.test.assertTrue
 class LanguageHighlightersTest {
     private val context =
         AnnotationConfigApplicationContext().apply {
-            scan("dev.sluide.fileviewers.highlight")
+            scan("dev.sluide.editors.core.highlight", "dev.sluide.fileviewers.highlight")
             register(SyntaxHighlighters::class.java)
             refresh()
         }
@@ -64,7 +65,7 @@ class LanguageHighlightersTest {
         // Only the registry knows COBOL: a fence highlighted by a fixed set of languages would stay a string.
         val cobol = SyntaxHighlighter { listOf(HighlightSpan(0, it.length, TokenStyle.KEYWORD)) }
         AnnotationConfigApplicationContext().use { withCobol ->
-            withCobol.scan("dev.sluide.fileviewers.highlight")
+            withCobol.scan("dev.sluide.editors.core.highlight", "dev.sluide.fileviewers.highlight")
             withCobol.register(SyntaxHighlighters::class.java)
             withCobol.registerBean(
                 "cobolHighlighters",

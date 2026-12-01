@@ -1,7 +1,7 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileView
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileView
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith

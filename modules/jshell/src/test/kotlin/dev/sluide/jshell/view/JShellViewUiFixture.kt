@@ -1,9 +1,9 @@
 package dev.sluide.jshell.view
 
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.java.JavaHomes
 import dev.sluide.java.Jdk
 import dev.sluide.jshell.FakeAgent

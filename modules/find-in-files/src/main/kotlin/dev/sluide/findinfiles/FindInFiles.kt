@@ -1,13 +1,13 @@
 package dev.sluide.findinfiles
 
 import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.fileicons.FILE_ICONS_CSS
 import dev.sluide.fileicons.fileIconFor
 import dev.sluide.fileicons.show
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.findinfiles.search.FileHits
 import dev.sluide.findinfiles.search.FindInFilesSearch
 import dev.sluide.findinfiles.search.SearchListener

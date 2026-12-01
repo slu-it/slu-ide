@@ -1,9 +1,9 @@
 package dev.sluide.ide.git
 
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.DiffFileView
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.DiffFileView
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.TextDiff
 import dev.sluide.git.GitChange
 import dev.sluide.gitlog.CommitFileDiff
 import javafx.beans.property.ReadOnlyStringWrapper

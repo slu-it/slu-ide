@@ -13,7 +13,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the PDF viewer is a FileViewer shown as a file view (ADR 0192).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: rendering and text extraction run on logged threads (NamedThreads, ADR 0060,
     // ADR 0192).
     implementation(project(":modules:background-tasks"))

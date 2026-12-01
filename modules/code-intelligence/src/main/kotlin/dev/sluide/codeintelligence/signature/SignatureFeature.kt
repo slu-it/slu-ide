@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.ui.DOC_MAX_WIDTH
 import dev.sluide.codeintelligence.ui.EditorPopupWindow
 import dev.sluide.codeintelligence.ui.fxDelay
 import dev.sluide.codeintelligence.ui.scrollingMarkup
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.Label
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination

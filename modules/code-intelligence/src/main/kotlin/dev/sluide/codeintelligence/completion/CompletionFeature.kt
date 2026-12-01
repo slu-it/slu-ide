@@ -9,7 +9,7 @@ import dev.sluide.codeintelligence.ui.PopupCell
 import dev.sluide.codeintelligence.ui.docBlocks
 import dev.sluide.codeintelligence.ui.fxDelay
 import dev.sluide.codeintelligence.ui.scrollingMarkup
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.input.KeyCode

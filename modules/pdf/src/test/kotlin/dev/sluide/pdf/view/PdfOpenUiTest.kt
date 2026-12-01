@@ -1,7 +1,7 @@
 package dev.sluide.pdf.view
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.pdf.TestPdfs
 import dev.sluide.pdf.engine.PageTarget
 import dev.sluide.pdf.engine.PageText

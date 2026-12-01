@@ -13,7 +13,7 @@ javafx {
 dependencies {
     // Deliberate module API dependency, in the editor family: CodeIntelligence is a CodeEditorExtension, and its
     // features work through ExtensibleCodeEditor (ADR 0108, ADR 0141, ADR 0145).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module API dependency on a foundation module: a FormatRequest carries the editor's IndentStyle, and a
     // format result is shrunk to the part that differs with TextReplacement (ADR 0198).
     api(project(":modules:text-editing"))
@@ -42,4 +42,7 @@ dependencies {
     testImplementation(project(":modules:test-support"))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+
+    // Test-only dependency: the Python viewer is the sample of the code intelligence tests.
+    testImplementation(project(":modules:file-viewers"))
 }

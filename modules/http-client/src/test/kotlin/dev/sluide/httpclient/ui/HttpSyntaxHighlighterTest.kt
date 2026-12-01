@@ -1,15 +1,15 @@
 package dev.sluide.httpclient.ui
 
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TokenStyle.ANNOTATION
-import dev.sluide.fileviewers.TokenStyle.COMMENT
-import dev.sluide.fileviewers.TokenStyle.KEYWORD
-import dev.sluide.fileviewers.TokenStyle.NUMBER
-import dev.sluide.fileviewers.TokenStyle.OPERATOR
-import dev.sluide.fileviewers.TokenStyle.PROPERTY
-import dev.sluide.fileviewers.TokenStyle.STRING
-import dev.sluide.fileviewers.TokenStyle.TAG
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle.ANNOTATION
+import dev.sluide.editors.core.TokenStyle.COMMENT
+import dev.sluide.editors.core.TokenStyle.KEYWORD
+import dev.sluide.editors.core.TokenStyle.NUMBER
+import dev.sluide.editors.core.TokenStyle.OPERATOR
+import dev.sluide.editors.core.TokenStyle.PROPERTY
+import dev.sluide.editors.core.TokenStyle.STRING
+import dev.sluide.editors.core.TokenStyle.TAG
 import dev.sluide.httpclient.TestHighlighters
 import java.time.Duration
 import kotlin.test.Test

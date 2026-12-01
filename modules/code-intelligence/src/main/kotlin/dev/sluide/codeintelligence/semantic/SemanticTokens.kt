@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.semantic
 
 import dev.sluide.codeintelligence.binding.LineIndex
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import org.eclipse.lsp4j.SemanticTokensLegend
 
 /** One semantic token: where it is (line, UTF-16 character, length) and its type and modifiers by the legend. */

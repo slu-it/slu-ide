@@ -1,7 +1,7 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.WrappingToolbar
-import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.image.ImageFileView
 import dev.sluide.previews.image.ImageFileViewer

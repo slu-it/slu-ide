@@ -1,7 +1,7 @@
 package dev.sluide.speech.ui
 
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.TextEditor
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.TextEditor
 
 /** What a reading needs from the editor that shows the text, without the toolkit: the tab's or a code editor. */
 internal interface ReadingSurface {

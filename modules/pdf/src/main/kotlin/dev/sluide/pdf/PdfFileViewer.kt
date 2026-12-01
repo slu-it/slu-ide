@@ -1,8 +1,8 @@
 package dev.sluide.pdf
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileView
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileView
 import dev.sluide.pdf.engine.PdfSetup
 import dev.sluide.pdf.view.PdfFileView
 import org.springframework.beans.factory.annotation.Autowired

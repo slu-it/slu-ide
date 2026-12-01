@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.FormatRequest
 import dev.sluide.codeintelligence.FormatResult
 import dev.sluide.codeintelligence.FormatSource
 import dev.sluide.codeintelligence.REFORMAT_KEYS
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.testsupport.LogCapture
 import dev.sluide.textediting.IndentStyle
 import javafx.scene.control.IndexRange

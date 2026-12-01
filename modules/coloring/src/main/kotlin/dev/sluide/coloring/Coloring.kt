@@ -6,7 +6,7 @@ import dev.sluide.coloring.ui.ColoringState
 import dev.sluide.coloring.ui.ColoringTab
 import dev.sluide.coloring.ui.ColoringView
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.CodeEditorExtension
+import dev.sluide.editors.core.CodeEditorExtension
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.SimpleObjectProperty
 import org.springframework.context.annotation.Scope

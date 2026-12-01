@@ -1,7 +1,7 @@
 package dev.sluide.findinfiles
 
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileViewers
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileViewers
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore
 import dev.sluide.textediting.SearchOptions

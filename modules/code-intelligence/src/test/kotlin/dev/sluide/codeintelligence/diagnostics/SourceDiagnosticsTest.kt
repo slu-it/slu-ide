@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.diagnostics
 import dev.sluide.codeintelligence.SourceDiagnostic
 import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.SourceSeverity
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import org.eclipse.lsp4j.DiagnosticSeverity
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest

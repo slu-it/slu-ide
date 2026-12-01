@@ -6,9 +6,9 @@ import dev.sluide.codeintelligence.IntelligenceContribution
 import dev.sluide.codeintelligence.IntelligenceContributions
 import dev.sluide.codeintelligence.IntelligenceWindow
 import dev.sluide.editorarea.EditorArea
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.ide.ProjectService
 import dev.sluide.ide.WINDOW_SCOPE

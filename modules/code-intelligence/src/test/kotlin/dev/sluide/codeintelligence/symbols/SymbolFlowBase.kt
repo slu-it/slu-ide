@@ -8,7 +8,7 @@ import dev.sluide.codeintelligence.TestTimers
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.SourcePosition
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.languageservers.LspUris
 import javafx.collections.FXCollections
 import org.eclipse.lsp4j.DocumentSymbol

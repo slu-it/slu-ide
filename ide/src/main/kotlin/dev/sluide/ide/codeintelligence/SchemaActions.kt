@@ -2,7 +2,7 @@ package dev.sluide.ide.codeintelligence
 
 import dev.sluide.codeintelligence.StatusAction
 import dev.sluide.codeintelligence.showSourceChooser
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaRef
 import javafx.application.Platform

@@ -1,8 +1,8 @@
 package dev.sluide.codeintelligence.navigation
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StyledRange
 import javafx.scene.Cursor
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton

@@ -2,7 +2,7 @@ package dev.sluide.codeintelligence.ui
 
 import dev.sluide.codeintelligence.AttachedSource
 import dev.sluide.codeintelligence.HoverSource
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.control.MenuItem

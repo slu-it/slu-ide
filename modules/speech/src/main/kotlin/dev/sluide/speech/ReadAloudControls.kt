@@ -1,7 +1,7 @@
 package dev.sluide.speech
 
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.speech.editor.EditorControls
 import dev.sluide.speech.ui.PlayMode
 import dev.sluide.speech.ui.ReadAloudModel

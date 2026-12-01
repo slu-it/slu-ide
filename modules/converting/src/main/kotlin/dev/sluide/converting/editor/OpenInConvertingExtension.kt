@@ -1,9 +1,9 @@
 package dev.sluide.converting.editor
 
 import dev.sluide.converting.model.ConvertingModel
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.MenuItem
 
 /** The longest text the tool takes, as for files (1 MiB), counted in chars here. */

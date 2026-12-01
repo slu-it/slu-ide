@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence
 import dev.sluide.codeintelligence.symbols.editorAnchor
 import dev.sluide.codeintelligence.ui.PopupCell
 import dev.sluide.codeintelligence.ui.SearchPopup
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /** One item of [showSourceChooser]: its [label] and the muted [detail] at the right of the row. */
 data class SourceChoice(

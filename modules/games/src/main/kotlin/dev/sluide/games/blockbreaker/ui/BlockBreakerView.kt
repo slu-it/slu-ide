@@ -1,7 +1,7 @@
 package dev.sluide.games.blockbreaker.ui
 
-import dev.sluide.fileviewers.FocusWhenShown
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.blockbreaker.BlockBreakerModel
 import dev.sluide.games.blockbreaker.Difficulty
 import dev.sluide.games.blockbreaker.KeyAction

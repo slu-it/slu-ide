@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.completion
 
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.TextChange
 
 /** Whether a text change opens the completion by itself, and how. */
 internal enum class AutoTrigger {

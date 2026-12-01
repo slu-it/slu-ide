@@ -2,9 +2,9 @@ package dev.sluide.codeintelligence
 
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.OffsetEdit
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.StyledRange
 import dev.sluide.languageservers.FakeLanguageServers
 import dev.sluide.languageservers.FakeServer
 import dev.sluide.languageservers.ServerState

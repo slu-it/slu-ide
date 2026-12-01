@@ -1,6 +1,6 @@
 package dev.sluide.gradle.view
 
-import dev.sluide.fileviewers.SplitMode
+import dev.sluide.editors.core.SplitMode
 import dev.sluide.projecttrust.ProjectTrustState
 import dev.sluide.projecttrust.TrustFinding
 import javafx.scene.control.Button

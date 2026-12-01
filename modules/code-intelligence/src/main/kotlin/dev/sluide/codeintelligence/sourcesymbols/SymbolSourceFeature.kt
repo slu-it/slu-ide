@@ -19,10 +19,10 @@ import dev.sluide.codeintelligence.navigation.menuItem
 import dev.sluide.codeintelligence.rename.RenamePopupView
 import dev.sluide.codeintelligence.rename.RenameView
 import dev.sluide.codeintelligence.ui.fxDelay
-import dev.sluide.fileviewers.ConstantValue
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.PreviewTexts
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.ConstantValue
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.PreviewTexts
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.application.Platform
 import javafx.beans.value.ObservableValue
 import javafx.scene.control.MenuItem

@@ -1,7 +1,7 @@
 package dev.sluide.previews.html
 
 import com.sun.net.httpserver.HttpServer
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
 import dev.sluide.previews.preview.sourceArea

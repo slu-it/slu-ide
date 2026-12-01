@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.edits
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.LspUris
 import javafx.application.Platform
 import org.eclipse.lsp4j.TextEdit

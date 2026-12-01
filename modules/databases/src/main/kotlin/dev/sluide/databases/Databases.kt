@@ -26,8 +26,8 @@ import dev.sluide.databases.ui.console.ConnectionWorkspace
 import dev.sluide.databases.ui.dialog.ConnectionTester
 import dev.sluide.databases.ui.tree.ObjectTreeView
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.secrets.Secrets
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings

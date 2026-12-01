@@ -13,7 +13,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the reader is a FileViewer shown as a file view (ADR 0165).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: the book's WebView uses the previews' web kit, DocumentZoom and TextMarks (ADR 0165).
     implementation(project(":modules:previews"))
     // Deliberate module API dependency: EpubFileViewer takes the ProjectDataStore, which keeps the reading position as

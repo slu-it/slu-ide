@@ -12,8 +12,8 @@ import dev.sluide.codeintelligence.SourceStatus
 import dev.sluide.codeintelligence.StatusAction
 import dev.sluide.codeintelligence.StatusSource
 import dev.sluide.codeintelligence.awaitTrue
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.FakeLanguageServers
 import javafx.application.Platform
 import javafx.collections.FXCollections

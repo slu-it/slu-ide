@@ -1,9 +1,9 @@
 package dev.sluide.ide.scripts
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewer
-import dev.sluide.fileviewers.RunnableFileView
-import dev.sluide.fileviewers.RunnableFileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.RunnableFileView
+import dev.sluide.editors.core.RunnableFileViewer
 import javafx.scene.Node
 import java.nio.file.Path
 import kotlin.test.Test

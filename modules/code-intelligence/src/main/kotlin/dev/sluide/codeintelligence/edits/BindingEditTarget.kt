@@ -1,7 +1,7 @@
 package dev.sluide.codeintelligence.edits
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.FileChange
 import dev.sluide.languageservers.FileChangeKind
 import java.nio.file.Path

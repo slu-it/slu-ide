@@ -12,7 +12,7 @@ import dev.sluide.codeintelligence.ui.CaretNote
 import dev.sluide.codeintelligence.ui.SearchAnchor
 import dev.sluide.codeintelligence.ui.SearchPopup
 import dev.sluide.codeintelligence.ui.SearchView
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.languageservers.RequestSlot
 import org.eclipse.lsp4j.DocumentSymbolParams
 

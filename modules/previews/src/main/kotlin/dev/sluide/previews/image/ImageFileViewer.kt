@@ -1,9 +1,9 @@
 package dev.sluide.previews.image
 
-import dev.sluide.fileviewers.ExtensionFileViewer
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FocusWhenShown
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.ExtensionFileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.imagelimits.ImageCheck
 import dev.sluide.imagelimits.ImageLimits
 import dev.sluide.previews.loadPage

@@ -1,7 +1,7 @@
 package dev.sluide.databases.ui.result
 
 import dev.sluide.databases.result.PageState
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.geometry.Insets
 import javafx.scene.Node
 import javafx.scene.control.Button

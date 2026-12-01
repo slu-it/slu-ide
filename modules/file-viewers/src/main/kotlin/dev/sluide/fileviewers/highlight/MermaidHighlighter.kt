@@ -1,8 +1,8 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle
 
 /**
  * Highlights Mermaid with [lines] (line rules, see `RSyntaxHighlighter.mermaid`) and adds the diagram type (and a

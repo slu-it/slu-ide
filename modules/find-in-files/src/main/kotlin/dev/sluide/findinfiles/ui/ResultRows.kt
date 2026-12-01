@@ -1,6 +1,6 @@
 package dev.sluide.findinfiles.ui
 
-import dev.sluide.fileviewers.revealAround
+import dev.sluide.editors.core.revealAround
 import dev.sluide.findinfiles.search.FileHits
 import dev.sluide.findinfiles.search.LineHit
 import dev.sluide.textediting.SearchOptions

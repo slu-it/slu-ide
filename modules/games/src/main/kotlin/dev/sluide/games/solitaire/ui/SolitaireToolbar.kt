@@ -1,6 +1,6 @@
 package dev.sluide.games.solitaire.ui
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.solitaire.Mode
 import dev.sluide.games.solitaire.Variant
 import javafx.scene.Node

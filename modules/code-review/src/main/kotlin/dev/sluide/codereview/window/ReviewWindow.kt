@@ -13,8 +13,8 @@ import dev.sluide.codereview.model.ReviewLayout
 import dev.sluide.codereview.model.ReviewLineSource
 import dev.sluide.codereview.model.ReviewRow
 import dev.sluide.codereview.model.ReviewSelection
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec

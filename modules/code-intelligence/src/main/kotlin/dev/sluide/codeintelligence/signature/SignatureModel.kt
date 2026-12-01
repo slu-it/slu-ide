@@ -2,7 +2,7 @@ package dev.sluide.codeintelligence.signature
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.TypedKeys
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.TextChange
 import dev.sluide.languageservers.RequestSlot
 import org.eclipse.lsp4j.SignatureHelp
 import org.eclipse.lsp4j.SignatureHelpContext

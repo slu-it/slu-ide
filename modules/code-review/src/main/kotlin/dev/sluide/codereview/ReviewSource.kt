@@ -1,6 +1,6 @@
 package dev.sluide.codereview
 
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.CancellationException

@@ -1,13 +1,13 @@
 package dev.sluide.pdf.view
 
-import dev.sluide.fileviewers.zoom.ACTUAL_SIZE_KEY
-import dev.sluide.fileviewers.zoom.FIT_KEY
-import dev.sluide.fileviewers.zoom.ZOOM_CONTROLS_STYLESHEET
-import dev.sluide.fileviewers.zoom.ZOOM_IN_KEY
-import dev.sluide.fileviewers.zoom.ZOOM_OUT_KEY
-import dev.sluide.fileviewers.zoom.ZoomKeyAction
-import dev.sluide.fileviewers.zoom.ZoomSteps
-import dev.sluide.fileviewers.zoom.zoomKeyAction
+import dev.sluide.editors.core.zoom.ACTUAL_SIZE_KEY
+import dev.sluide.editors.core.zoom.FIT_KEY
+import dev.sluide.editors.core.zoom.ZOOM_CONTROLS_STYLESHEET
+import dev.sluide.editors.core.zoom.ZOOM_IN_KEY
+import dev.sluide.editors.core.zoom.ZOOM_OUT_KEY
+import dev.sluide.editors.core.zoom.ZoomKeyAction
+import dev.sluide.editors.core.zoom.ZoomSteps
+import dev.sluide.editors.core.zoom.zoomKeyAction
 import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
@@ -63,7 +63,7 @@ internal class PdfZoom(
         HBox(zoomOutButton, level, zoomInButton, actualSizeButton, fitWidthButton, fitPageButton).apply {
             styleClass += "zoom-controls"
             alignment = Pos.CENTER_LEFT
-            // It carries its look from file-viewers, whose stylesheet the view does not load.
+            // It carries its look from editor-core, whose stylesheet the view does not load.
             stylesheets += ZOOM_CONTROLS_STYLESHEET
         }
 

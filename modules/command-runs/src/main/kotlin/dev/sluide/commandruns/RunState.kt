@@ -1,6 +1,6 @@
 package dev.sluide.commandruns
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import kotlin.time.Duration
 import kotlin.time.TimeMark
 

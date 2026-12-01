@@ -17,7 +17,7 @@ dependencies {
     api(project(":modules:background-tasks"))
     // Deliberate module API dependency: .http files are shown in the file viewers' code views, with their syntax
     // highlighters for request bodies and scripts.
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Contributes the requests family (cURL <-> .http request) to the Converting tool; both modules are in the editor
     // family (ADR 0115, 0116).
     implementation(project(":modules:converting"))
@@ -43,4 +43,9 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // The editor is a RichTextFX code area; the tests read its text.
     testImplementation(libs.richtextfx)
+
+    // Test-only dependency: the tests build the registry of all languages, with the highlighters the viewers add.
+    testImplementation(project(":modules:file-viewers"))
+    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

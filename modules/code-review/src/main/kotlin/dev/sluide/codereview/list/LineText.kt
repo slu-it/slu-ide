@@ -1,6 +1,6 @@
 package dev.sluide.codereview.list
 
-import dev.sluide.fileviewers.HighlightSpan
+import dev.sluide.editors.core.HighlightSpan
 import javafx.geometry.Orientation
 import javafx.scene.layout.Region
 import javafx.scene.shape.Path

@@ -4,10 +4,10 @@ import dev.sluide.codeintelligence.FIND_USAGES_KEYS
 import dev.sluide.codeintelligence.GO_TO_DEFINITION_KEYS
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.ConstantValue
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.PreviewTexts
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.ConstantValue
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.PreviewTexts
+import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.languageservers.RequestSlot
 import dev.sluide.textediting.TextPosition
 import javafx.beans.value.ObservableValue

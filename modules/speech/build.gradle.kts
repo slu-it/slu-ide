@@ -15,7 +15,7 @@ dependencies {
     api(project(":modules:editor-area"))
     // Deliberate module API dependency: the tab's text is a TextEditor, and "Read Aloud" joins the code editors'
     // context menu as a CodeEditorExtension (ADR 0108, ADR 0124).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: one playback app-wide with the media player (PlaybackCoordinator), and the same
     // speeds (PlaybackSpeeds) (ADR 0123, ADR 0124).
     implementation(project(":modules:media"))

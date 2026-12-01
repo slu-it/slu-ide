@@ -1,14 +1,14 @@
 package dev.sluide.docker.compose
 
 import dev.sluide.docker.settings.DockerSettings
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.NamedFileViewer
-import dev.sluide.fileviewers.RunnableFileViewer
-import dev.sluide.fileviewers.SourceFileViewer
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.isTextFile
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.NamedFileViewer
+import dev.sluide.editors.core.RunnableFileViewer
+import dev.sluide.editors.core.SourceFileViewer
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.isTextFile
 import org.springframework.stereotype.Component
 import java.nio.file.Files
 import java.nio.file.Path

@@ -1,8 +1,8 @@
 package dev.sluide.codecs.editor
 
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.MenuItem
 
 /** Adds "Open Selection in Codecs" to the context menu of code editors (ADR 0112); [open] shows the text in the tool. */

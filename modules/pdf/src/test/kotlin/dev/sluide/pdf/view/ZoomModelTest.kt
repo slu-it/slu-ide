@@ -1,6 +1,6 @@
 package dev.sluide.pdf.view
 
-import dev.sluide.fileviewers.zoom.ZoomSteps
+import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.pdf.engine.PageSize
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource

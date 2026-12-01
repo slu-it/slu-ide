@@ -1,8 +1,8 @@
 package dev.sluide.ide.todos
 
 import dev.sluide.editorarea.EditorArea
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.ide.isMac
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings

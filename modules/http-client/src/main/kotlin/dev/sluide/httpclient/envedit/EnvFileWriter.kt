@@ -1,6 +1,6 @@
 package dev.sluide.httpclient.envedit
 
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path

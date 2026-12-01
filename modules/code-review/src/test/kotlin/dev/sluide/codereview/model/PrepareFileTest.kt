@@ -3,11 +3,11 @@ package dev.sluide.codereview.model
 import dev.sluide.codereview.ReviewChange
 import dev.sluide.codereview.ReviewFile
 import dev.sluide.codereview.ReviewFileContent
-import dev.sluide.fileviewers.CodeEditors
-import dev.sluide.fileviewers.HighlightSpan
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.TokenStyle
+import dev.sluide.editors.core.CodeEditors
+import dev.sluide.editors.core.HighlightSpan
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.util.concurrent.atomic.AtomicInteger

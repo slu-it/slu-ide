@@ -1,6 +1,6 @@
 package dev.sluide.httpclient.env
 
-import dev.sluide.fileviewers.readTextFile
+import dev.sluide.editors.core.readTextFile
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper

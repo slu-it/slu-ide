@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.diagnostics
 import com.google.gson.JsonObject
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.LineIndex
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.StyledRange
 import dev.sluide.languageservers.RefreshKind
 import dev.sluide.languageservers.RequestSlot
 import dev.sluide.languageservers.ServerState

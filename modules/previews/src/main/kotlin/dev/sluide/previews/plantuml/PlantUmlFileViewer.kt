@@ -1,6 +1,6 @@
 package dev.sluide.previews.plantuml
 
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.preview.Preview

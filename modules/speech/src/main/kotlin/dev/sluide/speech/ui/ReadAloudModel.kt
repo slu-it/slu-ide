@@ -1,7 +1,7 @@
 package dev.sluide.speech.ui
 
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.localmodels.InstallState
 import dev.sluide.speech.MAX_READ_BYTES
 import dev.sluide.speech.ReadingText

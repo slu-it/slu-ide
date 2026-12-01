@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.completion
 
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import org.eclipse.lsp4j.CompletionItem
 import org.eclipse.lsp4j.InsertTextFormat
 import org.eclipse.lsp4j.Position

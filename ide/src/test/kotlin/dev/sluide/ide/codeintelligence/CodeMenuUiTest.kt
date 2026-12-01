@@ -4,10 +4,10 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.codeintelligence.InstallPrompts
 import dev.sluide.codeintelligence.REFORMAT_KEYS
-import dev.sluide.fileviewers.CodeEditorExtensions
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.languageservers.FakeLanguageServers

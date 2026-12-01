@@ -2,7 +2,7 @@ package dev.sluide.codeintelligence.completion
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.TypedKeys
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.TextChange
 import org.eclipse.lsp4j.CompletionItem
 import org.eclipse.lsp4j.CompletionList
 import org.eclipse.lsp4j.CompletionTriggerKind

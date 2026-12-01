@@ -5,12 +5,12 @@ import dev.sluide.backgroundtasks.BackgroundTasksView
 import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.SoftWrap
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.FileExplorerView
-import dev.sluide.fileviewers.CodeEditorExtensions
 import dev.sluide.fileviewers.IgnoreRuleEffects
-import dev.sluide.fileviewers.SoftWrap
 import dev.sluide.githubactions.RemoteSources
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession

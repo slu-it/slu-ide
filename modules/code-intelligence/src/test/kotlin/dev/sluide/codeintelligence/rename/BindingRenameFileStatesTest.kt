@@ -6,7 +6,7 @@ import dev.sluide.codeintelligence.FxServers
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.collections.FXCollections
 import org.junit.jupiter.api.AfterEach

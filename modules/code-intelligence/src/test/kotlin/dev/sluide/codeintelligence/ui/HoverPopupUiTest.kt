@@ -6,8 +6,8 @@ import dev.sluide.codeintelligence.FeatureServer
 import dev.sluide.codeintelligence.PySpec
 import dev.sluide.codeintelligence.awaitTrue
 import dev.sluide.codeintelligence.binding.BindingFeature
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.FakeLanguageServers
 import javafx.application.Platform
 import javafx.collections.FXCollections

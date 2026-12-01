@@ -10,7 +10,7 @@ import dev.sluide.databases.session.Page
 import dev.sluide.databases.session.RowCursor
 import dev.sluide.databases.session.StatementOutcome
 import dev.sluide.databases.sql.SqlSplitter
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.control.Label

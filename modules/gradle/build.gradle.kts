@@ -22,7 +22,7 @@ dependencies {
     implementation(project(":modules:terminal"))
     // Deliberate module API dependency: the viewers of build files are public SourceFileViewers and NamedFileViewers
     // showing a CodeEditor (ADR 0047).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // The task list is JSON written by the init script (ADR 0085).
     implementation(libs.jackson.databind)
     implementation(libs.spring.context)
@@ -31,4 +31,7 @@ dependencies {
     testImplementation(gradleTestKit())
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+
+    // Test-only dependency: the build files' viewers are language viewers (Kotlin, Groovy) that the tests compare with.
+    testImplementation(project(":modules:file-viewers"))
 }

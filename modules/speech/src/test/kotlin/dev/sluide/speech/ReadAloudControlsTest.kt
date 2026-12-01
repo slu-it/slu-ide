@@ -1,6 +1,6 @@
 package dev.sluide.speech
 
-import dev.sluide.fileviewers.ViewActivity
+import dev.sluide.editors.core.ViewActivity
 import dev.sluide.speech.editor.FakeControls
 import dev.sluide.speech.session.ReadingPosition
 import dev.sluide.speech.session.ReadingState

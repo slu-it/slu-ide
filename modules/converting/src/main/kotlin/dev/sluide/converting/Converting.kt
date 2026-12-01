@@ -7,8 +7,8 @@ import dev.sluide.converting.model.FileConverter
 import dev.sluide.converting.ui.ConvertingTab
 import dev.sluide.converting.ui.ConvertingView
 import dev.sluide.editorarea.EditorTab
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec

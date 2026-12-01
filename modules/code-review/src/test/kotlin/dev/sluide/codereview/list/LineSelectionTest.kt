@@ -9,7 +9,7 @@ import dev.sluide.codereview.model.document
 import dev.sluide.codereview.model.oneModifiedLine
 import dev.sluide.codereview.model.originalLine
 import dev.sluide.codereview.model.textDiff
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.LineChange
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

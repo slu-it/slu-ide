@@ -1,10 +1,10 @@
 package dev.sluide.fileviewers.highlight
 
+import dev.sluide.editors.core.TokenStyle
+import dev.sluide.editors.core.highlight.Highlighted
 import dev.sluide.fileviewers.TestHighlighters
-import dev.sluide.fileviewers.TokenStyle
 import dev.sluide.fileviewers.bicep.MAIN_BICEP
 import dev.sluide.fileviewers.bicep.PARAMS_BICEP
-import dev.sluide.fileviewers.highlight.Highlighted
 import kotlin.test.Test
 import kotlin.test.assertSame
 

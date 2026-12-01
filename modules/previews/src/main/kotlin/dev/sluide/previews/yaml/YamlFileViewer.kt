@@ -1,6 +1,6 @@
 package dev.sluide.previews.yaml
 
-import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer
 import dev.sluide.textediting.CommentSyntax

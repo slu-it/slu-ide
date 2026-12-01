@@ -1,7 +1,7 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer

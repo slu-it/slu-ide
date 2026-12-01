@@ -1,9 +1,9 @@
 package dev.sluide.codeintelligence.binding
 
 import dev.sluide.codeintelligence.ui.HoverProviders
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.DocumentChange
 import dev.sluide.languageservers.LanguageServerSession
 import dev.sluide.languageservers.LanguageServerSpec

@@ -2,7 +2,7 @@ package dev.sluide.codeintelligence.navigation
 
 import dev.sluide.codeintelligence.binding.DocumentBinding
 import dev.sluide.codeintelligence.binding.SourcePosition
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import java.nio.file.Path
 
 /**

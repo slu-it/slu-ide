@@ -4,7 +4,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.codeintelligence.InstallPrompts
 import dev.sluide.codeintelligence.binding.BindingFeature
 import dev.sluide.codeintelligence.binding.DocumentBinding
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.collections.ObservableSet
 import javafx.geometry.Pos
 import javafx.scene.control.Button

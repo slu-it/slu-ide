@@ -1,8 +1,8 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.FileViewer
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.FileViewer
 import dev.sluide.fileviewers.env.EnvFileViewer
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.image.ImageFileViewer

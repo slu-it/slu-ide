@@ -1,6 +1,6 @@
 package dev.sluide.previews.html
 
-import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.previews.containsEmoji
 import dev.sluide.previews.preview.LinkTarget
 import dev.sluide.previews.preview.Preview

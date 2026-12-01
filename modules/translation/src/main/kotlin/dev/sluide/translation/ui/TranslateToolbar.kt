@@ -1,6 +1,6 @@
 package dev.sluide.translation.ui
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.translation.engine.Language
 import dev.sluide.translation.engine.Quality
 import dev.sluide.translation.session.SourceChoice

@@ -7,8 +7,8 @@ import dev.sluide.converting.OptionValues
 import dev.sluide.converting.ReadResult
 import dev.sluide.converting.TextFormat
 import dev.sluide.converting.WriteResult
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.httpclient.ui.HttpSyntaxHighlighter
 import org.springframework.stereotype.Component
 

@@ -1,6 +1,6 @@
 package dev.sluide.pdf.view
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.value.ObservableIntegerValue
 import javafx.geometry.Pos
 import javafx.scene.Node

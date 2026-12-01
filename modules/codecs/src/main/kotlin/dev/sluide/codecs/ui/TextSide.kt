@@ -6,7 +6,7 @@ import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Side
 import dev.sluide.codecs.conversion.Status
 import dev.sluide.codecs.conversion.TextContent
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.geometry.Insets
 import javafx.scene.control.Button
 import javafx.scene.control.Label

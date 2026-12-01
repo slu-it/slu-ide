@@ -7,7 +7,7 @@ import dev.sluide.codeintelligence.ui.HoverFeature
 import dev.sluide.codeintelligence.ui.SourceHoverPopups
 import dev.sluide.codeintelligence.ui.SourceHoverSection
 import dev.sluide.codeintelligence.ui.fxDelay
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.application.Platform
 import java.util.concurrent.Executor
 import kotlin.time.Duration

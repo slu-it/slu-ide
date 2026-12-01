@@ -10,7 +10,7 @@ import dev.sluide.codeintelligence.navigation.navigationBlocker
 import dev.sluide.codeintelligence.symbols.SymbolServer
 import dev.sluide.codeintelligence.symbols.WORKSPACE_SYMBOL
 import dev.sluide.codeintelligence.symbols.symbolSource
-import dev.sluide.fileviewers.OffsetEdit
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.languageservers.DocumentGate
 import dev.sluide.languageservers.FakeServer
 import dev.sluide.languageservers.LspUris

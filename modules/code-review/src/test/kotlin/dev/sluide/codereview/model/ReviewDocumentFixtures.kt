@@ -3,8 +3,8 @@ package dev.sluide.codereview.model
 import dev.sluide.codereview.ReviewChange
 import dev.sluide.codereview.ReviewFile
 import dev.sluide.codereview.ReviewFileContent
-import dev.sluide.fileviewers.DiffKind
-import dev.sluide.fileviewers.LineChange
+import dev.sluide.editors.core.DiffKind
+import dev.sluide.editors.core.LineChange
 
 internal fun modified(path: String) = ReviewFile(ReviewChange.MODIFIED, path)
 

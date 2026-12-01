@@ -1,9 +1,9 @@
 package dev.sluide.codeintelligence.navigation
 
 import dev.sluide.codeintelligence.binding.SourcePosition
-import dev.sluide.fileviewers.PreviewPlace
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.revealAround
+import dev.sluide.editors.core.PreviewPlace
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.revealAround
 
 /** The mark's style class in the preview under a list of places (`code-intelligence-popups.css`). */
 internal const val PREVIEW_TARGET_CLASS = "ci-preview-target"

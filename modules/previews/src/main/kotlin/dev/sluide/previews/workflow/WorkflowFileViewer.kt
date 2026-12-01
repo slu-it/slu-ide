@@ -1,8 +1,8 @@
 package dev.sluide.previews.workflow
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.PathFileViewer
-import dev.sluide.fileviewers.isInFolders
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.PathFileViewer
+import dev.sluide.editors.core.isInFolders
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer
 import dev.sluide.textediting.CommentSyntax

@@ -1,10 +1,10 @@
 package dev.sluide.codeintelligence
 
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.OffsetEdit
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.TextChange
 import dev.sluide.textediting.IndentStyle
 import javafx.beans.property.ReadOnlyIntegerProperty
 import javafx.beans.property.ReadOnlyIntegerWrapper

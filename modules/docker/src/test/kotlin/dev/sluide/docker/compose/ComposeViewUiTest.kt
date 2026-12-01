@@ -14,8 +14,8 @@ import dev.sluide.docker.hasHighlightedText
 import dev.sluide.docker.model.container
 import dev.sluide.docker.run.DockerRunStore
 import dev.sluide.docker.settings.DockerSettings
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.SplitMode
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.SplitMode
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore

@@ -5,7 +5,7 @@ import dev.sluide.codeintelligence.SourceStatus
 import dev.sluide.codeintelligence.StatusSource
 import dev.sluide.codeintelligence.binding.SourceRunner
 import dev.sluide.codeintelligence.ui.fxDelay
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.application.Platform
 import javafx.scene.control.MenuItem
 import java.util.concurrent.Executor

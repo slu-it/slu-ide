@@ -1,12 +1,12 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.ConstantBoolean
-import dev.sluide.fileviewers.EditableFileView
-import dev.sluide.fileviewers.FileView
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.FileViewers
-import dev.sluide.fileviewers.TextDiff
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.ConstantBoolean
+import dev.sluide.editors.core.EditableFileView
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
@@ -156,12 +156,12 @@ class EditorArea(
             }
     }
 
-    /** Whether a [dev.sluide.fileviewers.FileViewer] can show [file], i.e. whether [open] would open it. */
+    /** Whether a [dev.sluide.editors.core.FileViewer] can show [file], i.e. whether [open] would open it. */
     fun canOpen(file: Path): Boolean = fileViewers.viewerFor(file) != null
 
     /**
      * Shows [file] in a tab: selects its tab if it is already open, otherwise opens a new one with the first
-     * [dev.sluide.fileviewers.FileViewer] that can show it. Either way the file's view takes the focus
+     * [dev.sluide.editors.core.FileViewer] that can show it. Either way the file's view takes the focus
      * ([FileView.focus]). Returns `false` if no viewer can show or read it.
      */
     fun open(file: Path): Boolean {

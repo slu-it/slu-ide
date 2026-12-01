@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.navigation
 
-import dev.sluide.fileviewers.PreviewTexts
+import dev.sluide.editors.core.PreviewTexts
 import java.nio.file.Path
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicLong

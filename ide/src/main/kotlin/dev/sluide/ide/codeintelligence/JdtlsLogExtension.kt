@@ -1,7 +1,7 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.fileviewers.CodeEditorExtension
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.java.JavaWorkspaces
 import dev.sluide.java.isJdtlsLog
 import javafx.geometry.Pos

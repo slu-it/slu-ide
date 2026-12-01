@@ -5,7 +5,7 @@ import dev.sluide.databases.result.TableRef
 import dev.sluide.databases.session.DbSession
 import dev.sluide.databases.session.StatementOutcome
 import dev.sluide.databases.ui.ConnectionEntry
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.control.Tab

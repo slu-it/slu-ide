@@ -1,7 +1,7 @@
 package dev.sluide.games.doubles.ui
 
-import dev.sluide.fileviewers.FocusWhenShown
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.FitArea

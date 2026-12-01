@@ -1,7 +1,7 @@
 package dev.sluide.speech.editor
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StyledRange
 import dev.sluide.speech.ui.ReadingSurface
 
 /** The overlay layer of the reading's highlight. */

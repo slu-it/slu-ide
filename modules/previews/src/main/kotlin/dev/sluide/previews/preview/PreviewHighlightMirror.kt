@@ -1,7 +1,7 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.CodeEditor
-import dev.sluide.fileviewers.StyledRange
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.StyledRange
 import dev.sluide.previews.TextMarks
 import javafx.beans.value.ObservableValue
 import javafx.scene.web.WebView

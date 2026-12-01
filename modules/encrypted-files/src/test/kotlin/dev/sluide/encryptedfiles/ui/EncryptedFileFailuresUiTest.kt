@@ -1,10 +1,10 @@
 package dev.sluide.encryptedfiles.ui
 
+import dev.sluide.editors.core.ContentFileViewer
+import dev.sluide.editors.core.DefaultTextFileViewer
+import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.core.FileView
 import dev.sluide.encryptedfiles.FileKey
-import dev.sluide.fileviewers.ContentFileViewer
-import dev.sluide.fileviewers.DefaultTextFileViewer
-import dev.sluide.fileviewers.FileContent
-import dev.sluide.fileviewers.FileView
 import javafx.scene.Scene
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach

@@ -3,7 +3,7 @@ package dev.sluide.codeintelligence.diagnostics
 import dev.sluide.codeintelligence.NEXT_PROBLEM_KEYS
 import dev.sluide.codeintelligence.PREVIOUS_PROBLEM_KEYS
 import dev.sluide.codeintelligence.ui.CaretNote
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 
 /** The start offsets of the problems (errors and warnings) among [diagnostics], ascending, one per offset. */
 internal fun problemStarts(diagnostics: List<PlacedDiagnostic>): List<Int> =

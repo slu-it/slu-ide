@@ -1,9 +1,9 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.fileviewers.LanguageHighlighter
-import dev.sluide.fileviewers.LanguageHighlighters
-import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.fileviewers.SyntaxHighlighters
+import dev.sluide.editors.core.LanguageHighlighter
+import dev.sluide.editors.core.LanguageHighlighters
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Component
 

@@ -3,7 +3,7 @@ package dev.sluide.codecs.ui
 import dev.sluide.codecs.codec.CodecId
 import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Side
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.geometry.Insets
 import javafx.geometry.Pos
 import javafx.scene.control.Button

@@ -1,6 +1,6 @@
 package dev.sluide.ebooks.view
 
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button

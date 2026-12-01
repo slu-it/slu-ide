@@ -1,8 +1,8 @@
 package dev.sluide.previews.workflow
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.WindowServices
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.githubactions.RemoteFile
 import dev.sluide.githubactions.RemoteReader
 import dev.sluide.githubactions.RemoteSources

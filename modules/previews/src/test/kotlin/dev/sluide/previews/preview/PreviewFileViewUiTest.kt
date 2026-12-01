@@ -1,11 +1,11 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.fileviewers.CodeEditorExtensions
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.FileViewHost
-import dev.sluide.fileviewers.ViewActivity
-import dev.sluide.fileviewers.WindowServices
-import dev.sluide.fileviewers.WrappingToolbar
+import dev.sluide.editors.core.CodeEditorExtensions
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.ViewActivity
+import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer

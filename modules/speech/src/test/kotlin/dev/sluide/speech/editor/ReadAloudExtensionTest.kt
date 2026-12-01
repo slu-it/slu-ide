@@ -1,6 +1,6 @@
 package dev.sluide.speech.editor
 
-import dev.sluide.fileviewers.EditorMenuTarget
+import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.speech.ui.FakeHost
 import dev.sluide.speech.ui.ReadAloudModel
 import javafx.scene.control.IndexRange

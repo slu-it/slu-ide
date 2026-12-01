@@ -3,9 +3,9 @@ package dev.sluide.codeintelligence.diagnostics
 import dev.sluide.codeintelligence.DiagnosticsSource
 import dev.sluide.codeintelligence.SourceFix
 import dev.sluide.codeintelligence.binding.SourceRunner
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.StyledRange
-import dev.sluide.fileviewers.TextChange
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StyledRange
+import dev.sluide.editors.core.TextChange
 import java.util.concurrent.Executor
 import kotlin.time.Duration
 

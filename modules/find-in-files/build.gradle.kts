@@ -14,7 +14,7 @@ dependencies {
     // Deliberate module API dependency, in the editor family: FindInFiles is a CodeEditorExtension and takes
     // FileViewers; the preview is the shared FilePreview with a highlighter from FileViewers (ADR 0108, ADR 0177,
     // ADR 0184).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module dependency: the result list's file rows show file-type icons (ADR 0012, ADR 0177).
     implementation(project(":modules:file-icons"))
     // Deliberate module dependency: matching is the find bar's TextSearch with its SearchOptions, and files are read as

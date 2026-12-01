@@ -1,8 +1,8 @@
 package dev.sluide.previews.json
 
-import dev.sluide.fileviewers.CoreHighlighters
-import dev.sluide.fileviewers.NamedFileViewer
-import dev.sluide.fileviewers.isTextFile
+import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.core.NamedFileViewer
+import dev.sluide.editors.core.isTextFile
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.FoldState
 import dev.sluide.previews.preview.Preview

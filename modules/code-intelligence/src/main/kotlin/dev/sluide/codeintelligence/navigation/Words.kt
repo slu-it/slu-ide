@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.navigation
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.textediting.TextPosition
 
 /** The characters of an identifier for navigation: letters, numbers and `_` (by code point, so `𝑥` counts). */

@@ -7,7 +7,7 @@ import dev.sluide.databases.session.ColumnInfo
 import dev.sluide.databases.session.StatementOutcome
 import dev.sluide.databases.ui.ConnectionEntry
 import dev.sluide.databases.ui.FakeSession
-import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighter
 import javafx.event.ActionEvent
 import javafx.event.Event
 import javafx.scene.Node

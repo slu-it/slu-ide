@@ -1,7 +1,7 @@
 package dev.sluide.editorarea
 
-import dev.sluide.fileviewers.LineChange
-import dev.sluide.fileviewers.TextDiff
+import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.TextDiff
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.scene.Node

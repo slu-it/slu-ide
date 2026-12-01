@@ -1,6 +1,6 @@
 package dev.sluide.codeintelligence.ui
 
-import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.editors.core.ExtensibleCodeEditor
 import java.util.IdentityHashMap
 
 /** One overlay of an editor in [CaretOverlays]: call [shown] when it shows, close it when it is gone for good. */

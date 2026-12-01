@@ -15,9 +15,9 @@ import dev.sluide.codeintelligence.rename.FakeRenameView
 import dev.sluide.codeintelligence.sourcesymbols.SymbolSourceFeature
 import dev.sluide.codeintelligence.status.StatusFeature
 import dev.sluide.codeintelligence.ui.SourceHoverFeature
-import dev.sluide.fileviewers.EditorMenuTarget
-import dev.sluide.fileviewers.ExtensibleCodeEditor
-import dev.sluide.fileviewers.PreviewTexts
+import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.PreviewTexts
 import javafx.collections.FXCollections
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test

@@ -1,7 +1,7 @@
 package dev.sluide.ide.jshell
 
 import dev.sluide.editorarea.EditorArea
-import dev.sluide.fileviewers.CodeEditorExtensions
+import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.ide.ProjectService
 import dev.sluide.ide.WINDOW_SCOPE
 import dev.sluide.ide.isMac

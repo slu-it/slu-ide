@@ -14,7 +14,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the media player is a FileViewer shown as a file view (ADR 0004, ADR 0123).
-    api(project(":modules:file-viewers"))
+    api(project(":modules:editors:editor-core"))
     // Deliberate module API dependency: volume and mute are kept in the shared data file; MediaPreferences takes the
     // ProjectDataStore (ADR 0101, ADR 0123).
     api(project(":modules:project-data"))

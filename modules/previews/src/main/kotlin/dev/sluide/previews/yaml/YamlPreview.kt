@@ -1,6 +1,6 @@
 package dev.sluide.previews.yaml
 
-import dev.sluide.fileviewers.FileViewHost
+import dev.sluide.editors.core.FileViewHost
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.FoldState
 import dev.sluide.previews.preview.Formatted

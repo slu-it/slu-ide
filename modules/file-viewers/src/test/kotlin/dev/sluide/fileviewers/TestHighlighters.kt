@@ -1,17 +1,12 @@
 package dev.sluide.fileviewers
 
-import org.springframework.context.annotation.AnnotationConfigApplicationContext
+import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.core.syntaxHighlighters
 
-/** The registry of all of this module's languages, built the way Spring builds it, for tests that need one by id. */
+/** The registry of all core and file-viewers languages, built the way Spring builds it, for tests that need one by id. */
 internal object TestHighlighters {
-    val registry: SyntaxHighlighters by lazy {
-        AnnotationConfigApplicationContext()
-            .apply {
-                scan("dev.sluide.fileviewers.highlight")
-                register(SyntaxHighlighters::class.java)
-                refresh()
-            }.getBean(SyntaxHighlighters::class.java)
-    }
+    val registry: SyntaxHighlighters by lazy { syntaxHighlighters("dev.sluide.fileviewers.highlight") }
 
     /** The highlighter of the language [id], which must exist. */
     fun of(id: String): SyntaxHighlighter = checkNotNull(registry.forLanguage(id)) { "no language $id" }
