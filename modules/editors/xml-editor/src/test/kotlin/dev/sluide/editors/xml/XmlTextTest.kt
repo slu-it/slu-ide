@@ -1,4 +1,4 @@
-package dev.sluide.previews.xml
+package dev.sluide.editors.xml
 
 import dev.sluide.editors.preview.Formatted
 import org.jsoup.Jsoup

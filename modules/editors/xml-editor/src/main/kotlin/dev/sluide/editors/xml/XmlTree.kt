@@ -1,4 +1,4 @@
-package dev.sluide.previews.xml
+package dev.sluide.editors.xml
 
 import java.io.StringReader
 import javax.xml.namespace.QName

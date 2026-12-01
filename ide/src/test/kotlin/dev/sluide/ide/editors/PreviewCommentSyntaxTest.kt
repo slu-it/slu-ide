@@ -2,6 +2,7 @@ package dev.sluide.ide.editors
 
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
+import dev.sluide.editors.xml.XmlFileViewer
 import dev.sluide.ide.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.html.HtmlFileViewer
@@ -13,7 +14,6 @@ import dev.sluide.previews.plantuml.PlantUmlFileViewer
 import dev.sluide.previews.table.CookiesFileViewer
 import dev.sluide.previews.table.CsvFileViewer
 import dev.sluide.previews.workflow.WorkflowFileViewer
-import dev.sluide.previews.xml.XmlFileViewer
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test
 import kotlin.test.assertEquals

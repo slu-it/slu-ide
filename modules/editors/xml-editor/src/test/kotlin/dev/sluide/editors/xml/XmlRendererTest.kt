@@ -1,4 +1,4 @@
-package dev.sluide.previews.xml
+package dev.sluide.editors.xml
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
