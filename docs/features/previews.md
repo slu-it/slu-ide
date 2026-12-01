@@ -320,3 +320,16 @@ the same (see `docs/testing.md`, "WebView pages"). `TextMarks` takes the web vie
 
 The Markdown preview uses it too, with source offsets as N (gaps between runs are allowed), to show Read Aloud's
 highlight ([markdown-preview.md](markdown-preview.md), [ADR 0166](../adr/0166-read-aloud-highlight-in-markdown-preview.md)).
+
+## Public API of the preview base
+
+Until the type modules split (ADR 0203), what one sub-package's main code uses of another is public, not `internal`,
+so that the moves are plain `git mv`s; tests that construct internals of another package are handled when that package
+moves. `preview/` (and the root package) is the base: `Preview`, `PreviewMode`, `PreviewAction`,
+`PreviewChoice`, `PreviewToggle`, `Formatted`, `ZoomControls` with `ZoomTarget` and `PageZoom`, `HtmlPage`,
+`PreviewPage` with `PageAsset.text()`, `PreviewHtml`, `FoldState` and `appendFoldState`, `Heading`, `LinkTarget` and
+`resolveLink`, `FileExport` and `writeReplacing`, `containsEmoji`, and the image export helpers `PngSize`,
+`PngSizeDialog`, `SvgRasterizer`, `SvgMeasurer`, `WebViewSvgRasterizer`, `pngSuffix` and `imageTypes`.
+`PreviewFileView` is public too, with the `TableOfContents`, `ExportControls`, `FoldControls` and `CopyFormattedControls` it exposes. `PreviewFileViewer` has a protected constructor, a public `sourceHighlighter` (as `CodeFileViewer`), a public
+`comment`, a protected `matchesExtension` and a public open `newPreview`. `MermaidPreview` and `MermaidAssets` are public for the
+Mermaid users in other packages.

@@ -35,7 +35,7 @@ private val log = System.getLogger(ExportControls::class.java.name)
  * fails with the reason of a file or network problem, or the exception of anything else. Without a window's tasks
  * (tests), a failure is logged on its own.
  */
-internal class ExportControls(
+class ExportControls(
     private val exports: List<FileExport>,
     private val file: () -> Path,
     private val savedText: () -> String,

@@ -8,7 +8,7 @@ import javafx.beans.property.ObjectProperty
  * the text of each) as radio items, with [tooltip] on hover. Choosing an option sets [selected]; setting [selected]
  * from outside updates the button. The preview keeps [selected] for the life of its view. Everything on the FX thread.
  */
-internal class PreviewChoice<T>(
+class PreviewChoice<T>(
     val name: String,
     val label: (T) -> String,
     val options: List<T>,

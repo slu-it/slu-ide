@@ -172,8 +172,13 @@ class CsvTableUiTest {
                 ).apply { writeText((1..6).joinToString("\n", postfix = "\n") { "$it,${it * 2}" }) }
         val view =
             WaitForAsyncUtils
-                .asyncFx<PreviewFileView> { PreviewFileView(file, CsvFileViewer().highlighter, SmallLimitPreview) }
-                .get()
+                .asyncFx<PreviewFileView> {
+                    PreviewFileView(
+                        file,
+                        CsvFileViewer().sourceHighlighter,
+                        SmallLimitPreview,
+                    )
+                }.get()
         robot.interact { container.children.setAll(view.node) }
         awaitLoaded(view)
         val note = { view.script("document.querySelector('.csv-limit').textContent") as String }

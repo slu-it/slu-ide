@@ -1,7 +1,7 @@
 package dev.sluide.previews.preview
 
 /** How large an SVG is drawn: at a multiple of its own size or at a given number of pixels. */
-internal sealed interface PngSize {
+sealed interface PngSize {
     /** The size in pixels for an image of [naturalWidth] × [naturalHeight]. */
     fun pixels(
         naturalWidth: Long,
@@ -39,7 +39,7 @@ internal sealed interface PngSize {
 }
 
 /** What a PNG's name carries of its [size] before the extension: `@2x` for a scale (none at 1), `-32x32` for pixels. */
-internal fun pngSuffix(size: PngSize): String =
+fun pngSuffix(size: PngSize): String =
     when (size) {
         is PngSize.Scale -> if (size.factor == 1) "" else "@${size.factor}x"
         is PngSize.Pixels -> "-${size.width}x${size.height}"

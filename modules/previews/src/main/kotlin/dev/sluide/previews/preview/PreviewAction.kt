@@ -7,7 +7,7 @@ import javafx.beans.value.ObservableBooleanValue
  * only while the preview shows: [label] on it, [tooltip] on hover, greyed out while [disabled]; a click calls [run].
  * Everything on the FX thread.
  */
-internal class PreviewAction(
+class PreviewAction(
     val label: String,
     val tooltip: String,
     val disabled: ObservableBooleanValue,

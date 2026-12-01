@@ -16,7 +16,7 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignE
  * toolbar [node] with the two buttons. Nothing happens unless [isLoaded] says the [engine] shows the view's own page.
  * Everything runs on the FX thread.
  */
-internal class FoldControls(
+class FoldControls(
     private val engine: WebEngine,
     private val isLoaded: () -> Boolean,
 ) {

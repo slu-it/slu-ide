@@ -12,7 +12,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionStage
 
 /** One item of a preview's Export menu: writes a file made from the saved text beside the previewed file. */
-internal interface FileExport {
+interface FileExport {
     /** The menu item, e.g. "HTML" or "PNG 200%". */
     val label: String
 
@@ -56,7 +56,7 @@ internal interface FileExport {
  * permissions.
  */
 @Throws(IOException::class)
-internal fun writeReplacing(
+fun writeReplacing(
     target: Path,
     write: (Path) -> Unit,
 ) {

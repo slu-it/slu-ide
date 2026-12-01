@@ -8,7 +8,7 @@ import dev.sluide.previews.preview.PageAsset
  * The Markdown pages with a ` ```mermaid ` fence ([MermaidFences]) and the Mermaid file's page ([MermaidPreview]) load
  * it, and through that page the Bicep and workflow graphs.
  */
-internal object MermaidAssets {
+object MermaidAssets {
     val STYLE = PageAsset("/dev/sluide/previews/markdown/mermaid.css", PageAsset.Kind.STYLE)
 
     val LIBRARY = PageAsset("/dev/sluide/previews/markdown/vendor/mermaid/mermaid.min.js", PageAsset.Kind.SCRIPT)

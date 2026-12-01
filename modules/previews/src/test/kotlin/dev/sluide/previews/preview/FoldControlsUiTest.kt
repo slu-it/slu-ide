@@ -70,7 +70,7 @@ class FoldControlsUiTest {
                 .asyncFx<PreviewFileView> {
                     PreviewFileView(
                         file,
-                        MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).highlighter,
+                        MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).sourceHighlighter,
                         preview,
                     )
                 }.get()

@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper
  * page (`fold-tree.js`) which containers it has closed, [appendFoldState] gives an incomplete page the folds it
  * could not show.
  */
-internal object FoldState {
+object FoldState {
     private val mapper = JsonMapper()
 
     /** The `data-path`s of the containers the current page has closed; none if there is no such page. */
@@ -60,7 +60,7 @@ internal object FoldState {
  * Writes the hidden `#fold-state` element holding [collapsed], which `sluide.folds.collapsed()` reports for containers
  * the page lacks. A page calls this only when it is incomplete (empty, with an error, or cut off).
  */
-internal fun StringBuilder.appendFoldState(
+fun StringBuilder.appendFoldState(
     collapsed: Set<String>,
     limit: Int = Int.MAX_VALUE,
     shown: Set<String> = emptySet(),

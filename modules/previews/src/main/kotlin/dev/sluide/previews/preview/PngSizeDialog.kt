@@ -18,7 +18,7 @@ import javafx.util.StringConverter
  * kept: the other field follows as one is typed into or stepped. The result is the (width, height) on Export, null on
  * Cancel. Export is disabled for a size that is no positive number or beyond the limits of [WebViewSvgRasterizer].
  */
-internal class PngSizeDialog(
+class PngSizeDialog(
     owner: Window?,
     natural: Pair<Int, Int>,
 ) : Dialog<Pair<Int, Int>?>() {

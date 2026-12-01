@@ -35,7 +35,7 @@ import kotlin.math.min
  * [currentLine]. Choosing an entry (click, or Enter) closes the overlay and [navigate]s to it; Escape and the button
  * close it and [restoreFocus]. The view closes it on a click outside ([contains]). Everything runs on the FX thread.
  */
-internal class TableOfContents(
+class TableOfContents(
     private val headings: () -> List<Heading>,
     private val currentLine: () -> Int,
     private val navigate: (Heading) -> Unit,

@@ -29,7 +29,7 @@ import java.util.concurrent.TimeoutException
 private val log = System.getLogger(WebViewSvgRasterizer::class.java.name)
 
 /** Draws an SVG as pixels at [size]; blocking, never on the FX thread. */
-internal fun interface SvgRasterizer {
+fun interface SvgRasterizer {
     @Throws(IOException::class)
     fun rasterize(
         svg: ByteArray,
@@ -38,7 +38,7 @@ internal fun interface SvgRasterizer {
 }
 
 /** Reads the natural size of an SVG (its preview's 100%); blocking, never on the FX thread. */
-internal fun interface SvgMeasurer {
+fun interface SvgMeasurer {
     @Throws(IOException::class)
     fun measure(svg: ByteArray): Pair<Int, Int>
 }
@@ -57,7 +57,7 @@ internal fun interface SvgMeasurer {
  * pixels or the image [MAX_PIXELS] pixels, or if the drawing is not done within [timeout].
  * It also [measure]s an SVG: the same view loads the page and only reads the natural size, without drawing.
  */
-internal class WebViewSvgRasterizer(
+class WebViewSvgRasterizer(
     private val timeout: Duration = Duration.ofSeconds(30),
     private val tile: Int = TILE,
 ) : SvgRasterizer,

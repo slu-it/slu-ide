@@ -41,7 +41,7 @@ internal fun preparePage(html: String): String {
 }
 
 /** Whether [text] has an emoji cluster: exactly what [preparePage] wraps in a span, so the two cannot disagree. */
-internal fun containsEmoji(text: String): Boolean = mayHoldEmoji(text) && graphemeClusters(text).any(::isEmoji)
+fun containsEmoji(text: String): Boolean = mayHoldEmoji(text) && graphemeClusters(text).any(::isEmoji)
 
 /** Whether [text] has a surrogate or a char that can be part of an emoji cluster: a pictograph, FE0F or the keycap. */
 private fun mayHoldEmoji(text: String) =

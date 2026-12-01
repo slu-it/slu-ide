@@ -8,7 +8,7 @@ import org.jsoup.nodes.Entities
  * inline in the head, scripts inline at the end of the body. Such a page cannot reference files in the jar, so it
  * carries what it uses.
  */
-internal object HtmlPage {
+object HtmlPage {
     /** The text of the classpath resource at [path] (absolute): the pages' stylesheets and scripts. */
     fun resource(path: String): String =
         checkNotNull(HtmlPage::class.java.getResource(path)) { "missing $path" }.readText()
@@ -70,7 +70,7 @@ internal object HtmlPage {
  * notebooks show it: plain parts through [text], tokens through [token] with their CSS class from `syntax.css`
  * of file-viewers.
  */
-internal fun writeHighlighted(
+fun writeHighlighted(
     code: String,
     highlighter: SyntaxHighlighter?,
     text: (String) -> Unit,

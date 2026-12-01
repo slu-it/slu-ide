@@ -96,7 +96,7 @@ class WorkflowPreviewUiTest {
     ): PreviewFileView =
         show(robot) {
             val viewer = WorkflowFileViewer()
-            PreviewFileView(file, viewer.highlighter, WorkflowPreview(gatedParser), CommentSyntax.HASH)
+            PreviewFileView(file, viewer.sourceHighlighter, WorkflowPreview(gatedParser), CommentSyntax.HASH)
         }
 
     private fun show(

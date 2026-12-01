@@ -58,7 +58,8 @@ class PreviewFileViewUiTest {
     @TempDir
     lateinit var dir: Path
 
-    private val markdownHighlighter = MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).highlighter
+    private val markdownHighlighter =
+        MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).sourceHighlighter
 
     private val container = StackPane()
 

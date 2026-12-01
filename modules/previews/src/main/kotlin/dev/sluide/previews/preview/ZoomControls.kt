@@ -37,7 +37,7 @@ import kotlin.math.pow
  *
  * Everything runs on the FX thread.
  */
-internal class ZoomControls(
+class ZoomControls(
     private val target: ZoomTarget,
     private val onZoomed: () -> Unit = {},
 ) {

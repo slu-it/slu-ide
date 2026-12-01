@@ -17,29 +17,28 @@ import kotlin.io.path.extension
  * rendered [preview] ([PreviewFileView], ADR 0016), the source commenting out lines with [comment]; see
  * `MarkdownFileViewer`.
  */
-abstract class PreviewFileViewer internal constructor(
+abstract class PreviewFileViewer protected constructor(
     final override val fileExtensions: Set<String>,
-    internal val highlighter: SyntaxHighlighter,
+    /** The source is highlighted like the previews show it, and so are its diffs. */
+    final override val sourceHighlighter: SyntaxHighlighter,
     private val preview: Preview,
-    internal val comment: CommentSyntax = CommentSyntax.NONE,
+    /** How lines of the source are commented out. */
+    val comment: CommentSyntax = CommentSyntax.NONE,
 ) : SourceFileViewer,
     ExtensionFileViewer,
     ContentFileViewer {
-    /** The source is highlighted like the previews show it, and so are its diffs. */
-    final override val sourceHighlighter: SyntaxHighlighter get() = highlighter
-
     override fun canOpen(file: Path): Boolean = matchesExtension(file) && Files.isReadable(file) && isTextFile(file)
 
     /** Whether the extension of [file] is one of this viewer's; the file is not looked at. */
-    internal fun matchesExtension(file: Path): Boolean = file.extension.lowercase() in fileExtensions
+    protected fun matchesExtension(file: Path): Boolean = file.extension.lowercase() in fileExtensions
 
     /**
      * The preview for a new view; a viewer whose preview keeps per-view state ([Preview.attach]) returns a new one
-     * for each view.
+     * for each view. Public because tests call it.
      */
-    internal open fun newPreview(): Preview = preview
+    open fun newPreview(): Preview = preview
 
-    override fun open(file: Path): FileView = PreviewFileView(file, highlighter, newPreview(), comment)
+    override fun open(file: Path): FileView = PreviewFileView(file, sourceHighlighter, newPreview(), comment)
 
     /**
      * Whether this viewer shows content of a file named [name] ([ContentFileViewer]); no by default, as most previews
@@ -55,6 +54,6 @@ abstract class PreviewFileViewer internal constructor(
         content: FileContent,
     ): FileView {
         require(opensContent(file.fileName.toString())) { "${javaClass.simpleName} does not show content" }
-        return PreviewFileView(file, highlighter, newPreview(), comment, content)
+        return PreviewFileView(file, sourceHighlighter, newPreview(), comment, content)
     }
 }

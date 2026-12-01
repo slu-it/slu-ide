@@ -6,7 +6,7 @@ import java.io.IOException
 import java.nio.file.Path
 
 /** How a [PreviewFileView] renders a file. */
-internal interface Preview {
+interface Preview {
     /**
      * Shows [text], the content of [file], in [engine]; the page is to use dark colours if [dark] and may use the files
      * in [root] (see [root]). A preview that computes its page in the background may load nothing and keep the page
@@ -174,10 +174,10 @@ internal interface Preview {
 }
 
 /** Whether a `WebView` at [location] shows a page loaded from a string (`loadContent`), which has no location. */
-internal fun isPageFromString(location: String?): Boolean = location.isNullOrEmpty() || location == "about:blank"
+fun isPageFromString(location: String?): Boolean = location.isNullOrEmpty() || location == "about:blank"
 
 /** What a [PreviewFileView] shows. */
-internal enum class PreviewMode(
+enum class PreviewMode(
     val label: String,
 ) {
     SOURCE("Source"),

@@ -8,7 +8,7 @@ import javafx.beans.property.BooleanProperty
  * [selected], and so does the preview. It does not take the focus. The preview keeps [selected] for the life of its
  * view. Everything on the FX thread.
  */
-internal class PreviewToggle(
+class PreviewToggle(
     val label: String,
     val tooltip: String,
     val selected: BooleanProperty,

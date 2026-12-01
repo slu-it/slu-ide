@@ -18,7 +18,7 @@ import kotlin.io.path.readBytes
  * outputs of notebooks): scripts, event handlers, styles, frames, forms, inputs other than checkboxes and
  * `javascript:`/`data:` links are removed, local images are embedded.
  */
-internal object PreviewHtml {
+object PreviewHtml {
     private val safelist =
         Safelist
             .relaxed()

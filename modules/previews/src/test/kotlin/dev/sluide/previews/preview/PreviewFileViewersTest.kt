@@ -69,7 +69,7 @@ class PreviewFileViewersTest {
 
         assertEquals(names.take(4), names.filter { viewer.canOpen(text(it)) })
         assertFalse(viewer.canOpen(binary("broken.puml")))
-        assertSame(TestHighlighters.registry.forLanguage("plantuml"), viewer.highlighter)
+        assertSame(TestHighlighters.registry.forLanguage("plantuml"), viewer.sourceHighlighter)
         val preview = viewer.newPreview()
         assertNotSame(preview, viewer.newPreview(), "a preview per view")
         assertEquals(PreviewMode.SPLIT, preview.defaultMode)

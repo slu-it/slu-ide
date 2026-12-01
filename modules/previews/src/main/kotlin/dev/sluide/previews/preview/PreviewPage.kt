@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
  * marks' script, then the owners' scripts (which extend `window.sluide`), then their init calls, each in a script
  * element of its own. Each page declares what it needs, so a page loads a library only when it uses it.
  */
-internal object PreviewPage {
+object PreviewPage {
     /** The stylesheet every page has first. */
     val STYLESHEET = PageAsset("/dev/sluide/previews/preview.css", PageAsset.Kind.STYLE)
 
@@ -93,7 +93,7 @@ internal class AssetTexts(
 internal val assetTexts = AssetTexts(::readAsset)
 
 /** The text of this asset's resource ([readAsset]), read once. */
-internal fun PageAsset.text(): String = assetTexts.get(this)
+fun PageAsset.text(): String = assetTexts.get(this)
 
 /**
  * The text of [asset]'s resource. A stylesheet's fonts are inlined, since a page loaded from a string cannot reference

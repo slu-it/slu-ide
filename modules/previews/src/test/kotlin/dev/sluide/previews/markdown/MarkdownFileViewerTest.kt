@@ -56,7 +56,6 @@ class MarkdownFileViewerTest {
 
     @Test
     fun `diffs are highlighted like the source`() {
-        assertSame(viewer.highlighter, viewer.sourceHighlighter)
         val spans = viewer.sourceHighlighter.highlight("# Title\n")
         assertEquals(TokenStyle.KEYWORD, spans.single { it.start <= 1 && 1 < it.end }.style)
     }

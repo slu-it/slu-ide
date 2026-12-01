@@ -5,7 +5,7 @@ import javafx.scene.web.WebEngine
 import javafx.scene.web.WebView
 
 /** What [ZoomControls] scale: an image or diagram in its page ([PageZoom]) or a whole document ([WebViewZoomTarget]). */
-internal sealed interface ZoomTarget {
+sealed interface ZoomTarget {
     /** Whether the content can be fitted to the view (Fit, Shortcut+9); views that fit open fitted. */
     val fits: Boolean
 
@@ -47,7 +47,7 @@ internal sealed interface ZoomTarget {
  *
  * Scripts run only while [isLoaded] says the [engine] shows the view's own page.
  */
-internal class PageZoom(
+class PageZoom(
     private val engine: WebEngine,
     private val isLoaded: () -> Boolean,
 ) : ZoomTarget {

@@ -72,7 +72,7 @@ import java.nio.file.Path
  *
  * A preview's own [actions][Preview.actions] are buttons before the mode toggles, also only while the preview shows.
  */
-internal class PreviewFileView(
+class PreviewFileView(
     file: Path,
     highlighter: SyntaxHighlighter,
     private val preview: Preview,

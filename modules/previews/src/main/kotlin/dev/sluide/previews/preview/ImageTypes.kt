@@ -1,7 +1,7 @@
 package dev.sluide.previews.preview
 
 /** Media types of the image files the previews show, by lower-case extension. */
-internal val imageTypes =
+val imageTypes =
     mapOf(
         "png" to "image/png",
         "jpg" to "image/jpeg",

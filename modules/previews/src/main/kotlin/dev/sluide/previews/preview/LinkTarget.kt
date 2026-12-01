@@ -6,7 +6,7 @@ import java.net.URISyntaxException
 import java.nio.file.Path
 
 /** Where a link in a preview (Markdown, HTML, notebooks, …) leads. */
-internal sealed interface LinkTarget {
+sealed interface LinkTarget {
     /** A page for the system browser (`http`, `https`, `mailto`). */
     data class WebPage(
         val uri: URI,
@@ -23,7 +23,7 @@ internal sealed interface LinkTarget {
  * [folder] without fragment or query (`other.md#part` is `other.md`), scheme-relative ones (`//host/x`) as `https`.
  * `null` for links within the page (`#part`), for other schemes and for links that are no valid URI or path.
  */
-internal fun resolveLink(
+fun resolveLink(
     href: String,
     folder: Path,
 ): LinkTarget? {

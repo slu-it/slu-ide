@@ -1,7 +1,7 @@
 package dev.sluide.previews.preview
 
 /** The result of formatting a file as plain text, for the Copy Formatted button of a preview. */
-internal sealed interface Formatted {
+sealed interface Formatted {
     /** The formatted [text]. */
     class Text(
         val text: String,

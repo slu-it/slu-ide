@@ -21,7 +21,7 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignC
  * or leaves the clipboard alone and shows "Not copied: <reason>". The message goes away after [MESSAGE_SECONDS]
  * seconds, on the next click and on [clear] (the file is rendered again). Everything runs on the FX thread.
  */
-internal class CopyFormattedControls(
+class CopyFormattedControls(
     private val formatted: () -> Formatted,
     private val clipboard: (String) -> Unit = ::copyToSystemClipboard,
 ) {
