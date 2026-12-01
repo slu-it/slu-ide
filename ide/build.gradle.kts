@@ -23,8 +23,6 @@ dependencies {
     // The editors' base: MainWindow and the diff and compare tabs use FileViewers, the code views and the diff views.
     implementation(project(":modules:editors:editor-core"))
     implementation(project(":modules:file-viewers"))
-    // Needed only for the Spring beans: the previews are FileViewers found by component scan (ADR 0069).
-    implementation(project(":modules:previews"))
     // The Markdown and MDX viewers, the Markdown highlighters and the MarkdownRendering bean: found by component scan
     // (ADR 0203).
     implementation(project(":modules:editors:markdown-editor"))

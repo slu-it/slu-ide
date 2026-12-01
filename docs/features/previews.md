@@ -2,7 +2,7 @@
 
 **Modules:** `editor-preview` (`modules/editors/editor-preview`, package `dev.sluide.editors.preview`) — the preview
 base: `PreviewFileViewer` / `PreviewFileView` (shared with the [Markdown preview](markdown-preview.md)), the page frame,
-zoom, folds, exports; `previews` — one viewer per format on top of it (the JSON and YAML previews are in
+zoom, folds, exports; one viewer per format on top of it (the JSON and YAML previews are in
 `json-yaml-editor`, `modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`; the XML preview in
 `xml-editor`, package `dev.sluide.editors.xml`; PEM in `pem-editor`, `dev.sluide.editors.pem`; the CSV and cookie-jar
 tables in `table-editor`, `dev.sluide.editors.table`; the HTML preview in `html-editor`, package
@@ -348,7 +348,7 @@ highlight ([markdown-preview.md](markdown-preview.md), [ADR 0166](../adr/0166-re
 
 Since P8 (ADR 0203) the base is the module `editor-preview`, package `dev.sluide.editors.preview` (the former
 `dev.sluide.previews.preview` and the root files `TextMarks`, `DocumentZoom` and `WebPages`, in one flat package); what the
-type packages of `previews` use of it is public, not `internal`. It holds: `Preview`, `PreviewMode`, `PreviewAction`,
+type modules use of it is public, not `internal`. It holds: `Preview`, `PreviewMode`, `PreviewAction`,
 `PreviewChoice`, `PreviewToggle`, `Formatted`, `ZoomControls` with `ZoomTarget` and `PageZoom`, `HtmlPage`,
 `PreviewPage` with `PageAsset.text()`, `PreviewHtml`, `FoldState` and `appendFoldState`, `Heading`, `LinkTarget` and
 `resolveLink`, `FileExport` and `writeReplacing`, `containsEmoji`, `runOffscreen` (an offscreen `WebEngine` page with given `PageAsset` libraries and a driver script defining

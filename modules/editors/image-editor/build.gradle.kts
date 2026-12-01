@@ -2,8 +2,6 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.javafx)
     `java-library`
-    // imageZoom and imageWebView: the internal image view's zoom controls and web view, for the zoom tests of previews.
-    `java-test-fixtures`
 }
 
 javafx {
@@ -11,7 +9,6 @@ javafx {
     version = libs.versions.javafx.get()
     // javafx.web: the image view and the SVG preview are WebViews (ADRs 0016, 0017).
     modules("javafx.controls", "javafx.web")
-    configurations = arrayOf("implementation", "testFixturesImplementation")
 }
 
 dependencies {

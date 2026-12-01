@@ -1,10 +1,9 @@
-package dev.sluide.previews.preview
+package dev.sluide.editors.image
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
-import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.preview.ExportControls
 import dev.sluide.editors.preview.FileExport
 import dev.sluide.editors.preview.PreviewFileView
@@ -38,10 +37,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The Export menus of the SVG preview and of exports in general (Markdown's: `MarkdownExportUiTest`). Needs a display, see the `uiTest` Gradle task. */
+/**
+ * The Export menu of the SVG preview and the export controls in general (Markdown's: `MarkdownExportUiTest`). Needs a
+ * display, see the `uiTest` Gradle task.
+ */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
-class ExportUiTest {
+class SvgExportUiTest {
     @TempDir
     lateinit var dir: Path
 

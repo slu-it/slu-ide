@@ -1,4 +1,4 @@
-package dev.sluide.previews.preview
+package dev.sluide.editors.jsonyaml
 
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.FileViewHost

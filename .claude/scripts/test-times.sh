@@ -5,7 +5,7 @@
 # are CPU-style totals, not the wall-clock time of the build.
 # Stale results are skipped (and named on stderr): a task folder whose newest report is more than 10 minutes older
 # than the module's newest one, and uiTest when uiTestPart1/2 results of the module are at least as new.
-# Usage: .claude/scripts/test-times.sh [module-path...]   (e.g. modules/previews ide; default: ide and all modules, nested ones too)
+# Usage: .claude/scripts/test-times.sh [module-path...]   (e.g. modules/editors/markdown-editor ide; default: ide and all modules, nested ones too)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

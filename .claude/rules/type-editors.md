@@ -25,7 +25,7 @@ Shared by every type module (ADR 0203, "Module API"); module-specific lines are 
   it with `testJsonSchemas(...)` and read the listener counts with `testChoiceListeners`/`testDownloadListeners`.
 
 ## `plantuml-editor`
-- Markdown and notebooks reach PlantUML only through the `FenceRenderer` registry; the tests of `previews` use
+- Markdown and notebooks reach PlantUML only through the `FenceRenderer` registry; the tests of `markdown-editor` and of the notebook use
   editor-preview's `FakeFenceRenderer`, and the tests that need PlantUML inside Markdown or a notebook are in `ide`
   (the fixtures `FakeDrawing` and `fakePlantUmlFenceRenderer`), never the internal engine types.
 - The engine (`engine`) is internal; its `GraphvizLocator` asks the login shell through the foundation module

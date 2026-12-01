@@ -5,7 +5,7 @@ decision record where there is one; deviate only with a reason in the feature's 
 Safety of file operations, runs, secrets and network: `safety.md`.
 
 ## File views with a second side
-- **Two families.** Previews (Markdown, JSON, XML, YAML, SVG, ...) use the `previews` module's `PreviewMode`
+- **Two families.** Previews (Markdown, JSON, XML, YAML, SVG, ...) use `editor-preview`'s `PreviewMode`
   (Source | Split | Preview, ADR 0016, 0017). Run views (shell script, JShell, Gradle, Compose, Dockerfile) use the public
   `SourceSplit` from `editor-core` (Source | Split | `<label>`, e.g. Output, Gradle, Compose, Build; ADR 0085).
   A new view with a second side uses `SourceSplit`; moving previews onto it is planned (`features/file-viewers.md`).

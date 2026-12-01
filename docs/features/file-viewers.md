@@ -95,7 +95,8 @@ highlighters and diffs; file-viewers the language viewers, .env and the ignore f
   The viewer's `comment` parameter (a `CommentSyntax`) says how Shortcut+/ comments out lines; preview viewers take
   one for their source too ([text-editing.md](text-editing.md)).
 - Highlighted languages, with the corrections for outdated lexers (configured by family in `highlight`:
-  `WebLanguages`, `ScriptLanguages`, `ConfigLanguages`, `MarkupLanguages`; `RSyntaxHighlighter`'s companion
+  `WebLanguages`, `ScriptLanguages`, `ConfigLanguages`, `CoreMarkupLanguages` in `editor-core`; Markdown and MDX are
+  `MarkdownLanguages` in `markdown-editor`; `RSyntaxHighlighter`'s companion
   delegates to them):
 
   | Viewer | Files | Corrections to the lexer |
@@ -420,7 +421,7 @@ highlighters and diffs; file-viewers the language viewers, .env and the ignore f
   moved in the edited one, for marks of saved lines that follow edits (the `.gitignore` dots in big files).
 - To add a viewer, implement `FileViewer` as a `@Component` in any module below `dev.sluide`. For a language with an
   RSyntaxTextArea lexer, add its highlighter to the family file in `highlight` (`WebLanguages.kt`, `ScriptLanguages.kt`,
-  `CompiledLanguages.kt`, `ConfigLanguages.kt` or `MarkupLanguages.kt`) with a one-line delegation in
+  `CompiledLanguages.kt`, `ConfigLanguages.kt` or `CoreMarkupLanguages.kt`, all in `editor-core`) with a one-line delegation in
   `RSyntaxHighlighter`'s companion, extend `CodeFileViewer` like `PythonFileViewer` does, and add a row to
   `CodeFileViewersTest` (in `ide`, with the other all-viewer tests) and a `<Language>HighlightingTest`. A larger
   language without a lexer gets its own `SyntaxHighlighter` object instead
@@ -465,5 +466,5 @@ viewers do.
   language is added there); `LanguageHighlightersTest` pins a sample id per bean with its highlighter (Markdown's `MarkdownHighlightersTest`
   in `markdown-editor` pins the alias, that Markdown and MDX highlight their fences, and that their fences reach a
   language only another bean contributes). The static `Highlighters` object, `RSyntaxHighlighter.forLanguage` and
-  `MarkupLanguages.forLanguage` are gone; outside this module, Markdown, MDX, Mermaid, PlantUML and Bicep are reached
+  `MarkupLanguages.forLanguage` (now `MarkdownLanguages`, internal to `markdown-editor`) are gone; outside this module, Markdown, MDX, Mermaid, PlantUML and Bicep are reached
   through the registry only.

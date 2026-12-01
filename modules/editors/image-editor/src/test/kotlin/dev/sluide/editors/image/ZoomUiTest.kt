@@ -1,16 +1,11 @@
-package dev.sluide.previews.preview
+package dev.sluide.editors.image
 
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.WrappingToolbar
-import dev.sluide.editors.core.syntaxHighlighters
 import dev.sluide.editors.core.zoom.ZoomSteps
-import dev.sluide.editors.image.ImageFileViewer
-import dev.sluide.editors.image.SvgFileViewer
-import dev.sluide.editors.image.imageWebView
-import dev.sluide.editors.image.imageZoom
-import dev.sluide.editors.mermaid.MermaidFileViewer
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.ZoomControls
 import dev.sluide.editors.preview.keyPress
 import dev.sluide.editors.preview.pinchEvent
 import dev.sluide.editors.preview.press
@@ -53,19 +48,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The registry with Mermaid's highlighter, which the Mermaid viewer needs (the shared registry has none). */
-private val mermaidHighlighters by lazy {
-    syntaxHighlighters("dev.sluide.fileviewers.highlight", "dev.sluide.editors.mermaid")
-}
-
 /**
  * Zoom (ADR 0033, ADR 0083) beyond the basics of the image and preview tests: keys, wheel and pinch fired at the
- * web view, clamping, fit and resizing, clicks, scrolling, and the notebook preview that zooms as a document. Needs a
- * display, see the `uiTest` Gradle task.
+ * web view, clamping, fit and resizing, clicks, scrolling. Needs a display, see the `uiTest` Gradle task.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
 class ZoomUiTest {
+    private val FileView.imageZoom: ZoomControls get() = (this as ImageFileView).zoom
+
+    private val FileView.imageWebView: WebView get() = (this as ImageFileView).webView
+
     @TempDir
     lateinit var dir: Path
 
@@ -210,46 +203,6 @@ class ZoomUiTest {
             assertTrue(view.imageWebView.imageWidth() < 600, "$code")
             assertTrue(fx { view.imageZoom.fit && view.imageZoom.fitButton?.isSelected == true }, "$code")
         }
-    }
-
-    @Test
-    fun `zoom keys in the source editor of a Mermaid file do not zoom the preview`(robot: FxRobot) {
-        val file = dir.resolve("flow.mmd").apply { writeText("flowchart TD\n  A --> B\n") }
-        val view = fx { MermaidFileViewer(mermaidHighlighters).open(file) as PreviewFileView }
-        robot.interact { container.children.setAll(view.node) }
-        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
-            fx { view.webView.engine.loadWorker.state } ==
-                Worker.State.SUCCEEDED
-        }
-        view.webView.script("window.drawn = false; sluide.renderDiagrams().then(function () { window.drawn = true; })")
-        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { view.webView.script("window.drawn === true") == true }
-        assertEquals(PreviewMode.SPLIT, view.mode.get())
-        val zoom = view.zoom
-        val before = fx { zoom.scale to zoom.fit }
-        assertTrue(before.second)
-
-        val codes =
-            listOf(
-                KeyCode.EQUALS,
-                KeyCode.PLUS,
-                KeyCode.ADD,
-                KeyCode.MINUS,
-                KeyCode.SUBTRACT,
-                KeyCode.DIGIT0,
-                KeyCode.NUMPAD0,
-                KeyCode.DIGIT9,
-                KeyCode.NUMPAD9,
-            )
-        for (code in codes) {
-            fire(view.sourceArea, keyPress(code))
-            assertEquals(before, fx { zoom.scale to zoom.fit }, "$code in the source")
-        }
-        assertEquals("100%", fx { zoom.level.text })
-
-        // The same key on the preview does zoom.
-        assertTrue(fire(view.webView, keyPress(KeyCode.EQUALS)))
-        assertEquals(1.25, fx { zoom.scale })
-        assertFalse(fx { zoom.fit })
     }
 
     @Test

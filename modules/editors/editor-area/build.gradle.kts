@@ -29,7 +29,6 @@ dependencies {
     // PreviewOnlyViewer (opens in its preview alone), ZoomingPreviewViewer (a zooming preview) and
     // SourceFirstZoomingViewer (a zooming preview that opens as source): the samples of the focus tests.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
-    testImplementation(project(":modules:previews"))
     // Diff views are RichTextFX code areas; the tests read their text.
     testImplementation(libs.richtextfx)
 

@@ -265,8 +265,10 @@ abstract class CodeFileViewer protected constructor(/* same params */) : Shebang
   `testFixturesImplementation(platform(libs.spring.boot.dependencies))` when a dependency's Jackson comes from the
   BOM, and the `javafx` `configurations` list names `testFixturesImplementation` when they use JavaFX. A type
   module's viewer is never a sample in another module's tests: later modules use a fake or fixture viewer. The one
-  exception is a temporary transition edge, `previews` -> `json-yaml-editor` (`testImplementation`, the zoom and
-  context menu tests), which goes when those tests move to `editor-preview` with a fixture viewer.
+  exception was a temporary transition edge, `previews` -> `json-yaml-editor` (`testImplementation`, the zoom and
+  context menu tests). The `previews` module is gone since the Markdown move (P16): its tests went to the modules of
+  the types they open (`image-editor`, `json-yaml-editor`, `html-editor`, `mermaid-editor`, `markdown-editor`) or to
+  `editor-preview` on the fixture viewers, and the `uiTestSplits` entry for it is dropped.
 - **`ide`:** `implementation(project(":modules:editors:json-yaml-editor"))` for the scan, the window bean and the
   calls above, and `testImplementation(testFixtures(...))` for the wiring tests. It no longer declares the
   foundation modules (`json-yaml`, `json-schema`) that `ide` no longer uses directly; the type module re-exports

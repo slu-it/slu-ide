@@ -1,6 +1,7 @@
 # 0082. Split the UI tests of long modules into two tasks
 
-- Status: accepted; amended by [0203](0203-editor-modules-per-file-type.md)
+- Status: accepted; amended by [0203](0203-editor-modules-per-file-type.md); the `previews` split is gone with the
+  module (P16: its tests moved to the type modules, and only git-log's split remains)
 - Date: 2026-10-24
 
 ## Context

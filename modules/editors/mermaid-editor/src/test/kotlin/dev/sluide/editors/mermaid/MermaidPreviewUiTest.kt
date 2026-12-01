@@ -3,10 +3,16 @@ package dev.sluide.editors.mermaid
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.keyPress
 import dev.sluide.editors.preview.sourceArea
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
+import javafx.event.Event
+import javafx.event.EventHandler
+import javafx.event.EventType
+import javafx.scene.Node
 import javafx.scene.Scene
+import javafx.scene.input.KeyCode
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
@@ -277,5 +283,65 @@ class MermaidPreviewUiTest {
         robot.interact { view.mode.set(PreviewMode.SPLIT) }
 
         assertSame(view.sourceArea, fx { container.scene.focusOwner })
+    }
+
+    /** Fires [event] at [target] and returns whether a filter consumed it: otherwise it reaches the container. */
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Event> fire(
+        target: Node,
+        event: T,
+    ): Boolean {
+        var reached = false
+        val handler = EventHandler<T> { reached = true }
+        val type = event.eventType as EventType<T>
+        fx {
+            container.addEventHandler(type, handler)
+            try {
+                Event.fireEvent(target, event)
+            } finally {
+                container.removeEventHandler(type, handler)
+            }
+        }
+        return !reached
+    }
+
+    @Test
+    fun `zoom keys in the source editor of a Mermaid file do not zoom the preview`(robot: FxRobot) {
+        val file = dir.resolve("flow.mmd").apply { writeText("flowchart TD\n  A --> B\n") }
+        val view = fx { MermaidFileViewer(TestHighlighters.registry).open(file) as PreviewFileView }
+        robot.interact { container.children.setAll(view.node) }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            fx { view.webView.engine.loadWorker.state } ==
+                Worker.State.SUCCEEDED
+        }
+        view.script("window.drawn = false; sluide.renderDiagrams().then(function () { window.drawn = true; })")
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { view.script("window.drawn === true") == true }
+        assertEquals(PreviewMode.SPLIT, view.mode.get())
+        val zoom = view.zoom
+        val before = fx { zoom.scale to zoom.fit }
+        assertTrue(before.second)
+
+        val codes =
+            listOf(
+                KeyCode.EQUALS,
+                KeyCode.PLUS,
+                KeyCode.ADD,
+                KeyCode.MINUS,
+                KeyCode.SUBTRACT,
+                KeyCode.DIGIT0,
+                KeyCode.NUMPAD0,
+                KeyCode.DIGIT9,
+                KeyCode.NUMPAD9,
+            )
+        for (code in codes) {
+            fire(view.sourceArea, keyPress(code))
+            assertEquals(before, fx { zoom.scale to zoom.fit }, "$code in the source")
+        }
+        assertEquals("100%", fx { zoom.level.text })
+
+        // The same key on the preview does zoom.
+        assertTrue(fire(view.webView, keyPress(KeyCode.EQUALS)))
+        assertEquals(1.25, fx { zoom.scale })
+        assertFalse(fx { zoom.fit })
     }
 }

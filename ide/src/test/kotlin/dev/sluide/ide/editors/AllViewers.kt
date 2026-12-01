@@ -15,7 +15,7 @@ import java.nio.file.Path
  * The packages whose viewers the application's component scan finds: the editor modules (`dev.sluide.editors.*`, the
  * core and what moves out of it), the language viewers and the previews.
  */
-private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors", "dev.sluide.fileviewers", "dev.sluide.previews")
+private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors", "dev.sluide.fileviewers")
 
 private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.editors\\.core\\.(library|settings)\\..*").toPattern()
 

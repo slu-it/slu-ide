@@ -104,7 +104,6 @@ objects.newInstance<BuildEvents>().registry.onTaskCompletion(display)
 val uiTestSplits =
     mapOf(
         ":modules:git-log" to "dev.sluide.gitlog.GitLogView*",
-        ":modules:previews" to "dev.sluide.previews.preview.*",
     )
 
 // Modules whose tests play sound: media (JavaFX Media, ADR 0123) and speech (its audio sink tests will open a

@@ -1,16 +1,6 @@
-package dev.sluide.previews.preview
+package dev.sluide.editors.preview
 
-import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.WrappingToolbar
-import dev.sluide.editors.html.HtmlFileViewer
-import dev.sluide.editors.jsonyaml.json.JsonFileViewer
-import dev.sluide.editors.preview.Preview
-import dev.sluide.editors.preview.PreviewFileView
-import dev.sluide.editors.preview.PreviewMode
-import dev.sluide.editors.preview.keyPress
-import dev.sluide.editors.preview.press
-import dev.sluide.editors.preview.scrollEvent
-import dev.sluide.editors.preview.sourceArea
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.event.Event
@@ -34,18 +24,16 @@ import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Zoom of the previews that zoom as documents with `WebView.zoom` (ADR 0083), over a JSON and an HTML
- * preview (scripts off; Markdown's: `MarkdownZoomUiTest`): toolbar, keys, wheel, range, and what keeps the zoom. Needs
- * a display, see the `uiTest` Gradle task.
+ * Zoom of the previews that zoom as documents with `WebView.zoom` (ADR 0083), over a fixture viewer: controls per mode, keys,
+ * button, wheel and what keeps the zoom. The types' own toolbars and alignment are tested in their modules. Needs a
+ * display, see the `uiTest` Gradle task.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -71,23 +59,19 @@ class DocumentZoomUiTest {
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
 
-    /** A kind of document preview: its file, and a text of it that shows [replaced] instead of [INITIAL]. */
-    private class Kind(
-        val name: String,
-        val content: String,
-        val replaced: String,
-        val open: (Path) -> FileView,
-    )
-
-    private val kinds =
-        listOf(
-            Kind("data.json", """{"$INITIAL": 1}""", """{"$REPLACED": 1}""") { JsonFileViewer().open(it) },
-            Kind(
-                "index.html",
-                "<html><body><h1>$INITIAL</h1></body></html>",
-                "<html><body><h1>$REPLACED</h1></body></html>",
-            ) { HtmlFileViewer().open(it) },
-        )
+    private fun show(
+        robot: FxRobot,
+        mode: PreviewMode = PreviewMode.SPLIT,
+    ): PreviewFileView {
+        val file = dir.resolve("a.txtpage").apply { writeText(INITIAL) }
+        val view = fx { TextPageViewer().open(file) as PreviewFileView }
+        robot.interact {
+            container.children.setAll(view.node)
+            view.mode.set(mode)
+        }
+        awaitShows(view, INITIAL)
+        return view
+    }
 
     private fun shows(
         view: PreviewFileView,
@@ -108,36 +92,6 @@ class DocumentZoomUiTest {
     ) {
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { shows(view, text) }
         WaitForAsyncUtils.waitForFxEvents()
-    }
-
-    private fun show(
-        robot: FxRobot,
-        kind: Kind,
-        mode: PreviewMode = PreviewMode.SPLIT,
-    ): PreviewFileView {
-        val file = dir.resolve(kind.name).apply { writeText(kind.content) }
-        val view = fx { kind.open(file) as PreviewFileView }
-        robot.interact {
-            container.children.setAll(view.node)
-            view.mode.set(mode)
-        }
-        awaitShows(view, INITIAL)
-        return view
-    }
-
-    /** Runs [check] for a JSON and an HTML preview, each shown in [mode]. */
-    private fun forEachKind(
-        robot: FxRobot,
-        mode: PreviewMode = PreviewMode.SPLIT,
-        check: (Kind, PreviewFileView) -> Unit,
-    ) {
-        for (kind in kinds) {
-            try {
-                check(kind, show(robot, kind, mode))
-            } catch (e: Throwable) {
-                throw AssertionError("${kind.name}: ${e.message}", e)
-            }
-        }
     }
 
     /** Fires [event] at [target] and returns whether a filter consumed it (it did not reach the container). */
@@ -193,7 +147,8 @@ class DocumentZoomUiTest {
     fun `the controls show in Split and Preview, not in Source, as three buttons before the mode toggles`(
         robot: FxRobot,
     ) {
-        forEachKind(robot) { _, view ->
+        run {
+            val view = show(robot)
             for (mode in listOf(PreviewMode.SPLIT, PreviewMode.PREVIEW)) {
                 robot.interact { view.mode.set(mode) }
                 assertTrue(fx { view.zoom.node.isVisible }, "visible in $mode")
@@ -242,7 +197,8 @@ class DocumentZoomUiTest {
     @Test
     fun `a key, a button and the wheel zoom each preview, whose page sees the scale`(robot: FxRobot) {
         // The input handling itself is tested in ZoomControlsUiTest; this checks the wiring of each preview.
-        forEachKind(robot) { _, view ->
+        run {
+            val view = show(robot)
             assertTrue(view.key(KeyCode.EQUALS), "consumed")
             assertZoom(view, 1.25, "125%")
             view.press(robot, view.zoom.actualSizeButton)
@@ -252,44 +208,15 @@ class DocumentZoomUiTest {
         }
     }
 
-    /** Shows [kind]'s preview without waiting for its page: the toolbar does not depend on it. */
-    private fun showAtOnce(
-        robot: FxRobot,
-        kind: Kind,
-    ): PreviewFileView {
-        val file = dir.resolve(kind.name).apply { writeText(kind.content) }
-        val view = fx { kind.open(file) as PreviewFileView }
-        robot.interact { container.children.setAll(view.node) }
-        return view
-    }
-
-    @Test
-    fun `the left of the toolbar keeps the buttons of the preview`(robot: FxRobot) {
-        // Soft Wrap of the source comes first (ADR 0130), then the preview's own buttons.
-        val json = showAtOnce(robot, kinds[0])
-        val jsonChildren = fx { json.toolbar().leading.toList() }
-        assertSame(json.source.softWrapButton, jsonChildren[0], "Soft Wrap first")
-        assertSame(json.folds!!.node, jsonChildren[1], "then Collapse and Expand")
-        assertSame(json.copyFormatted!!.node, jsonChildren[2], "then Copy Formatted")
-
-        val html = showAtOnce(robot, kinds[1])
-        val first = fx { html.toolbar().leading[1] }
-        assertTrue(first is ToggleButton && first.text == "Scripts", "Scripts after Soft Wrap")
-        assertEquals(
-            "Run the page's scripts. They can read the files served with the page.",
-            fx { (first as ToggleButton).tooltip.text },
-        )
-        assertFalse(html.scripts.get(), "scripts are off by default")
-    }
-
     @Test
     fun `the zoom survives saving the file and rendering the page again`(robot: FxRobot) {
-        forEachKind(robot) { kind, view ->
+        run {
+            val view = show(robot)
             view.key(KeyCode.EQUALS)
             view.key(KeyCode.EQUALS)
             assertZoom(view, 1.5, "150%")
 
-            robot.interact { view.sourceArea.replaceText(0, view.sourceArea.length, kind.replaced) }
+            robot.interact { view.sourceArea.replaceText(0, view.sourceArea.length, REPLACED) }
             robot.interact { view.save() }
             awaitShows(view, REPLACED)
 
@@ -299,7 +226,8 @@ class DocumentZoomUiTest {
 
     @Test
     fun `the zoom survives a change of the theme`(robot: FxRobot) {
-        forEachKind(robot) { _, view ->
+        run {
+            val view = show(robot)
             view.key(KeyCode.EQUALS)
             try {
                 robot.interact { container.scene.preferences.colorScheme = ColorScheme.DARK }
@@ -309,65 +237,6 @@ class DocumentZoomUiTest {
                 robot.interact { container.scene.preferences.colorScheme = ColorScheme.LIGHT }
             }
         }
-    }
-
-    @Test
-    fun `a JSON preview lines up with the top line of the source again after a zoom`(robot: FxRobot) {
-        val text = (1..400).joinToString(",\n", prefix = "{\n", postfix = "\n}\n") { "  \"key$it\": $it" }
-        assertAlignsAfterZoom(robot, "long.json", text, "key400") { JsonFileViewer().open(it) }
-    }
-
-    @Test
-    fun `the zoom of an HTML page survives turning its scripts on and off`(robot: FxRobot) {
-        val view = show(robot, kinds[1])
-        view.confirmScripts = { true }
-        view.key(KeyCode.EQUALS)
-        assertZoom(view, 1.25, "125%")
-
-        robot.interact { view.scripts.set(true) }
-        awaitShows(view, INITIAL)
-        assertZoom(view, 1.25, "125%")
-        view.key(KeyCode.EQUALS)
-        assertZoom(view, 1.5, "150%")
-
-        robot.interact { view.scripts.set(false) }
-        awaitShows(view, INITIAL)
-        assertZoom(view, 1.5, "150%")
-    }
-
-    private fun assertAlignsAfterZoom(
-        robot: FxRobot,
-        name: String,
-        text: String,
-        last: String,
-        open: (Path) -> FileView,
-    ) {
-        val file = dir.resolve(name).apply { writeText(text) }
-        val view = fx { open(file) as PreviewFileView }
-        robot.interact {
-            container.children.setAll(view.node)
-            view.mode.set(PreviewMode.SPLIT)
-        }
-        awaitShows(view, last)
-
-        fun previewTop() = fx { view.webView.engine.executeScript("sluide.topLine()") as Number }.toInt()
-
-        fun sourceTop() = fx { view.source.topLine }
-
-        fun awaitAligned() = WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { abs(previewTop() - sourceTop()) <= 2 }
-
-        robot.interact { view.source.showLineAtTop(300) }
-        awaitAligned()
-        assertTrue(sourceTop() in 290..310, "source at ${sourceTop()}")
-
-        repeat(3) { view.key(KeyCode.EQUALS) }
-        assertEquals(2.0, view.scale(), 1e-9)
-        awaitAligned()
-
-        view.key(KeyCode.DIGIT0)
-        awaitAligned()
-        repeat(2) { view.key(KeyCode.MINUS) }
-        awaitAligned()
     }
 
     private companion object {

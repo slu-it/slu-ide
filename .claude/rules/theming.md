@@ -7,9 +7,9 @@ paths:
 
 Details: ADR 0009, `docs/ui-conventions.md` ("Theming"). Dark is the default theme, so most users see it first.
 
-This is about JavaFX stylesheets. The HTML pages in WebViews (the page stylesheets of `editor-preview` and `previews`) are
+This is about JavaFX stylesheets. The HTML pages in WebViews (the page stylesheets of `editor-preview` and the type modules) are
 web CSS: they follow the theme through a `body.dark` class (ADR 0016), not through media blocks
-or Modena colours. Vendored CSS (`previews/.../vendor/`) is left as shipped. `preview-view.css` is the preview base's
+or Modena colours. Vendored CSS (`.../vendor/`) is left as shipped. `preview-view.css` is the preview base's
 JavaFX stylesheet and follows this rule.
 
 - Prefer Modena's looked-up colours (`-fx-background`, `-fx-text-base-color`, `-fx-accent`, `derive(...)`): they
