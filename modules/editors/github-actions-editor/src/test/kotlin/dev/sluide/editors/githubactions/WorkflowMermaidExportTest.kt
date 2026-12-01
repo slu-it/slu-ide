@@ -1,4 +1,4 @@
-package dev.sluide.previews.workflow
+package dev.sluide.editors.githubactions
 
 import dev.sluide.githubactions.WorkflowGraph
 import org.junit.jupiter.api.io.TempDir

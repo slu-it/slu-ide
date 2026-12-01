@@ -62,6 +62,8 @@ dependencies {
     testImplementation(testFixtures(project(":modules:editors:notebook-editor")))
     // The Mermaid viewer, fence renderer and highlighter: found by component scan (ADR 0203).
     implementation(project(":modules:editors:mermaid-editor"))
+    // The GitHub Actions workflow viewer (WorkflowFileViewer): found by component scan (ADR 0203).
+    implementation(project(":modules:editors:github-actions-editor"))
     // The tests read Mermaid's assets in Markdown and notebook pages (MermaidAssets).
     testImplementation(project(":modules:editors:mermaid-rendering"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).

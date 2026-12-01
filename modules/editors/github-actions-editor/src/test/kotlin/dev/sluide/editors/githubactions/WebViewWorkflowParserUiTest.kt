@@ -1,4 +1,4 @@
-package dev.sluide.previews.workflow
+package dev.sluide.editors.githubactions
 
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane

@@ -10,13 +10,13 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const bundle = join(here, "../../resources/dev/sluide/previews/workflow/vendor/workflow-parser/workflow-parser.min.js");
+const bundle = join(here, "../../resources/dev/sluide/editors/githubactions/vendor/workflow-parser/workflow-parser.min.js");
 const args = process.argv.slice(2);
 const compare = args.includes("--compare");
 let files = args.filter(a => a !== "--compare");
 if (files.length === 0) {
     const yml = dir => readdirSync(dir).filter(f => /\.ya?ml$/.test(f)).sort().map(f => join(dir, f));
-    files = [...yml(join(here, "../../../../../../.github/workflows")), ...yml(join(here, "fixtures"))];
+    files = [...yml(join(here, "../../../../../../../.github/workflows")), ...yml(join(here, "fixtures"))];
 }
 
 const sandbox = vm.createContext({});

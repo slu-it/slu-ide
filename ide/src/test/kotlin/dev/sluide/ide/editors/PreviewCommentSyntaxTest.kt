@@ -1,5 +1,6 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.githubactions.WorkflowFileViewer
 import dev.sluide.editors.html.HtmlFileViewer
 import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
@@ -13,7 +14,6 @@ import dev.sluide.editors.xml.XmlFileViewer
 import dev.sluide.ide.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.workflow.WorkflowFileViewer
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test
 import kotlin.test.assertEquals

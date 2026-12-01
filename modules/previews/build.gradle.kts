@@ -22,15 +22,12 @@ dependencies {
     // Deliberate module dependency: the Bicep preview draws the resource graph that file-viewers builds
     // (BicepResourceGraph).
     implementation(project(":modules:file-viewers"))
-    // Deliberate module dependency: the Bicep and workflow previews draw their generated graphs with
-    // MermaidPreview.render, and the Markdown tests read its assets (MermaidAssets; ADR 0203).
+    // Deliberate module dependency: the Bicep preview draws its generated graph with MermaidPreview.render,
+    // and the Markdown tests read its assets (MermaidAssets; ADR 0203).
     implementation(project(":modules:editors:mermaid-rendering"))
     // Deliberate module dependency: exports and image downloads run on logged threads and as window tasks,
     // ADRs 0060, 0061.
     implementation(project(":modules:background-tasks"))
-    // Deliberate module dependency: the workflow viewer draws GitHub Actions workflows with WorkflowGraphs, fed by
-    // the bundled parser it runs (ADR 0075).
-    implementation(project(":modules:github-actions"))
     // Deliberate module dependency: the source side of a preview knows the comment syntax of a file (CommentSyntax).
     implementation(project(":modules:text-editing"))
     implementation(libs.spring.context)
@@ -58,9 +55,8 @@ dependencies {
     // imageZoom and imageWebView: the zoom tests reach the image view's zoom controls and web view through them.
     testImplementation(testFixtures(project(":modules:editors:image-editor")))
     testImplementation(project(":modules:editors:html-editor"))
-    // Test-only dependency: the Mermaid viewer is the sample of the zoom keys test (ZoomUiTest) and of the workflow
-    // test that opens the exported graph (WorkflowPreviewUiTest), with Mermaid's highlighter in their own registry
-    // (the same transition edge).
+    // Test-only dependency: the Mermaid viewer is the sample of the zoom keys test (ZoomUiTest), with Mermaid's
+    // highlighter in its own registry (the same transition edge).
     testImplementation(project(":modules:editors:mermaid-editor"))
     // SourceArea, KeyPresses, MouseEvents, ZoomEvents and FakeFenceRenderer from the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))

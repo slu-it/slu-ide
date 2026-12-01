@@ -5,8 +5,9 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Decodes the bundled parser's JSON (schema 1, `modules/previews/src/main/js/workflow-parser/README.md`) by hand from
- * Jackson's tree, tolerantly: unknown fields are ignored, a value of the wrong type counts as missing, and an entry
+ * Decodes the bundled parser's JSON (schema 1,
+ * `modules/editors/github-actions-editor/src/main/js/workflow-parser/README.md`) by hand from Jackson's
+ * tree, tolerantly: unknown fields are ignored, a value of the wrong type counts as missing, and an entry
  * missing what it needs (a job without `id`, a step with neither `run` nor `uses`) is left out.
  */
 internal object WorkflowJson {

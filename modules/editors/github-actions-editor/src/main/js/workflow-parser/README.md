@@ -7,7 +7,8 @@ no Node) and decodes the JSON with Jackson.
 
 This folder holds the build inputs; they are not part of the jar. The output, `workflow-parser.min.js` plus the
 licence of every bundled package, is checked in under
-`src/main/resources/dev/sluide/previews/workflow/vendor/workflow-parser/` (listed in that folder's parent `README.md`).
+`src/main/resources/dev/sluide/editors/githubactions/vendor/workflow-parser/` (listed in that folder's parent
+`README.md`).
 
 | File | What |
 |------|------|

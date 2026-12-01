@@ -1,4 +1,4 @@
-package dev.sluide.previews.workflow
+package dev.sluide.editors.githubactions
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -14,8 +14,11 @@ internal object WorkflowFiles {
 
     val repository: List<Path> = listOf("ci.yml", "release.yml", "macos-ui-tests.yml").map(::workflow)
 
+    private val fixturesFolder =
+        root.resolve("modules/editors/github-actions-editor/src/main/js/workflow-parser/fixtures")
+
     val fixtures: List<Path> =
-        Files.list(root.resolve("modules/previews/src/main/js/workflow-parser/fixtures")).use { files ->
+        Files.list(fixturesFolder).use { files ->
             files.filter { it.name.endsWith(".yml") }.sorted().toList()
         }
 

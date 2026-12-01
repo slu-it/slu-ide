@@ -1,4 +1,4 @@
-package dev.sluide.previews.workflow
+package dev.sluide.editors.githubactions
 
 import dev.sluide.backgroundtasks.BackgroundTask
 import dev.sluide.backgroundtasks.BackgroundTasks
@@ -476,7 +476,7 @@ internal class WorkflowPreview(
         }
 
         /** The step inputs' frames in the graph (`MermaidLabels.inputs`), after Mermaid's stylesheet. */
-        val GRAPH_STYLE = PageAsset("/dev/sluide/previews/workflow/workflow-graph.css", PageAsset.Kind.STYLE)
+        val GRAPH_STYLE = PageAsset("/dev/sluide/editors/githubactions/workflow-graph.css", PageAsset.Kind.STYLE)
 
         /**
          * The thread fetches draw on, one after the other: fetching may take long and must not hold up parsing (the

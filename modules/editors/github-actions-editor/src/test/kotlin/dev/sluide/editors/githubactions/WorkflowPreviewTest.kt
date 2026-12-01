@@ -1,4 +1,4 @@
-package dev.sluide.previews.workflow
+package dev.sluide.editors.githubactions
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.FileViewHost

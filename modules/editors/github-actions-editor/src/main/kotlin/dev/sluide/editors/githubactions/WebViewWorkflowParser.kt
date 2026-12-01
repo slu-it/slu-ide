@@ -1,4 +1,4 @@
-package dev.sluide.previews.workflow
+package dev.sluide.editors.githubactions
 
 import dev.sluide.editors.preview.HtmlPage
 import dev.sluide.editors.preview.PageAsset
@@ -184,7 +184,7 @@ internal class WebViewWorkflowParser(
          */
         val PARSER =
             PageAsset(
-                "/dev/sluide/previews/workflow/vendor/workflow-parser/workflow-parser.min.js",
+                "/dev/sluide/editors/githubactions/vendor/workflow-parser/workflow-parser.min.js",
                 PageAsset.Kind.SCRIPT,
             )
     }

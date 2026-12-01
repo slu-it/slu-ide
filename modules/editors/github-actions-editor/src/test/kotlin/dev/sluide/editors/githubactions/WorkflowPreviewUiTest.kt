@@ -1,9 +1,9 @@
-package dev.sluide.previews.workflow
+package dev.sluide.editors.githubactions
 
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
-import dev.sluide.editors.core.syntaxHighlighters
-import dev.sluide.editors.mermaid.MermaidFileViewer
+import dev.sluide.editors.mermaidrendering.MermaidPreview
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.PreviewOnlyViewer
@@ -47,11 +47,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-
-/** The registry with Mermaid's highlighter, which the Mermaid viewer needs (the shared registry has none). */
-private val mermaidHighlighters by lazy {
-    syntaxHighlighters("dev.sluide.fileviewers.highlight", "dev.sluide.editors.mermaid")
-}
 
 /**
  * Workflows with a real WebView, the bundled parser and the bundled Mermaid: the graphs of the repository's workflows
@@ -628,7 +623,7 @@ class WorkflowPreviewUiTest {
     }
 
     @Test
-    fun `Export Mermaid writes the graph shown beside the workflow, which the Mermaid viewer draws`(robot: FxRobot) {
+    fun `Export Mermaid writes the graph shown beside the workflow, which a Mermaid preview draws`(robot: FxRobot) {
         val (file, view) = show(robot, "ci.yml")
         robot.interact { view.mode.set(PreviewMode.PREVIEW) }
         view.awaitGraph()
@@ -654,7 +649,10 @@ class WorkflowPreviewUiTest {
         val other =
             show(
                 robot,
-            ) { MermaidFileViewer(mermaidHighlighters).open(file.resolveSibling("ci.mmd")) as PreviewFileView }
+            ) {
+                // Only the preview matters: MermaidPreview, as MermaidFileViewer uses.
+                PreviewFileView(file.resolveSibling("ci.mmd"), CoreHighlighters.yaml, MermaidPreview)
+            }
         robot.interact { other.mode.set(PreviewMode.PREVIEW) }
         other.awaitGraph()
         assertEquals(null, other.webView.engine.mermaidError())
