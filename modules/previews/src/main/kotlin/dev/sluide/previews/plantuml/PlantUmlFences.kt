@@ -96,7 +96,7 @@ internal class PlantUmlFences(
 
     override fun drawAll(page: Element): List<String> = replace(page, draw)
 
-    override fun assets(): List<PageAsset> = emptyList()
+    override fun assets(): List<PageAsset> = PlantUmlAssets.all
 
     override fun close() = detach()
 

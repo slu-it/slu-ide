@@ -20,6 +20,16 @@ class PlantUmlPageTest {
     }
 
     @Test
+    fun `the page zooms its stack of diagrams as one, fitted into its room, a click on a diagram switching`() {
+        val body = Jsoup.parse(PlantUmlPage.render(PlantUmlHtml.noBlock(), dark = false)).body()
+
+        assertEquals(".plantuml-diagrams", body.attr("data-zoom-target"))
+        assertEquals("img", body.attr("data-zoom-parts"))
+        assertEquals(".plantuml-diagrams img", body.attr("data-zoom-click"))
+        assertEquals("room", body.attr("data-zoom-fit"))
+    }
+
+    @Test
     fun `without content the page is empty`() {
         val page = Jsoup.parse(PlantUmlPage.render(null, dark = false))
 

@@ -7,7 +7,7 @@ import java.util.Base64
 
 /**
  * The HTML of PlantUML diagrams, the same on every page that shows them (a `.puml` file's preview, Markdown fences);
- * its look is `preview.css`'s PlantUML section.
+ * its look is `plantuml.css` ([PlantUmlAssets]).
  *
  * Each drawn diagram is two `<img>`s with the SVG in a base64 `data:` URI, so nothing in an SVG runs or links, and no
  * SVG text can leave its attribute: `plantuml-light` and `plantuml-dark`, of which `body.dark` shows only the dark

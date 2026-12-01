@@ -19,8 +19,9 @@ internal object PreviewPage {
     val SCRIPT = PageAsset("/dev/sluide/previews/preview.js", PageAsset.Kind.SCRIPT)
 
     /**
-     * The page of [body] (its content and classes, `dark` added if [dark]) with [assets] in the frame's order, the
-     * script of `TextMarks` with [textMarks], a [title] and [extraStyles] after all other styles.
+     * The page of [body] (its content, classes and other attributes, `dark` added if [dark]) with [assets] in the
+     * frame's order, each once, the script of `TextMarks` with [textMarks], a [title] and [extraStyles] after all other
+     * styles.
      */
     fun render(
         body: Element,
@@ -30,13 +31,13 @@ internal object PreviewPage {
         title: String? = null,
         extraStyles: List<String> = emptyList(),
     ): String {
-        val scripts = assets.filter { it.kind == PageAsset.Kind.SCRIPT }
+        val scripts = assets.distinct().filter { it.kind == PageAsset.Kind.SCRIPT }
         val all =
             listOf(SCRIPT.text()) +
                 (if (textMarks) listOf(TextMarks.SCRIPT) else emptyList()) +
                 scripts.map { it.text() } +
                 scripts.mapNotNull { it.init }
-        return HtmlPage.render(dark, styles(assets) + extraStyles, all, body.classNames(), title) {
+        return HtmlPage.render(dark, styles(assets) + extraStyles, all, body.classNames(), title, attributes(body)) {
             append(body.html())
         }
     }
@@ -62,8 +63,18 @@ internal object PreviewPage {
             append(body.html())
         }
 
-    private fun styles(assets: List<PageAsset>) =
-        listOf(STYLESHEET.text()) + assets.filter { it.kind == PageAsset.Kind.STYLE }.map { it.text() }
+    /** The attributes of [body] but its classes, such as the description of its zoom (`data-zoom-…`, `preview.js`). */
+    private fun attributes(body: Element): Map<String, String> =
+        buildMap {
+            for (attribute in body.attributes()) if (attribute.key != "class") put(attribute.key, attribute.value)
+        }
+
+    /** The text of every stylesheet of [assets], each once, after the previews' own; a stylesheet has no init call. */
+    private fun styles(assets: List<PageAsset>): List<String> {
+        val styles = assets.distinct().filter { it.kind == PageAsset.Kind.STYLE }
+        for (style in styles) require(style.init == null) { "a stylesheet has no init call: ${style.resource}" }
+        return listOf(STYLESHEET.text()) + styles.map { it.text() }
+    }
 }
 
 /** The texts of page assets as [read] gives them, each read once (Mermaid's is 3.5 MB). */

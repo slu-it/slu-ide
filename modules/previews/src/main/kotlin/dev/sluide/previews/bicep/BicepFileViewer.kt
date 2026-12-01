@@ -3,11 +3,11 @@ package dev.sluide.previews.bicep
 import dev.sluide.fileviewers.BicepResourceGraph
 import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.previews.loadPage
-import dev.sluide.previews.markdown.MarkdownRenderer
 import dev.sluide.previews.markdown.MermaidPreview
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer
 import dev.sluide.previews.preview.PreviewMode
+import dev.sluide.previews.preview.PreviewPage
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
 import org.jsoup.nodes.Element
@@ -61,7 +61,7 @@ internal object BicepPreview : Preview {
     ): String {
         val body = Element("body")
         body.appendElement("p").addClass("diagram-note").text(text)
-        return MarkdownRenderer.page(body, dark)
+        return PreviewPage.render(body, dark)
     }
 
     override val defaultMode get() = PreviewMode.SOURCE

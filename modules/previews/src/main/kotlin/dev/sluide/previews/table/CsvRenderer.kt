@@ -106,7 +106,8 @@ internal object CsvRenderer {
 
     private val stylesheet = HtmlPage.resource("/dev/sluide/previews/preview.css")
     private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
-    private val tableScript = HtmlPage.resource("/dev/sluide/previews/csv-table.js")
+    private val tableStylesheet = HtmlPage.resource("/dev/sluide/previews/table/csv-table.css")
+    private val tableScript = HtmlPage.resource("/dev/sluide/previews/table/csv-table.js")
 
     /**
      * The table page of [text], parsed with [delimiter] and [quotes] as [parse] does. The first record is the header
@@ -128,7 +129,7 @@ internal object CsvRenderer {
         val columns = rows.maxOfOrNull { it.cells.size } ?: 0
         // With `;` between fields, numbers have decimal commas (`1,5`).
         val decimalComma = delimiter == ';'
-        return HtmlPage.render(dark, listOf(stylesheet), listOf(script, tableScript), listOf("csv")) {
+        return HtmlPage.render(dark, listOf(stylesheet, tableStylesheet), listOf(script, tableScript), listOf("csv")) {
             if (first == null) {
                 append("<p class=\"csv-note\">Empty file</p>\n")
             } else {

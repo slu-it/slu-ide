@@ -1,25 +1,22 @@
-// Behaviour of the preview pages (MarkdownRenderer, CsvRenderer, NotebookRenderer, ImagePage) in PreviewFileView and
-// ImageFileView. Kotlin calls window.sluide; link clicks and zoom changes go to window.sluideBridge, which the view
-// sets once the page has loaded.
+// Behaviour of every preview page (PreviewPage, and the pages that HtmlPage builds) in PreviewFileView and
+// ImageFileView. Kotlin calls window.sluide, which the owners' scripts loaded after this one extend (Mermaid's, the
+// Markdown math's); link clicks and zoom changes go to window.sluideBridge, which the view sets once the page has
+// loaded.
 (function () {
-    var diagramsDrawn = Promise.resolve();
-
     function top(element) {
         return element.getBoundingClientRect().top + window.scrollY;
     }
 
-    function isMermaidFile() {
-        return document.body.classList.contains('mermaid-file');
-    }
-
-    function isPlantUmlFile() {
-        return document.body.classList.contains('plantuml-file');
-    }
-
     // Zoom of a zoomable page (body class "zoomable": ImagePage, MermaidPreview, PlantUmlPage). The image or diagram
-    // gets an explicit size in px: its natural size times the scale; a PlantUML file's stack of diagrams is zoomed as
-    // one, each of its images so sized. zoom is null while it fits the view, else the fixed scale; scale is the one
-    // last applied. Every change is reported to sluideBridge.zoomed, so that the view's toolbar follows.
+    // gets an explicit size in px: its natural size times the scale; a stack of parts (a PlantUML file's diagrams) is
+    // zoomed as one, each of its parts so sized. zoom is null while it fits the view, else the fixed scale; scale is
+    // the one last applied. Every change is reported to sluideBridge.zoomed, so that the view's toolbar follows.
+    // The page's body says what zooms, by data attributes its owner sets (none: the page's image, fitted to the
+    // window, zoomed by a click anywhere):
+    // - data-zoom-target: the selector of what zooms;
+    // - data-zoom-parts: the selector, within the target, of the parts sized as one stack;
+    // - data-zoom-click: the selector of where a click zooms;
+    // - data-zoom-fit="room": fitted into the room the page leaves it (below a note, beside error boxes).
     var MIN_SCALE = 0.1;
     var MAX_SCALE = 16;
     var MARGIN = 16;
@@ -30,20 +27,30 @@
         return document.body.classList.contains('zoomable');
     }
 
-    // What the zoom sizes: a Mermaid file's drawing, a PlantUML file's stack of diagrams, else the image.
+    function zoomData(name) {
+        return document.body.getAttribute('data-zoom-' + name);
+    }
+
+    // What the zoom sizes: what the page names, else its image.
     function zoomTarget() {
         if (!isZoomable()) return null;
-        if (isPlantUmlFile()) return document.querySelector('.plantuml-diagrams');
-        return document.querySelector(isMermaidFile() ? 'pre.mermaid svg' : 'img');
+        return document.querySelector(zoomData('target') || 'img');
     }
 
-    // The elements the zoom gives a size: a PlantUML stack's images (both variants of each diagram), else the target.
+    // The elements the zoom gives a size: the parts of a stack (a PlantUML file's images, both variants of each
+    // diagram), else the target.
     function sizedParts(target) {
-        return isPlantUmlFile() ? Array.prototype.slice.call(target.querySelectorAll('img')) : [target];
+        var parts = zoomData('parts');
+        return parts ? Array.prototype.slice.call(target.querySelectorAll(parts)) : [target];
     }
 
-    // A PlantUML stack's size at 100%: as wide as its widest shown image, as high as all of them; the variant the
-    // theme hides does not count. Error boxes and gaps keep their size and are not part of it.
+    // The target's size at 100%: a stack's, or its own.
+    function targetSize(target) {
+        return zoomData('parts') ? stackSize(target) : naturalSize(target);
+    }
+
+    // A stack's size at 100%: as wide as its widest shown part, as high as all of them; a part the theme hides does
+    // not count. Error boxes and gaps keep their size and are not part of it.
     function stackSize(stack) {
         var width = 0;
         var height = 0;
@@ -59,7 +66,6 @@
 
     // The target's size at 100%, remembered in data-width and data-height before the zoom first sizes it.
     function naturalSize(target) {
-        if (target.classList.contains('plantuml-diagrams')) return stackSize(target);
         if (!target.hasAttribute('data-width')) {
             var width;
             var height;
@@ -95,9 +101,9 @@
     function fitScale(target, size) {
         var width;
         var height;
-        if (isMermaidFile() || isPlantUmlFile()) {
-            // Measured without the drawing: the room the page leaves it, below the note above it (and, of a PlantUML
-            // stack, beside its error boxes and gaps).
+        if (zoomData('fit') === 'room') {
+            // Measured without the drawing: the room the page leaves it, below the note above it (and, of a stack,
+            // beside its error boxes and gaps).
             sizedParts(target).forEach(function (part) {
                 part.style.width = '0px';
                 part.style.height = '0px';
@@ -121,7 +127,7 @@
         // stays as it is until the view gets a size (resize).
         if (zoom === null && (window.innerWidth <= 0 || window.innerHeight <= 0)) return;
         var target = zoomTarget();
-        var size = target && naturalSize(target);
+        var size = target && targetSize(target);
         if (!size) return;
         scale = zoom === null ? fitScale(target, size) : zoom;
         sizedParts(target).forEach(function (part) {
@@ -152,47 +158,6 @@
         window.scrollBy(newX - x, newY - y);
     }
 
-    // Marks the nodes and subgraphs of the drawn diagrams whose ids (as the Mermaid source names them) a diagram lists
-    // in its data-node-links, space-separated: class "linked" and data-node-link with the id, so that a click on one
-    // goes to sluideBridge.openNode. Mermaid 11 prefixes the element ids with the drawing's (the svg's id and '-'): a
-    // flowchart node is <svg id>-flowchart-<id>-<n>, a subgraph <svg id>-<id>; a data-id, where Mermaid sets one, is
-    // taken as it is. Of a subgraph only the title is linked, its area stays the diagram's (a click there zooms).
-    function markLinkedNodes() {
-        var diagrams = document.querySelectorAll('pre.mermaid[data-node-links]');
-        for (var i = 0; i < diagrams.length; i++) {
-            var svg = diagrams[i].querySelector('svg');
-            if (!svg) continue;
-            var ids = {};
-            diagrams[i].getAttribute('data-node-links').split(' ').forEach(function (id) {
-                if (id) ids[id] = true;
-            });
-            var prefix = svg.id ? svg.id + '-' : '';
-            var nodes = svg.querySelectorAll('g.node');
-            for (var j = 0; j < nodes.length; j++) {
-                var name = ownId(nodes[j], prefix).replace(/^flowchart-/, '').replace(/-\d+$/, '');
-                var id = nodes[j].getAttribute('data-id') || name;
-                if (ids.hasOwnProperty(id)) markLinked(nodes[j], id);
-            }
-            var clusters = svg.querySelectorAll('g.cluster');
-            for (var k = 0; k < clusters.length; k++) {
-                var clusterId = clusters[k].getAttribute('data-id') || ownId(clusters[k], prefix);
-                var title = clusters[k].querySelector('.cluster-label');
-                if (title && ids.hasOwnProperty(clusterId)) markLinked(title, clusterId);
-            }
-        }
-    }
-
-    // The element's id without the drawing's prefix.
-    function ownId(element, prefix) {
-        var id = element.id || '';
-        return prefix && id.indexOf(prefix) === 0 ? id.substring(prefix.length) : id;
-    }
-
-    function markLinked(element, id) {
-        element.classList.add('linked');
-        element.setAttribute('data-node-link', id);
-    }
-
     // Lays out the outermost of the given <details> anew, keeping the scroll position. JavaFX's WebKit keeps the open
     // height of a <details> closed while inside a closed one (as setAllOpen(false) closes them), which shows as a gap
     // below its line once its parent is opened. Closing innermost first does not avoid it (layout waits for the end
@@ -209,6 +174,9 @@
         for (var k = 0; k < outermost.length; k++) outermost[k].style.display = '';
         window.scrollTo(x, y);
     }
+
+    // Called after a change of the colour scheme; owners' scripts add theirs (Mermaid draws its diagrams again).
+    var themeListeners = [];
 
     window.sluide = {
         // The source offset (data-offset) of the node under the viewport point (x, y) in CSS pixels, -1 for none. The view
@@ -265,48 +233,20 @@
         setDark: function (dark) {
             var changed = document.body.classList.contains('dark') !== dark;
             document.body.classList.toggle('dark', dark);
-            if (changed && window.mermaid) window.sluide.renderDiagrams();
+            if (changed) themeListeners.forEach(function (listener) { listener(); });
         },
+        // For owners' scripts: listener is called after each change of the colour scheme.
+        onThemeChange: function (listener) {
+            themeListeners.push(listener);
+        },
+        // For owners' scripts: applies the zoom again, after the zoomed content changed (a diagram was drawn).
+        applyZoom: applyZoom,
         // Shows a PlantUML file's diagrams in the 'light' or 'dark' variant whatever the scheme, or ('default') in the
-        // scheme's: a body class that preview.css lets win over body.dark. No redraw, no change of zoom or scroll.
+        // scheme's: a body class that PlantUML's stylesheet lets win over body.dark. No redraw, no change of zoom or
+        // scroll.
         setDiagramTheme: function (theme) {
             document.body.classList.toggle('diagram-theme-light', theme === 'light');
             document.body.classList.toggle('diagram-theme-dark', theme === 'dark');
-        },
-        // Draws the diagrams (```mermaid fences, Mermaid files) with Mermaid, which the page includes when it has
-        // diagrams, in the page's colour scheme; again after a change of scheme, from the source in data-source.
-        // A diagram marked data-errors that does not parse shows Mermaid's message, as text, instead.
-        renderDiagrams: function () {
-            // One drawing at a time: a theme change while drawing waits for the drawing to end.
-            diagramsDrawn = diagramsDrawn.then(function () {
-                var dark = document.body.classList.contains('dark');
-                mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
-                var diagrams = Array.prototype.slice.call(document.querySelectorAll('pre.mermaid'));
-                var checks = diagrams.map(function (diagram) {
-                    var source = diagram.getAttribute('data-source');
-                    diagram.removeAttribute('data-processed');
-                    diagram.classList.remove('error');
-                    diagram.textContent = source;
-                    if (!diagram.hasAttribute('data-errors')) return Promise.resolve(true);
-                    // An empty file is no error yet.
-                    if (!source.trim()) return Promise.resolve(false);
-                    return mermaid.parse(source).then(function () {
-                        return true;
-                    }, function (error) {
-                        diagram.classList.add('error');
-                        diagram.textContent = String((error && error.message) || error);
-                        return false;
-                    });
-                });
-                return Promise.all(checks).then(function (parsed) {
-                    var nodes = diagrams.filter(function (diagram, i) { return parsed[i]; });
-                    return nodes.length ? mermaid.run({ nodes: nodes, suppressErrors: true }) : undefined;
-                }).then(function () {
-                    markLinkedNodes();
-                    applyZoom();
-                });
-            });
-            return diagramsDrawn;
         },
         // Opens (true) or closes (false) every <details> of the page.
         setAllOpen: function (open) {
@@ -322,18 +262,6 @@
         zoomBy: function (factor, x, y) {
             var lowest = Math.min(MIN_SCALE, scale);
             setZoom(Math.min(MAX_SCALE, Math.max(lowest, scale * factor)), x, y);
-        },
-        // Typesets the math (MarkdownMath) with KaTeX, which the page includes when it has math.
-        renderMath: function () {
-            var elements = document.querySelectorAll('.math');
-            for (var i = 0; i < elements.length; i++) {
-                var element = elements[i];
-                katex.render(element.textContent, element, {
-                    displayMode: element.classList.contains('display'),
-                    throwOnError: false,
-                    trust: false
-                });
-            }
         }
     };
 
@@ -348,10 +276,11 @@
         }
         var link = event.target.closest ? event.target.closest('a[href]') : null;
         if (!link) {
-            // A click on the image, a Mermaid file's diagram or a PlantUML file's diagram (not its error boxes, whose text
-            // can be selected): from fitting the view to 100% at the pointer, and back.
-            var onTarget = !isMermaidFile() && !isPlantUmlFile() ||
-                (event.target.closest && event.target.closest(isMermaidFile() ? 'pre.mermaid' : '.plantuml-diagrams img'));
+            // A click where the page zooms (anywhere on an image's page; on a Mermaid file's diagram; on a PlantUML
+            // file's diagram, not its error boxes, whose text can be selected): from fitting the view to 100% at the
+            // pointer, and back.
+            var click = zoomData('click');
+            var onTarget = !click || (event.target.closest && event.target.closest(click));
             if (onTarget && zoomTarget()) {
                 if (zoom === null) setZoom(1, event.clientX, event.clientY); else setZoom(null);
             }

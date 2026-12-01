@@ -223,10 +223,14 @@ internal object MarkdownRenderer {
         assets: List<PageAsset> = emptyList(),
     ): String {
         if (standalone) {
-            val katex = if (body.selectFirst(".math-rendered") != null) listOf(MathAssets.KATEX_STYLE) else emptyList()
+            val math =
+                listOfNotNull(
+                    MathAssets.STYLE.takeIf { body.selectFirst(".math") != null },
+                    MathAssets.KATEX_STYLE.takeIf { body.selectFirst(".math-rendered") != null },
+                )
             return PreviewPage.standalone(
                 body,
-                assets + katex,
+                assets + math,
                 title,
                 listOf(EXPORT_STYLESHEET) + extraStyles,
                 THEME_SCRIPT,
@@ -296,8 +300,8 @@ internal object MarkdownRenderer {
 })();
 """
 
-    // A drawn diagram in the variant of the colour scheme, laid out like pre.mermaid in preview.css; display math like
-    // .math.display; a diagram that failed for another reason than its syntax without the label "Syntax error"; the
+    // A drawn diagram in the variant of the colour scheme, laid out like pre.mermaid in mermaid.css; display math like
+    // .math.display in math.css; a diagram that failed for another reason than its syntax without the label "Syntax error"; the
     // colour scheme button in the palette of preview.css (the reader's own stylesheet can restyle or hide it).
     private const val EXPORT_STYLESHEET =
         """

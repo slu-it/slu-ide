@@ -1,0 +1,8 @@
+/* Display math of Markdown pages (MarkdownMath), loaded with KaTeX by pages with math (MathAssets). */
+
+.math.display {
+    display: block;
+    margin: 0 0 16px 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}

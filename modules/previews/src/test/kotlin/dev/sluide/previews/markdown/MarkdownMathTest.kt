@@ -1,6 +1,7 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.previews.TestHighlighters
+import dev.sluide.previews.preview.PageAsset
 import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -60,6 +61,22 @@ class MarkdownMathTest {
         assertTrue(MathAssets.KATEX_STYLE.text() in withMath && "data:font/woff;base64," in withMath)
         assertFalse("url(fonts/" in withMath)
         assertFalse(MathAssets.KATEX.text() in without || MathAssets.KATEX_STYLE.text() in without)
+        assertTrue(MathAssets.SCRIPT.text() in withMath && MathAssets.STYLE.text() in withMath)
+        assertFalse(MathAssets.SCRIPT.text() in without || MathAssets.STYLE.text() in without)
+    }
+
+    @Test
+    fun `a page with math loads the math stylesheet, KaTeX's and KaTeX, then the script that typesets it`() {
+        assertEquals(
+            listOf(
+                PageAsset("/dev/sluide/previews/markdown/math.css", PageAsset.Kind.STYLE),
+                PageAsset("/dev/sluide/previews/markdown/vendor/katex/katex.min.css", PageAsset.Kind.STYLE),
+                PageAsset("/dev/sluide/previews/markdown/vendor/katex/katex.min.js", PageAsset.Kind.SCRIPT),
+                PageAsset("/dev/sluide/previews/markdown/math.js", PageAsset.Kind.SCRIPT, "sluide.renderMath();"),
+            ),
+            MathAssets.all,
+        )
+        assertTrue("renderMath" in MathAssets.SCRIPT.text() && ".math.display" in MathAssets.STYLE.text())
     }
 
     @Test

@@ -71,6 +71,14 @@ class NotebookRendererTest {
     }
 
     @Test
+    fun `the page loads the notebook's stylesheet after the previews' own`() {
+        val styles = render(notebook).select("style").map { it.data() }
+
+        assertTrue(".notebook .cell" !in styles[0], "not in the previews' stylesheet")
+        assertTrue(styles.drop(1).any { ".notebook .cell" in it })
+    }
+
+    @Test
     fun `code cells are highlighted with their execution count`() {
         val cells = render(notebook).select(".cell.code")
 

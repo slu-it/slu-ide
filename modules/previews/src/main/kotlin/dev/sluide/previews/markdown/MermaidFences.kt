@@ -11,8 +11,8 @@ import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 
 /**
- * Draws the ` ```mermaid ` fences of Markdown pages with Mermaid (bundled in `vendor/mermaid`, `securityLevel:
- * 'strict'`): in the preview the page's script draws them (`sluide.renderDiagrams`, `preview.js`) from the source kept
+ * Draws the ` ```mermaid ` fences of Markdown pages with Mermaid (bundled in `markdown/vendor/mermaid`, `securityLevel:
+ * 'strict'`): in the preview the page's script draws them (`sluide.renderDiagrams`, `mermaid.js`) from the source kept
  * in `data-source`, so that they can be drawn again in the other colour scheme; for an export [renderer] draws them in
  * both themes. Spring uses the constructor without arguments; after PlantUML among the fence renderers.
  */

@@ -7,6 +7,8 @@ import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownRenderer
 import dev.sluide.previews.preview.FenceSessions
+import dev.sluide.previews.preview.PageAsset
+import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.junit.jupiter.api.io.TempDir
@@ -124,7 +126,7 @@ class PlantUmlFencesTest {
     }
 
     @Test
-    fun `the preview's insert reports failed diagrams as the export does, the fences need no page assets`() {
+    fun `the preview's insert reports failed diagrams as the export does, the fences load PlantUML's stylesheet`() {
         val body =
             MarkdownRenderer.body(
                 "```plantuml\nC -> D\nbad\n```\n",
@@ -134,7 +136,9 @@ class PlantUmlFencesTest {
             )
 
         assertEquals(listOf("PlantUML diagram (line 3) could not be drawn: Syntax?"), diagrams.insert(body))
-        assertEquals(emptyList(), PlantUmlFenceRenderer().session({}, Runnable::run).assets())
+        val assets = PlantUmlFenceRenderer().session({}, Runnable::run).assets()
+        assertEquals(listOf(PageAsset("/dev/sluide/previews/plantuml/plantuml.css", PageAsset.Kind.STYLE)), assets)
+        assertTrue(".plantuml-diagram img" in assets.single().text())
     }
 
     @Test

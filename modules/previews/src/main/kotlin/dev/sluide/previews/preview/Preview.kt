@@ -94,7 +94,7 @@ internal interface Preview {
 
     /**
      * Called on the FX thread when a linked node [id] of the page's diagram is clicked (the ids the page lists in
-     * `data-node-links` on its `pre.mermaid`, `preview.js`); the preview opens what the node stands for through [host].
+     * `data-node-links` on its `pre.mermaid`, `mermaid.js`); the preview opens what the node stands for through [host].
      * By default nothing.
      */
     fun openNode(

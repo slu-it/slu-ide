@@ -3,6 +3,7 @@ package dev.sluide.previews.notebook
 import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.previews.markdown.MarkdownRenderer
 import dev.sluide.previews.preview.FenceSessions
+import dev.sluide.previews.preview.PageAsset
 import dev.sluide.previews.preview.writeHighlighted
 import org.jsoup.nodes.Element
 import tools.jackson.core.JacksonException
@@ -25,6 +26,9 @@ internal object NotebookRenderer {
     private val mapper = JsonMapper.builder().build()
     private val ansiCodes = Regex("""\u001B\[[0-9;]*[A-Za-z]""")
 
+    /** The notebook's stylesheet, after the fences' (as it was before them in one stylesheet). */
+    val STYLE = PageAsset("/dev/sluide/previews/notebook/notebook.css", PageAsset.Kind.STYLE)
+
     /** Marker path for `attachment:` images, which the sanitiser would drop; see [markdownCell]. */
     private const val ATTACHMENT = ".sluide-attachment/"
 
@@ -41,7 +45,7 @@ internal object NotebookRenderer {
         fences: FenceSessions? = null,
     ): String {
         val body = body(text, folder, highlighters, fences)
-        return MarkdownRenderer.page(body, dark, assets = fences?.assets().orEmpty())
+        return MarkdownRenderer.page(body, dark, assets = fences?.assets().orEmpty() + STYLE)
     }
 
     fun body(

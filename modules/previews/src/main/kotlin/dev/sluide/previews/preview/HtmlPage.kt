@@ -30,8 +30,8 @@ internal object HtmlPage {
     }
 
     /**
-     * A page with [styles] in its head, `dark` (if [dark]) and [classes] on its body, the [content] and then each of
-     * [scripts] in a script element of its own. A [title] becomes the page's `<title>`.
+     * A page with [styles] in its head, `dark` (if [dark]), [classes] and [attributes] (values escaped) on its body, the
+     * [content] and then each of [scripts] in a script element of its own. A [title] becomes the page's `<title>`.
      */
     fun render(
         dark: Boolean,
@@ -39,6 +39,7 @@ internal object HtmlPage {
         scripts: List<String>,
         classes: Collection<String> = emptyList(),
         title: String? = null,
+        attributes: Map<String, String> = emptyMap(),
         content: StringBuilder.() -> Unit,
     ): String =
         buildString {
@@ -47,7 +48,16 @@ internal object HtmlPage {
             for (style in styles) append("<style>\n").append(style).append("\n</style>\n")
             append("</head>\n")
             val bodyClasses = (if (dark) listOf("dark") else emptyList()) + classes
-            append(if (bodyClasses.isEmpty()) "<body>\n" else "<body class=\"${bodyClasses.joinToString(" ")}\">\n")
+            append("<body")
+            if (bodyClasses.isNotEmpty()) append(" class=\"").append(bodyClasses.joinToString(" ")).append('"')
+            for ((name, value) in attributes) {
+                append(' ')
+                    .append(name)
+                    .append("=\"")
+                    .append(escape(value))
+                    .append('"')
+            }
+            append(">\n")
             content()
             append('\n')
             for (script in scripts) append("<script>\n").append(script).append("\n</script>\n")

@@ -14,11 +14,12 @@ import dev.sluide.githubactions.WorkflowGraphs
 import dev.sluide.githubactions.WorkflowParser
 import dev.sluide.githubactions.WorkflowSources
 import dev.sluide.previews.loadPage
-import dev.sluide.previews.markdown.MarkdownRenderer
 import dev.sluide.previews.markdown.MermaidPreview
+import dev.sluide.previews.preview.PageAsset
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewAction
 import dev.sluide.previews.preview.PreviewMode
+import dev.sluide.previews.preview.PreviewPage
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.scene.web.WebEngine
@@ -474,6 +475,9 @@ internal class WorkflowPreview(
             return if (inWorkflows) github?.parent else null
         }
 
+        /** The step inputs' frames in the graph (`MermaidLabels.inputs`), after Mermaid's stylesheet. */
+        val GRAPH_STYLE = PageAsset("/dev/sluide/previews/workflow/workflow-graph.css", PageAsset.Kind.STYLE)
+
         /**
          * The thread fetches draw on, one after the other: fetching may take long and must not hold up parsing (the
          * parser itself takes one call at a time from either). Each view parses on a thread of its own ([executor]).
@@ -488,7 +492,7 @@ internal class WorkflowPreview(
             if (graph.isEmpty) {
                 note(note ?: NO_JOBS, dark)
             } else {
-                MermaidPreview.render(graph.mermaid, dark, note, graph.locations.keys)
+                MermaidPreview.render(graph.mermaid, dark, note, graph.locations.keys, listOf(GRAPH_STYLE))
             }
 
         private fun note(
@@ -497,7 +501,7 @@ internal class WorkflowPreview(
         ): String {
             val body = Element("body")
             body.appendElement("p").addClass("diagram-note").text(text)
-            return MarkdownRenderer.page(body, dark)
+            return PreviewPage.render(body, dark)
         }
     }
 }

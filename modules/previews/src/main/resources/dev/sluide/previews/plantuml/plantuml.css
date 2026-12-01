@@ -1,0 +1,85 @@
+/*
+ * A PlantUML diagram that failed (PlantUmlHtml): PlantUML's message, under "Syntax error" only if PlantUML named a
+ * line. A Mermaid file that does not parse looks the same (mermaid.css).
+ */
+pre.plantuml-error {
+    text-align: left;
+    white-space: pre-wrap;
+    color: #cf222e;
+    background: #ffebe9;
+    border-left: 4px solid #cf222e;
+}
+
+pre.plantuml-error.syntax::before {
+    content: "Syntax error";
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+body.dark pre.plantuml-error {
+    text-align: left;
+    color: #ff7b72;
+    background: #3d2426;
+    border-left-color: #ff7b72;
+}
+
+/*
+ * PlantUML diagrams (PlantUmlHtml), on a PlantUML file's page and in Markdown: each one twice, of which the theme
+ * shows one, so that a theme change draws nothing; stacked with a gap, error boxes in their place.
+ */
+.plantuml-diagram img {
+    display: block;
+    margin: 0 auto;
+}
+
+body:not(.dark) .plantuml-diagram img.plantuml-dark,
+body.dark .plantuml-diagram img.plantuml-light {
+    display: none;
+}
+
+/* A PlantUML file's diagram theme (sluide.setDiagramTheme) pins the variant, whatever the scheme. */
+body.plantuml-file.diagram-theme-light .plantuml-diagram img.plantuml-dark,
+body.plantuml-file.diagram-theme-dark .plantuml-diagram img.plantuml-light {
+    display: none;
+}
+
+body.plantuml-file.diagram-theme-light .plantuml-diagram img.plantuml-light,
+body.plantuml-file.diagram-theme-dark .plantuml-diagram img.plantuml-dark {
+    display: block;
+}
+
+/* A Markdown page's fence (PlantUmlFences) is a block like the others; a PlantUML file's page has its own padding. */
+body:not(.plantuml-file) div.plantuml {
+    margin: 0 0 16px 0;
+}
+
+/* The gap is the margin above each part after the first (below); an error box has none below it. */
+.plantuml-diagrams > pre {
+    margin-bottom: 0;
+}
+
+.plantuml-diagrams > * + * {
+    margin-top: 16px;
+}
+
+/*
+ * A PlantUML file's stack of diagrams (PlantUmlPage), sized by preview.js as one (the zoom: fitted to the view or at a
+ * fixed scale). As wide as its widest part, centred with auto margins, so that the page scrolls to every edge.
+ */
+body.plantuml-file {
+    padding-bottom: 16px;
+}
+
+body.plantuml-file .plantuml-diagrams {
+    display: table;
+    margin: 0 auto;
+}
+
+body.zoomable .plantuml-diagrams img {
+    cursor: zoom-out;
+}
+
+body.zoomable.fitted .plantuml-diagrams img {
+    cursor: zoom-in;
+}

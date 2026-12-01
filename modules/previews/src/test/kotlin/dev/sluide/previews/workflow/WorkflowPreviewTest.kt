@@ -333,6 +333,20 @@ class WorkflowPreviewTest {
     }
 
     @Test
+    fun `the graph loads Mermaid and then the workflow graph's stylesheet, the note while reading neither`() {
+        val preview = preview()
+        val reading = preview.page("build")
+        runBackground()
+        runFx()
+
+        val styles = Jsoup.parse(preview.page("build")).select("style").map { it.data() }
+        val mermaid = styles.indexOfFirst { "pre.mermaid svg .linked" in it }
+        val graph = styles.indexOfFirst { "pre.mermaid .sluide-inputs" in it }
+        assertTrue(mermaid in 1 until graph, "after the base and Mermaid's: $mermaid, $graph")
+        assertFalse(".sluide-inputs" in reading || "renderDiagrams" in reading)
+    }
+
+    @Test
     fun `a workflow without jobs gives a note that is kept like a graph`() {
         val preview = preview()
 

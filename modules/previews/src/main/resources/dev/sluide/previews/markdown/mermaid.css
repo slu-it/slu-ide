@@ -1,0 +1,73 @@
+/* Mermaid diagrams (MermaidAssets): in Markdown pages, Mermaid files, Bicep and workflow graphs. */
+
+/* Diagrams have no code box, in neither theme. */
+pre.mermaid,
+body.dark pre.mermaid {
+    text-align: center;
+    background: transparent;
+}
+
+/*
+ * A Mermaid file's diagram (MermaidPreview), sized by preview.js (the zoom: fitted to the view or at a fixed scale).
+ * The page scrolls, not the diagram, centered with auto margins so that a large one scrolls to every edge.
+ */
+body.mermaid-file {
+    padding-bottom: 16px;
+}
+
+body.mermaid-file pre.mermaid {
+    margin-bottom: 0;
+    overflow: visible;
+}
+
+body.zoomable pre.mermaid svg {
+    display: block;
+    margin: 0 auto;
+    cursor: zoom-out;
+}
+
+body.zoomable.fitted pre.mermaid svg {
+    cursor: zoom-in;
+}
+
+/*
+ * A box or subgraph title that opens its source when clicked (data-node-links, marked by preview.js): a pointer, and
+ * its label underlined while hovered, in the label's own colour in both themes.
+ */
+pre.mermaid svg .linked,
+pre.mermaid svg .linked * {
+    cursor: pointer;
+}
+
+pre.mermaid svg .linked:hover .nodeLabel,
+pre.mermaid svg .linked:hover .nodeLabel *,
+pre.mermaid svg .linked:hover text {
+    text-decoration: underline;
+}
+
+/*
+ * A Mermaid file that does not parse (MermaidPreview): Mermaid's message. A PlantUML diagram that failed looks the same
+ * (plantuml.css).
+ */
+pre.mermaid.error {
+    text-align: left;
+    white-space: pre-wrap;
+    color: #cf222e;
+    background: #ffebe9;
+    border-left: 4px solid #cf222e;
+}
+
+pre.mermaid.error::before {
+    content: "Syntax error";
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+/* Left-aligned as in the light theme, against the centring of body.dark pre.mermaid. */
+body.dark pre.mermaid.error {
+    text-align: left;
+    color: #ff7b72;
+    background: #3d2426;
+    border-left-color: #ff7b72;
+}

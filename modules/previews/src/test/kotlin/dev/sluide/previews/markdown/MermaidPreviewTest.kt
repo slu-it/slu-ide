@@ -7,6 +7,7 @@ import org.jsoup.Jsoup
 import kotlin.io.path.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -34,8 +35,8 @@ class MermaidPreviewTest {
         val document = Jsoup.parse(MermaidPreview.render(source, dark = false))
 
         assertEquals(emptyList(), document.select("pre.mermaid b, pre.mermaid script").toList())
-        // The page's own scripts only: our script, Mermaid and the call that starts it.
-        assertEquals(3, document.select("script").size)
+        // The page's own scripts only: our script, Mermaid, its page script and the call that starts it.
+        assertEquals(4, document.select("script").size)
         assertTrue(document.select("script").none { "alert(1)" in it.data() })
     }
 
@@ -52,6 +53,16 @@ class MermaidPreviewTest {
             )
 
         assertTrue(markdown.select("pre.mermaid").none { it.hasAttr("data-errors") })
+    }
+
+    @Test
+    fun `the page zooms the drawing, fitted into the room below the note, a click on the diagram switching`() {
+        val body = Jsoup.parse(MermaidPreview.render(source, dark = false, note = "n")).body()
+
+        assertEquals("pre.mermaid svg", body.attr("data-zoom-target"))
+        assertEquals("pre.mermaid", body.attr("data-zoom-click"))
+        assertEquals("room", body.attr("data-zoom-fit"))
+        assertFalse(body.hasAttr("data-zoom-parts"))
     }
 
     @Test

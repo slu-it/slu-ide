@@ -27,7 +27,7 @@ internal class ExportedPage(
 /**
  * Markdown as a self-contained HTML page `name.html` beside `name.md`: images (local and, via [images], remote) are
  * embedded, math is typeset by [renderer], the fences of [fences] are drawn by their sessions' `drawAll` in a light and
- * a dark variant (Mermaid's SVGs, PlantUML's as `data:` images, which `preview.css` switches with `body.dark`), and a
+ * a dark variant (Mermaid's SVGs, PlantUML's as `data:` images, which `plantuml.css` switches with `body.dark`), and a
  * `name.css` beside the file is inlined after the built-in styles. The page follows the reader's colour scheme and has no script
  * but the one that does so.
  */
@@ -60,10 +60,10 @@ internal class MarkdownHtmlExport(
         text: String,
     ): ExportedPage {
         // Sessions of its own: drawAll renders no page again and goes back to no thread.
-        val (body, notDrawn) =
+        val (body, notDrawn, assets) =
             fences.sessions({}, {}).use { sessions ->
                 val body = MarkdownRenderer.body(text, file.parent, highlighters, frontMatter = true, fences = sessions)
-                body to sessions.drawAll(body)
+                Triple(body, sessions.drawAll(body), sessions.assets())
             }
         // Each address is downloaded once, failures included.
         val downloaded = mutableMapOf<URI, String?>()
@@ -90,6 +90,7 @@ internal class MarkdownHtmlExport(
                 standalone = true,
                 title = file.fileName.toString(),
                 extraStyles = listOfNotNull(css),
+                assets = assets,
             )
         return ExportedPage(html, notEmbedded.map { "Image not embedded: $it" } + notDrawn + untypeset)
     }

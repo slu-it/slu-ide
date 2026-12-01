@@ -3,6 +3,7 @@ package dev.sluide.previews.markdown
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.PageAsset
+import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -33,22 +34,26 @@ class MermaidFencesTest {
     }
 
     @Test
-    fun `the renderer draws mermaid fences, its pages load Mermaid and start it`() {
+    fun `the renderer draws mermaid fences, its pages load Mermaid's stylesheet, Mermaid and its page script`() {
         val renderer = MermaidFenceRenderer()
         assertEquals(setOf("mermaid"), renderer.languages)
         val assets = renderer.session({}, Runnable::run).assets()
 
         assertEquals(
             listOf(
+                PageAsset("/dev/sluide/previews/markdown/mermaid.css", PageAsset.Kind.STYLE),
+                PageAsset("/dev/sluide/previews/markdown/vendor/mermaid/mermaid.min.js", PageAsset.Kind.SCRIPT),
                 PageAsset(
-                    "/dev/sluide/previews/markdown/vendor/mermaid/mermaid.min.js",
+                    "/dev/sluide/previews/markdown/mermaid.js",
                     PageAsset.Kind.SCRIPT,
                     "sluide.renderDiagrams();",
                 ),
             ),
             assets,
         )
-        assertNotNull(javaClass.getResource(assets.single().resource))
+        assertEquals(MermaidAssets.all, assets)
+        for (asset in assets) assertNotNull(javaClass.getResource(asset.resource), asset.resource)
+        assertTrue("renderDiagrams" in MermaidAssets.SCRIPT.text() && "pre.mermaid" in MermaidAssets.STYLE.text())
     }
 
     @Test

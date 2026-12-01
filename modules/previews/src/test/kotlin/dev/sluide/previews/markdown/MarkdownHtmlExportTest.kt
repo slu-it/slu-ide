@@ -211,6 +211,7 @@ class MarkdownHtmlExportTest {
         val diagram = page("```mermaid\ngraph TD; A-->B\n```\n").html
         assertTrue(diagram.length < SMALL, "${diagram.length}")
         assertFalse(diagram.contains("KaTeX_Main"))
+        assertFalse(diagram.contains(".plantuml-diagram"), "no stylesheet of fences it has none of")
         val math = page("\$x\$\n\n```mermaid\ngraph TD; A-->B\n```\n").html
         assertTrue(math.contains("KaTeX_Main"))
         assertTrue(math.length < SMALL + MathAssets.KATEX_STYLE.text().length, "${math.length}")
@@ -222,6 +223,7 @@ class MarkdownHtmlExportTest {
         val doc = Jsoup.parse(page.html)
         assertEquals(1, doc.select("div.diagram").size)
         assertEquals("Parse error <here>", doc.select("pre.mermaid.error").single().text())
+        assertTrue("pre.mermaid.error::before" in doc.select("style").html(), "Mermaid's stylesheet")
         assertTrue(doc.select("pre.mermaid.failed").isEmpty())
         assertEquals(listOf("Diagram 2 could not be drawn: Parse error <here>"), page.problems)
     }
@@ -253,6 +255,7 @@ class MarkdownHtmlExportTest {
         val page = page("\$nope\$ and \$x\$ and\n\n```math\nnope\n```\n")
         val doc = Jsoup.parse(page.html)
         assertEquals(listOf("nope", "nope"), doc.select(".math").map { it.text() })
+        assertTrue(".math.display" in doc.select("style").html(), "the math stylesheet")
         assertEquals(1, doc.select(".math-rendered").size)
         assertEquals(listOf("Math could not be typeset"), page.problems)
     }

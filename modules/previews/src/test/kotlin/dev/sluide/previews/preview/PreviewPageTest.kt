@@ -50,6 +50,26 @@ class PreviewPageTest {
     }
 
     @Test
+    fun `an asset that two owners name loads once, a stylesheet with an init call is refused`() {
+        val page = Jsoup.parse(PreviewPage.render(body(), dark = false, listOf(style, one, style, one)))
+
+        assertEquals(listOf(base, "/* owner style */"), page.select("head style").map { it.data().trim() })
+        assertEquals(listOf(script, "/* owner one */", "one();"), page.select("body script").map { it.data().trim() })
+        val styled = PageAsset("/dev/sluide/previews/preview/owner.css", PageAsset.Kind.STYLE, "x();")
+        val failure = assertFailsWith<IllegalArgumentException> { PreviewPage.render(body(), false, listOf(styled)) }
+        assertEquals("a stylesheet has no init call: /dev/sluide/previews/preview/owner.css", failure.message)
+        assertFailsWith<IllegalArgumentException> {
+            PreviewPage.standalone(
+                body(),
+                listOf(styled),
+                null,
+                emptyList(),
+                "",
+            )
+        }
+    }
+
+    @Test
     fun `a standalone page takes only the owners' stylesheets, and its own script`() {
         val page =
             Jsoup.parse(PreviewPage.standalone(body(), listOf(one, style), "t.md", listOf("y {}"), "theme();"))
@@ -58,6 +78,33 @@ class PreviewPageTest {
         assertEquals(listOf("theme();"), page.select("script").map { it.data().trim() })
         assertEquals(listOf("standalone", "own"), page.body().classNames().toList())
         assertEquals("t.md", page.title())
+    }
+
+    @Test
+    fun `the body's attributes stay on the page's body, escaped`() {
+        val body = body().attr("data-zoom-target", "a \"b\" <c>")
+
+        val html = PreviewPage.render(body, dark = false)
+        val page = Jsoup.parse(html)
+
+        assertEquals(
+            "<body class=\"own\" data-zoom-target=\"a &quot;b&quot; &lt;c&gt;\">",
+            Regex("<body[^>]*>").find(html)?.value,
+            "the class once",
+        )
+        assertEquals("a \"b\" <c>", page.body().attr("data-zoom-target"))
+        assertEquals(listOf("own"), page.body().classNames().toList())
+        assertEquals(1, page.select("p").size, "nothing broke out of the attribute")
+    }
+
+    @Test
+    fun `the previews' stylesheet has only what every page needs`() {
+        for (owned in listOf(".math", "mermaid", "plantuml", "csv", "notebook", "sluide-inputs")) {
+            assertFalse(owned in PreviewPage.STYLESHEET.text(), owned)
+        }
+        for (owned in listOf("renderDiagrams", "renderMath", "mermaid", "plantuml", "katex")) {
+            assertFalse(owned in PreviewPage.SCRIPT.text(), owned)
+        }
     }
 
     @Test
@@ -105,6 +152,7 @@ class PreviewPageTest {
     @Test
     fun `a script's text is its resource as it is`() {
         assertEquals("/* owner one */\n", readAsset(one))
+        // The cache of every page outlives a test and is filled by the others: read through it afresh.
         assetTexts.clear()
         assertEquals("/* owner one */\n", one.text(), "through the cache of every page")
         val script = PageAsset("/dev/sluide/previews/preview/font-text.js", PageAsset.Kind.SCRIPT)
@@ -112,6 +160,5 @@ class PreviewPageTest {
         val preview = assertNotNull(javaClass.getResource(PreviewPage.SCRIPT.resource)).readText()
         assertEquals(preview, PreviewPage.SCRIPT.text())
         assertTrue("window.sluide" in preview)
-        assertFalse(preview.isEmpty())
     }
 }

@@ -52,6 +52,18 @@ class CsvRendererTest {
     }
 
     @Test
+    fun `the page loads the table's stylesheet and script after the previews' own`() {
+        val page = Jsoup.parse(CsvRenderer.render("x,y\n1,2\n", ',', dark = false))
+
+        val styles = page.select("style").map { it.data() }
+        assertEquals(2, styles.size)
+        assertTrue("table.csv-table" !in styles[0] && "table.csv-table" in styles[1])
+        val scripts = page.select("script").map { it.data() }
+        assertEquals(2, scripts.size)
+        assertTrue("window.sluide =" in scripts[0] && "sluide.table" in scripts[1])
+    }
+
+    @Test
     fun `the table has a header, every row has its source line and short rows are padded`() {
         val page = Jsoup.parse(CsvRenderer.render("x,y,z\n1,2\n<b>3</b>,4,5\n", ',', dark = false))
 
