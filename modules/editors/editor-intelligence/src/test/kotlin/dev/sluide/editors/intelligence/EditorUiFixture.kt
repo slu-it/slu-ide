@@ -5,8 +5,8 @@ import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.PythonSampleViewer
 import dev.sluide.editors.core.WindowServices
-import dev.sluide.fileviewers.languages.PythonFileViewer
 import javafx.event.Event
 import javafx.geometry.Bounds
 import javafx.scene.Node
@@ -102,7 +102,7 @@ internal abstract class EditorUiFixture {
                 editor = it
                 null
             }
-        val opened = fx { PythonFileViewer().open(file) }
+        val opened = fx { PythonSampleViewer().open(file) }
         view = opened
         robot.interact {
             container.children.setAll(opened.node)

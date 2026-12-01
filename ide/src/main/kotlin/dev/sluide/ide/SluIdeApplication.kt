@@ -1,9 +1,9 @@
 package dev.sluide.ide
 
 import dev.sluide.diagnostics.Diagnostics
+import dev.sluide.editors.python.settings.PythonSettingsPage
 import dev.sluide.ide.logging.FxWatchdog
 import dev.sluide.ide.logging.logUncaught
-import dev.sluide.python.settings.PythonSettingsPage
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.settings.ThemedWindows
 import dev.sluide.typescript.settings.TypeScriptSettingsPage

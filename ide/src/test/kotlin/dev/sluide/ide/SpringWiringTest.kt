@@ -43,6 +43,10 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.python.PythonFileViewer
+import dev.sluide.editors.python.TySpec
+import dev.sluide.editors.python.TyUpdates
+import dev.sluide.editors.python.settings.PythonSettingsPage
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettingsPage
@@ -51,7 +55,6 @@ import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.fileviewers.languages.IgnoreFileViewer
-import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.games.BlockBreaker
 import dev.sluide.games.Doubles
@@ -127,9 +130,6 @@ import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.LegacyTrustDecisions
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.TrustedProjects
-import dev.sluide.python.TySpec
-import dev.sluide.python.TyUpdates
-import dev.sluide.python.settings.PythonSettingsPage
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets

@@ -5,9 +5,9 @@ import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.PythonSampleViewer
 import dev.sluide.editors.core.TextDiff
 import dev.sluide.editors.core.ViewActivity
-import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore
@@ -67,7 +67,7 @@ abstract class EditorAreaUiFixture {
         val fallback = DefaultTextFileViewer()
         fontSettings =
             FontSettings(SettingsStore(settingsDir.resolve("settings.properties")), FontSettings.systemDefaults())
-        editor = EditorArea(FileViewers(listOf(fallback, PythonFileViewer()), fallback), watcher, fontSettings)
+        editor = EditorArea(FileViewers(listOf(fallback, PythonSampleViewer()), fallback), watcher, fontSettings)
         stage.scene = Scene(editor, 800.0, 400.0)
         stage.show()
     }

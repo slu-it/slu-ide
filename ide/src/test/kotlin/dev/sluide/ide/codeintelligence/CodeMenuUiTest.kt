@@ -13,7 +13,7 @@ import dev.sluide.editors.jsonyaml.schema.SchemaUpdates
 import dev.sluide.editors.jsonyaml.schema.testJsonFormatSource
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.editors.jsonyaml.schema.testYamlFormatSource
-import dev.sluide.fileviewers.languages.PythonFileViewer
+import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.languageservers.FakeLanguageServers
 import dev.sluide.languageservers.FakeServer

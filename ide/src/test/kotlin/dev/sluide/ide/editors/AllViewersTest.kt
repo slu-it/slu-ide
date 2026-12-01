@@ -26,6 +26,7 @@ class AllViewersTest {
         val names = allViewers.map { it::class.simpleName }
 
         assertTrue("EnvFileViewer" in names && "KotlinFileViewer" in names, "language viewers")
+        assertTrue("PythonFileViewer" in names && "TsxFileViewer" in names, "the viewers of the type modules")
         assertTrue(allViewers.any { it is MarkdownFileViewer } && allViewers.any { it is PemFileViewer }, "previews")
         assertEquals(1, allViewers.count { it is DefaultTextFileViewer })
     }

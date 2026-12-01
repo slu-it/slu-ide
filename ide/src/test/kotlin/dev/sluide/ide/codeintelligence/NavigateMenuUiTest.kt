@@ -19,7 +19,7 @@ import dev.sluide.editors.intelligence.SourceRenameResult
 import dev.sluide.editors.intelligence.SourceSymbol
 import dev.sluide.editors.intelligence.SymbolSource
 import dev.sluide.editors.intelligence.addSymbolSource
-import dev.sluide.fileviewers.languages.PythonFileViewer
+import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.findinfiles.FIND_IN_FILES_KEYS
 import dev.sluide.ide.find.FindInFilesEntry
 import dev.sluide.ide.find.matchOpener

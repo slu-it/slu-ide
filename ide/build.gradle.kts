@@ -44,6 +44,9 @@ dependencies {
     // The image, SVG and HTML viewers: found by component scan (ADR 0203).
     implementation(project(":modules:editors:image-editor"))
     implementation(project(":modules:editors:html-editor"))
+    // Python: the viewer, the language server ty (TySpec, TyInstaller, TyUpdates) and Settings → Languages → Python are
+    // found by component scan; the page opens release notes in the system browser (ADR 0144).
+    implementation(project(":modules:editors:python-editor"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.
@@ -112,9 +115,6 @@ dependencies {
     // by component scan (ADR 0124).
     implementation(project(":modules:speech"))
     implementation(project(":modules:translation"))
-    // Python through the language server ty: TySpec, TyInstaller, TyUpdates and Settings → Languages → Python are
-    // found by component scan; the page opens release notes in the system browser (ADR 0144).
-    implementation(project(":modules:python"))
     // TypeScript and JavaScript through the TypeScript 7 language server: TypeScriptInstaller, TypeScriptUpdates and
     // Settings → Languages → TypeScript are found by component scan; the page opens release notes in the system
     // browser (ADR 0159).

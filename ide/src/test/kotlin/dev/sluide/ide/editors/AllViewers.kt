@@ -26,6 +26,13 @@ private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.editors\\.core\\.(libra
 private val NO_VIEWERS = Regex("dev\\.sluide\\.editors\\.(intelligence|area)\\..*").toPattern()
 
 /**
+ * The packages of python-editor and typescript-editor: besides their viewers they hold the language server parts
+ * (specs, installers, updates, settings and their pages), beans that need the settings store, the tool store and a
+ * window, and no viewers.
+ */
+private val SERVER_PACKAGES = Regex("dev\\.sluide\\.editors\\.(python|typescript)\\..*").toPattern()
+
+/**
  * Every viewer bean of those packages, found by a component scan as in the application, so that no viewer needs an
  * import here. In the order Spring lists them, which may differ between builds.
  */
@@ -41,6 +48,10 @@ internal val allViewers: List<FileViewer> by lazy {
             // The library-code extension and the Editor settings page need the settings store, and are no viewers.
             addExcludeFilter(RegexPatternTypeFilter(LIBRARY_AND_SETTINGS))
             addExcludeFilter(RegexPatternTypeFilter(NO_VIEWERS))
+            addExcludeFilter { reader, factory ->
+                RegexPatternTypeFilter(SERVER_PACKAGES).match(reader, factory) &&
+                    !AssignableTypeFilter(FileViewer::class.java).match(reader, factory)
+            }
             scan(*VIEWER_PACKAGES)
         }
         context.refresh()

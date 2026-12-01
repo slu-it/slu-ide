@@ -4,17 +4,9 @@ import dev.sluide.editors.core.code.CodeFileViewer
 import dev.sluide.textediting.CommentSyntax
 import dev.sluide.textediting.IndentStyle
 
-// Code viewers of three languages for the core's tests, which cannot use the language viewers of file-viewers. They
-// are set up like those (same extensions, highlighters and comment syntax).
-
-/** Python sources, like file-viewers' PythonFileViewer. */
-internal class PythonSampleViewer :
-    CodeFileViewer(
-        setOf("py", "pyw", "pyi"),
-        CoreHighlighters.python,
-        CommentSyntax.HASH,
-        interpreters = setOf("python", "python3"),
-    )
+// Code viewers of other languages for the core's tests, which cannot use the language viewers of file-viewers. They
+// are set up like those (same extensions, highlighters and comment syntax). Python's is `PythonSampleViewer` in the
+// test fixtures.
 
 /** Kotlin sources, like file-viewers' KotlinFileViewer. */
 internal class KotlinSampleViewer : CodeFileViewer(setOf("kt", "kts"), CoreHighlighters.kotlin, CommentSyntax.SLASHES)

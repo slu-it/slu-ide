@@ -40,9 +40,8 @@ dependencies {
     testImplementation(testFixtures(project(":modules:language-servers")))
     // LogCapture: a failing diagnostics source is logged without the text it analysed (ADR 0186).
     testImplementation(project(":modules:test-support"))
+    // PythonSampleViewer: the sample viewer of the code intelligence tests.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
-
-    // Test-only dependency: the Python viewer is the sample of the code intelligence tests.
-    testImplementation(project(":modules:file-viewers"))
 }

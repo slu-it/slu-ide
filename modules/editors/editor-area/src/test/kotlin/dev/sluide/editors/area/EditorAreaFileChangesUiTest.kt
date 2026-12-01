@@ -2,8 +2,8 @@ package dev.sluide.editors.area
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.LineChange
+import dev.sluide.editors.core.PythonSampleViewer
 import dev.sluide.editors.core.TextDiff
-import dev.sluide.fileviewers.languages.PythonFileViewer
 import javafx.beans.property.SimpleStringProperty
 import javafx.scene.control.Label
 import javafx.scene.layout.Pane
@@ -303,7 +303,7 @@ class EditorAreaFileChangesUiTest : EditorAreaUiFixture() {
         assertEquals(listOf("a.py", "b.md", "c.py").map(dir::resolve), editor.openPaths)
         val aTab = checkNotNull(editor.editorTabs.find(dir.resolve("a.py")))
         assertTrue(aTab !== oldTab, "a new tab in its place")
-        assertTrue(aTab.viewer is PythonFileViewer)
+        assertTrue(aTab.viewer is PythonSampleViewer)
         assertSame(aTab, editor.selectedTab)
         assertEquals("x = 1\n", shownText(robot))
         assertSame(bTab, editor.editorTabs.find(dir.resolve("b.md")), "the same viewer shows it")

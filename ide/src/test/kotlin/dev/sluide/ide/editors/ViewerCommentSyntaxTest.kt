@@ -5,6 +5,7 @@ import dev.sluide.editors.hcl.TerraformFileViewer
 import dev.sluide.editors.jsonyaml.json.Json5FileViewer
 import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
 import dev.sluide.editors.kql.KqlFileViewer
+import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.toml.TomlFileViewer
 import dev.sluide.fileviewers.bicep.BicepParamFileViewer
 import dev.sluide.fileviewers.languages.AssemblerFileViewer
@@ -48,7 +49,6 @@ import dev.sluide.fileviewers.languages.PhpFileViewer
 import dev.sluide.fileviewers.languages.PowerShellFileViewer
 import dev.sluide.fileviewers.languages.PropertiesFileViewer
 import dev.sluide.fileviewers.languages.ProtobufFileViewer
-import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.fileviewers.languages.RubyFileViewer
 import dev.sluide.fileviewers.languages.RustFileViewer
 import dev.sluide.fileviewers.languages.SassFileViewer
