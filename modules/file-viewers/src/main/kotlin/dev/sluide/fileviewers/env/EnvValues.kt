@@ -1,7 +1,7 @@
 package dev.sluide.fileviewers.env
 
 /**
- * Where the values of a `.env` file are, which [EnvFileView] masks. The value of an assignment (`KEY=value`,
+ * Where the values of a `.env` file are, which [EnvValueMasks] masks. The value of an assignment (`KEY=value`,
  * `export KEY=value`) is what follows the first `=`, without the blanks around it and without a trailing comment (a
  * `#` after a blank, as dotenv reads it); quotes belong to the value. A quoted value whose closing quote is not on its
  * line goes on over the next lines up to that quote, as dotenv reads multi-line values (e.g. a private key), where a

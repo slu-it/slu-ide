@@ -1,5 +1,8 @@
 package dev.sluide.fileviewers.env
 
+import dev.sluide.fileviewers.ExtensibleCodeEditor
+import dev.sluide.fileviewers.TextChange
+import dev.sluide.fileviewers.code.CodeView
 import dev.sluide.fileviewers.press
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -8,6 +11,7 @@ import javafx.scene.input.Clipboard
 import javafx.scene.input.KeyCode
 import javafx.scene.layout.VBox
 import javafx.stage.Stage
+import javafx.util.Subscription
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -24,7 +28,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** A `.env` file in a real [EnvFileView], with its values masked. Needs a display (`uiTest`). */
+/**
+ * A `.env` file in a real code view of [EnvFileViewer], with its values masked ([EnvValueMasks]). Needs a display
+ * (`uiTest`): styles, focus and the toolbar exist only in a shown view.
+ */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
 class EnvFileViewUiTest {
@@ -50,16 +57,24 @@ class EnvFileViewUiTest {
         robot: FxRobot,
         name: String = ".env",
         dispatch: ((Runnable) -> Unit)? = null,
-    ): EnvFileView {
+    ): CodeView {
         val file = dir.resolve(name).apply { writeText(text) }
         val viewer = EnvFileViewer()
         val view =
             WaitForAsyncUtils
-                .asyncFx<EnvFileView> {
+                .asyncFx<CodeView> {
                     if (dispatch == null) {
-                        viewer.open(file) as EnvFileView
+                        viewer.open(file) as CodeView
                     } else {
-                        EnvFileView(file, viewer.sourceHighlighter, viewer.comment, viewer.defaultIndent, dispatch)
+                        // As the viewer opens it, with the highlighting handed to [dispatch].
+                        CodeView(
+                            file,
+                            viewer.sourceHighlighter,
+                            viewer.comment,
+                            viewer.defaultIndent,
+                            ownToolbar = true,
+                            dispatch = dispatch,
+                        ).also { it.closeOnDispose(EnvValueMasks(it.extensible)) }
                     }
                 }.get()
         robot.interact {
@@ -69,15 +84,21 @@ class EnvFileViewUiTest {
         return view
     }
 
-    private fun EnvFileView.isMasked(snippet: String): Boolean {
-        val start = source.area.text.indexOf(snippet)
-        return (start until start + snippet.length).all { "masked" in source.area.getStyleOfChar(it) }
+    private fun CodeView.isMasked(snippet: String): Boolean {
+        val start = area.text.indexOf(snippet)
+        return (start until start + snippet.length).all { "masked" in area.getStyleOfChar(it) }
     }
 
-    private fun EnvFileView.isShown(snippet: String): Boolean {
-        val start = source.area.text.indexOf(snippet)
-        return (start until start + snippet.length).none { "masked" in source.area.getStyleOfChar(it) }
+    private fun CodeView.isShown(snippet: String): Boolean {
+        val start = area.text.indexOf(snippet)
+        return (start until start + snippet.length).none { "masked" in area.getStyleOfChar(it) }
     }
+
+    /** Turns Show values on or off, as clicking it does. */
+    private fun showValues(
+        robot: FxRobot,
+        shown: Boolean,
+    ) = robot.interact { robot.lookup(".env-show-values").queryAs(ToggleButton::class.java).isSelected = shown }
 
     @Test
     fun `values are masked when the file opens, also on the caret's first line`(robot: FxRobot) {
@@ -91,7 +112,8 @@ class EnvFileViewUiTest {
         val toggle = robot.lookup(".env-show-values").queryAs(ToggleButton::class.java)
         assertEquals("Show values", toggle.text)
         assertFalse(toggle.isSelected)
-        val wrap = view.source.softWrapButton
+        assertEquals("Show the values of all lines, not only the one with the caret", toggle.tooltip?.text)
+        val wrap = view.softWrapButton
         assertSame(toggle.parent, wrap.parent, "in the same toolbar")
         assertEquals(0.0, wrap.boundsInParent.minX, 10.0, "Soft Wrap on the far left")
         assertTrue(wrap.boundsInParent.maxX < toggle.boundsInParent.minX)
@@ -101,11 +123,11 @@ class EnvFileViewUiTest {
     fun `the line with the caret is revealed while the text has the focus`(robot: FxRobot) {
         val view = open(robot)
 
-        robot.interact { view.source.area.moveTo(2, 3) }
+        robot.interact { view.area.moveTo(2, 3) }
         assertTrue(view.isShown("\"s3cret\""))
         assertTrue(view.isMasked("one") && view.isMasked("abc"))
 
-        robot.interact { view.source.area.moveTo(0, 0) }
+        robot.interact { view.area.moveTo(0, 0) }
         assertTrue(view.isShown("one"))
         assertTrue(view.isMasked("\"s3cret\""))
 
@@ -119,7 +141,7 @@ class EnvFileViewUiTest {
     @Test
     fun `lines typed or pasted are masked once the caret leaves them`(robot: FxRobot) {
         val view = open(robot)
-        val area = view.source.area
+        val area = view.area
 
         robot.interact {
             area.moveTo(area.length)
@@ -136,7 +158,7 @@ class EnvFileViewUiTest {
     fun `replacing all and undoing it masks the values right away`(robot: FxRobot) {
         // The highlighting pass never runs: only the synchronous masking can hide the values.
         val view = open(robot, dispatch = {})
-        val bar = view.source.findBar
+        val bar = view.findBar
 
         robot.interact {
             bar.open(replacing = true)
@@ -145,7 +167,7 @@ class EnvFileViewUiTest {
             bar.replacement.text = "=$1"
             bar.replaceAll()
         }
-        assertEquals(text, view.source.area.text)
+        assertEquals(text, view.area.text)
         assertTrue(view.isMasked("one") && view.isMasked("\"s3cret\"") && view.isMasked("abc"))
 
         robot.interact {
@@ -153,16 +175,57 @@ class EnvFileViewUiTest {
             bar.query.text = "one"
             bar.replacement.text = "two"
             bar.replaceAll()
-            view.source.area.undo()
+            view.area.undo()
         }
-        assertEquals(text, view.source.area.text)
+        assertEquals(text, view.area.text)
         assertTrue(view.isMasked("one"), "the undone value")
+    }
+
+    @Test
+    fun `replacing all of many matches masks the text once`(robot: FxRobot) {
+        val file = dir.resolve(".env").apply { writeText((1..50).joinToString("") { "KEY$it=value$it\n" }) }
+        var told = 0
+        val viewer = EnvFileViewer()
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<CodeView> {
+                    CodeView(file, viewer.sourceHighlighter, viewer.comment, viewer.defaultIndent, ownToolbar = true)
+                        .also { view ->
+                            // Counts how often the masks are told of a change of the text.
+                            val counting =
+                                object : ExtensibleCodeEditor by view.extensible {
+                                    override fun onTextChanged(action: () -> Unit): Subscription =
+                                        view.extensible.onTextChanged {
+                                            told++
+                                            action()
+                                        }
+
+                                    override fun onTextChange(listener: (TextChange) -> Unit): AutoCloseable =
+                                        view.extensible.onTextChange {
+                                            told++
+                                            listener(it)
+                                        }
+                                }
+                            view.closeOnDispose(EnvValueMasks(counting))
+                        }
+                }.get()
+        robot.interact { container.children.setAll(view.node, elsewhere) }
+
+        robot.interact {
+            view.findBar.open(replacing = true)
+            view.findBar.query.text = "value"
+            view.findBar.replacement.text = "secret"
+            view.findBar.replaceAll()
+        }
+
+        assertEquals(1, told)
+        assertTrue(view.isMasked("secret1") && view.isMasked("secret50"))
     }
 
     @Test
     fun `pasted lines are masked right away, though the caret stays on its line`(robot: FxRobot) {
         val view = open(robot, dispatch = {})
-        val area = view.source.area
+        val area = view.area
 
         robot.interact {
             // Two lines replace two selected lines: the caret stays on line 3, at the end of the paste.
@@ -177,7 +240,7 @@ class EnvFileViewUiTest {
     @Test
     fun `the caret's line is revealed after deleting or moving lines`(robot: FxRobot) {
         val view = open(robot, dispatch = {})
-        val area = view.source.area
+        val area = view.area
 
         robot.interact { area.moveTo(0, 2) }
         assertTrue(view.isShown("one"))
@@ -199,10 +262,10 @@ class EnvFileViewUiTest {
     fun `show values reveals all of them, until toggled off`(robot: FxRobot) {
         val view = open(robot)
 
-        robot.interact { view.showValues.set(true) }
+        showValues(robot, true)
         assertTrue(view.isShown(text.trimEnd()))
 
-        robot.interact { view.showValues.set(false) }
+        showValues(robot, false)
         assertTrue(view.isMasked("one") && view.isMasked("abc"))
     }
 
@@ -212,13 +275,13 @@ class EnvFileViewUiTest {
         val file = dir.resolve(".env")
 
         robot.interact {
-            view.source.area.selectAll()
-            view.source.area.copy()
+            view.area.selectAll()
+            view.area.copy()
         }
         assertEquals(text, WaitForAsyncUtils.asyncFx<String> { Clipboard.getSystemClipboard().string }.get())
 
         robot.interact {
-            view.source.area.insertText(0, "# top\n")
+            view.area.insertText(0, "# top\n")
             view.save()
         }
         assertEquals("# top\n$text", file.readText())
@@ -228,22 +291,56 @@ class EnvFileViewUiTest {
     @Test
     fun `a find match reveals its line, other matches stay masked`(robot: FxRobot) {
         val view = open(robot)
-        val bar = view.source.findBar
+        val bar = view.findBar
 
         robot.interact {
             bar.open()
             bar.query.text = "c"
         }
         // The first match after the caret is in "s3cret", the focus is in the query.
-        assertEquals(text.indexOf("cret"), view.source.area.selection.start)
+        assertEquals(text.indexOf("cret"), view.area.selection.start)
         assertTrue(view.isShown("\"s3cret\""))
         assertTrue(view.isMasked("abc"))
         val other = text.indexOf("abc") + 2
-        assertTrue("search-match" in view.source.area.getStyleOfChar(other), "marked, but masked over it")
+        assertTrue("search-match" in view.area.getStyleOfChar(other), "marked, but masked over it")
 
         robot.interact { bar.next() }
         assertTrue(view.isShown("abc"))
         assertTrue(view.isMasked("\"s3cret\""))
+
+        // A match at the end of its line reveals that line only.
+        robot.interact { bar.query.text = "rotated" }
+        assertTrue(view.isShown("\"s3cret\""))
+        assertTrue(view.isMasked("abc"), "not the line after it")
+    }
+
+    @Test
+    fun `a find match selected without moving the caret reveals its line`(robot: FxRobot) {
+        val view = open(robot)
+        val area = view.area
+        val end = text.indexOf("abc") + 3
+        robot.interact {
+            view.findBar.open(fromSelection = false)
+            view.findBar.query.text = "abc"
+        }
+        robot.interact { area.moveTo(end) }
+        assertTrue(view.isMasked("abc"), "the focus is in the query, nothing is selected")
+
+        robot.interact { area.selectRange(end - 3, end) }
+
+        assertEquals(end, area.caretPosition)
+        assertTrue(view.isShown("abc"))
+    }
+
+    @Test
+    fun `a disposed view reveals no more and drops Show values`(robot: FxRobot) {
+        val view = open(robot)
+        robot.interact { view.dispose() }
+
+        robot.interact { view.area.moveTo(text.indexOf("abc")) }
+
+        assertTrue(view.isMasked("abc"))
+        assertTrue(view.toolbarItems.isEmpty())
     }
 
     @Test
@@ -251,9 +348,10 @@ class EnvFileViewUiTest {
         val view = open(robot, ".env.example")
 
         assertTrue(view.isShown(text.trimEnd()))
-        val wrap = view.source.softWrapButton
+        val wrap = view.softWrapButton
         assertTrue(wrap.isVisible && wrap.scene != null, "the toolbar shows")
         assertFalse(showValuesShown(robot))
+        assertFalse(robot.lookup(".env-show-values").queryAs(ToggleButton::class.java).isManaged, "takes no space")
     }
 
     @Test

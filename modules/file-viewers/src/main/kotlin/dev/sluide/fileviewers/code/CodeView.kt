@@ -171,15 +171,8 @@ internal class CodeView(
     /** Moves the caret to a line the user enters. */
     val goToLine = GoToLine(area, jumpScroll)
 
-    /** The styles of the text: tokens, masks, find matches and the extensions' overlay layers. */
+    /** The styles of the text: tokens, find matches and the extensions' overlay layers. */
     private val styles = CodeViewStyles(area, highlighter, findBar, additions.layers)
-
-    /**
-     * The ranges of a text that are styled `masked` over the token styles, below the find bar's matches, e.g. the
-     * values of `.env` files ([dev.sluide.fileviewers.env.EnvFileView]); applied with every highlighting, and by
-     * [restyleMasks].
-     */
-    var maskedRanges: ((text: String) -> List<IntRange>)? by styles::maskedRanges
 
     private val savedTextWrapper = ReadOnlyStringWrapper()
 
@@ -280,7 +273,7 @@ internal class CodeView(
         area.requestFollowCaret()
         val pause = if (savedText.length > LARGE_TEXT) highlightPause.multipliedBy(4) else highlightPause
         highlighting =
-            BackgroundHighlighting(area, highlighter, pause, dispatch, styles::restyle)
+            BackgroundHighlighting(area, highlighter, pause, dispatch) { _, spans -> styles.restyle(spans) }
         changeMarkers = ChangeMarkerFollower(area, gutter, undoManager, savedTextProperty) { conflictShown }
     }
 
@@ -551,9 +544,6 @@ internal class CodeView(
         area.replaceText(text)
         styles.highlight(text)
     }
-
-    /** Styles the [maskedRanges] of the text anew, e.g. when what they reveal changed; restyles only what differs. */
-    fun restyleMasks() = styles.restyleMasks()
 }
 
 /** Texts above this length (about 1 MiB) are highlighted after a longer pause in typing. */

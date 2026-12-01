@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.code
 
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import org.fxmisc.richtext.model.PlainTextChange
 import org.fxmisc.richtext.model.StyleSpans
 import org.fxmisc.richtext.model.StyleSpansBuilder
@@ -53,6 +54,9 @@ internal fun capSpansPerLine(
     }
     return if (capped) builder.create() else spans
 }
+
+/** The class that hides a secret, which a span past the budget keeps (`syntax.css`). */
+private const val MASKED = ExtensibleCodeEditor.MASKED
 
 /** The style of a span past the budget: only the class that hides a secret ([MASKED]), if [style] has it. */
 private fun beyondBudget(style: Collection<String>): Collection<String> =
