@@ -144,6 +144,25 @@ class CodeViewExtensionsTest {
         assertEquals(emptyList<FileViewHost>(), attached)
     }
 
+    @Test
+    fun `a handle added to a live view is closed on dispose, not before`() {
+        extensions.closeOnDispose(AutoCloseable { events += "viewer closed" })
+        assertEquals(emptyList(), events)
+
+        extensions.dispose()
+
+        assertEquals(listOf("viewer closed"), events)
+    }
+
+    @Test
+    fun `a handle added after the view was disposed is closed at once`() {
+        extensions.dispose()
+
+        extensions.closeOnDispose(AutoCloseable { events += "late closed" })
+
+        assertEquals(listOf("late closed"), events)
+    }
+
     /** The records logged by [CodeViewExtensions] while [action] runs, as level and message. */
     private fun logged(action: () -> Unit): List<String> =
         LogCapture(CodeViewExtensions::class.java.name).use { log ->

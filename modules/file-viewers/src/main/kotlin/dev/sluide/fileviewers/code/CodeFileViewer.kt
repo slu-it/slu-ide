@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.code
 
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.FileMatch
 import dev.sluide.fileviewers.FileView
 import dev.sluide.fileviewers.NameMatch
@@ -28,7 +29,7 @@ abstract class CodeFileViewer protected constructor(
     interpreters: Set<String> = emptySet(),
 ) : ShebangViewer,
     SourceFileViewer {
-    override val sourceHighlighter: SyntaxHighlighter = highlighter
+    final override val sourceHighlighter: SyntaxHighlighter = highlighter
 
     /** How lines of this language are commented out. */
     open val comment: CommentSyntax = comment
@@ -48,8 +49,27 @@ abstract class CodeFileViewer protected constructor(
 
     override fun opensInterpreter(interpreter: String): Boolean = match.matchesInterpreter(interpreter)
 
-    override fun open(file: Path): FileView =
-        CodeView(file, sourceHighlighter, comment, defaultIndent, ownToolbar = true)
+    /**
+     * Extends the editor of a view [open] built: called once inside [open], right after the view is built. That is
+     * before the tab sets the view's host (`editor.host` is still the no-host default; do not keep it) and before the
+     * window's [dev.sluide.fileviewers.CodeEditorExtension]s extend the view, so what this adds (toolbar items,
+     * layers) comes first and its handle closes before theirs. It also runs for views that never get a host
+     * (dialogs) and for confidential content, where the window's extensions do not attach. The returned handle is
+     * closed when the view is disposed. If this throws, the view is disposed and the exception is rethrown by [open].
+     * Does nothing by default.
+     */
+    protected open fun extend(editor: ExtensibleCodeEditor): AutoCloseable = AutoCloseable {}
+
+    override fun open(file: Path): FileView {
+        val view = CodeView(file, sourceHighlighter, comment, defaultIndent, ownToolbar = true)
+        try {
+            view.closeOnDispose(extend(view.extensible))
+        } catch (e: Throwable) {
+            view.dispose()
+            throw e
+        }
+        return view
+    }
 }
 
 /** The token style classes of [text] found by [highlighter], for a RichTextFX area. */

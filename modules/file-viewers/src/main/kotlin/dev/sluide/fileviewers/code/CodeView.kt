@@ -518,6 +518,9 @@ internal class CodeView(
         changeMarkers.show(null)
     }
 
+    /** Closes [handle] when the view is disposed, like those of the window's extensions. */
+    fun closeOnDispose(handle: AutoCloseable) = extensions.closeOnDispose(handle)
+
     override fun dispose() {
         disposed = true
         jumpScroll.cancel()

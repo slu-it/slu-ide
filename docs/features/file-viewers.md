@@ -377,6 +377,16 @@ the Bicep graph and `BicepParamFileViewer`.
     ([ADR 0050](../adr/0050-focus-when-a-file-tab-is-shown.md)); `isTextFile` and `readTextSample` tell text files
     and give their first 8 KB.
   - `HttpFileViewer` (`.http`, `.rest`, module `http-client`) uses them ([http-client.md](http-client.md)).
+- `CodeFileViewer` is public API across modules ([ADR 0203](../adr/0203-editor-modules-per-file-type.md)): a viewer
+  in another module subclasses it through its protected constructor. It is a `SourceFileViewer` (`sourceHighlighter`)
+  and exposes `comment`, `defaultIndent` (read also by tests) and `nameMatch(file)`, the `NameMatch` (`FileMatch`)
+  `FileViewers` ranks by. The protected `extend(editor)` hook runs once inside `open`, right after the view is built
+  and before the tab sets its host (`editor.host` is still the no-host default; do not capture it) and before the
+  window's `CodeEditorExtension`s extend the view: what it adds (toolbar items, layers) comes first and its handle
+  closes before theirs. It also runs for views that never get a host (dialogs) and for confidential content, where
+  the window's extensions do not attach. The editor is the same `ExtensibleCodeEditor` they get; the returned handle
+  is closed once when the view is disposed. If `extend` throws, `open` disposes the view and rethrows. Subclasses that
+  override `open` to build another view do not get the hook.
 - To add a viewer, implement `FileViewer` as a `@Component` in any module below `dev.sluide`. For a language with an
   RSyntaxTextArea lexer, add its highlighter to the family file in `highlight` (`WebLanguages.kt`, `ScriptLanguages.kt`,
   `CompiledLanguages.kt`, `ConfigLanguages.kt` or `MarkupLanguages.kt`) with a one-line delegation in

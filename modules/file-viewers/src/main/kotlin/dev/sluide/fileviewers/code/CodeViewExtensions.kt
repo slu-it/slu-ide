@@ -39,6 +39,14 @@ internal class CodeViewExtensions(
         }
     }
 
+    /**
+     * Closes [handle] with the extensions' handles when the view is disposed, at once if it already is; for what the
+     * view's viewer added.
+     */
+    fun closeOnDispose(handle: AutoCloseable) {
+        if (disposed) handle.close() else handles += handle
+    }
+
     /** Closes the handles of the extensions; the view is not extended any more. */
     fun dispose() {
         disposed = true

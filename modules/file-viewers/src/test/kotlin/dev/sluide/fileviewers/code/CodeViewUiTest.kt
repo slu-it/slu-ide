@@ -1,8 +1,10 @@
 package dev.sluide.fileviewers.code
 
 import dev.sluide.fileviewers.DefaultTextFileViewer
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.FileView
 import dev.sluide.fileviewers.LineChange
+import dev.sluide.fileviewers.OffsetEdit
 import dev.sluide.fileviewers.TextDiff
 import dev.sluide.fileviewers.highlight.TomlHighlighter
 import dev.sluide.fileviewers.isTextFile
@@ -26,6 +28,7 @@ import java.io.IOException
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createDirectory
 import kotlin.io.path.deleteExisting
@@ -636,5 +639,60 @@ class CodeViewUiTest {
         robot.interact { view.moved(toml) }
         assertFalse(view.generatedShown)
         assertEquals(null, generatedMessage(robot))
+    }
+
+    @Test
+    fun `a code viewer extends the editor of the view it opens, and its handle closes once when the view is disposed`(
+        robot: FxRobot,
+    ) {
+        val file = dir.resolve("main.probe").apply { writeText("x = 1\n") }
+        val extended = mutableListOf<ExtensibleCodeEditor>()
+        var closed = 0
+        val viewer =
+            object : CodeFileViewer(setOf("probe"), PythonFileViewer().sourceHighlighter) {
+                override fun extend(editor: ExtensibleCodeEditor): AutoCloseable {
+                    extended += editor
+                    return AutoCloseable { closed++ }
+                }
+            }
+
+        val view = WaitForAsyncUtils.asyncFx<CodeView> { viewer.open(file) as CodeView }.get()
+        assertEquals(1, extended.size, "extended once, right after opening")
+        assertSame(view.extensible, extended.single(), "the editor the window's extensions get")
+        assertEquals(0, closed, "open while the view lives")
+
+        robot.interact { view.dispose() }
+        robot.interact { view.dispose() }
+        assertEquals(1, closed, "closed once")
+    }
+
+    @Test
+    fun `a view whose viewer fails to extend it is disposed and the failure is rethrown`() {
+        val file = dir.resolve("main.probe").apply { writeText("x = 1\n") }
+
+        fun viewer(failing: Boolean) =
+            object : CodeFileViewer(setOf("probe"), PythonFileViewer().sourceHighlighter) {
+                var editor: ExtensibleCodeEditor? = null
+                var changes = 0
+
+                override fun extend(editor: ExtensibleCodeEditor): AutoCloseable {
+                    this.editor = editor
+                    editor.onTextChange { changes++ }
+                    check(!failing) { "cannot extend" }
+                    return AutoCloseable {}
+                }
+            }
+
+        // A view that was not disposed still follows its text; that is how a disposed one is told apart.
+        val healthy = viewer(failing = false)
+        WaitForAsyncUtils.asyncFx<CodeView> { healthy.open(file) as CodeView }.get()
+        WaitForAsyncUtils.asyncFx { healthy.editor?.applyEdits(listOf(OffsetEdit(0, 0, "y"))) }.get()
+        assertEquals(1, healthy.changes, "a live view reports the edit")
+
+        val failing = viewer(failing = true)
+        val failure = assertFailsWith<ExecutionException> { WaitForAsyncUtils.asyncFx { failing.open(file) }.get() }
+        assertEquals("cannot extend", failure.cause?.message)
+        WaitForAsyncUtils.asyncFx { failing.editor?.applyEdits(listOf(OffsetEdit(0, 0, "y"))) }.get()
+        assertEquals(0, failing.changes, "the failed view was disposed")
     }
 }
