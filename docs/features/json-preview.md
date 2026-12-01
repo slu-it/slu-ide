@@ -1,7 +1,8 @@
 # JSON preview
 
-**Module:** `previews` — `JsonFileViewer` and `JsonPreview` / `JsonRenderer` in the shared `PreviewFileView`
-([previews.md](previews.md)); decision in [ADR 0064](../adr/0064-json-preview.md)
+**Module:** `json-yaml-editor` (`dev.sluide.editors.jsonyaml.json`) — `JsonFileViewer` and `JsonPreview` /
+`JsonRenderer` in the shared `PreviewFileView` of `editor-preview` ([previews.md](previews.md)); decision in
+[ADR 0064](../adr/0064-json-preview.md)
 
 JSON files show their highlighted source with a formatted, foldable view beside it.
 

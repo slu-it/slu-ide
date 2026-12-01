@@ -2,7 +2,8 @@
 
 **Modules:** `editor-preview` (`modules/editors/editor-preview`, package `dev.sluide.editors.preview`) — the preview
 base: `PreviewFileViewer` / `PreviewFileView` (shared with the [Markdown preview](markdown-preview.md)), the page frame,
-zoom, folds, exports; `previews` — one viewer per format on top of it; decisions in
+zoom, folds, exports; `previews` — one viewer per format on top of it (the JSON and YAML previews are in
+`json-yaml-editor`, `modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`); decisions in
 [ADR 0016](../adr/0016-markdown-preview.md), [ADR 0017](../adr/0017-webview-previews.md),
 [ADR 0018](../adr/0018-html-preview-server.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md),
 [ADR 0083](../adr/0083-zooming-document-previews.md) and

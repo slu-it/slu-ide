@@ -369,5 +369,5 @@ window's code intelligence with a window-scoped bean implementing `IntelligenceC
 and `addEditorExtension`), keeps the returned handle and closes the handles in reverse order before the intelligence.
 Extensions a contribution adds go into the window's code editor extensions after the intelligence's own, in
 contribution order (`@Order`). Contributions today: `.http` completion (`http-client`), `.jsh` completion (`jshell`),
-JSON and YAML (`ide`, which also holds the Update Downloaded Schemas action and the schema copies' extension) and the
-jdtls log (`ide`).
+JSON and YAML (`json-yaml-editor`, with the schema copies' extension; `ide`'s Code menu calls its Update Downloaded
+Schemas action) and the jdtls log (`ide`).

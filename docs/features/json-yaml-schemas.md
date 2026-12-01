@@ -3,6 +3,11 @@
 Decision, bundle, matching rules and engine: [ADR 0200](../adr/0200-json-schema-bundle-download-matching.md). Round 4
 of [the tracker](../ideas/json-yaml-editing.md).
 
+**Module:** the schema UI (`JsonSchemas`, the sources, the status item, the chooser, Open Schema, Update Downloaded
+Schemas) is in `json-yaml-editor` (`dev.sluide.editors.jsonyaml.schema`) on the `json-schema` engine; `ide` only
+calls `SchemaUpdates` from the Code menu and `JsonYamlContribution.forgetSchemaChoices` when the explorer
+moves or deletes files.
+
 ## Where it applies
 - JSON, JSONC and YAML files (`.json`, `.jsonc`, `.yml`, `.yaml` and the other names the JSON viewers open), in every
   editor that shows them: a plain tab, the source of a preview, Compose, workflows, `http-client.env.json`. Other

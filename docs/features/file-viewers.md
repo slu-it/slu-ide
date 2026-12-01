@@ -7,7 +7,9 @@ Bicep and the custom highlighters; it depends on editor-core with `api`), [ADR 0
 [ADR 0203](../adr/0203-editor-modules-per-file-type.md). Class names below are those of editor-core unless they are
 language viewers, `.env`, ignore, Bicep or custom highlighters.
 
-The WebView previews (Markdown, HTML, SVG and images, JSON, XML, YAML, CSV, cookie jars, notebooks, Mermaid, PEM and
+The JSON, JSON5, JSON Lines and YAML viewers (with the JSON and YAML previews) are in `json-yaml-editor`
+(`modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`); their rows below stay as the list of
+languages. The WebView previews (Markdown, HTML, SVG and images, XML, CSV, cookie jars, notebooks, Mermaid, PEM and
 the Bicep preview) are not in this module: they live in `modules/previews` (package `dev.sluide.previews`, on the
 preview base `editor-preview`, [previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only
 the root package of editor-core as API, listed at the end. editor-core keeps the code views, the lexer-based

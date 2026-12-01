@@ -241,6 +241,45 @@ abstract class CodeFileViewer protected constructor(/* same params */) : Shebang
 // TextEditableView (other tabs read its unsaved text, as they read the file).
 ```
 
+## Module API (settled by the pilot P10)
+`json-yaml-editor` (`modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`, sub-packages `.json`,
+`.yaml`, `.sources`, `.schema`) is the first type module; later type modules do the same.
+- **Public:** the bean types (the viewers `JsonFileViewer`, `YamlFileViewer`, `Json5FileViewer`, `JsonLinesFileViewer`,
+  the contribution `JsonYamlContribution`, the singleton `JsonSchemas`: `ide`'s component scan finds them and `ide`
+  imports only the last two); what `ide`'s main code calls (`JsonYamlContribution.schemaUpdates` and
+  `forgetSchemaChoices`, `SchemaUpdates`); and the types in those signatures (`SchemaChoices`, `SchemaCopies`). A
+  Spring bean needs one public way to be built (`JsonSchemas`' constructor over `ProjectDataStore`); the constructors
+  with seams for tests are `internal`. The contribution bean is `@Scope("window")` and carries `@Order`.
+- **Internal:** everything else: renderers, trees, parsers, the sources and their helpers, the schema sources, the
+  status item, the chooser, the opener, `ProjectSchemaChoices`, `InMemorySchemaChoices`, the format sources, the
+  listener counts. Kotlin `internal` is per Gradle module, so sub-packages see each other.
+- **Tests:** the module's own tests live in its `src/test` and see `internal`. What the tests of other modules need
+  goes through `src/testFixtures`, which sees `internal` of main and exposes it as public factories and getters, like
+  editor-core's `CodeViewDriver`: here `SchemaTestRefs`, `testJsonSchemas(...)`, `testInMemorySchemaChoices()`,
+  `testProjectSchemaChoices(...)`, `testJsonFormatSource`, `testYamlFormatSource` and the `testChoiceListeners` and
+  `testDownloadListeners` getters, for `ide`'s wiring tests. The fixtures need
+  `testFixturesImplementation(platform(libs.spring.boot.dependencies))` when a dependency's Jackson comes from the
+  BOM, and the `javafx` `configurations` list names `testFixturesImplementation` when they use JavaFX. A type
+  module's viewer is never a sample in another module's tests: later modules use a fake or fixture viewer. The one
+  exception is a temporary transition edge, `previews` -> `json-yaml-editor` (`testImplementation`, the zoom and
+  context menu tests), which goes when those tests move to `editor-preview` with a fixture viewer.
+- **`ide`:** `implementation(project(":modules:editors:json-yaml-editor"))` for the scan, the window bean and the
+  calls above, and `testImplementation(testFixtures(...))` for the wiring tests. It no longer declares the
+  foundation modules (`json-yaml`, `json-schema`) that `ide` no longer uses directly; the type module re-exports
+  what its public signatures need (`api`). The all-viewers scan excludes beans that are no viewers and need more than
+  a viewer's context (`JsonSchemas`). The Main-window wiring tests (`MainWindow*JsonYaml*UiTest`, `CodeMenuUiTest`)
+  stay in `ide`.
+- **No dependency on `ide`:** a window-scoped bean writes `@Scope("window")` (the constant `WINDOW_SCOPE` is `ide`'s).
+  A helper `ide` has and the module needs is first looked for in the editors base (`noticeBanner` is editor-core's
+  `banner`, now public, plus a style class). A helper that remains is copied as an `internal` function with a note
+  in its KDoc, and is extracted into a foundation module once two modules need it, now or soon. `writeAtomically` is
+  past that: it has six copies (`ide`, `local-models`, `encrypted-files`, `barcodes`, `editor-intelligence` and
+  `json-yaml-editor`), so its extraction into a foundation module is a follow-up outside this round; `ide`'s original
+  names the copies.
+- A move also needs: the leaf in `settings.gradle.kts`, a build file with a comment per dependency, the architecture
+  rows, the feature pages' module lines, and `.claude/rules/type-editors.md` (shared by all type modules), which names
+  the viewer scan.
+
 ## Consequences
 - More modules in total (about 20 new ones), each small and with one reason to change; finding all the code of a type
   means opening one module.
@@ -248,8 +287,7 @@ abstract class CodeFileViewer protected constructor(/* same params */) : Shebang
   `uiTestSplits` of [ADR 0082](0082-split-ui-tests-of-long-modules.md) for `previews` is re-keyed or dropped after
   the move, by measuring.
 - What the moves need becomes public: `internal` declarations that another module now uses are decided one by one per
-  move. The first type module (`json-yaml-editor`) settles the public/internal pattern, and this ADR gains a "module
-  API" section then.
+  move. The first type module (`json-yaml-editor`) settled the public/internal pattern: "Module API" above.
 - The migration runs in phases, with the old modules (`file-viewers`, `previews`, `code-intelligence`, `editor-area`
   (moved), `java`, `python`, `typescript`, `plantuml`) shrinking until they are removed. Until then today's editor
   family keeps its dependencies (see the transition note in [architecture.md](../architecture.md#module-rules));

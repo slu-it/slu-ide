@@ -1,9 +1,10 @@
 # Reformat, Minify and Sort Keys in JSON and YAML editors
 
 **Modules:** `json-yaml` (`JsonFormat`, `YamlFormat`, `SortKeys`) and `editor-intelligence` (context menu items,
-Shortcut+Alt+L, the edit; [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlFormat.kt`
-maps the transforms to the seam (indent, scope, outcome), `CodeMenu.kt` is the Code menu and `JsonYamlContribution`
-registers the two sources; decision in [ADR 0198](../adr/0198-format-sources.md)
+Shortcut+Alt+L, the edit; [code-intelligence.md](code-intelligence.md)); `json-yaml-editor`
+(`dev.sluide.editors.jsonyaml.sources.JsonYamlFormat`) maps the transforms to the seam (indent, scope, outcome),
+`ide`'s `CodeMenu.kt` is the Code menu and `JsonYamlContribution` registers the two sources; decision in
+[ADR 0198](../adr/0198-format-sources.md)
 
 Config files are written by hand and by tools, and their layout drifts. Reformat lays a file out the same way every
 time, Minify squeezes JSON, Sort Keys puts mappings in order, each as one undoable edit and with the comments kept.

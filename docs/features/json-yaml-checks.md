@@ -1,8 +1,9 @@
 # Live checks in JSON and YAML editors
 
 **Modules:** `json-yaml` (`JsonChecks`, `YamlChecks`, `jsonDialectOf`, `isYamlFile`) and `editor-intelligence` (the
-display, [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlDiagnostics.kt` maps the
-findings and `JsonYamlContribution` registers the two sources; decision in
+display, [code-intelligence.md](code-intelligence.md)); `json-yaml-editor`
+(`dev.sluide.editors.jsonyaml.sources.JsonYamlDiagnostics`) maps the findings and its `JsonYamlContribution`
+registers the two sources; decision in
 [ADR 0196](../adr/0196-in-process-diagnostics-sources.md)
 
 A mistake in a JSON or YAML file shows as you type, and so does text that parses but is probably not what you meant

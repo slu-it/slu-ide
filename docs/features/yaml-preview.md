@@ -1,7 +1,8 @@
 # YAML preview
 
-**Module:** `previews` — `YamlFileViewer` and `YamlPreview` / `YamlRenderer` in the shared `PreviewFileView`
-([previews.md](previews.md)); decision in [ADR 0079](../adr/0079-yaml-preview.md)
+**Module:** `json-yaml-editor` (`dev.sluide.editors.jsonyaml.yaml`) — `YamlFileViewer` and `YamlPreview` /
+`YamlRenderer` in the shared `PreviewFileView` of `editor-preview` ([previews.md](previews.md)); decision in
+[ADR 0079](../adr/0079-yaml-preview.md)
 
 YAML files show their highlighted source with a formatted, foldable view beside it, like [JSON](json-preview.md) and
 [XML](xml-preview.md).

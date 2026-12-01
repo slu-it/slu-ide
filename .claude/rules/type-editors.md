@@ -1,0 +1,25 @@
+---
+paths:
+  - "modules/editors/*-editor/src/main/**/*.kt"
+---
+
+# The type modules (`modules/editors/*-editor`)
+
+Shared by every type module (ADR 0203, "Module API"); module-specific lines are at the end.
+
+- A new Spring bean in `dev.sluide.editors.<short>` is also found by the ide's viewer scan
+  (`ide/src/test/.../editors/AllViewers.kt`), which has no beans from other modules: run the `:ide` unit tests
+  (`AllViewersTest`) too, and exclude the bean there if it needs one.
+- A type module depends only on the editors base, editors libraries and foundation modules, never on another type
+  module, a domain module or `ide`. Window beans carry the literal `@Scope("window")` (`WINDOW_SCOPE` is `ide`'s);
+  a helper that `ide` has is looked for in the editors base first, and a copy is `internal` with a note in its KDoc.
+- Public is only what other modules' main code needs: the bean types, what `ide`'s main code calls, and the types in
+  those signatures. Everything else is `internal`; the module's tests see it. What the tests of other modules need
+  (`ide`'s wiring tests) goes through `src/testFixtures` as public factories and getters over the internals, never by
+  making the internals public. A viewer of a type module is no sample in another module's tests.
+- Resource paths are absolute and unique per module (`/dev/sluide/editors/<short>/...`).
+
+## `json-yaml-editor`
+- `ide` calls `JsonYamlContribution.schemaUpdates` and `forgetSchemaChoices` and builds `SchemaUpdates` in its tests;
+  `JsonSchemas` is a singleton bean that the scan excludes (it needs the project data store). The wiring tests build
+  it with `testJsonSchemas(...)` and read the listener counts with `testChoiceListeners`/`testDownloadListeners`.

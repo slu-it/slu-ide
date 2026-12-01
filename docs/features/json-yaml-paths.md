@@ -1,8 +1,9 @@
 # Key paths in JSON and YAML editors
 
 **Modules:** `json-yaml` (`KeyPaths`, `KeyPathIndex`, `KeyPathNotation`) and `editor-intelligence` (status crumbs, menus,
-Go to field; [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlKeyPaths.kt` maps the
-index to the seam (labels, prefixes, copies) and `JsonYamlContribution` registers the two sources; decision in
+Go to field; [code-intelligence.md](code-intelligence.md)); `json-yaml-editor`
+(`dev.sluide.editors.jsonyaml.sources.JsonYamlKeyPaths`) maps the index to the seam (labels, prefixes, copies) and
+its `JsonYamlContribution` registers the two sources; decision in
 [ADR 0197](../adr/0197-key-paths-at-the-caret.md)
 
 People need the path of a value all the time (jq, yq, kubectl, Helm, Spring). The editor shows the path of the value at
