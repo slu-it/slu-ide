@@ -596,8 +596,8 @@ class WorkflowPreviewUiTest {
 
         robot.interact { view.mode.set(PreviewMode.SOURCE) }
         assertFalse(button.isVisible)
-        val mermaid = dir.resolve("chart.ipynb").apply { writeText("{}") }
-        val other = show(robot) { PreviewOnlyViewer().open(mermaid) as PreviewFileView }
+        val notebook = dir.resolve("chart.ipynb").apply { writeText("{}") }
+        val other = show(robot) { PreviewOnlyViewer().open(notebook) as PreviewFileView }
         assertTrue(other.actionButtons.isEmpty(), "only the workflow preview has the button")
     }
 
