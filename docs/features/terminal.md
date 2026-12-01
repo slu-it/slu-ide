@@ -86,8 +86,16 @@
   the command with a hangup like closing a tab. Embedded terminals do not count as open tabs, but are closed with the
   window. Each run gets a fresh terminal. Unlike a tab, an embedded terminal does not take the focus when it is shown,
   only when it is clicked, so the view keeps the focus where the user was.
+- Other modules can read a tab's window title, bracketed-paste mode and screen and paste into it (`Terminals.program`,
+  a `TerminalProgram`, for Ask Claude): the title a program set with OSC 0/2 ("" until it sets one), whether it turned
+  on bracketed paste (`ESC[?2004h`/`l`), whether it ended, the visible screen's lines (the alternate screen while it is
+  active) and screen changes, coalesced into one call per FX turn and none once the tab is closed. Title and mode
+  reach the FX thread at the latest with the next screen-change call: each update there applies the latest title and
+  mode the program printed, so a screen action never sees them older than the screen. `paste` sends text like the
+  terminal's own Paste. `program(tab)` is `null` for another window's tab, any other tab and a closed one.
 - Structure: `Terminals` (window-scoped Spring bean: opens terminals, ends them when its window closes),
-  `TerminalTab` (`EditorTab`), `EmbeddedTerminal` with `EmbeddedTerminalView` (one-command terminal for another
+  `TerminalTab` (`EditorTab`), `TerminalProgram` with `ProgramState` (what other modules see of a tab's program),
+  `EmbeddedTerminal` with `EmbeddedTerminalView` (one-command terminal for another
   view), `TerminalView` (canvas, input, selection; JediTerm `TerminalDisplay`),
   `TerminalPainter` (`TerminalPainter.kt`: draws the canvas), `TerminalSession` (pty4j process and JediTerm emulator),
   `Osc52Filter` (takes OSC 52 out of the output as it is read, before JediTerm; decoded by `clipboardText` in
@@ -97,5 +105,5 @@
   of lines), `TerminalColors` (palette), `settings` package: `TerminalScrollSettings` (Spring bean, trackpad and wheel
   speed), `TerminalScrollPage` with `TerminalScrollPageModel` (Terminal → Scrolling,
   [ADR 0067](../adr/0067-feature-settings-in-their-module.md)).
-- Not yet implemented: window titles set by programs, clickable links, search, colour settings (including a light
-  palette), split terminals, Windows shells.
+- Not yet implemented: window titles set by programs as tab titles (only other modules read them), clickable links,
+  search, colour settings (including a light palette), split terminals, Windows shells.

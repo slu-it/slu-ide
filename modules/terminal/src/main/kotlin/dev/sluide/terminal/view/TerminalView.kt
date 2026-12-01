@@ -96,6 +96,10 @@ internal class TerminalView(
 
     private val scrolling = ScrollRouting(scrollSpeeds)
 
+    /** What other modules see of the program; before [session], whose emulator thread reports to it at once. */
+    internal val program =
+        ProgramState(screen = { screenLines() }, send = { paste(it) }, ended = _exited.readOnlyProperty)
+
     /** How fast trackpads and mouse wheels scroll; set on the FX thread. */
     var scrollSpeeds: ScrollSpeeds
         get() = scrolling.speeds
@@ -138,7 +142,10 @@ internal class TerminalView(
         styleClass += "terminal-view"
         isFocusTraversable = true
         children += canvas
-        session.buffer.addModelListener { requestRepaint() }
+        session.buffer.addModelListener {
+            requestRepaint()
+            program.screenChanged()
+        }
         session.process.onExit().thenRun {
             Platform.runLater {
                 _exited.set(true)
@@ -165,15 +172,19 @@ internal class TerminalView(
     }
 
     /** The visible text of the screen, one line per row with trailing blanks removed, for tests. */
-    internal fun screenText(): String =
+    internal fun screenText(): String = screenLines().joinToString("\n").trimEnd()
+
+    /** The visible screen (the alternate one while active), one entry per row with trailing blanks removed. */
+    private fun screenLines(): List<String> =
         session.buffer.let { buffer ->
             buffer.lock()
             try {
+                // One line per row, each ended by a line break.
                 buffer
                     .getScreenLines()
+                    .removeSuffix("\n")
                     .lines()
-                    .joinToString("\n") { it.trimEnd() }
-                    .trimEnd()
+                    .map(String::trimEnd)
             } finally {
                 buffer.unlock()
             }
@@ -185,7 +196,10 @@ internal class TerminalView(
         session.send(pastePayload(text, bracketedPaste).toByteArray(Charsets.UTF_8))
     }
 
-    fun dispose() = session.close()
+    fun dispose() {
+        program.close()
+        session.close()
+    }
 
     override fun layoutChildren() {
         canvas.width = width
@@ -444,6 +458,7 @@ internal class TerminalView(
 
     override fun setWindowTitle(windowTitle: String) {
         this.windowTitle = windowTitle
+        program.titleSet(windowTitle)
     }
 
     override fun getSelection(): TerminalSelection? = selection
@@ -458,6 +473,7 @@ internal class TerminalView(
 
     override fun setBracketedPasteMode(bracketedPasteModeEnabled: Boolean) {
         bracketedPaste = bracketedPasteModeEnabled
+        program.bracketedPasteSet(bracketedPasteModeEnabled)
     }
 
     override fun getWindowForeground(): TermColor = colors.defaultForeground.toTermColor()

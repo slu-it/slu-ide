@@ -187,6 +187,9 @@ class Terminals(
      */
     fun hasEnded(tab: EditorTab): Boolean = open.any { it === tab && it.view.exited.get() }
 
+    /** The program of one of this instance's open tabs; `null` for any other tab, also once it is closed. FX thread. */
+    fun program(tab: EditorTab): TerminalProgram? = open.firstOrNull { it === tab }?.let { it.view.program }
+
     /** Ends all terminals, in tabs and embedded. */
     override fun close() {
         open.toList().forEach(TerminalTab::dispose)
