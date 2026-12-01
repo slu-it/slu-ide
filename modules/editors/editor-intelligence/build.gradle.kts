@@ -36,7 +36,7 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
-    // Logic tests drive bindings, banners and restarts over in-process fake language servers.
+    // FakeLanguageServers: logic tests drive bindings, banners and restarts over in-process fake language servers.
     testImplementation(testFixtures(project(":modules:language-servers")))
     // LogCapture: a failing diagnostics source is logged without the text it analysed (ADR 0186).
     testImplementation(project(":modules:test-support"))

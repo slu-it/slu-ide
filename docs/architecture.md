@@ -101,8 +101,9 @@ Feature modules are one IDE capability each. The editor modules under `modules/e
 `docker-sandbox`, `http-client`, `command-runs`, `gradle`, `shell-scripts`, `coloring`, `codecs`,
 `barcodes`, `converting`, `docker`, `databases`, `games`, `media`, `speech`, `translation`, `encrypted-files`, `ebooks`, `pdf`, `code-review`, `find-in-files`, `jshell`: what is shown as editor tabs or file views, and what works inside them) is one capability family, and so are `git` and `git-log` ([ADR 0047](adr/0047-module-dependencies-and-shared-modules.md), amended by
 [ADR 0071](adr/0071-editor-area-module.md) and [ADR 0069](adr/0069-previews-module.md)). A member of a family that
-has no UI of its own may be a plain library without Spring beans (`github-actions`, which `github-actions-editor` shows). Foundation
-modules are small and meant for sharing; they may be plain libraries without Spring beans.
+has no UI of its own may be a plain library without Spring beans. Foundation
+modules are small and meant for sharing; they may be plain libraries without Spring beans (`github-actions`, which
+`github-actions-editor` uses).
 
 ## Module rules
 - Modules (`modules/*` and `modules/editors/*`) never depend on `ide`. `ide` depends on all feature modules and wires them together.
@@ -135,7 +136,7 @@ modules are small and meant for sharing; they may be plain libraries without Spr
 - Every module dependency is listed in [Module dependencies](#module-dependencies) with its reason and commented in
   the module's `build.gradle.kts`.
 - Feature modules expose UI as JavaFX nodes/controls registered as Spring beans (`@Component`), so `ide` can inject them.
-  A family member without UI of its own may be a plain library without beans (`github-actions`). Beans that hold
+  A family member without UI of its own, and a foundation module (`github-actions`, used by `github-actions-editor`), may be a plain library without beans. Beans that hold
   the state of one window (a project) are `@Scope("window")`.
 - Cross-module state (e.g. the current project folder) lives in `ide` or a shared module, and modules receive it
   through their public API (e.g. `FileExplorerView.open(path)`), not by reaching into each other. Window-scoped
@@ -214,6 +215,7 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `image-editor` | `text-editing` | `implementation` | The comment syntax of the source side. | [0069](adr/0069-previews-module.md) |
 | `html-editor` | `text-editing` | `implementation` | The comment syntax of the source side. | [0069](adr/0069-previews-module.md) |
 | `html-editor` | `editor-core` | `testImplementation` (`testFixtures`) | The tests build the registry of the core languages with editor-core's test fixtures. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `image-editor` | `image-limits` | `testImplementation` (`testFixtures`) | The tests build image files and bomb headers with `TestImages`. | [0175](adr/0175-image-size-caps.md) |
 | `image-editor` | `editor-preview` | `testImplementation` (`testFixtures`) | The tests use `sourceArea`, `KeyPresses`, `MouseEvents` and `ZoomEvents`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `html-editor` | `editor-preview` | `testImplementation` (`testFixtures`) | The tests use `sourceArea`, `KeyPresses`, `MouseEvents` and `ZoomEvents`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `mermaid-rendering` | `editor-preview` | `api` | `MermaidPreview` is a `Preview` on the preview base, the assets are its `PageAsset`s and the export drawing runs in its offscreen page. | [0203](adr/0203-editor-modules-per-file-type.md) |
@@ -248,6 +250,7 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `terminal` | `login-shell` | `implementation` | The shell command lines (`loginShellRunning`, `userShell`) of terminals and runs. | [0087](adr/0087-commands-in-an-interactive-login-shell.md) |
 | `terminal` | `child-processes` | `implementation` | Every terminal's shell is labelled in `ChildProcessLabels` for the Resource Monitor: a tab's name, or the label an embedding view gives (a run's title), with the folder's name; no public signature has its types. | — |
 | `docker-sandbox` | `terminal` | `api` | Sandboxes run in terminal tabs; `api`: `DockerSandbox` takes `Terminals` and `open()` returns an `EditorTab`. | [0010](adr/0010-docker-sandbox.md) |
+| `docker-sandbox` | `editor-area` | `api` | `DockerSandbox.open()` and `openConsole()` return an `EditorTab`. | [0071](adr/0071-editor-area-module.md) |
 | `docker-sandbox` | `login-shell` | `implementation` | `sbx` is looked up in the login shell (`loginShellFinds`). | [0087](adr/0087-commands-in-an-interactive-login-shell.md) |
 | `docker-sandbox` | `background-tasks` | `implementation` | The `sbx` check runs on `NamedThreads`. | [0060](adr/0060-logging-conventions.md) |
 | `command-runs` | `terminal` | `api` | Every run is a fresh `EmbeddedTerminal` from the window's `Terminals`, which `CommandRunSession` takes. | [0086](adr/0086-embedded-command-terminals.md), [0088](adr/0088-shared-command-runs.md) |
@@ -330,12 +333,14 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `python-editor` | `settings` | `implementation` | `PythonSettings` takes the `SettingsStore` and stores the custom ty path under `python.ty.path`. | [0067](adr/0067-feature-settings-in-their-module.md), [0144](adr/0144-python-via-ty.md) |
 | `python-editor` | `editor-core` | `api` | `PythonFileViewer` is a `CodeFileViewer` on the editor base; highlighting through `CoreHighlighters`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `python-editor` | `text-editing` | `implementation` | The viewer states its comment syntax (`CommentSyntax`). | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `python-editor` | `server-tools` | `testImplementation` (`testFixtures`) | The installer, update and settings page tests use `ServerToolFakes`, `HttpAnswer` and the dialogs fake. | [0159](adr/0159-shared-server-tool-layer.md) |
 | `python-editor` | `editor-core` | `testImplementation` (`testFixtures`) | The viewer's UI tests use `CodeViewDriver`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `typescript-editor` | `language-servers` | `api` | `TypeScriptSpec` is a `LanguageServerSpec` (with `DocumentGate`, `EnvironmentProblem`, `ServerCommand`, `WorkspaceStatus` and lsp4j's `ConfigurationItem` in its API) and `TypeScriptInstaller` its `ServerInstaller`. | [0142](adr/0142-language-server-foundation.md), [0160](adr/0160-document-gate-and-kept-diagnostics.md), [0161](adr/0161-typescript-via-typescript-7.md) |
 | `typescript-editor` | `server-tools` | `api` | The TypeScript server's install, update check, smoke test and settings page are the shared server-tool layer's: `TypeScriptInstaller`, `TypeScriptUpdates`, `TypeScriptSettings` and `TypeScriptSettingsPage` extend `ServerToolInstaller`, `ToolUpdates`, `ServerPathSetting` and `ServerToolSettingsPage`; `TypeScriptTool` is a `ServerTool` with a `ToolPin`; the npm registry is an `UpdateSource`. | [0159](adr/0159-shared-server-tool-layer.md) |
 | `typescript-editor` | `local-models` | `api` | The TypeScript server's releases are `ToolRelease`s with a `Checksum` and an `ArchiveFormat`; `InstallState` and `InstalledTool` are in `TypeScriptInstaller`'s API. | [0143](adr/0143-tool-installs.md), [0159](adr/0159-shared-server-tool-layer.md) |
 | `typescript-editor` | `settings` | `implementation` | `TypeScriptSettings` takes the `SettingsStore` and stores the custom server path under `typescript.server.path`. | [0067](adr/0067-feature-settings-in-their-module.md), [0159](adr/0159-shared-server-tool-layer.md) |
 | `typescript-editor` | `editor-core` | `api` | The viewers are `CodeFileViewer`s on the editor base; highlighting through `CoreHighlighters`. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `typescript-editor` | `server-tools` | `testImplementation` (`testFixtures`) | The installer, update and settings page tests use `ServerToolFakes`, `HttpAnswer` and the dialogs fake. | [0159](adr/0159-shared-server-tool-layer.md) |
 | `typescript-editor` | `text-editing` | `implementation` | The viewers state their comment syntax (`CommentSyntax`). | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `notebook-editor` | `editor-core` | `api` | `NotebookFileViewer` is a `PreviewFileViewer` whose source side is the public `CodeEditors`; code cells are highlighted through the `SyntaxHighlighters` registry. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `notebook-editor` | `editor-preview` | `api` | The notebook is a `Preview` on the preview base (page frame, zoom, folds); Markdown only through the `MarkdownRendering` SPI and its `MarkdownSession`, which the Markdown preview implements. | [0017](adr/0017-webview-previews.md), [0203](adr/0203-editor-modules-per-file-type.md) |
@@ -352,6 +357,8 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `java-editor` | `java-common` | `api` | `JdtlsSpec` takes the `JavaProjectSettings`, and the spec, `JavaSession` and the settings page the `ProjectJdk` and `JavaHomes`. | [0179](adr/0179-java-via-jdtls.md), [0203](adr/0203-editor-modules-per-file-type.md) |
 | `java-editor` | `editor-core` | `api` | `JavaFileViewer` is a `CodeFileViewer` (core highlighting); `JdtlsLogExtension` is a `CodeEditorExtension` that adds a banner. | [0108](adr/0108-code-editor-extensions-and-context-menu.md), [0203](adr/0203-editor-modules-per-file-type.md) |
 | `java-editor` | `editor-intelligence` | `api` | `JdtlsLogContribution` is an `IntelligenceContribution` that adds the log extension to the window's code editors. | [0145](adr/0145-code-intelligence-module.md), [0179](adr/0179-java-via-jdtls.md) |
+| `java-editor` | `server-tools` | `testImplementation` (`testFixtures`) | The installer, update and settings page tests use `ServerToolFakes`, `HttpAnswer` and the dialogs fake. | [0159](adr/0159-shared-server-tool-layer.md) |
+| `java-editor` | `java-common` | `testImplementation` (`testFixtures`) | The tests build the `JavaProjectSettings` with `testJavaProjectSettings` (synchronous dispatch). | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `java-editor` | `text-editing` | `implementation` | `JavaFileViewer` states its comment syntax (`CommentSyntax`). | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `java-editor` | `library-code` | `implementation` | The text of `jdt:` library classes is cached below `LibraryCode.JAVA_CLASSES_ROOT`, where the editor finds it again as library code. | [0150](adr/0150-library-code-read-only.md), [0179](adr/0179-java-via-jdtls.md) |
 | `jshell` | `java-common` | `api` | `JShellSession.start` takes a `Jdk`; `JShellJdks` resolves the project's JDK with `JavaHomes` and skips JDKs without JShell with `Jdks.hasJShell`. | [0179](adr/0179-java-via-jdtls.md), [0191](adr/0191-jshell-engine.md), [0203](adr/0203-editor-modules-per-file-type.md) |
@@ -370,6 +377,7 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `editor-intelligence` | `project-data` | `api` | `InstallPrompts` keeps Don't Ask Again per language in the shared data file (field `codeIntelligence`) and takes the `ProjectDataStore`. | [0101](adr/0101-shared-data-file.md), [0145](adr/0145-code-intelligence-module.md) |
 | `editor-intelligence` | `library-code` | `implementation` | Library code opens read-only: closed library files are never written by rename or quick fixes while the setting is on. | [0150](adr/0150-library-code-read-only.md) |
 | `editor-intelligence` | `test-support` | `testImplementation` | `LogCapture` for the log line of a failing diagnostics source, which names no text. | [0186](adr/0186-test-support-module.md) |
+| `editor-intelligence` | `language-servers` | `testImplementation` (`testFixtures`) | The logic tests drive bindings, banners and restarts over `FakeLanguageServers`. | [0142](adr/0142-language-server-foundation.md) |
 | `editor-intelligence` | `editor-core` | `testImplementation` (`testFixtures`) | The UI tests open `PythonSampleViewer` as a sample viewer. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `git` | `file-watcher` | `api` | The `.git` folder is watched to refresh the status; `GitStatusService` takes the `FileWatcher`. | [0013](adr/0013-git-status.md) |
 | `git` | `project-trust` | `api` | Git runs only in trusted folders; `GitTrustCheck` is the `ProjectTrustCheck` for a repository's own configuration and hooks; `GitStatusService` takes `ProjectTrust`. | [0053](adr/0053-project-trust.md) |

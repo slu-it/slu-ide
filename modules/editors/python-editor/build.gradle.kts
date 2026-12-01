@@ -32,6 +32,7 @@ dependencies {
     implementation(libs.jackson.databind)
     implementation(libs.spring.context)
 
+    // ServerToolFakes, HttpAnswer and the dialogs fake of the installer, update and settings page tests.
     testImplementation(testFixtures(project(":modules:server-tools")))
     // The viewer tests read the code view through editor-core's CodeViewDriver.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))

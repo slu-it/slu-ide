@@ -35,6 +35,7 @@ dependencies {
     implementation(libs.snakeyaml)
     implementation(libs.spring.context)
 
+    // ServerToolFakes, HttpAnswer and the dialogs fake of the installer, update and settings page tests.
     testImplementation(testFixtures(project(":modules:server-tools")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
