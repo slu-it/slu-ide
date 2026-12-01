@@ -9,8 +9,10 @@ import dev.sluide.speech.engine.SpeechException
 import dev.sluide.speech.engine.SynthesizedChunk
 import dev.sluide.speech.engine.Voice
 import dev.sluide.speech.engine.WordTiming
+import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -142,6 +144,32 @@ internal class FakeSink : AudioSink {
     fun awaitClosed() {
         if (!closed.await(WAIT_SECONDS, TimeUnit.SECONDS)) fail("sink not closed")
     }
+}
+
+/**
+ * Runs each task on [delegate]'s thread and returns once it ran: the event thread at its fastest, as if it delivered
+ * an event the moment it was sent (on a fast runner it can, before the sender's next line). The session sends events
+ * under its lock: a listener that calls a locking method (`stop`, `pause`) blocks and fails `execute` with a timeout.
+ */
+internal class PromptExecutor(
+    private val delegate: ExecutorService,
+) : AbstractExecutorService() {
+    override fun execute(command: Runnable) {
+        delegate.submit(command).get(WAIT_SECONDS, TimeUnit.SECONDS)
+    }
+
+    override fun shutdown() = delegate.shutdown()
+
+    override fun shutdownNow(): List<Runnable> = delegate.shutdownNow()
+
+    override fun isShutdown() = delegate.isShutdown
+
+    override fun isTerminated() = delegate.isTerminated
+
+    override fun awaitTermination(
+        timeout: Long,
+        unit: TimeUnit,
+    ) = delegate.awaitTermination(timeout, unit)
 }
 
 /** Generous for slow runners (docs/testing.md, "Time limits"); only reached when a test fails. */

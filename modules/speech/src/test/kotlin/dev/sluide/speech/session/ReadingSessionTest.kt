@@ -50,6 +50,7 @@ class ReadingSessionTest {
         startChunk: Int = 0,
         lookaheadSeconds: Double = 120.0,
         maxBufferSeconds: Double = StartRule.MAX_BUFFER_SECONDS,
+        promptEvents: Boolean = false,
     ) = ReadingSession(
         engine,
         VOICE,
@@ -59,7 +60,12 @@ class ReadingSessionTest {
         sink,
         { state, message -> listener(state, message) },
         clock::get,
-        { name -> NamedThreads.single(name).also { executors += name to it } },
+        { name ->
+            NamedThreads
+                .single(name)
+                .let { if (promptEvents && name == ReadingSession.EVENT_THREAD) PromptExecutor(it) else it }
+                .also { executors += name to it }
+        },
         lookaheadSeconds,
         maxBufferSeconds,
         Duration.ofMillis(5),
@@ -130,6 +136,29 @@ class ReadingSessionTest {
         awaitThreadsEnded()
         assertTrue(events.isEmpty())
         assertEquals(setOf(ReadingSession.EVENT_THREAD), listenerThreads.map { it.name }.toSet())
+    }
+
+    @Test
+    fun `the end is reported with the position already gone`() {
+        val reading = session(listOf(first), promptEvents = true)
+        val positionsAtEnd = CopyOnWriteArrayList<ReadingPosition?>()
+        listener = { state, message ->
+            if (state == ReadingState.FINISHED) positionsAtEnd += reading.position()
+            events.add(state to message)
+        }
+        reading.start()
+        assertEvents(ReadingState.PREPARING)
+        engine.nextCall()
+        engine.answer(Answer.Audio(2400))
+        assertEvents(ReadingState.SPEAKING)
+        eventually("the audio written") { sink.written.get() == 2400L }
+        sink.playedFrames = 100
+        assertEquals(ReadingPosition(0, first.start, first.end, null, null), reading.position())
+
+        sink.releaseDrain()
+
+        assertEvents(ReadingState.FINISHED)
+        assertEquals(listOf<ReadingPosition?>(null), positionsAtEnd)
     }
 
     @Test

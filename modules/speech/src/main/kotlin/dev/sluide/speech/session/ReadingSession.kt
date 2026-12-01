@@ -134,9 +134,12 @@ class ReadingSession internal constructor(
         if (end(ReadingState.STOPPED, null)) release()
     }
 
-    /** What is spoken now; null before the first audio plays and after the end. Any thread, lock-free. */
+    /**
+     * What is spoken now; null before the first audio plays and after the end. Any thread, lock-free. Reads the final
+     * state, not `core.ended`: the end sets that only after the state and its event, so whoever sees either finds null.
+     */
     fun position(): ReadingPosition? {
-        if (!core.playing || core.ended) return null
+        if (!core.playing || current in FINAL) return null
         return positionAt(core.placed, core.placedCount, sink.playedFrames)
     }
 

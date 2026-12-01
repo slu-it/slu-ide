@@ -290,7 +290,10 @@ CI once.
   the side effect itself (`FakeScheduler.runNext` waits for a due task; `awaitTrue { destroyed }`), not on the state
   alone. Reproduce with a temporary `Thread.sleep` right after the state is set. The same holds for a test listener
   that signals and then throws: the code logs the throw only after the listener returned, so wait for the log record
-  (`JShellSessionLifecycleTest`), not for the signal; reproduce with a `Thread.sleep` before the log call.
+  (`JShellSessionLifecycleTest`), not for the signal; reproduce with a `Thread.sleep` before the log call. When the
+  later step sets what a lock-free getter reads (a reading reported `FINISHED` while `position()` still saw it
+  running), it is a product bug: let the getter read the published state itself. Reproduce with an event executor that
+  returns only once the event ran (`PromptExecutor`, `ReadingSessionTest`).
 - **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
   every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
   `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound
