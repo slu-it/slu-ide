@@ -1,7 +1,7 @@
 # SVG export as PNG
 
-**Module:** `previews`: `SvgPngExport`, `CustomSvgPngExport`, `PngSizeDialog`, `WebViewSvgRasterizer`,
-`ExportControls` (toolbar of the SVG preview).
+**Modules:** `previews`: `SvgPngExport`, `CustomSvgPngExport`; `editor-preview`: `PngSizeDialog`,
+`WebViewSvgRasterizer`, `ExportControls` (toolbar of the SVG preview).
 Decision in [ADR 0059](../adr/0059-svg-export-as-png.md).
 
 - The **Export** menu of an SVG file, after its zoom controls and before the mode toggles, has the items **PNG 100%**, **PNG 200%** and

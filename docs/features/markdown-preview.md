@@ -1,7 +1,7 @@
 # Markdown preview
 
-**Module:** `previews` — `MarkdownFileViewer` (a `PreviewFileViewer`), `PreviewFileView`, `MarkdownRenderer`, `TableOfContents`,
-`MarkdownOutline`, `PreviewHighlightMirror`; decision in
+**Modules:** `previews` — `MarkdownFileViewer` (a `PreviewFileViewer`), `MarkdownRenderer`, `MarkdownOutline`;
+`editor-preview` — `PreviewFileView`, `TableOfContents`, `PreviewHighlightMirror`; decision in
 [ADR 0016](../adr/0016-markdown-preview.md)
 
 - Markdown files (`.md`, `.markdown`) open as highlighted source (left, like every code view) beside a rendered

@@ -1,7 +1,7 @@
 # Markdown export
 
-**Module:** `previews`: `MarkdownHtmlExport`, `HttpImageFetcher`, `WebViewExportRenderer`, `ExportControls`
-(toolbar of `PreviewFileView`).
+**Modules:** `previews`: `MarkdownHtmlExport`, `HttpImageFetcher`, `WebViewExportRenderer`; `editor-preview`:
+`ExportControls` (toolbar of `PreviewFileView`).
 Decision in [ADR 0058](../adr/0058-markdown-html-export.md).
 
 - **Export → HTML** in the toolbar of the Markdown preview (on the right, before the zoom and mode

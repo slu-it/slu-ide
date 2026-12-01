@@ -15,5 +15,5 @@ paths:
 - `requestFocus()` on a node that is not in a scene yet, or hidden, is dropped silently. A `SplitPane` (and other
   skinned containers) put their items into the scene only once skinned, a pulse after the container: wait for the
   node itself (`FocusWhenShown` on that node), not for its container or the view's root (ADR 0192).
-- Pages go into a WebView through `WebEngine.loadPage` (`previews`), never `loadContent`, except `loadContent("")`
+- Pages go into a WebView through `WebEngine.loadPage` (`editor-preview`), never `loadContent`, except `loadContent("")`
   resets: `loadContent` shows every emoji as six U+FFFD (ADR 0190).

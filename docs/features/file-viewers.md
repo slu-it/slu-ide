@@ -7,11 +7,11 @@ Bicep and the custom highlighters; it depends on editor-core with `api`), [ADR 0
 [ADR 0203](../adr/0203-editor-modules-per-file-type.md). Class names below are those of editor-core unless they are
 language viewers, `.env`, ignore, Bicep or custom highlighters.
 
-The WebView previews (Markdown, HTML, SVG and images, JSON, XML, YAML, CSV, cookie jars, notebooks, Mermaid, PEM
-and the Bicep preview) are not in this module: they live in `modules/previews` (package `dev.sluide.previews`,
-[previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only the root package of editor-core
-as API, listed at the end. editor-core keeps the code views, the lexer-based highlighters and diffs; file-viewers the
-language viewers, .env, the Bicep graph and `BicepParamFileViewer`.
+The WebView previews (Markdown, HTML, SVG and images, JSON, XML, YAML, CSV, cookie jars, notebooks, Mermaid, PEM and
+the Bicep preview) are not in this module: they live in `modules/previews` (package `dev.sluide.previews`, on the
+preview base `editor-preview`, [previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only
+the root package of editor-core as API, listed at the end. editor-core keeps the code views, the lexer-based
+highlighters and diffs; file-viewers the language viewers, .env, the Bicep graph and `BicepParamFileViewer`.
 
 - `FileViewer` is the extension point: `canOpen(file)` decides cheaply whether the viewer can show a file, and
   `open(file)` creates a `FileView` for it. A `FileView` has the JavaFX `node` and `reload()`, which re-reads the file

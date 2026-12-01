@@ -1,7 +1,8 @@
 # Previews
 
-**Module:** `previews` — `PreviewFileViewer` / `PreviewFileView` (shared with the
-[Markdown preview](markdown-preview.md)) and one viewer per format; decisions in
+**Modules:** `editor-preview` (`modules/editors/editor-preview`, package `dev.sluide.editors.preview`) — the preview
+base: `PreviewFileViewer` / `PreviewFileView` (shared with the [Markdown preview](markdown-preview.md)), the page frame,
+zoom, folds, exports; `previews` — one viewer per format on top of it; decisions in
 [ADR 0016](../adr/0016-markdown-preview.md), [ADR 0017](../adr/0017-webview-previews.md),
 [ADR 0018](../adr/0018-html-preview-server.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md),
 [ADR 0083](../adr/0083-zooming-document-previews.md) and
@@ -258,7 +259,7 @@ as in a browser (see
 ## Page frame and page assets
 Every page that a preview builds from a string (Markdown, notebooks, Mermaid, PlantUML, Bicep and workflow graphs)
 gets its frame from `PreviewPage` ([ADR 0203](../adr/0203-editor-modules-per-file-type.md), "Page frame order"): the
-previews' `preview.css`, then the stylesheets the page needs; the previews' `preview.js` (which sets `window.sluide`),
+the base's `preview.css`, then the stylesheets the page needs; the base's `preview.js` (which sets `window.sluide`),
 then the script of `TextMarks` (Markdown files), then the scripts the page needs (which extend `window.sluide`), each
 in a script element of its own, then their start calls (`sluide.renderDiagrams();`, `sluide.renderMath();`). The JSON,
 YAML, XML, CSV, cookie jar, PEM and image pages keep their own frame (`HtmlPage`), with the same order.
@@ -294,8 +295,8 @@ output shows as its text. HTML outputs, like the HTML written in Markdown, go th
 
 ## Web kit for other modules
 
-The `previews` module's root package (`dev.sluide.previews`, its API, ADR 0055) offers two pieces for modules that
-show their own WebView page.
+The `editor-preview` module's package (`dev.sluide.editors.preview`) offers two pieces for modules that show their
+own WebView page (the `ebooks` reader uses them, with `loadPage`).
 
 - `DocumentZoom(webView)`: the document zoom of the HTML and Markdown previews (ADR 0083). `node` is the toolbar group
   (zoom out, level, zoom in, 100%), which carries its own look (`zoom-controls.css` in editor-core), so the
@@ -323,9 +324,9 @@ highlight ([markdown-preview.md](markdown-preview.md), [ADR 0166](../adr/0166-re
 
 ## Public API of the preview base
 
-Until the type modules split (ADR 0203), what one sub-package's main code uses of another is public, not `internal`,
-so that the moves are plain `git mv`s; tests that construct internals of another package are handled when that package
-moves. `preview/` (and the root package) is the base: `Preview`, `PreviewMode`, `PreviewAction`,
+Since P8 (ADR 0203) the base is the module `editor-preview`, package `dev.sluide.editors.preview` (the former
+`dev.sluide.previews.preview` and the root files `TextMarks`, `DocumentZoom` and `WebPages`, in one flat package); what the
+type packages of `previews` use of it is public, not `internal`. It holds: `Preview`, `PreviewMode`, `PreviewAction`,
 `PreviewChoice`, `PreviewToggle`, `Formatted`, `ZoomControls` with `ZoomTarget` and `PageZoom`, `HtmlPage`,
 `PreviewPage` with `PageAsset.text()`, `PreviewHtml`, `FoldState` and `appendFoldState`, `Heading`, `LinkTarget` and
 `resolveLink`, `FileExport` and `writeReplacing`, `containsEmoji`, and the image export helpers `PngSize`,

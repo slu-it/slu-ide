@@ -157,7 +157,8 @@ class SyntaxHighlighters(sets: List<LanguageHighlighters>) {                    
 // (JVM class-init order).
 object CoreHighlighters { val json: SyntaxHighlighter; val yaml: SyntaxHighlighter; /* ... */ }  // one-line RSyntax languages
 
-// editor-preview (built in dev.sluide.previews.preview first, moved by P8)
+// editor-preview (built in dev.sluide.previews.preview first, moved by P8: now `dev.sluide.editors.preview`, one flat
+// package with TextMarks, DocumentZoom and WebPages; the base resources are in /dev/sluide/editors/preview/)
 data class FenceBlock(val language: String, val code: String, val line: Int, val firstContentLine: Int, val label: String)
 interface FenceRenderer {                       // Spring bean
     val languages: Set<String>                  // after fenceLanguage(): "mermaid"; "plantuml", "puml"
@@ -220,6 +221,18 @@ abstract class CodeFileViewer protected constructor(/* same params */) : Shebang
 // (markdown/{mermaid,math}, markdown/vendor/{mermaid,katex}, plantuml/, table/, notebook/, pem/, image/, workflow/ incl.
 // vendor/workflow-parser); fold-tree.css/js stay shared. Accepted behaviour changes: TextMarks runs before KaTeX/Mermaid
 // on Markdown pages (the frame order); the HTML export carries only the stylesheets of what it contains.
+// Built in P8 (moved): the preview base is `modules/editors/editor-preview`, one flat package `dev.sluide.editors.preview`
+// (the former previews.preview, TextMarks, DocumentZoom, WebPages/loadPage); jsoup is an `api` dependency (FenceSession
+// and Preview take Elements). Nothing outside the base used its `internal` declarations, so they stay internal
+// (HeadingOutline and scrubParserCaches are tested in editor-preview: HeadingOutlineTest, ParserCachesTest, whose
+// `parserCacheContents` is a test fixture for the confidential-view test in previews). Tests that use
+// type viewers as samples stay in previews (package dev.sluide.previews.preview): DocumentZoomUiTest, ExportUiTest,
+// FoldControlsUiTest, PreviewContentViewUiTest, PreviewContextMenuUiTest, PreviewFileViewUiTest,
+// PreviewFileViewersTest (its preview-contract tests moved to editor-preview's PreviewContractTest),
+// PreviewHighlightUiTest, TableOfContentsUiTest, ZoomUiTest. Test fixtures: SourceArea, KeyPresses, MouseEvents,
+// ZoomEvents, FakeFenceRenderer.
+// uiTestSplits after P8 (measured): editor-preview's UI tests take 39 s, so it has no split; previews' 153 s stay split by
+// `dev.sluide.previews.preview.*`, which now matches the 10 classes that stayed (about 70 s against 85 s for the rest).
 // Built in P6 on ExtensibleCodeEditor (defaults for fakes): addToolbarItems(nodes, trailing), selectionProperty,
 // isFindMatch(range), textFocusOwnerProperty, hostProperty (follows the view's host until the window's extensions
 // extend the editor), savedTextProperty, MASKED overlay class; onTextChanged fires once per change or once per batch
