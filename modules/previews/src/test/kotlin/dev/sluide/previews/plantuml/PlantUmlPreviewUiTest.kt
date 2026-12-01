@@ -3,6 +3,7 @@ package dev.sluide.previews.plantuml
 import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.preview.PreviewFileView
@@ -312,7 +313,7 @@ class PlantUmlPreviewUiTest {
             showMarkdown(
                 robot,
                 "# Notes\n\n```plantuml\nAlice -> Bob : hello\n```\nAfter the diagram\n",
-                MarkdownFileViewer(TestHighlighters.registry),
+                MarkdownFileViewer(TestHighlighters.registry, TestFences.registry),
             )
 
         view.awaitDiagrams(1)
@@ -338,15 +339,18 @@ class PlantUmlPreviewUiTest {
         val held = CompletableFuture<Rendering>()
         // The edited text's drawing never comes.
         val markdown =
-            MarkdownFileViewer(TestHighlighters.registry) { _, _ ->
-                if (renders.incrementAndGet() ==
-                    1
-                ) {
-                    held
-                } else {
-                    CompletableFuture()
-                }
-            }
+            MarkdownFileViewer(
+                TestHighlighters.registry,
+                TestFences.with { _, _ ->
+                    if (renders.incrementAndGet() ==
+                        1
+                    ) {
+                        held
+                    } else {
+                        CompletableFuture()
+                    }
+                },
+            )
         val paragraphs = (1..60).joinToString("") { "Paragraph $it\n\n" }
         val file = "$paragraphs```plantuml\nAlice -> Bob : hello\n```\n\n$paragraphs"
         val view = showMarkdown(robot, file, markdown)

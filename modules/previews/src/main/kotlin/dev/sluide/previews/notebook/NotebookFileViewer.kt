@@ -4,62 +4,50 @@ import dev.sluide.fileviewers.CoreHighlighters
 import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.fileviewers.SyntaxHighlighters
-import dev.sluide.plantuml.PlantUml
-import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.loadPage
-import dev.sluide.previews.markdown.FenceDiagrams
-import dev.sluide.previews.plantuml.DiagramRenders
+import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer
 import dev.sluide.previews.preview.PreviewMode
 import dev.sluide.textediting.CommentSyntax
 import javafx.application.Platform
 import javafx.scene.web.WebEngine
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
 
 /**
- * Shows Jupyter notebooks (`.ipynb`) rendered ([NotebookRenderer]), with their JSON source one click away; PlantUML
- * fences in Markdown cells are drawn by [render] (the app's `PlantUml`, ADR 0193), each view having its own
- * [NotebookPreview]. Spring uses the constructor with the registry.
+ * Shows Jupyter notebooks (`.ipynb`) rendered ([NotebookRenderer]), with their JSON source one click away; fences in
+ * Markdown cells are drawn by the [fences] that draw their language (PlantUML, Mermaid), each view having its own
+ * [NotebookPreview].
  */
 @Component
-class NotebookFileViewer internal constructor(
+class NotebookFileViewer(
     private val highlighters: SyntaxHighlighters,
-    private val render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
+    private val fences: FenceRenderers,
 ) : PreviewFileViewer(
         setOf("ipynb"),
         CoreHighlighters.json,
         // Never shown: every view gets its own preview (newPreview).
-        NotebookPreview(render, highlighters::forLanguage),
+        NotebookPreview(fences, highlighters::forLanguage),
         CommentSyntax.NONE,
     ) {
-    @Autowired
-    constructor(
-        highlighters: SyntaxHighlighters,
-    ) : this(highlighters, { source, firstLine -> PlantUml.shared.render(source, firstLine) })
-
-    override fun newPreview(): Preview = NotebookPreview(render, highlighters::forLanguage)
+    override fun newPreview(): Preview = NotebookPreview(fences, highlighters::forLanguage)
 }
 
 /**
  * The notebook with its stored outputs; its JSON lines do not match cells, so it does not scroll with the source. One
- * per view ([attach]), with its own [DiagramRenders] for the PlantUML fences of Markdown cells, drawn by [render] in the
+ * per view ([attach]), with its own sessions of the [fences] for the fences of Markdown cells, which draw in the
  * background: the view renders again when a drawing is there. Calls are on the FX thread, which [runLater] goes back
  * to.
  */
 internal class NotebookPreview(
-    render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
+    fences: FenceRenderers,
     private val highlighters: (String) -> SyntaxHighlighter?,
     runLater: (Runnable) -> Unit = Platform::runLater,
 ) : Preview {
     private var rerender: () -> Unit = {}
 
-    private val renders = DiagramRenders(render, { rerender() }, runLater)
-
-    private val diagrams = FenceDiagrams(renders::get)
+    private val sessions = fences.sessions({ rerender() }, runLater)
 
     override fun attach(
         rerender: () -> Unit,
@@ -68,7 +56,7 @@ internal class NotebookPreview(
         this.rerender = rerender
     }
 
-    override fun detach() = renders.detach()
+    override fun detach() = sessions.close()
 
     override fun load(
         engine: WebEngine,
@@ -83,7 +71,7 @@ internal class NotebookPreview(
         text: String,
         folder: Path,
         dark: Boolean,
-    ): String = NotebookRenderer.render(text, folder, highlighters, dark, diagrams)
+    ): String = NotebookRenderer.render(text, folder, highlighters, dark, sessions)
 
     override val defaultMode get() = PreviewMode.PREVIEW
 }

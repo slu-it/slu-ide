@@ -1,6 +1,7 @@
 package dev.sluide.previews.preview
 
 import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.html.HtmlFileViewer
@@ -226,14 +227,14 @@ class PreviewFileViewersTest {
     @Test
     fun `which previews zoom as pages, have an outline or export`() {
         assertFalse(
-            NotebookFileViewer(TestHighlighters.registry).newPreview().zooms,
+            NotebookFileViewer(TestHighlighters.registry, TestFences.registry).newPreview().zooms,
             "notebooks zoom as documents, without Fit",
         )
         assertFalse(CsvFileViewer().newPreview().hasOutline)
         assertTrue(CsvFileViewer().newPreview().exports.isEmpty())
         assertEquals(
             listOf("HTML"),
-            MarkdownFileViewer(TestHighlighters.registry).newPreview().exports.map { it.label },
+            MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).newPreview().exports.map { it.label },
         )
         assertEquals(
             listOf("PNG 100%", "PNG 200%", "PNG 300%", "PNG Custom…"),

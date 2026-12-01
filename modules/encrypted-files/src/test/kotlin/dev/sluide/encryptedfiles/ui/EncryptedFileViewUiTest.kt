@@ -11,6 +11,7 @@ import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.FileViewers
 import dev.sluide.previews.markdown.MarkdownFileViewer
+import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.settings.SettingsStore
 import javafx.application.Platform
 import javafx.event.ActionEvent
@@ -82,7 +83,11 @@ class EncryptedFileViewUiTest {
     private val password = "correct horse battery"
 
     init {
-        fileViewers = FileViewers(listOf(fallback, MarkdownFileViewer(TestHighlighters.registry), viewer), fallback)
+        fileViewers =
+            FileViewers(
+                listOf(fallback, MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())), viewer),
+                fallback,
+            )
     }
 
     /** Another control of the window, where the focus may go while the password field is disabled. */

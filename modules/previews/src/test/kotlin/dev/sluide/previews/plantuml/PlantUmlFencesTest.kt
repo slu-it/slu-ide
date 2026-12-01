@@ -1,10 +1,12 @@
-package dev.sluide.previews.markdown
+package dev.sluide.previews.plantuml
 
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.plantuml.PlantUmlHtml
+import dev.sluide.previews.markdown.MarkdownRenderer
+import dev.sluide.previews.preview.FenceSessions
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.junit.jupiter.api.io.TempDir
@@ -19,7 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** PlantUML fences in Markdown ([PlantUmlFences]): where they are drawn, from which source, with which lines. */
+/** PlantUML fences in Markdown ([PlantUmlFenceRenderer], [PlantUmlFences]): where they are drawn, from which source, with which lines. */
 class PlantUmlFencesTest {
     @TempDir
     lateinit var dir: Path
@@ -35,7 +37,7 @@ class PlantUmlFencesTest {
      * that line, numbered from the first line as the engine numbers it.
      */
     private val diagrams =
-        FenceDiagrams { source, firstLine ->
+        TestFences.plantUml { source, firstLine ->
             asked += source to firstLine
             val bad = source.lines().indexOf("bad")
             if (bad < 0) drawn[source] else Rendering(listOf(Diagram.Failed("Syntax?", firstLine + bad)), false)
@@ -46,10 +48,9 @@ class PlantUmlFencesTest {
 
     private fun body(
         markdown: String,
-        with: FenceDiagrams = diagrams,
-    ): Element {
-        val fences = PlantUmlFences(with)
-        return MarkdownRenderer
+        fences: FenceSessions = diagrams,
+    ): Element =
+        MarkdownRenderer
             .body(
                 markdown,
                 dir,
@@ -57,7 +58,6 @@ class PlantUmlFencesTest {
                 frontMatter = true,
                 fences = fences,
             ).also(fences::insert)
-    }
 
     private fun rendering(name: String) =
         Rendering(listOf(Diagram.Drawn("<svg>$name</svg>", "<svg>$name dark</svg>")), false)
@@ -124,6 +124,20 @@ class PlantUmlFencesTest {
     }
 
     @Test
+    fun `the preview's insert reports failed diagrams as the export does, the fences need no page assets`() {
+        val body =
+            MarkdownRenderer.body(
+                "```plantuml\nC -> D\nbad\n```\n",
+                dir,
+                TestHighlighters.lookup,
+                fences = diagrams,
+            )
+
+        assertEquals(listOf("PlantUML diagram (line 3) could not be drawn: Syntax?"), diagrams.insert(body))
+        assertEquals(emptyList(), PlantUmlFenceRenderer().session({}, Runnable::run).assets())
+    }
+
+    @Test
     fun `a fence the file's HTML swallows is not drawn`() {
         // An unclosed `<textarea>` in a paragraph takes the rest of the page as its text, also the fence's placeholder.
         val body = body("Text <textarea>\n\n```plantuml\nA -> B\n```\n")
@@ -173,7 +187,9 @@ class PlantUmlFencesTest {
     fun `a fence with a start line but no end line says it has no block`() {
         // The real engine: PlantUML makes no block without an @end line, so the rendering has no diagram.
         val engine =
-            FenceDiagrams { source, firstLine -> PlantUml.shared.render(source, firstLine).get(30, TimeUnit.SECONDS) }
+            TestFences.plantUml { source, firstLine ->
+                PlantUml.shared.render(source, firstLine).get(30, TimeUnit.SECONDS)
+            }
 
         val body = body("# Notes\n\n```plantuml\n@startuml\nAlice -> Bob\n```\n", engine)
 
@@ -194,7 +210,9 @@ class PlantUmlFencesTest {
     fun `an error names the line in the Markdown file, of a wrapped fence too`(content: String) {
         // The real engine, so that the line is PlantUML's own.
         val engine =
-            FenceDiagrams { source, firstLine -> PlantUml.shared.render(source, firstLine).get(30, TimeUnit.SECONDS) }
+            TestFences.plantUml { source, firstLine ->
+                PlantUml.shared.render(source, firstLine).get(30, TimeUnit.SECONDS)
+            }
         // Lines 1 to 9, then the fence on line 10: its third content line is line 13.
         val markdown =
             (1..9).joinToString("") { "Text $it\n" } + "```plantuml\n" + content.replace("\\n", "\n") + "```\n"
@@ -223,7 +241,7 @@ class PlantUmlFencesTest {
     fun `a diagram has no text runs, the runs around it stay in order`() {
         val markdown = "Before\n\n```plantuml\nbad\n```\n\nAfter\n"
 
-        val page = Jsoup.parse(MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup, diagrams = diagrams))
+        val page = Jsoup.parse(MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup, fences = diagrams))
 
         val diagram = assertNotNull(page.selectFirst("div.plantuml"))
         assertEquals(listOf("Line 4: Syntax?"), errors(diagram))

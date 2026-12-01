@@ -5,6 +5,7 @@ import dev.sluide.fileviewers.FileViewers
 import dev.sluide.fileviewers.TokenStyle
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import org.jsoup.Jsoup
@@ -24,7 +25,7 @@ class MarkdownFileViewerTest {
     @TempDir
     lateinit var dir: Path
 
-    private val viewer = MarkdownFileViewer(TestHighlighters.registry)
+    private val viewer = MarkdownFileViewer(TestHighlighters.registry, TestFences.registry)
 
     private fun file(name: String) = dir.resolve(name).apply { writeText("# Title\n") }
 
@@ -69,7 +70,7 @@ class MarkdownFileViewerTest {
 
         fun preview() =
             MarkdownPreview(
-                { source, _ -> CompletableFuture<Rendering>().also { requests += source to it } },
+                TestFences.with { source, _ -> CompletableFuture<Rendering>().also { requests += source to it } },
                 TestHighlighters.lookup,
                 fxQueue::addLast,
             ).apply { attach({ rerenders++ }) { null } }
@@ -102,11 +103,15 @@ class MarkdownFileViewerTest {
         val fxQueue = ArrayDeque<Runnable>()
         // Fails on the line `bad`, numbered from the first line as the engine numbers it.
         val preview =
-            MarkdownPreview({ source, firstLine ->
-                requests += source
-                val failed = Diagram.Failed("Syntax?", firstLine + source.lines().indexOf("bad"))
-                CompletableFuture.completedFuture(Rendering(listOf(failed), false))
-            }, TestHighlighters.lookup, fxQueue::addLast).apply { attach({}) { null } }
+            MarkdownPreview(
+                TestFences.with { source, firstLine ->
+                    requests += source
+                    val failed = Diagram.Failed("Syntax?", firstLine + source.lines().indexOf("bad"))
+                    CompletableFuture.completedFuture(Rendering(listOf(failed), false))
+                },
+                TestHighlighters.lookup,
+                fxQueue::addLast,
+            ).apply { attach({}) { null } }
 
         /** The error shown for [markdown] once its drawings are there. */
         fun error(markdown: String): String? {
@@ -124,10 +129,13 @@ class MarkdownFileViewerTest {
     fun `the HTML export draws fences with the viewer's engine`() {
         val asked = mutableListOf<String>()
         val preview =
-            MarkdownFileViewer(TestHighlighters.registry) { source, _ ->
-                asked += source
-                CompletableFuture.completedFuture(Rendering(listOf(Diagram.Drawn("<svg/>", "<svg/>")), false))
-            }.newPreview()
+            MarkdownFileViewer(
+                TestHighlighters.registry,
+                TestFences.with { source, _ ->
+                    asked += source
+                    CompletableFuture.completedFuture(Rendering(listOf(Diagram.Drawn("<svg/>", "<svg/>")), false))
+                },
+            ).newPreview()
         val export = preview.exports.single() as MarkdownHtmlExport
 
         export.render(dir.resolve("notes.md"), "```plantuml\nA -> B\n```\n")

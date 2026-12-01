@@ -5,6 +5,7 @@ import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.WindowServices
 import dev.sluide.fileviewers.WrappingToolbar
 import dev.sluide.plantuml.PlantUml
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.image.CustomSvgPngExport
 import dev.sluide.previews.image.SvgFileViewer
@@ -69,7 +70,7 @@ class ExportUiTest {
         val file = dir.resolve(name).apply { writeText(text) }
         val viewer =
             when (name.substringAfterLast('.')) {
-                "md" -> MarkdownFileViewer(TestHighlighters.registry)
+                "md" -> MarkdownFileViewer(TestHighlighters.registry, TestFences.registry)
                 "svg" -> SvgFileViewer()
                 "puml" -> pumlViewer
                 else -> CsvFileViewer()

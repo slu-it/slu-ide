@@ -1,5 +1,6 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.html.HtmlFileViewer
@@ -25,13 +26,13 @@ class PreviewCommentSyntaxTest {
         val expected =
             mapOf(
                 HtmlFileViewer() to CommentSyntax.XML,
-                MarkdownFileViewer(TestHighlighters.registry) to CommentSyntax.XML,
+                MarkdownFileViewer(TestHighlighters.registry, TestFences.registry) to CommentSyntax.XML,
                 SvgFileViewer() to CommentSyntax.XML,
                 CsvFileViewer() to CommentSyntax.NONE,
                 JsonFileViewer() to CommentSyntax.NONE,
                 XmlFileViewer() to CommentSyntax.XML,
                 YamlFileViewer() to CommentSyntax.HASH,
-                NotebookFileViewer(TestHighlighters.registry) to CommentSyntax.NONE,
+                NotebookFileViewer(TestHighlighters.registry, TestFences.registry) to CommentSyntax.NONE,
                 MermaidFileViewer(TestHighlighters.registry) to CommentSyntax.MERMAID,
                 CookiesFileViewer() to CommentSyntax.NONE,
                 BicepFileViewer(TestHighlighters.registry) to CommentSyntax.SLASHES,

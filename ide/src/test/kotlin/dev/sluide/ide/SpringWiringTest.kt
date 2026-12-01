@@ -115,6 +115,8 @@ import dev.sluide.media.PlaybackCoordinator
 import dev.sluide.pdf.PdfFileViewer
 import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
+import dev.sluide.previews.plantuml.PlantUmlFenceRenderer
+import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.previews.yaml.YamlFileViewer
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.LegacyRecentProjects
@@ -204,6 +206,7 @@ class SpringWiringTest {
                         SyntaxHighlighters::class.java,
                         PythonFileViewer::class.java,
                         MarkdownFileViewer::class.java,
+                        FenceRenderers::class.java,
                         FileWatcher::class.java,
                         JsonSchemas::class.java,
                         Terminals::class.java,
@@ -352,6 +355,8 @@ class SpringWiringTest {
                 context.getBean(SoftWrap::class.java)
                 // Built from every module's highlighters; a language id two of them contribute would fail here.
                 assertSame(CoreHighlighters.kotlin, context.getBean(SyntaxHighlighters::class.java).forLanguage("kt"))
+                // Built from every module's fence renderers; a language two of them draw would fail here.
+                assertIs<PlantUmlFenceRenderer>(context.getBean(FenceRenderers::class.java).forLanguage("puml"))
                 // The @Autowired no-argument constructor takes the default jdtls workspaces root; no Path bean is looked up.
                 context.getBean(JdtlsLogExtension::class.java)
                 // Takes the SettingsStore; reads settings.properties on first use only.

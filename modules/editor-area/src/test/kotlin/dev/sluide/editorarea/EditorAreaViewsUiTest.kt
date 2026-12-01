@@ -10,6 +10,7 @@ import dev.sluide.previews.image.SvgFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.notebook.NotebookFileViewer
+import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSpec
 import dev.sluide.settings.FontStyle
@@ -182,7 +183,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
         robot: FxRobot,
     ) {
         val viewer = HostRecordingViewer()
-        val area = areaWith(robot, viewer, MarkdownFileViewer(TestHighlighters.registry))
+        val area = areaWith(robot, viewer, MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())))
         val text = textFile("lines.txt", (1..100).joinToString("\n") { "line $it" })
         robot.interact { area.open(textFile("readme.link")) }
         val host = assertNotNull(viewer.views.single().host)
@@ -261,9 +262,9 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
             fieldAbove(
                 robot,
                 listOf(
-                    MarkdownFileViewer(TestHighlighters.registry),
+                    MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
                     SvgFileViewer(),
-                    NotebookFileViewer(TestHighlighters.registry),
+                    NotebookFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
                     MermaidFileViewer(TestHighlighters.registry),
                     BicepFileViewer(TestHighlighters.registry),
                     EnvFileViewer(),

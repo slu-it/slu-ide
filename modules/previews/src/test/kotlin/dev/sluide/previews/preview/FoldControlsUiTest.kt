@@ -1,5 +1,6 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.concurrent.Worker
@@ -69,7 +70,7 @@ class FoldControlsUiTest {
                 .asyncFx<PreviewFileView> {
                     PreviewFileView(
                         file,
-                        MarkdownFileViewer(TestHighlighters.registry).highlighter,
+                        MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).highlighter,
                         preview,
                     )
                 }.get()

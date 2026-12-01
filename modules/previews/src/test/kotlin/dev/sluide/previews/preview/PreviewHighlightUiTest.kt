@@ -6,6 +6,7 @@ import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.OffsetEdit
 import dev.sluide.fileviewers.StyledRange
 import dev.sluide.fileviewers.WindowServices
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.concurrent.Worker
@@ -124,7 +125,8 @@ class PreviewHighlightUiTest {
         val markdown = "# Hi\n\nSome *spoken* words.\n" + "\nMore.\n".repeat(100) + "\nThe end.\n"
         val file = dir.resolve("README.md").apply { writeText(markdown) }
         // A WebView must be created on the FX thread, as the editor area does.
-        val view = fx { MarkdownFileViewer(TestHighlighters.registry).open(file) as PreviewFileView }
+        val view =
+            fx { MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView }
         val editors = mutableListOf<ExtensibleCodeEditor>()
         robot.interact {
             container.children.setAll(view.node)

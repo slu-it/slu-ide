@@ -2,6 +2,7 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import dev.sluide.previews.preview.Vendor
@@ -84,12 +85,12 @@ class MarkdownHtmlExportTest {
     private fun export(images: Map<String, FetchedImage> = emptyMap()) =
         MarkdownHtmlExport(
             TestHighlighters.lookup,
+            TestFences.with(plantUml),
             {
                 fetched += it
                 images[it.toString()]
             },
             renderer,
-            plantUml,
         )
 
     private fun page(
@@ -284,7 +285,7 @@ class MarkdownHtmlExportTest {
     @Test
     fun `the export draws PlantUML fences with the app's engine`() {
         val page =
-            MarkdownHtmlExport(TestHighlighters.lookup, {
+            MarkdownHtmlExport(TestHighlighters.lookup, TestFences.registry, {
                 null
             }, renderer).render(dir.resolve("notes.md"), "```plantuml\nA -> B\n```\n")
 

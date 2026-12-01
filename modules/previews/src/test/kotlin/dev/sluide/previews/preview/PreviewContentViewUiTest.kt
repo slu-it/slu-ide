@@ -1,6 +1,7 @@
 package dev.sluide.previews.preview
 
 import dev.sluide.fileviewers.FileContent
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.concurrent.Worker
@@ -75,7 +76,7 @@ class PreviewContentViewUiTest {
     ): Pair<Path, PreviewFileView> {
         // The virtual path does not exist.
         val file = dir.resolve("vault/notes.md")
-        val viewer = MarkdownFileViewer(TestHighlighters.registry)
+        val viewer = MarkdownFileViewer(TestHighlighters.registry, TestFences.registry)
         assertTrue(viewer.opensContent(file.fileName.toString()))
         val view = WaitForAsyncUtils.asyncFx<PreviewFileView> { viewer.open(file, content) as PreviewFileView }.get()
         robot.interact { container.children.setAll(view.node) }

@@ -1,5 +1,6 @@
 package dev.sluide.previews.notebook
 
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.preview.PreviewFileView
 import dev.sluide.previews.preview.PreviewMode
@@ -61,7 +62,7 @@ class NotebookPreviewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> {
-                    NotebookFileViewer(TestHighlighters.registry).open(file) as PreviewFileView
+                    NotebookFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView
                 }.get()
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
@@ -86,7 +87,7 @@ class NotebookPreviewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> {
-                    NotebookFileViewer(TestHighlighters.registry).open(file) as PreviewFileView
+                    NotebookFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView
                 }.get()
         robot.interact { container.children.setAll(view.node) }
 

@@ -3,6 +3,7 @@ package dev.sluide.editorarea
 import dev.sluide.fileviewers.LineChange
 import dev.sluide.fileviewers.TextDiff
 import dev.sluide.previews.markdown.MarkdownFileViewer
+import dev.sluide.previews.preview.FenceRenderers
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.Button
@@ -164,7 +165,8 @@ class EditorAreaDiffUiTest : EditorAreaUiFixture() {
 
     @Test
     fun `changes shown right after a preview file opened keep the focus in the diff`(robot: FxRobot) {
-        val field = fieldAbove(robot, listOf(MarkdownFileViewer(TestHighlighters.registry)))
+        val field =
+            fieldAbove(robot, listOf(MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList()))))
         val plain = textFile("README.md", "# New\n")
         val changed = textFile("CHANGES.md", "# New\n")
         editor.diffOf = immediately { if (it == changed) TextDiff("# Old\n", listOf(LineChange(0..0, 0..0))) else null }

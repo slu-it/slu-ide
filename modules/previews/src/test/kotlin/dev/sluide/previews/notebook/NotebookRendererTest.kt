@@ -2,15 +2,18 @@ package dev.sluide.previews.notebook
 
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.markdown.FenceDiagrams
 import dev.sluide.previews.plantuml.PlantUmlHtml
+import dev.sluide.previews.preview.FakeFenceRenderer
+import dev.sluide.previews.preview.FenceBlock
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -232,7 +235,7 @@ class NotebookRendererTest {
                     dir,
                     TestHighlighters.lookup,
                     dark = false,
-                    FenceDiagrams { source, firstLine ->
+                    TestFences.plantUml { source, firstLine ->
                         asked += source to firstLine
                         // As the engine counts: the line of the source's position from firstLine on.
                         val bad = source.lines().indexOf("bad")
@@ -257,7 +260,7 @@ class NotebookRendererTest {
 
     @Test
     fun `each view's preview highlights a Markdown cell's fenced code through the registry`() {
-        val preview = NotebookFileViewer(TestHighlighters.registry).newPreview() as NotebookPreview
+        val preview = NotebookFileViewer(TestHighlighters.registry, TestFences.registry).newPreview() as NotebookPreview
         val notebook = """{"cells":[{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"}]}"""
 
         val page = preview.page(notebook, dir, dark = false)
@@ -267,19 +270,22 @@ class NotebookRendererTest {
 
     @Test
     fun `each view's preview draws PlantUML fences and renders again when a drawing arrives, until detached`() {
-        val viewer = NotebookFileViewer(TestHighlighters.registry)
+        val viewer = NotebookFileViewer(TestHighlighters.registry, TestFences.registry)
         assertNotSame(viewer.newPreview(), viewer.newPreview())
         val requests = mutableListOf<CompletableFuture<Rendering>>()
         val fxQueue = ArrayDeque<Runnable>()
         var rerenders = 0
 
         fun preview() =
-            NotebookPreview({ _, _ ->
-                CompletableFuture<Rendering>().also {
-                    requests += it
-                }
-            }, TestHighlighters.lookup, fxQueue::addLast)
-                .apply { attach({ rerenders++ }) { null } }
+            NotebookPreview(
+                TestFences.with { _, _ ->
+                    CompletableFuture<Rendering>().also {
+                        requests += it
+                    }
+                },
+                TestHighlighters.lookup,
+                fxQueue::addLast,
+            ).apply { attach({ rerenders++ }) { null } }
 
         fun arrive() {
             requests.forEach { it.complete(Rendering(listOf(Diagram.Drawn("<svg/>", "<svg/>")), false)) }
@@ -302,10 +308,37 @@ class NotebookRendererTest {
     }
 
     @Test
+    fun `a page that breaks after a fence leaves no placeholder behind, an edited fence keeps its drawing`() {
+        val drawn = "@startuml\nA->B\n@enduml\n"
+        val diagrams =
+            TestFences.plantUml { source, _ ->
+                if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
+            }
+
+        fun render(
+            fence: String,
+            more: String = "",
+        ) = NotebookRenderer.render(
+            """{"cells":[{"cell_type":"markdown","source":"```plantuml\n$fence\n```"}$more]}""",
+            dir,
+            TestHighlighters.lookup,
+            dark = false,
+            diagrams,
+        )
+        render("A->B")
+        // The code cell's source holds an object, which fails the page after the fence's placeholder was written.
+        assertTrue("Not a valid notebook" in render("A->B", """,{"cell_type":"code","source":["x",{}]}"""))
+
+        val page = Jsoup.parse(render("A->B : edited"))
+
+        assertEquals(1, page.select("img.plantuml-light").size)
+    }
+
+    @Test
     fun `an edited fence in a later cell shows its previous drawing, numbered across the page`() {
         val drawn = "@startuml\nA -> B\n@enduml\n"
         val diagrams =
-            FenceDiagrams { source, _ ->
+            TestFences.plantUml { source, _ ->
                 if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
             }
 
@@ -322,5 +355,46 @@ class NotebookRendererTest {
 
         val shown = page.select(".cell.markdown").map { it.select("img.plantuml-light").size }
         assertEquals(listOf(0, 1), shown)
+    }
+
+    @Test
+    fun `fences of Markdown cells reach the renderer's session in the cell's lines, named after the cell`() {
+        val fake = FakeFenceRenderer()
+        val notebook =
+            """{"cells":[{"cell_type":"code","source":"x","outputs":[]},""" +
+                """{"cell_type":"markdown","source":"Intro\n\n```fake\nA\n```\n"}]}"""
+
+        val page =
+            Jsoup.parse(
+                NotebookRenderer.render(
+                    notebook,
+                    dir,
+                    TestHighlighters.lookup,
+                    dark = false,
+                    fake.registry().sessions({}, Runnable::run),
+                ),
+            )
+
+        assertEquals(listOf(FenceBlock("fake", "A\n", 2, 4, "Cell 2, line")), fake.sessions.single().blocks)
+        assertEquals(listOf("drawn A"), page.select(".cell.markdown p.drawn").map { it.text() })
+    }
+
+    @Test
+    fun `each view's preview has its own sessions, which render it again and close with it`() {
+        val fake = FakeFenceRenderer()
+        val viewer = NotebookFileViewer(TestHighlighters.registry, fake.registry())
+        val preview = viewer.newPreview()
+        val session = fake.sessions.last()
+        var rerenders = 0
+        preview.attach({ rerenders++ }) { null }
+
+        session.rerender()
+        viewer.newPreview()
+
+        assertEquals(1, rerenders)
+        assertEquals(3, fake.sessions.size, "the viewer's, and one per view")
+        assertFalse(session.closed)
+        preview.detach()
+        assertTrue(session.closed)
     }
 }

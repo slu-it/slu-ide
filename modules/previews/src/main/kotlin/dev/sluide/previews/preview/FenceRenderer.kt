@@ -1,6 +1,7 @@
 package dev.sluide.previews.preview
 
 import org.jsoup.nodes.Element
+import org.springframework.stereotype.Component
 
 /**
  * A code fence of a Markdown page: its [language] after `fenceLanguage` (lower case), its [code], its opening [line] as
@@ -81,6 +82,7 @@ data class PageAsset(
  * All [FenceRenderer]s by fence language; a language two renderers draw fails the construction. Pages that draw fences
  * take a view's [sessions].
  */
+@Component
 class FenceRenderers(
     private val renderers: List<FenceRenderer>,
 ) {

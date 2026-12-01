@@ -3,6 +3,7 @@ package dev.sluide.previews.preview
 import dev.sluide.fileviewers.DefaultTextFileViewer
 import dev.sluide.fileviewers.FileViewers
 import dev.sluide.fileviewers.TextDiff
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.image.ImageFileViewer
@@ -73,7 +74,7 @@ class ViewerSelectionTest {
 
         val svg = SvgFileViewer()
         val html = HtmlFileViewer()
-        val notebook = NotebookFileViewer(TestHighlighters.registry)
+        val notebook = NotebookFileViewer(TestHighlighters.registry, TestFences.registry)
         val viewers = FileViewers(listOf(fallback, xml, svg, html, notebook), fallback)
         assertSame(xml, viewers.viewerFor(file("pom.xml")))
         assertSame(svg, viewers.viewerFor(file("icon.svg")))

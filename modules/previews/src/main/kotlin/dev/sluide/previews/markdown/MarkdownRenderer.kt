@@ -4,6 +4,8 @@ import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.fileviewers.fenceLanguage
 import dev.sluide.previews.TextMarks
 import dev.sluide.previews.image.imageTypes
+import dev.sluide.previews.preview.FenceBlock
+import dev.sluide.previews.preview.FenceSessions
 import dev.sluide.previews.preview.HtmlPage
 import dev.sluide.previews.preview.LinkTarget
 import dev.sluide.previews.preview.Vendor
@@ -79,13 +81,14 @@ internal object MarkdownRenderer {
             .build()
 
     private fun rendererBuilder(
-        fences: PlantUmlFences?,
+        fences: FenceSessions?,
+        label: String,
         highlighters: (String) -> SyntaxHighlighter?,
     ) = HtmlRenderer
         .builder()
         .extensions(extensions)
         .attributeProviderFactory { AttributeProvider { node, _, attributes -> sourceLine(node, attributes) } }
-        .nodeRendererFactory { FencedCodeRenderer(it, fences, highlighters) }
+        .nodeRendererFactory { FencedCodeRenderer(it, fences, label, highlighters) }
 
     private val safelist =
         Safelist
@@ -106,17 +109,16 @@ internal object MarkdownRenderer {
     private val script = HtmlPage.resource("preview.js")
 
     /**
-     * The preview page of [markdown], a file in [folder], with source offsets on its texts and text marks; its PlantUML
-     * fences drawn by [diagrams] if given ([PlantUmlFences]).
+     * The preview page of [markdown], a file in [folder], with source offsets on its texts and text marks; its fences
+     * drawn by the view's [fences] if given.
      */
     fun render(
         markdown: String,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean = false,
-        diagrams: FenceDiagrams? = null,
+        fences: FenceSessions? = null,
     ): String {
-        val fences = diagrams?.let(::PlantUmlFences)
         val body = body(markdown, folder, highlighters, frontMatter = true, sourceOffsets = true, fences)
         fences?.insert(body)
         return page(body, dark, textMarks = true)
@@ -146,9 +148,10 @@ internal object MarkdownRenderer {
 
     /**
      * The rendered, sanitised content of [markdown], a file in [folder], with local images embedded; with
-     * [sourceOffsets], its texts are `<span data-o>` runs ([SourceOffsetRenderer]). With [fences], its PlantUML fences
-     * are placeholders, which [PlantUmlFences.insert] replaces after the sanitiser (whose safelist drops `data:`
-     * images); else they are highlighted code.
+     * [sourceOffsets], its texts are `<span data-o>` runs ([SourceOffsetRenderer]). With [fences], a fence that one of
+     * them draws is its session's placeholder, which [FenceSessions.insert] or [FenceSessions.drawAll] replaces after
+     * the sanitiser (whose safelist drops `data:` images); its errors' lines are called [label]. Other fences are
+     * highlighted code, plain code if [highlighters] has no highlighter for their language.
      */
     fun body(
         markdown: String,
@@ -156,16 +159,17 @@ internal object MarkdownRenderer {
         highlighters: (String) -> SyntaxHighlighter?,
         frontMatter: Boolean = false,
         sourceOffsets: Boolean = false,
-        fences: PlantUmlFences? = null,
+        fences: FenceSessions? = null,
+        label: String = "Line",
     ): Element {
         if (!sourceOffsets) {
-            val rendering = rendererBuilder(fences, highlighters).build()
+            val rendering = rendererBuilder(fences, label, highlighters).build()
             return sanitized(rendering.render(parse(markdown, frontMatter)), folder)
         }
         // A name the file's HTML cannot know, so that only the runs end up with `data-o`.
         val attribute = "data-o-" + UUID.randomUUID().toString().replace("-", "")
         val rendering =
-            rendererBuilder(fences, highlighters).nodeRendererFactory {
+            rendererBuilder(fences, label, highlighters).nodeRendererFactory {
                 SourceOffsetRenderer(it, markdown, attribute)
             }
         return sanitized(rendering.build().render(parse(markdown, frontMatter, inlines = true)), folder, attribute)
@@ -380,12 +384,13 @@ body.dark .theme-toggle {
     }
 
     /**
-     * Fenced code and front matter, highlighted like the code views when the language is known; PlantUML fences are
-     * left to [fences] if given.
+     * Fenced code and front matter, highlighted like the code views when the language is known; fences that [fences]
+     * draw are left to them, their errors' lines called [label].
      */
     private class FencedCodeRenderer(
         private val context: HtmlNodeRendererContext,
-        private val fences: PlantUmlFences?,
+        private val fences: FenceSessions?,
+        private val label: String,
         private val highlighters: (String) -> SyntaxHighlighter?,
     ) : NodeRenderer {
         private val html = context.writer
@@ -410,9 +415,17 @@ body.dark .theme-toggle {
                 html.line()
                 return
             }
-            if (fences != null && fences.draws(language, code)) {
-                fences.write(block, html)
-                return
+            if (fences != null) {
+                // The fence's opening line, 0-based; its first content line is two further on in 1-based numbering.
+                val line = block.sourceSpans.first().lineIndex
+                val fence = FenceBlock(language, code, line, line + 2, label)
+                val session = fences.sessionFor(fence)
+                if (session != null) {
+                    html.line()
+                    html.raw(session.placeholder(fence))
+                    html.line()
+                    return
+                }
             }
             if (language == "math") {
                 html.line()

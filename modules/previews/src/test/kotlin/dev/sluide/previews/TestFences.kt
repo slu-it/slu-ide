@@ -1,0 +1,39 @@
+package dev.sluide.previews
+
+import dev.sluide.plantuml.PlantUml
+import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.plantuml.PlantUmlFenceRenderer
+import dev.sluide.previews.plantuml.PlantUmlFences
+import dev.sluide.previews.preview.FenceRenderer
+import dev.sluide.previews.preview.FenceRenderers
+import dev.sluide.previews.preview.FenceSessions
+import java.util.concurrent.CompletableFuture
+
+/** The fence renderers of the app, for viewers and renderers under test. */
+internal object TestFences {
+    /** As Spring builds them: PlantUML drawn by the app's engine. */
+    val registry: FenceRenderers by lazy { with { source, firstLine -> PlantUml.shared.render(source, firstLine) } }
+
+    /** With PlantUML drawn by [plantUml]. */
+    fun with(plantUml: (source: String, firstLine: Int) -> CompletableFuture<Rendering>) =
+        FenceRenderers(listOf(PlantUmlFenceRenderer(plantUml)))
+
+    /** A view's sessions of the [registry] that never render again. */
+    fun sessions(): FenceSessions = registry.sessions({}, Runnable::run)
+
+    /**
+     * One view's sessions with PlantUML fences drawn as [get] has them (as `DiagramRenders.get`: null while one is
+     * drawn); an export waits for nothing, it takes what [get] has.
+     */
+    fun plantUml(get: (source: String, firstLine: Int) -> Rendering?): FenceSessions {
+        val fences = PlantUmlFences(get, { source, firstLine -> checkNotNull(get(source, firstLine)) }, {})
+        val renderer =
+            object : FenceRenderer by PlantUmlFenceRenderer() {
+                override fun session(
+                    rerender: () -> Unit,
+                    runLater: (Runnable) -> Unit,
+                ) = fences
+            }
+        return FenceRenderers(listOf(renderer)).sessions({}, Runnable::run)
+    }
+}

@@ -1,9 +1,8 @@
 package dev.sluide.previews.notebook
 
 import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.previews.markdown.FenceDiagrams
 import dev.sluide.previews.markdown.MarkdownRenderer
-import dev.sluide.previews.markdown.PlantUmlFences
+import dev.sluide.previews.preview.FenceSessions
 import dev.sluide.previews.preview.writeHighlighted
 import org.jsoup.nodes.Element
 import tools.jackson.core.JacksonException
@@ -30,31 +29,34 @@ internal object NotebookRenderer {
     private const val ATTACHMENT = ".sluide-attachment/"
 
     /**
-     * The page of the notebook [text], a file in [folder]; the PlantUML fences of its Markdown cells drawn by [diagrams]
-     * if given, numbered across the page, their errors naming the cell and its line.
+     * The page of the notebook [text], a file in [folder]; the fences of its Markdown cells drawn by the view's [fences]
+     * if given, in the cell's lines, their errors naming the cell and its line.
      */
     fun render(
         text: String,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean,
-        diagrams: FenceDiagrams? = null,
-    ): String = MarkdownRenderer.page(body(text, folder, highlighters, diagrams), dark)
+        fences: FenceSessions? = null,
+    ): String = MarkdownRenderer.page(body(text, folder, highlighters, fences), dark)
 
     fun body(
         text: String,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
-        diagrams: FenceDiagrams? = null,
+        fences: FenceSessions? = null,
     ): Element {
         val body = Element("body").addClass("notebook")
-        val fences = diagrams?.let(::PlantUmlFences)
         val problem =
             try {
                 val notebook = mapper.readTree(text)
                 if (notebook.isObject && notebook.path("cells").isArray) {
-                    cells(body, notebook, folder, highlighters, fences)
-                    fences?.insert(body)
+                    try {
+                        cells(body, notebook, folder, highlighters, fences)
+                    } finally {
+                        // Also when a later cell fails the page: its placeholders must not stay for the next one.
+                        fences?.insert(body)
+                    }
                     null
                 } else {
                     "no JSON object with a list of cells"
@@ -75,7 +77,7 @@ internal object NotebookRenderer {
         notebook: JsonNode,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
-        fences: PlantUmlFences?,
+        fences: FenceSessions?,
     ) {
         val metadata = notebook.path("metadata")
         val language =
@@ -90,8 +92,7 @@ internal object NotebookRenderer {
         for ((index, cell) in notebook.path("cells").values().withIndex()) {
             when (cell.path("cell_type").asString()) {
                 "markdown" -> {
-                    fences?.line = "Cell ${index + 1}, line"
-                    markdownCell(body, cell, folder, highlighters, fences)
+                    markdownCell(body, cell, folder, highlighters, fences, "Cell ${index + 1}, line")
                 }
 
                 "code" -> {
@@ -114,7 +115,8 @@ internal object NotebookRenderer {
         cell: JsonNode,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
-        fences: PlantUmlFences?,
+        fences: FenceSessions?,
+        label: String,
     ) {
         val div = body.appendElement("div").addClass("cell markdown")
         // Images attached to the cell (`![x](attachment:name.png)`, `<img src="attachment:…">`): the sanitiser drops
@@ -124,7 +126,7 @@ internal object NotebookRenderer {
                 .source()
                 .replace("](attachment:", "]($ATTACHMENT")
                 .replace("src=\"attachment:", "src=\"$ATTACHMENT")
-        appendAll(div, MarkdownRenderer.body(markdown, folder, highlighters, fences = fences))
+        appendAll(div, MarkdownRenderer.body(markdown, folder, highlighters, fences = fences, label = label))
         for (image in div.select("img[src^=$ATTACHMENT]")) {
             val name = URLDecoder.decode(image.attr("src").removePrefix(ATTACHMENT), Charsets.UTF_8)
             val data = cell.path("attachments").path(name)
