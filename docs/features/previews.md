@@ -3,7 +3,9 @@
 **Modules:** `editor-preview` (`modules/editors/editor-preview`, package `dev.sluide.editors.preview`) — the preview
 base: `PreviewFileViewer` / `PreviewFileView` (shared with the [Markdown preview](markdown-preview.md)), the page frame,
 zoom, folds, exports; `previews` — one viewer per format on top of it (the JSON and YAML previews are in
-`json-yaml-editor`, `modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`); decisions in
+`json-yaml-editor`, `modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`; the XML preview in
+`xml-editor`, package `dev.sluide.editors.xml`; PEM in `pem-editor`, `dev.sluide.editors.pem`; the CSV and cookie-jar
+tables in `table-editor`, `dev.sluide.editors.table`, all in `modules/editors/`); decisions in
 [ADR 0016](../adr/0016-markdown-preview.md), [ADR 0017](../adr/0017-webview-previews.md),
 [ADR 0018](../adr/0018-html-preview-server.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md),
 [ADR 0083](../adr/0083-zooming-document-previews.md) and
@@ -255,7 +257,7 @@ as in a browser (see
 - Certificate requests: subject and public key (a minimal DER reader plus the JDK, no library). Other labels are
   "Not shown in detail"; a block that cannot be read shows its label and the error; a note counts BEGIN lines
   without an END line.
-- All text is HTML-escaped. Styles in `pem/pem.css`, after `preview.css`, with `body.dark` rules.
+- All text is HTML-escaped. Styles in `pem/pem.css` (`pem-editor`), after `preview.css`, with `body.dark` rules.
 
 ## Page frame and page assets
 Every page that a preview builds from a string (Markdown, notebooks, Mermaid, PlantUML, Bicep and workflow graphs)
@@ -275,7 +277,8 @@ needs:
 - Math (`MathAssets`, `markdown/`): `math.css`, KaTeX's stylesheet (its woff fonts inlined as `data:` URIs) and script,
   and `math.js`; only pages with math (`.math`).
 - PlantUML (`PlantUmlAssets`, `plantuml/`): `plantuml.css`; pages with a PlantUML fence and PlantUML file pages.
-- Tables (`table/csv-table.css`, `table/csv-table.js`), notebooks (`notebook/notebook.css`), PEM (`pem/pem.css`),
+- Tables (`table/csv-table.css`, `table/csv-table.js`, in `table-editor`), notebooks (`notebook/notebook.css`), PEM
+  (`pem/pem.css`, in `pem-editor`),
   images (`image/image-page.css`); the workflow parser's page loads `workflow/vendor/workflow-parser/`.
 
 A page's fences decide what it loads: a view's `FenceSessions` remember which sessions wrote a placeholder for the

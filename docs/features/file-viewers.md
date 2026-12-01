@@ -9,8 +9,9 @@ language viewers, `.env`, ignore, Bicep or custom highlighters.
 
 The JSON, JSON5, JSON Lines and YAML viewers (with the JSON and YAML previews) are in `json-yaml-editor`
 (`modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`); their rows below stay as the list of
-languages. The WebView previews (Markdown, HTML, SVG and images, XML, CSV, cookie jars, notebooks, Mermaid, PEM and
-the Bicep preview) are not in this module: they live in `modules/previews` (package `dev.sluide.previews`, on the
+languages. The XML, PEM, CSV and cookie-jar viewers are in `xml-editor`, `pem-editor` and `table-editor`
+(`modules/editors/`, packages `dev.sluide.editors.xml`, `.pem`, `.table`). The WebView previews (Markdown, HTML, SVG and
+images, notebooks, Mermaid and the Bicep preview) are not in this module: they live in `modules/previews` (package `dev.sluide.previews`, on the
 preview base `editor-preview`, [previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only
 the root package of editor-core as API, listed at the end. editor-core keeps the code views, the lexer-based
 highlighters and diffs; file-viewers the language viewers, .env, the Bicep graph and `BicepParamFileViewer`.
