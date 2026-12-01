@@ -49,7 +49,7 @@ import dev.sluide.fileviewers.frontMatter as frontMatterOf
  * - front matter of a Markdown file (not of a notebook cell) is a highlighted `pre.front-matter` block (ADR 0157);
  * - math ([MarkdownMath]) is typeset by KaTeX, bundled in `vendor/katex` and only added to pages that have math;
  * - fences of a language that a [dev.sluide.previews.preview.FenceRenderer] draws (Mermaid, PlantUML) are left to the
- *   view's sessions ([FenceSessions]); Mermaid (`vendor/mermaid`) is only added to pages with diagrams (`pre.mermaid`);
+ *   view's sessions ([FenceSessions]), whose page assets (Mermaid) a page loads only if it has such a fence;
  * - for the preview of a file, texts and inline code are `<span data-o>` runs carrying their source offsets
  *   ([SourceOffsetRenderer]), so that the page's text marks (`TextMarks`) can highlight source ranges (ADR 0166);
  * - the HTML is sanitised: Markdown files may contain HTML, and scripts or event handlers must not run;
@@ -118,7 +118,7 @@ internal object MarkdownRenderer {
     ): String {
         val body = body(markdown, folder, highlighters, frontMatter = true, sourceOffsets = true, fences)
         fences?.insert(body)
-        return page(body, dark, textMarks = true)
+        return page(body, dark, textMarks = true, assets = fences?.assets().orEmpty())
     }
 
     /**
@@ -234,8 +234,7 @@ internal object MarkdownRenderer {
             )
         }
         val math = if (body.selectFirst(".math") != null) listOf(Vendor.KATEX_STYLE, Vendor.KATEX) else emptyList()
-        val diagrams = if (body.selectFirst("pre.mermaid") != null) listOf(Vendor.MERMAID) else emptyList()
-        return PreviewPage.render(body, dark, math + diagrams + assets, textMarks, title, extraStyles)
+        return PreviewPage.render(body, dark, math + assets, textMarks, title, extraStyles)
     }
 
     /** A local image at [src] (relative to [folder] or `file:`) as a `data:` URI, or `null` to keep [src]. */

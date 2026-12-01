@@ -7,6 +7,7 @@ import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import dev.sluide.previews.preview.FakeFenceRenderer
 import dev.sluide.previews.preview.FenceBlock
+import dev.sluide.previews.preview.Vendor
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -364,13 +365,17 @@ class NotebookRendererTest {
                 """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
                 """"data":{"text/markdown":"```mermaid\ngraph TD; C-->D\n```\n"}}]}]}"""
 
-        val page =
-            Jsoup.parse(NotebookRenderer.render(notebook, dir, TestHighlighters.lookup, false, TestFences.sessions()))
+        val html = NotebookRenderer.render(notebook, dir, TestHighlighters.lookup, false, TestFences.sessions())
+        val page = Jsoup.parse(html)
 
         assertEquals(
             listOf("graph TD; A-->B\n", "graph TD; C-->D\n"),
             page.select("pre.mermaid").map { it.attr("data-source") },
         )
+        assertTrue(Vendor.mermaidJs in html && "sluide.renderDiagrams()" in html, "the page loads Mermaid")
+        val code = """{"cells":[{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"}]}"""
+        val without = NotebookRenderer.render(code, dir, TestHighlighters.lookup, false, TestFences.sessions())
+        assertFalse(Vendor.mermaidJs in without, "only a page with a diagram")
     }
 
     @Test

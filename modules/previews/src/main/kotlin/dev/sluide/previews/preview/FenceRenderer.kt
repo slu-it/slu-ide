@@ -110,20 +110,40 @@ class FenceRenderers(
     ): FenceSessions = FenceSessions(this, renderers.associateWith { it.session(rerender, runLater) })
 }
 
-/** One view's [FenceSession]s, one per renderer of [renderers]. */
+/**
+ * One view's [FenceSession]s, one per renderer of [renderers]. They remember which of them wrote a placeholder for the
+ * page being built, so that the page loads only their [assets].
+ */
 class FenceSessions internal constructor(
     private val renderers: FenceRenderers,
     private val sessions: Map<FenceRenderer, FenceSession>,
 ) : AutoCloseable {
-    /** The session that draws [block], or `null` if it is highlighted code. */
-    fun sessionFor(block: FenceBlock): FenceSession? =
-        renderers.forLanguage(block.language)?.takeIf { it.draws(block) }?.let(sessions::get)
+    /** The sessions that wrote a placeholder since the last page was finished ([insert], [drawAll]). */
+    private val building = mutableSetOf<FenceSession>()
 
-    /** [FenceSession.insert] of every session, their problems in order. */
-    fun insert(page: Element): List<String> = sessions.values.flatMap { it.insert(page) }
+    /** The sessions that wrote a placeholder for the last finished page. */
+    private var finished: Set<FenceSession> = emptySet()
 
-    /** [FenceSession.drawAll] of every session, their problems in order. */
-    fun drawAll(page: Element): List<String> = sessions.values.flatMap { it.drawAll(page) }
+    /** The session that draws [block], or `null` if it is highlighted code; the page being built then needs its assets. */
+    fun sessionFor(block: FenceBlock): FenceSession? {
+        val renderer = renderers.forLanguage(block.language)?.takeIf { it.draws(block) } ?: return null
+        return sessions.getValue(renderer).also { building += it }
+    }
+
+    /** [FenceSession.insert] of every session, their problems in order; finishes the page. */
+    fun insert(page: Element): List<String> = finish { sessions.values.flatMap { it.insert(page) } }
+
+    /** [FenceSession.drawAll] of every session, their problems in order; finishes the page. */
+    fun drawAll(page: Element): List<String> = finish { sessions.values.flatMap { it.drawAll(page) } }
+
+    /** What the last finished page loads: the [FenceSession.assets] of the sessions that wrote a placeholder for it. */
+    fun assets(): List<PageAsset> = sessions.values.filter { it in finished }.flatMap { it.assets() }
+
+    private fun finish(work: () -> List<String>): List<String> {
+        finished = building.toSet()
+        building.clear()
+        return work()
+    }
 
     /** Closes every session, also after one failed: the first failure is thrown, later ones are suppressed in it. */
     override fun close() {

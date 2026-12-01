@@ -39,7 +39,10 @@ internal object NotebookRenderer {
         highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean,
         fences: FenceSessions? = null,
-    ): String = MarkdownRenderer.page(body(text, folder, highlighters, fences), dark)
+    ): String {
+        val body = body(text, folder, highlighters, fences)
+        return MarkdownRenderer.page(body, dark, assets = fences?.assets().orEmpty())
+    }
 
     fun body(
         text: String,

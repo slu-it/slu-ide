@@ -4,6 +4,7 @@ import dev.sluide.fileviewers.SyntaxHighlighters
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewFileViewer
+import dev.sluide.previews.preview.Vendor
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
 import org.jsoup.nodes.Element
@@ -60,6 +61,6 @@ internal object MermaidPreview : Preview {
                 .attr("data-errors", "")
                 .text(source)
         if (links.isNotEmpty()) pre.attr("data-node-links", links.joinToString(" "))
-        return MarkdownRenderer.page(body, dark)
+        return MarkdownRenderer.page(body, dark, assets = listOf(Vendor.MERMAID))
     }
 }

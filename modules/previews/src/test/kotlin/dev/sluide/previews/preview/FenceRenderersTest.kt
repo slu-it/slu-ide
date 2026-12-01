@@ -43,7 +43,7 @@ class FenceRenderersTest {
             return listOf("$name inserted")
         }
 
-        override fun assets() = emptyList<PageAsset>()
+        override fun assets() = listOf(asset(name))
 
         override fun drawAll(page: Element): List<String> {
             calls += "$name drawAll ${page.id()}"
@@ -59,6 +59,8 @@ class FenceRenderersTest {
     private val mermaid = Fake("mermaid", setOf("mermaid"))
     private val plantUml = Fake("plantuml", setOf("plantuml", "puml"))
     private val renderers = FenceRenderers(listOf(mermaid, plantUml))
+
+    private fun asset(name: String) = PageAsset("/$name.css", PageAsset.Kind.STYLE)
 
     private fun block(
         language: String,
@@ -129,6 +131,26 @@ class FenceRenderersTest {
             ),
             calls,
         )
+    }
+
+    @Test
+    fun `a page loads the assets of the sessions that wrote a placeholder for it, in the renderers' order`() {
+        val sessions = renderers.sessions({}, Runnable::run)
+        val page = Element("body")
+        assertEquals(emptyList(), sessions.assets(), "before the first page")
+
+        sessions.sessionFor(block("plantuml"))
+        sessions.sessionFor(block("kotlin"))
+        sessions.sessionFor(block("mermaid"))
+        sessions.insert(page)
+        assertEquals(listOf(asset("mermaid"), asset("plantuml")), sessions.assets())
+        sessions.sessionFor(block("puml"))
+        sessions.sessionFor(block("mermaid", code = " \n"))
+        sessions.drawAll(page)
+        assertEquals(listOf(asset("plantuml")), sessions.assets(), "the next page's only")
+        sessions.sessionFor(block("plantuml", code = " \n"))
+        sessions.insert(page)
+        assertEquals(emptyList(), sessions.assets(), "a page without drawn fences")
     }
 
     @Test
