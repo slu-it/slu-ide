@@ -1,6 +1,6 @@
 # 0203. Editor modules per file type
 
-- Status: accepted; amends [0004](0004-file-viewer-selection.md), [0005](0005-syntax-highlighting.md),
+- Status: accepted; implemented (see "Outcome"); amends [0004](0004-file-viewer-selection.md), [0005](0005-syntax-highlighting.md),
   [0026](0026-http-client-window-session.md), [0031](0031-own-tokenizers.md),
   [0047](0047-module-dependencies-and-shared-modules.md), [0055](0055-sub-packages-within-modules.md),
   [0069](0069-previews-module.md), [0071](0071-editor-area-module.md),
@@ -300,3 +300,38 @@ abstract class CodeFileViewer protected constructor(/* same params */) : Shebang
   each package that moves code applies the new rules to what it moves.
 - The build tooling handles modules at both depths (spotless globs, pitest test package, scripts).
 - Added to [../index.md](../index.md).
+
+## Outcome
+Implemented in packages P1 to P22 (2026-11-30 to 2026-12-01); the layout is in [architecture.md](../architecture.md).
+- **Created** under `modules/editors/`: the base `editor-core`, `editor-preview`, `editor-intelligence` (from
+  `code-intelligence`), `editor-area` (moved); the library `mermaid-rendering`; `simple-editors`; the type modules
+  `json-yaml-editor`, `xml-editor`, `pem-editor`, `table-editor`, `image-editor`, `html-editor`, `kql-editor`,
+  `hcl-editor`, `graphql-editor`, `toml-editor`, `plantuml-editor`, `mermaid-editor`, `markdown-editor`,
+  `notebook-editor`, `bicep-editor`, `github-actions-editor`, `java-editor`, `python-editor`, `typescript-editor`.
+  Foundation: `java-common` and `login-shell`.
+- **Removed:** `file-viewers`, `previews`, `code-intelligence`, `editor-area` (moved), `java` (split into `java-common`
+  and `java-editor`), `python`, `typescript`, `plantuml`. The editor family of
+  [ADR 0047](0047-module-dependencies-and-shared-modules.md) is now only the domain modules; no transition edge remains.
+- **Refined on the way:**
+  - The `SyntaxHighlighters` registry has `ids` (every id and alias), and `LanguageHighlighter.ids` are lower-cased
+    before the duplicate check ("Frozen API").
+  - `IntelligenceWindow` has `viewOf` instead of the planned `reload`, and `addEditorExtension`, which only counts
+    while `contribute` runs.
+  - The fence API and the page frame are as the "Frozen API" comments record them as built (`FenceSessions`,
+    `PageAsset` with `init`, `PreviewPage.render`/`standalone`, `drawAll` for the export).
+  - The login shell lookups (`loginShellFinds`, `loginShellPrints`) left `ide` and `java` for the foundation module
+    `login-shell`, which `terminal`, `docker`, `java-editor` and others use.
+  - Mermaid's export drawing is `MermaidDiagramDrawer` in `mermaid-rendering`; it and the Markdown math typesetter run
+    on the base helper `runOffscreen` (`editor-preview`, an offscreen `WebEngine` with a driver script).
+  - The fixture viewers (`PreviewOnlyViewer`, `ZoomingPreviewViewer`, `SourceFirstZoomingViewer`,
+    `SplitPreviewViewer`) are test fixtures of `editor-preview`; the tests of `editor-area` and others use them instead
+    of a type module's viewer.
+  - The tests that need every viewer (scan, ranking, comment syntax, highlighting performance) are in `ide`.
+  - The rule "no type module as a test sample in another module" held at the end: the temporary `previews` ->
+    `json-yaml-editor` edge ended with `previews` (see "Module API").
+- **Follow-ups** (not done in this round):
+  - `writeAtomically` has six copies; extract it into a foundation module:
+    [ideas/write-atomically-module.md](../ideas/write-atomically-module.md).
+  - The YAML and JSON previews of `json-yaml-editor` parse with SnakeYAML and Jackson, independently of the trees of
+    the `json-yaml` library: [ideas/json-yaml-preview-parsing.md](../ideas/json-yaml-preview-parsing.md).
+  - `check-unused-imports.sh` counts words in comments as uses, so it misses imports that only a comment mentions.
