@@ -5,11 +5,11 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
-import dev.sluide.previews.image.PngSize
-import dev.sluide.previews.image.SvgMeasurer
-import dev.sluide.previews.image.SvgRasterizer
-import dev.sluide.previews.image.pngSuffix
 import dev.sluide.previews.preview.FileExport
+import dev.sluide.previews.preview.PngSize
+import dev.sluide.previews.preview.SvgMeasurer
+import dev.sluide.previews.preview.SvgRasterizer
+import dev.sluide.previews.preview.pngSuffix
 import dev.sluide.previews.preview.writeReplacing
 import javafx.stage.Window
 import java.io.IOException

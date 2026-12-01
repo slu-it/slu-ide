@@ -1,6 +1,10 @@
 package dev.sluide.previews.image
 
 import dev.sluide.previews.preview.FileExport
+import dev.sluide.previews.preview.PngSize
+import dev.sluide.previews.preview.SvgRasterizer
+import dev.sluide.previews.preview.WebViewSvgRasterizer
+import dev.sluide.previews.preview.pngSuffix
 import dev.sluide.previews.preview.writeReplacing
 import java.io.IOException
 import java.nio.file.Files
@@ -40,10 +44,3 @@ internal class SvgPngExport(
         return emptyList()
     }
 }
-
-/** What a PNG's name carries of its [size] before the extension: `@2x` for a scale (none at 1), `-32x32` for pixels. */
-internal fun pngSuffix(size: PngSize): String =
-    when (size) {
-        is PngSize.Scale -> if (size.factor == 1) "" else "@${size.factor}x"
-        is PngSize.Pixels -> "-${size.width}x${size.height}"
-    }

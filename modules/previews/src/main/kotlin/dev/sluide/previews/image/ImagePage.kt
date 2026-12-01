@@ -3,19 +3,6 @@ package dev.sluide.previews.image
 import dev.sluide.previews.preview.HtmlPage
 import java.util.Base64
 
-/** Media types of the image files the previews show, by lower-case extension. */
-internal val imageTypes =
-    mapOf(
-        "png" to "image/png",
-        "jpg" to "image/jpeg",
-        "jpeg" to "image/jpeg",
-        "gif" to "image/gif",
-        "svg" to "image/svg+xml",
-        "webp" to "image/webp",
-        "bmp" to "image/bmp",
-        "ico" to "image/x-icon",
-    )
-
 /**
  * A page showing one image on a checkered background, so that transparency shows. The image is an `<img>` with a
  * `data:` URI, so an SVG cannot run scripts. The page brings the previews' script: `sluide.setDark`, and as a

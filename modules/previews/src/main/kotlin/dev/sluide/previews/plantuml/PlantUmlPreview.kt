@@ -4,11 +4,11 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.plantuml.Rendering
 import dev.sluide.plantuml.plantUmlBlocks
-import dev.sluide.previews.image.PngSizeDialog
-import dev.sluide.previews.image.WebViewSvgRasterizer
 import dev.sluide.previews.loadPage
+import dev.sluide.previews.preview.PngSizeDialog
 import dev.sluide.previews.preview.Preview
 import dev.sluide.previews.preview.PreviewChoice
+import dev.sluide.previews.preview.WebViewSvgRasterizer
 import javafx.application.Platform
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.web.WebEngine

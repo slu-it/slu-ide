@@ -1,8 +1,8 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.previews.image.imageTypes
 import dev.sluide.previews.preview.PreviewHtml
+import dev.sluide.previews.preview.imageTypes
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI

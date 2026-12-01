@@ -2,6 +2,11 @@ package dev.sluide.previews.image
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.previews.preview.FileExport
+import dev.sluide.previews.preview.PngSize
+import dev.sluide.previews.preview.PngSizeDialog
+import dev.sluide.previews.preview.SvgMeasurer
+import dev.sluide.previews.preview.SvgRasterizer
+import dev.sluide.previews.preview.WebViewSvgRasterizer
 import javafx.application.Platform
 import javafx.stage.Window
 import java.nio.file.Files

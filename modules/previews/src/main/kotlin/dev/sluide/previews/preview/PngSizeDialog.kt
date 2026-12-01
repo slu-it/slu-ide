@@ -1,4 +1,4 @@
-package dev.sluide.previews.image
+package dev.sluide.previews.preview
 
 import javafx.event.ActionEvent
 import javafx.geometry.Insets

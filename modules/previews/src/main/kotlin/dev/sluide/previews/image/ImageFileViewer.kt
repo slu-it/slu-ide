@@ -9,6 +9,7 @@ import dev.sluide.imagelimits.ImageLimits
 import dev.sluide.previews.loadPage
 import dev.sluide.previews.preview.PageZoom
 import dev.sluide.previews.preview.ZoomControls
+import dev.sluide.previews.preview.imageTypes
 import dev.sluide.previews.preview.isPageFromString
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker

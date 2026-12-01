@@ -9,9 +9,9 @@ import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.image.CustomSvgPngExport
 import dev.sluide.previews.image.SvgFileViewer
-import dev.sluide.previews.image.SvgMeasurer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.plantuml.PlantUmlFileViewer
+import dev.sluide.previews.preview.SvgMeasurer
 import dev.sluide.previews.table.CsvFileViewer
 import javafx.application.Platform
 import javafx.scene.Node

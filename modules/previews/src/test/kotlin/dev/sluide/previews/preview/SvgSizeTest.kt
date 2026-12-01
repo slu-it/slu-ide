@@ -1,4 +1,4 @@
-package dev.sluide.previews.image
+package dev.sluide.previews.preview
 
 import java.io.IOException
 import kotlin.test.Test

@@ -1,6 +1,5 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.previews.image.imageTypes
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element

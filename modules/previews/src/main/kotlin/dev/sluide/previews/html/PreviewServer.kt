@@ -2,7 +2,7 @@ package dev.sluide.previews.html
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
-import dev.sluide.previews.image.imageTypes
+import dev.sluide.previews.preview.imageTypes
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress

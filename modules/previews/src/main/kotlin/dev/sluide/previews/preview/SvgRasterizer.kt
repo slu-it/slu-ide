@@ -1,7 +1,6 @@
-package dev.sluide.previews.image
+package dev.sluide.previews.preview
 
 import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.HtmlPage
 import javafx.animation.AnimationTimer
 import javafx.application.Platform
 import javafx.beans.value.ChangeListener
