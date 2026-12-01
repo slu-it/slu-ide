@@ -15,7 +15,6 @@ class FileViewerFenceNamesTest {
                 GraphQlHighlighter to listOf("graphql", "gql"),
                 TomlHighlighter to listOf("toml"),
                 BicepHighlighter to listOf("bicep"),
-                HclHighlighter to listOf("hcl", "terraform", "tf", "tfvars"),
             )
         for ((highlighter, names) in expected) {
             for (name in names) {

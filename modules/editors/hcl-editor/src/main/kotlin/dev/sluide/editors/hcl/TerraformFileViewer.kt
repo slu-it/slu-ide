@@ -1,7 +1,6 @@
-package dev.sluide.fileviewers.languages
+package dev.sluide.editors.hcl
 
 import dev.sluide.editors.core.code.CodeFileViewer
-import dev.sluide.fileviewers.highlight.HclHighlighter
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
 

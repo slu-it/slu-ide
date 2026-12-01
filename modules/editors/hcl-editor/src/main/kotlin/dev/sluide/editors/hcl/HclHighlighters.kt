@@ -1,4 +1,4 @@
-package dev.sluide.fileviewers.highlight
+package dev.sluide.editors.hcl
 
 import dev.sluide.editors.core.LanguageHighlighter
 import dev.sluide.editors.core.LanguageHighlighters

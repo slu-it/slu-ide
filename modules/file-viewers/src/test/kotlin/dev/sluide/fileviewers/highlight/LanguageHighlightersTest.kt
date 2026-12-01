@@ -46,7 +46,6 @@ class LanguageHighlightersTest {
                 "bicepparam" to BicepHighlighter,
                 "bicep" to BicepHighlighter,
                 "gql" to GraphQlHighlighter,
-                "tf" to HclHighlighter,
                 "toml" to TomlHighlighter,
             )
         for ((id, highlighter) in expected) assertSame(highlighter, registry.forLanguage(id), id)

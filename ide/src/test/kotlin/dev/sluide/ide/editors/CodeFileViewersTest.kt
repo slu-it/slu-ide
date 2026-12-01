@@ -4,6 +4,7 @@ import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.code.CodeFileViewer
+import dev.sluide.editors.hcl.TerraformFileViewer
 import dev.sluide.editors.jsonyaml.json.Json5FileViewer
 import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
 import dev.sluide.editors.kql.KqlFileViewer
@@ -61,7 +62,6 @@ import dev.sluide.fileviewers.languages.SingleFileComponentFileViewer
 import dev.sluide.fileviewers.languages.SqlFileViewer
 import dev.sluide.fileviewers.languages.SshConfigFileViewer
 import dev.sluide.fileviewers.languages.TclFileViewer
-import dev.sluide.fileviewers.languages.TerraformFileViewer
 import dev.sluide.fileviewers.languages.TomlFileViewer
 import dev.sluide.fileviewers.languages.TsxFileViewer
 import dev.sluide.fileviewers.languages.TypeScriptFileViewer
