@@ -9,9 +9,9 @@ import org.jsoup.nodes.Entities
  * carries what it uses.
  */
 internal object HtmlPage {
-    /** The text of [name], a resource of the module (`dev/sluide/previews`): the pages' stylesheets and scripts. */
-    fun resource(name: String): String =
-        checkNotNull(HtmlPage::class.java.getResource("/dev/sluide/previews/$name")) { "missing $name" }.readText()
+    /** The text of the classpath resource at [path] (absolute): the pages' stylesheets and scripts. */
+    fun resource(path: String): String =
+        checkNotNull(HtmlPage::class.java.getResource(path)) { "missing $path" }.readText()
 
     /** [text] escaped for HTML text and double-quoted attribute values. */
     fun escape(text: String): String {

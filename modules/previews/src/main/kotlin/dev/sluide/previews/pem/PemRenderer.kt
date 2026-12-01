@@ -63,9 +63,9 @@ internal object PemRenderer {
         val content: String,
     )
 
-    private val stylesheet = HtmlPage.resource("preview.css")
-    private val pemStylesheet = HtmlPage.resource("pem.css")
-    private val script = HtmlPage.resource("preview.js")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/preview.css")
+    private val pemStylesheet = HtmlPage.resource("/dev/sluide/previews/pem.css")
+    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
 
     /** The page for [text], with certificates' validity at [now]. */
     fun render(

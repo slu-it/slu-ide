@@ -23,8 +23,8 @@ internal val imageTypes =
  * at a fixed scale, a click switching between fitted and 100%.
  */
 internal object ImagePage {
-    private val stylesheet = HtmlPage.resource("image-page.css")
-    private val script = HtmlPage.resource("preview.js")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/image-page.css")
+    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
 
     fun render(
         bytes: ByteArray,

@@ -104,9 +104,9 @@ internal object CsvRenderer {
         return if (first.count { it == ';' } > first.count { it == ',' }) ';' else ','
     }
 
-    private val stylesheet = HtmlPage.resource("preview.css")
-    private val script = HtmlPage.resource("preview.js")
-    private val tableScript = HtmlPage.resource("csv-table.js")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/preview.css")
+    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
+    private val tableScript = HtmlPage.resource("/dev/sluide/previews/csv-table.js")
 
     /**
      * The table page of [text], parsed with [delimiter] and [quotes] as [parse] does. The first record is the header

@@ -2,12 +2,12 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.fileviewers.SyntaxHighlighter
 import dev.sluide.fileviewers.fenceLanguage
-import dev.sluide.previews.TextMarks
 import dev.sluide.previews.image.imageTypes
 import dev.sluide.previews.preview.FenceBlock
 import dev.sluide.previews.preview.FenceSessions
-import dev.sluide.previews.preview.HtmlPage
 import dev.sluide.previews.preview.LinkTarget
+import dev.sluide.previews.preview.PageAsset
+import dev.sluide.previews.preview.PreviewPage
 import dev.sluide.previews.preview.Vendor
 import dev.sluide.previews.preview.resolveLink
 import dev.sluide.previews.preview.writeHighlighted
@@ -104,9 +104,6 @@ internal object MarkdownRenderer {
             .preserveRelativeLinks(true)
 
     private val outputSettings = Document.OutputSettings().prettyPrint(false)
-
-    private val stylesheet = HtmlPage.resource("preview.css")
-    private val script = HtmlPage.resource("preview.js")
 
     /**
      * The preview page of [markdown], a file in [folder], with source offsets on its texts and text marks; its fences
@@ -210,12 +207,12 @@ internal object MarkdownRenderer {
     }
 
     /**
-     * The preview page around [body] (sanitised content): our stylesheet and script, and KaTeX or Mermaid if it has
-     * math or diagrams. A [standalone] page is for a browser, with its math typeset and its diagrams drawn already
-     * ([MarkdownHtmlExport]): its only script follows the reader's colour scheme and adds a button to switch it
-     * ([dark] is ignored), and it has KaTeX's stylesheet only if it has typeset math (`.math-rendered`). It has a
-     * [title] and [extraStyles] after all other styles. A page that is not [standalone] gets the script of `TextMarks`
-     * with [textMarks].
+     * The preview page around [body] (sanitised content) in the frame of [PreviewPage], with [assets] (what the fences
+     * of the page need) and KaTeX if it has math. A [standalone] page is for a browser, with its math typeset and its
+     * diagrams drawn already ([MarkdownHtmlExport]): its only script follows the reader's colour scheme and adds a
+     * button to switch it ([dark] is ignored), it takes only the stylesheets of [assets], and KaTeX's stylesheet only if
+     * it has typeset math (`.math-rendered`). It has a [title] and [extraStyles] after all other styles. A page that is
+     * not [standalone] gets the script of `TextMarks` with [textMarks].
      */
     fun page(
         body: Element,
@@ -224,24 +221,21 @@ internal object MarkdownRenderer {
         title: String? = null,
         extraStyles: List<String> = emptyList(),
         textMarks: Boolean = false,
+        assets: List<PageAsset> = emptyList(),
     ): String {
-        val classes = (if (standalone) listOf("standalone") else emptyList()) + body.classNames()
         if (standalone) {
-            val katex = if (body.selectFirst(".math-rendered") != null) listOf(Vendor.katexCss) else emptyList()
-            val styles = listOf(stylesheet) + katex + EXPORT_STYLESHEET + extraStyles
-            return HtmlPage.render(false, styles, listOf(THEME_SCRIPT), classes, title) { append(body.html()) }
+            val katex = if (body.selectFirst(".math-rendered") != null) listOf(Vendor.KATEX_STYLE) else emptyList()
+            return PreviewPage.standalone(
+                body,
+                assets + katex,
+                title,
+                listOf(EXPORT_STYLESHEET) + extraStyles,
+                THEME_SCRIPT,
+            )
         }
-        val math = body.selectFirst(".math") != null
-        val diagrams = body.selectFirst("pre.mermaid") != null
-        // Each library in a script of its own, then the call that starts it.
-        val scripts =
-            listOf(script) +
-                (if (math) listOf(Vendor.katexJs, "sluide.renderMath();") else emptyList()) +
-                (if (diagrams) listOf(Vendor.mermaidJs, "sluide.renderDiagrams();") else emptyList()) +
-                // After our script, which sets `window.sluide` anew.
-                (if (textMarks) listOf(TextMarks.SCRIPT) else emptyList())
-        val styles = (if (math) listOf(stylesheet, Vendor.katexCss) else listOf(stylesheet)) + extraStyles
-        return HtmlPage.render(dark, styles, scripts, classes, title) { append(body.html()) }
+        val math = if (body.selectFirst(".math") != null) listOf(Vendor.KATEX_STYLE, Vendor.KATEX) else emptyList()
+        val diagrams = if (body.selectFirst("pre.mermaid") != null) listOf(Vendor.MERMAID) else emptyList()
+        return PreviewPage.render(body, dark, math + diagrams + assets, textMarks, title, extraStyles)
     }
 
     /** A local image at [src] (relative to [folder] or `file:`) as a `data:` URI, or `null` to keep [src]. */

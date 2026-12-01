@@ -53,7 +53,7 @@ class FoldControlsUiTest {
             dark: Boolean,
             root: Path,
         ) = engine.loadContent(
-            HtmlPage.render(dark, emptyList(), listOf(HtmlPage.resource("preview.js"))) {
+            HtmlPage.render(dark, emptyList(), listOf(HtmlPage.resource("/dev/sluide/previews/preview.js"))) {
                 append("<details open><summary>a</summary><details open><summary>b</summary>x</details></details>")
                 append("<details open><summary>c</summary>y</details>")
             },

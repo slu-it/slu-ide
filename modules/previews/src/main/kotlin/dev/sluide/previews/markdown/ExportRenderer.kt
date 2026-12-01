@@ -223,7 +223,7 @@ internal class WebViewExportRenderer(
             diagrams: Boolean,
         ) = HtmlPage.render(
             dark = false,
-            styles = listOf(HtmlPage.resource("preview.css")),
+            styles = listOf(HtmlPage.resource("/dev/sluide/previews/preview.css")),
             scripts = exportLibraries(math, diagrams) + DRIVER,
         ) {}
 
