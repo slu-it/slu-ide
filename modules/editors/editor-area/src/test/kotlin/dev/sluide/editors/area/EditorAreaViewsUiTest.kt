@@ -1,13 +1,12 @@
 package dev.sluide.editors.area
 
+import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.fileviewers.env.EnvFileViewer
 import dev.sluide.previews.bicep.BicepFileViewer
-import dev.sluide.previews.image.ImageFileViewer
-import dev.sluide.previews.image.SvgFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.notebook.NotebookFileViewer
@@ -32,6 +31,7 @@ import java.net.URI
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
+import kotlin.io.path.extension
 import kotlin.io.path.name
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -263,7 +263,6 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                 robot,
                 listOf(
                     MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
-                    SvgFileViewer(),
                     NotebookFileViewer(TestHighlighters.registry, null),
                     MermaidFileViewer(TestHighlighters.registry),
                     BicepFileViewer(TestHighlighters.registry),
@@ -277,8 +276,6 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                 textFile("README.md", "# Title\n") to "CodeArea",
                 textFile("main.bicep", "param name string\n") to "CodeArea",
                 textFile("flow.mmd", "flowchart LR\n  A --> B\n") to WEB_VIEW,
-                textFile("icon.svg", """<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>""") to
-                    WEB_VIEW,
                 textFile("book.ipynb", """{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}""") to
                     WEB_VIEW,
             )
@@ -309,11 +306,11 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
     fun `renaming an image to another type gives its tab a new view, which takes the focus if the old one had it`(
         robot: FxRobot,
     ) {
-        val field = fieldAbove(robot, listOf(ImageFileViewer()))
+        val field = fieldAbove(robot, listOf(FakeImageViewer()))
         val png = png("image.png")
         robot.interact { field.requestFocus() }
         open(robot, png)
-        eventually(robot) { assertEquals(WEB_VIEW, stage.scene.focusOwner.javaClass.simpleName) }
+        eventually(robot) { assertEquals(FOCUSABLE, stage.scene.focusOwner.javaClass.simpleName) }
         val tab = checkNotNull(editor.editorTabs.find(png))
 
         // Renamed within its type while the focus is elsewhere: the same tab and view, the focus stays.
@@ -333,7 +330,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
         )
 
         robot.interact { editor.focusSelected() }
-        eventually(robot) { assertEquals(WEB_VIEW, stage.scene.focusOwner.javaClass.simpleName) }
+        eventually(robot) { assertEquals(FOCUSABLE, stage.scene.focusOwner.javaClass.simpleName) }
         val gif = dir.resolve("image.gif")
         move(robot, renamed, gif)
 
@@ -373,6 +370,38 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
         dir.resolve(name).also {
             ImageIO.write(BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB), "png", it.toFile())
         }
+}
+
+/** The class of the node [FakeImageView] shows, which takes the focus. */
+private const val FOCUSABLE = "FocusableNode"
+
+private class FocusableNode : Pane() {
+    init {
+        isFocusTraversable = true
+    }
+}
+
+/** Stands for an image viewer: png, gif and jpg files, a view that survives a rename only within its extension. */
+private class FakeImageViewer : ExtensionFileViewer {
+    override val fileExtensions = setOf("png", "gif", "jpg")
+
+    override fun canOpen(file: Path) = file.extension in fileExtensions
+
+    override fun open(file: Path): FileView = FakeImageView(file)
+}
+
+private class FakeImageView(
+    private var file: Path,
+) : FileView {
+    override val node: Node = FocusableNode()
+
+    override fun reload() {}
+
+    override fun moved(to: Path): Boolean {
+        if (to.extension != file.extension) return false
+        file = to
+        return true
+    }
 }
 
 /** The class of a web view, which the editor module does not see. */

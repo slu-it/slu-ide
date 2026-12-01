@@ -1,4 +1,4 @@
-package dev.sluide.previews.image
+package dev.sluide.editors.image
 
 import dev.sluide.editors.preview.HtmlPage
 import java.util.Base64
@@ -10,7 +10,7 @@ import java.util.Base64
  * at a fixed scale, a click switching between fitted and 100%.
  */
 internal object ImagePage {
-    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/image/image-page.css")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/editors/image/image-page.css")
     private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
 
     fun render(

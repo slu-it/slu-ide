@@ -1,4 +1,4 @@
-package dev.sluide.previews.image
+package dev.sluide.editors.image
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.preview.FileExport

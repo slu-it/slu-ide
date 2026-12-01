@@ -1,4 +1,4 @@
-package dev.sluide.previews.image
+package dev.sluide.editors.image
 
 import dev.sluide.imagelimits.ImageCheck
 import dev.sluide.imagelimits.ImageFormat

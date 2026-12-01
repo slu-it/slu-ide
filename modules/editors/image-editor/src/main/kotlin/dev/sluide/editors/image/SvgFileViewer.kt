@@ -1,4 +1,4 @@
-package dev.sluide.previews.image
+package dev.sluide.editors.image
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.preview.PngSize

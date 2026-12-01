@@ -5,7 +5,6 @@ import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.html.HtmlFileViewer
-import dev.sluide.previews.image.SvgFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.notebook.NotebookFileViewer
@@ -23,7 +22,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Which files the preview and image viewers accept. */
+/** Which files the preview viewers of this module accept. */
 class PreviewFileViewersTest {
     @TempDir
     lateinit var dir: Path
@@ -34,11 +33,9 @@ class PreviewFileViewersTest {
         dir.resolve(name).apply { writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x00, 0x01)) }
 
     @Test
-    fun `HTML and SVG previews open their text files`() {
+    fun `HTML previews open their text files`() {
         val names = listOf("index.html", "old.HTM", "page.xhtml", "icon.svg", "notes.txt", "pom.xml")
         assertEquals(listOf("index.html", "old.HTM", "page.xhtml"), names.filter { HtmlFileViewer().canOpen(text(it)) })
-        assertEquals(listOf("icon.svg"), names.filter { SvgFileViewer().canOpen(text(it)) })
-        assertFalse(SvgFileViewer().canOpen(binary("broken.svg")))
     }
 
     @Test
@@ -105,10 +102,6 @@ class PreviewFileViewersTest {
         assertEquals(
             listOf("HTML"),
             MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).newPreview().exports.map { it.label },
-        )
-        assertEquals(
-            listOf("PNG 100%", "PNG 200%", "PNG 300%", "PNG Custom…"),
-            SvgFileViewer().newPreview().exports.map { it.label },
         )
     }
 }

@@ -30,9 +30,6 @@ dependencies {
     implementation(project(":modules:github-actions"))
     // Deliberate module dependency: the source side of a preview knows the comment syntax of a file (CommentSyntax).
     implementation(project(":modules:text-editing"))
-    // Deliberate module dependency: the image viewer checks an image's size from its header before it renders it, so
-    // that a decompression bomb cannot fill the heap (ADR 0175).
-    implementation(project(":modules:image-limits"))
     // Deliberate module dependency: the PlantUML preview, the Markdown and notebook fences and the exports draw with
     // the engine's PlantUml.render (ADR 0193); both are in the editor family.
     implementation(project(":modules:plantuml"))
@@ -46,8 +43,6 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
-    // Hand-built image files and bomb headers (TestImages).
-    testImplementation(testFixtures(project(":modules:image-limits")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
     // The tests read the source's RichTextFX area (SourceArea.kt).
@@ -57,6 +52,11 @@ dependencies {
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // Test-only dependency: the JSON and YAML viewers are the samples of the preview zoom and context menu tests.
     testImplementation(project(":modules:editors:json-yaml-editor"))
+    // Test-only dependency: the image and SVG viewers are samples of the zoom and export tests (a transition edge; it
+    // goes when those tests move to editor-preview with a fixture viewer).
+    testImplementation(project(":modules:editors:image-editor"))
+    // imageZoom and imageWebView: the zoom tests reach the image view's zoom controls and web view through them.
+    testImplementation(testFixtures(project(":modules:editors:image-editor")))
     // SourceArea, KeyPresses, MouseEvents, ZoomEvents and FakeFenceRenderer from the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }

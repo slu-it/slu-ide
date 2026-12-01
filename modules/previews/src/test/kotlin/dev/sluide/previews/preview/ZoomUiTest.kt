@@ -1,7 +1,12 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.zoom.ZoomSteps
+import dev.sluide.editors.image.ImageFileViewer
+import dev.sluide.editors.image.SvgFileViewer
+import dev.sluide.editors.image.imageWebView
+import dev.sluide.editors.image.imageZoom
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.keyPress
@@ -10,9 +15,6 @@ import dev.sluide.editors.preview.press
 import dev.sluide.editors.preview.scrollEvent
 import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.image.ImageFileView
-import dev.sluide.previews.image.ImageFileViewer
-import dev.sluide.previews.image.SvgFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
 import javafx.concurrent.Worker
 import javafx.event.Event
@@ -110,10 +112,10 @@ class ZoomUiTest {
         robot: FxRobot,
         width: Int,
         height: Int,
-    ): ImageFileView {
-        val view = fx { ImageFileViewer().open(png("image.png", width, height)) as ImageFileView }
+    ): FileView {
+        val view = fx { ImageFileViewer().open(png("image.png", width, height)) }
         robot.interact { container.children.setAll(view.node) }
-        awaitLoaded(view.webView)
+        awaitLoaded(view.imageWebView)
         return view
     }
 
@@ -141,14 +143,14 @@ class ZoomUiTest {
     }
 
     private fun key(
-        view: ImageFileView,
+        view: FileView,
         code: KeyCode,
         shortcut: Boolean = true,
-    ) = fire(view.webView, keyPress(code, shortcut = shortcut))
+    ) = fire(view.imageWebView, keyPress(code, shortcut = shortcut))
 
-    private fun ImageFileView.state() = fx { zoom.scale to zoom.fit }
+    private fun FileView.state() = fx { imageZoom.scale to imageZoom.fit }
 
-    private fun ImageFileView.scale() = fx { zoom.scale }
+    private fun FileView.scale() = fx { imageZoom.scale }
 
     @Test
     fun `Shortcut with plus, equals and numpad plus zooms in, with minus and numpad minus out, and consumes the key`(
@@ -159,14 +161,14 @@ class ZoomUiTest {
             assertTrue(key(view, KeyCode.DIGIT0), "100% consumed")
             assertTrue(key(view, code), "$code consumed")
             assertEquals(1.25, view.scale(), "$code")
-            assertEquals(500.0, view.webView.imageWidth(), "$code")
-            assertFalse(fx { view.zoom.fit }, "$code")
+            assertEquals(500.0, view.imageWebView.imageWidth(), "$code")
+            assertFalse(fx { view.imageZoom.fit }, "$code")
         }
         for (code in listOf(KeyCode.MINUS, KeyCode.SUBTRACT)) {
             assertTrue(key(view, KeyCode.DIGIT0))
             assertTrue(key(view, code), "$code consumed")
             assertEquals(0.75, view.scale(), "$code")
-            assertEquals(300.0, view.webView.imageWidth(), "$code")
+            assertEquals(300.0, view.imageWebView.imageWidth(), "$code")
         }
     }
 
@@ -193,15 +195,15 @@ class ZoomUiTest {
             assertTrue(key(view, KeyCode.EQUALS))
             assertTrue(key(view, code), "$code consumed")
             assertEquals(1.0, view.scale(), "$code")
-            assertEquals(2000.0, view.webView.imageWidth(), "$code")
-            assertFalse(fx { view.zoom.fit })
+            assertEquals(2000.0, view.imageWebView.imageWidth(), "$code")
+            assertFalse(fx { view.imageZoom.fit })
         }
         for (code in listOf(KeyCode.DIGIT9, KeyCode.NUMPAD9)) {
             assertTrue(key(view, KeyCode.DIGIT0))
             assertTrue(key(view, code), "$code consumed")
             assertEquals(fitted, view.scale(), 1e-9, "$code")
-            assertTrue(view.webView.imageWidth() < 600, "$code")
-            assertTrue(fx { view.zoom.fit && view.zoom.fitButton?.isSelected == true }, "$code")
+            assertTrue(view.imageWebView.imageWidth() < 600, "$code")
+            assertTrue(fx { view.imageZoom.fit && view.imageZoom.fitButton?.isSelected == true }, "$code")
         }
     }
 
@@ -248,47 +250,47 @@ class ZoomUiTest {
     @Test
     fun `Shortcut with the wheel zooms in and out around the pointer and consumes the event`(robot: FxRobot) {
         val view = showImage(robot, 400, 200)
-        assertTrue(fire(view.webView, scrollEvent(40.0, shortcut = true)), "consumed")
+        assertTrue(fire(view.imageWebView, scrollEvent(40.0, shortcut = true)), "consumed")
         assertEquals(1.1, view.scale(), 1e-6)
-        assertEquals(440.0, view.webView.imageWidth(), 0.5)
-        assertFalse(fx { view.zoom.fit })
+        assertEquals(440.0, view.imageWebView.imageWidth(), 0.5)
+        assertFalse(fx { view.imageZoom.fit })
 
-        assertTrue(fire(view.webView, scrollEvent(-40.0, shortcut = true)), "consumed")
-        assertTrue(fire(view.webView, scrollEvent(-40.0, shortcut = true)), "consumed")
+        assertTrue(fire(view.imageWebView, scrollEvent(-40.0, shortcut = true)), "consumed")
+        assertTrue(fire(view.imageWebView, scrollEvent(-40.0, shortcut = true)), "consumed")
         assertEquals(1 / 1.1, view.scale(), 1e-6)
         assertTrue(view.scale() < 1.0)
-        assertEquals("91%", fx { view.zoom.level.text })
+        assertEquals("91%", fx { view.imageZoom.level.text })
     }
 
     @Test
     fun `pinching zooms by the zoom factor of the event`(robot: FxRobot) {
         val view = showImage(robot, 400, 200)
-        assertTrue(fire(view.webView, pinchEvent(1.5)), "consumed")
+        assertTrue(fire(view.imageWebView, pinchEvent(1.5)), "consumed")
         assertEquals(1.5, view.scale(), 1e-6)
-        assertEquals(600.0, view.webView.imageWidth(), 0.5)
-        assertFalse(fx { view.zoom.fit })
+        assertEquals(600.0, view.imageWebView.imageWidth(), 0.5)
+        assertFalse(fx { view.imageZoom.fit })
 
-        assertTrue(fire(view.webView, pinchEvent(0.5)))
+        assertTrue(fire(view.imageWebView, pinchEvent(0.5)))
         assertEquals(0.75, view.scale(), 1e-6)
-        assertEquals(300.0, view.webView.imageWidth(), 0.5)
+        assertEquals(300.0, view.imageWebView.imageWidth(), 0.5)
     }
 
     /** The image pixel under [point] (web view coordinates, the page's viewport). */
-    private fun ImageFileView.pixelUnder(point: Point2D): Point2D {
+    private fun FileView.pixelUnder(point: Point2D): Point2D {
         val box = "document.querySelector('img').getBoundingClientRect()"
-        val left = webView.number("$box.left")
-        val top = webView.number("$box.top")
-        val scale = webView.number("$box.width") / 2000
+        val left = imageWebView.number("$box.left")
+        val top = imageWebView.number("$box.top")
+        val scale = imageWebView.number("$box.width") / 2000
         return Point2D((point.x - left) / scale, (point.y - top) / scale)
     }
 
     @Test
     fun `the wheel and pinching keep the point under the pointer in place`(robot: FxRobot) {
         val view = showImage(robot, 2000, 1500)
-        robot.interact { view.zoom.actualSizeButton.fire() }
-        view.webView.script("window.scrollTo(300, 200)")
+        robot.interact { view.imageZoom.actualSizeButton.fire() }
+        view.imageWebView.script("window.scrollTo(300, 200)")
         // The events are at (100, 100) in the scene, which is below the toolbar in the web view.
-        val pointer = fx { view.webView.sceneToLocal(100.0, 100.0) }
+        val pointer = fx { view.imageWebView.sceneToLocal(100.0, 100.0) }
         val start = view.pixelUnder(pointer)
         assertTrue(start.x > 300 && start.y > 200, "scrolled: $start")
 
@@ -302,12 +304,12 @@ class ZoomUiTest {
         )) {
             val scale = view.scale()
             val pixel = view.pixelUnder(pointer)
-            assertTrue(fire(view.webView, event))
+            assertTrue(fire(view.imageWebView, event))
             assertTrue(abs(view.scale() - scale) > 0.01, "zoomed from $scale")
             val now = view.pixelUnder(pointer)
             val at =
-                "at ${view.scale()} from $scale, scrolled to ${view.webView.number("window.scrollX")}, " +
-                    "${view.webView.number("window.scrollY")}, pointer $pointer"
+                "at ${view.scale()} from $scale, scrolled to ${view.imageWebView.number("window.scrollX")}, " +
+                    "${view.imageWebView.number("window.scrollY")}, pointer $pointer"
             assertEquals(pixel.x, now.x, 2.0, "x $at")
             assertEquals(pixel.y, now.y, 2.0, "y $at")
         }
@@ -369,42 +371,42 @@ class ZoomUiTest {
     @Test
     fun `zooming in stops at 1600 percent and zooming out at 10 percent`(robot: FxRobot) {
         val view = showImage(robot, 400, 200)
-        repeat(25) { robot.interact { view.zoom.zoomInButton.fire() } }
-        assertEquals("1600%", fx { view.zoom.level.text })
+        repeat(25) { robot.interact { view.imageZoom.zoomInButton.fire() } }
+        assertEquals("1600%", fx { view.imageZoom.level.text })
         assertEquals(16.0, view.scale())
-        assertEquals(6400.0, view.webView.imageWidth(), 0.5)
+        assertEquals(6400.0, view.imageWebView.imageWidth(), 0.5)
 
-        repeat(30) { robot.interact { view.zoom.zoomOutButton.fire() } }
-        assertEquals("10%", fx { view.zoom.level.text })
+        repeat(30) { robot.interact { view.imageZoom.zoomOutButton.fire() } }
+        assertEquals("10%", fx { view.imageZoom.level.text })
         assertEquals(0.1, view.scale())
-        assertEquals(40.0, view.webView.imageWidth(), 0.5)
+        assertEquals(40.0, view.imageWebView.imageWidth(), 0.5)
 
         // The wheel and pinching stop there as well.
-        repeat(5) { fire(view.webView, pinchEvent(0.5)) }
-        assertEquals("10%", fx { view.zoom.level.text })
-        assertEquals(40.0, view.webView.imageWidth(), 0.5)
-        repeat(10) { fire(view.webView, pinchEvent(4.0)) }
-        assertEquals("1600%", fx { view.zoom.level.text })
-        assertEquals(6400.0, view.webView.imageWidth(), 0.5)
+        repeat(5) { fire(view.imageWebView, pinchEvent(0.5)) }
+        assertEquals("10%", fx { view.imageZoom.level.text })
+        assertEquals(40.0, view.imageWebView.imageWidth(), 0.5)
+        repeat(10) { fire(view.imageWebView, pinchEvent(4.0)) }
+        assertEquals("1600%", fx { view.imageZoom.level.text })
+        assertEquals(6400.0, view.imageWebView.imageWidth(), 0.5)
     }
 
     @Test
     fun `Fit never enlarges a small image`(robot: FxRobot) {
         val view = showImage(robot, 100, 50)
-        assertEquals(100.0, view.webView.imageWidth())
-        robot.interact { view.zoom.zoomInButton.fire() }
-        assertEquals(125.0, view.webView.imageWidth())
-        robot.interact { checkNotNull(view.zoom.fitButton).fire() }
-        assertEquals(100.0, view.webView.imageWidth())
+        assertEquals(100.0, view.imageWebView.imageWidth())
+        robot.interact { view.imageZoom.zoomInButton.fire() }
+        assertEquals(125.0, view.imageWebView.imageWidth())
+        robot.interact { checkNotNull(view.imageZoom.fitButton).fire() }
+        assertEquals(100.0, view.imageWebView.imageWidth())
         assertEquals(1.0, view.scale())
-        assertEquals("100%", fx { view.zoom.level.text })
-        assertTrue(fx { view.zoom.fit && view.zoom.fitButton?.isSelected == true })
+        assertEquals("100%", fx { view.imageZoom.level.text })
+        assertTrue(fx { view.imageZoom.fit && view.imageZoom.fitButton?.isSelected == true })
 
         robot.interact { stage.width = 1000.0 }
         // An enlarging relayout would come after the resize through the page; nothing marks that none follows.
         WaitForAsyncUtils.sleep(200, TimeUnit.MILLISECONDS)
         WaitForAsyncUtils.waitForFxEvents()
-        assertEquals(100.0, view.webView.imageWidth(), "a bigger view does not enlarge it")
+        assertEquals(100.0, view.imageWebView.imageWidth(), "a bigger view does not enlarge it")
         assertEquals(1.0, view.scale())
     }
 
@@ -413,76 +415,76 @@ class ZoomUiTest {
         val view = showImage(robot, 3000, 2000)
         val small = view.scale()
         assertTrue(small < 0.2, "fitted: $small")
-        assertTrue(fx { view.zoom.fit })
+        assertTrue(fx { view.imageZoom.fit })
 
         robot.interact { stage.width = 1000.0 }
         robot.interact { stage.height = 800.0 }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { view.scale() > small * 1.2 }
         val bigger = view.scale()
         assertTrue(bigger < 1.0, "still below 100%: $bigger")
-        assertTrue(fx { view.zoom.fit && view.zoom.fitButton?.isSelected == true })
-        assertEquals(ZoomSteps.label(bigger), fx { view.zoom.level.text })
-        assertEquals(3000 * bigger, view.webView.imageWidth(), 1.0)
+        assertTrue(fx { view.imageZoom.fit && view.imageZoom.fitButton?.isSelected == true })
+        assertEquals(ZoomSteps.label(bigger), fx { view.imageZoom.level.text })
+        assertEquals(3000 * bigger, view.imageWebView.imageWidth(), 1.0)
 
         robot.interact { stage.width = 500.0 }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { view.scale() < bigger * 0.9 }
-        assertTrue(fx { view.zoom.fit })
+        assertTrue(fx { view.imageZoom.fit })
 
         // A manual zoom stays where it is, however the view is resized.
-        robot.interact { view.zoom.zoomInButton.fire() }
+        robot.interact { view.imageZoom.zoomInButton.fire() }
         val manual = view.scale()
-        assertFalse(fx { view.zoom.fit })
-        val width = view.webView.imageWidth()
+        assertFalse(fx { view.imageZoom.fit })
+        val width = view.imageWebView.imageWidth()
         robot.interact { stage.width = 900.0 }
         robot.interact { stage.height = 500.0 }
         // A rescale of the zoomed image would come after the resize through the page; nothing marks its absence.
         WaitForAsyncUtils.sleep(200, TimeUnit.MILLISECONDS)
         WaitForAsyncUtils.waitForFxEvents()
         assertEquals(manual, view.scale())
-        assertEquals(width, view.webView.imageWidth(), 0.5)
-        assertFalse(fx { view.zoom.fit })
+        assertEquals(width, view.imageWebView.imageWidth(), 0.5)
+        assertFalse(fx { view.imageZoom.fit })
     }
 
     @Test
     fun `clicking Fit while fitted keeps it selected and fitted`(robot: FxRobot) {
         val view = showImage(robot, 2000, 100)
-        val fitted = view.webView.imageWidth()
+        val fitted = view.imageWebView.imageWidth()
         assertTrue(fitted < 600)
-        robot.interact { checkNotNull(view.zoom.fitButton).fire() }
-        assertTrue(fx { view.zoom.fitButton?.isSelected == true }, "still selected")
-        assertTrue(fx { view.zoom.fit })
-        assertEquals(fitted, view.webView.imageWidth(), 0.5)
-        assertEquals(true, view.webView.script("document.body.classList.contains('fitted')"))
+        robot.interact { checkNotNull(view.imageZoom.fitButton).fire() }
+        assertTrue(fx { view.imageZoom.fitButton?.isSelected == true }, "still selected")
+        assertTrue(fx { view.imageZoom.fit })
+        assertEquals(fitted, view.imageWebView.imageWidth(), 0.5)
+        assertEquals(true, view.imageWebView.script("document.body.classList.contains('fitted')"))
     }
 
     @Test
     fun `a click from a fixed scale other than 100 percent goes back to fit`(robot: FxRobot) {
         val view = showImage(robot, 2000, 100)
-        val fitted = view.webView.imageWidth()
-        robot.interact { view.zoom.actualSizeButton.fire() }
-        robot.interact { view.zoom.zoomInButton.fire() }
-        assertEquals("125%", fx { view.zoom.level.text })
-        assertEquals(2500.0, view.webView.imageWidth(), 0.5)
+        val fitted = view.imageWebView.imageWidth()
+        robot.interact { view.imageZoom.actualSizeButton.fire() }
+        robot.interact { view.imageZoom.zoomInButton.fire() }
+        assertEquals("125%", fx { view.imageZoom.level.text })
+        assertEquals(2500.0, view.imageWebView.imageWidth(), 0.5)
 
-        view.webView.script("document.body.click()")
-        assertTrue(fx { view.zoom.fit && view.zoom.fitButton?.isSelected == true })
-        assertEquals(fitted, view.webView.imageWidth(), 0.5)
+        view.imageWebView.script("document.body.click()")
+        assertTrue(fx { view.imageZoom.fit && view.imageZoom.fitButton?.isSelected == true })
+        assertEquals(fitted, view.imageWebView.imageWidth(), 0.5)
 
-        robot.interact { view.zoom.zoomOutButton.fire() }
-        assertFalse(fx { view.zoom.fit })
-        view.webView.script("document.body.click()")
-        assertTrue(fx { view.zoom.fit })
-        assertEquals(fitted, view.webView.imageWidth(), 0.5)
+        robot.interact { view.imageZoom.zoomOutButton.fire() }
+        assertFalse(fx { view.imageZoom.fit })
+        view.imageWebView.script("document.body.click()")
+        assertTrue(fx { view.imageZoom.fit })
+        assertEquals(fitted, view.imageWebView.imageWidth(), 0.5)
     }
 
     @Test
     fun `a zoomed image scrolls to every edge`(robot: FxRobot) {
         val view = showImage(robot, 400, 200)
-        robot.interact { view.zoom.actualSizeButton.fire() }
-        repeat(5) { robot.interact { view.zoom.zoomInButton.fire() } }
-        assertEquals("400%", fx { view.zoom.level.text })
-        assertEquals(1600.0, view.webView.imageWidth(), 0.5)
-        val web = view.webView
+        robot.interact { view.imageZoom.actualSizeButton.fire() }
+        repeat(5) { robot.interact { view.imageZoom.zoomInButton.fire() } }
+        assertEquals("400%", fx { view.imageZoom.level.text })
+        assertEquals(1600.0, view.imageWebView.imageWidth(), 0.5)
+        val web = view.imageWebView
         val maxX = web.number("document.documentElement.scrollWidth - window.innerWidth")
         val maxY = web.number("document.documentElement.scrollHeight - window.innerHeight")
         assertTrue(maxX > 0 && maxY > 0, "the page is larger than the view: $maxX x $maxY")
@@ -520,15 +522,15 @@ class ZoomUiTest {
     fun `an image view asked for the focus before it is shown takes it once it is, and the zoom keys work at once`(
         robot: FxRobot,
     ) {
-        val view = fx { ImageFileViewer().open(png("image.png", 400, 200)) as ImageFileView }
+        val view = fx { ImageFileViewer().open(png("image.png", 400, 200)) }
         robot.interact {
             view.focus()
             container.children.setAll(view.node)
         }
-        awaitLoaded(view.webView)
+        awaitLoaded(view.imageWebView)
         WaitForAsyncUtils.waitForFxEvents()
 
-        assertSame(view.webView, fx { container.scene.focusOwner })
+        assertSame(view.imageWebView, fx { container.scene.focusOwner })
         assertEquals(1.0, view.scale())
         robot.interact { Event.fireEvent(container.scene.focusOwner, keyPress(KeyCode.EQUALS)) }
         assertEquals(1.25, view.scale())
@@ -546,13 +548,13 @@ class ZoomUiTest {
         assertSame(other, fx { container.scene.focusOwner }, "not on its own")
 
         robot.interact { view.focus() }
-        assertSame(view.webView, fx { container.scene.focusOwner })
+        assertSame(view.imageWebView, fx { container.scene.focusOwner })
     }
 
     @Test
     fun `an image view that is disposed before it gets its scene does not take the focus`(robot: FxRobot) {
         val file = png("late.png", 40, 40)
-        val view = fx { ImageFileViewer().open(file) as ImageFileView }
+        val view = fx { ImageFileViewer().open(file) }
         val other = TextField()
         robot.interact { container.children.setAll(other) }
         robot.interact { other.requestFocus() }
@@ -570,7 +572,7 @@ class ZoomUiTest {
         // Inherited like the editor font in the app: the width has to follow the label's font.
         fx { container.style = "-fx-font-size: 24px" }
         val view = showImage(robot, 400, 200)
-        val zoom = view.zoom
+        val zoom = view.imageZoom
         robot.interact { container.applyCss() }
 
         fun measure() =

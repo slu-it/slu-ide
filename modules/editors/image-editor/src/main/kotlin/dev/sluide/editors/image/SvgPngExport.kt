@@ -1,4 +1,4 @@
-package dev.sluide.previews.image
+package dev.sluide.editors.image
 
 import dev.sluide.editors.preview.FileExport
 import dev.sluide.editors.preview.PngSize
