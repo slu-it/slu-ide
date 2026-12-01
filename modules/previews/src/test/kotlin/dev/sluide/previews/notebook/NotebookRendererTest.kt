@@ -3,22 +3,17 @@ package dev.sluide.previews.notebook
 import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.editors.preview.text
-import dev.sluide.plantuml.Diagram
-import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MathAssets
 import dev.sluide.previews.markdown.MermaidAssets
-import dev.sluide.previews.plantuml.PlantUmlHtml
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -272,47 +267,6 @@ class NotebookRendererTest {
         assertEquals(0, output.children().size)
     }
 
-    /** Two cells with PlantUML fences after a code cell: the second fence's third line has an error. */
-    private val fences =
-        """{"cells":[{"cell_type":"code","source":"x","outputs":[]},
-        {"cell_type":"markdown","source":["Intro\n","\n","```plantuml\n","A -> B\n","```"]},
-        {"cell_type":"markdown","source":"```puml\nA -> B\nB -> A\nbad\n```\n"}]}"""
-
-    @Test
-    fun `PlantUML fences in Markdown cells are drawn in the cell's lines, an error names the cell and its line`() {
-        val asked = mutableListOf<Pair<String, Int>>()
-        val page =
-            Jsoup.parse(
-                NotebookRenderer.render(
-                    fences,
-                    dir,
-                    TestHighlighters.lookup,
-                    dark = false,
-                    TestFences.markdown(
-                        TestFences.plantUml { source, firstLine ->
-                            asked += source to firstLine
-                            // As the engine counts: the line of the source's position from firstLine on.
-                            val bad = source.lines().indexOf("bad")
-                            val diagram =
-                                if (bad <
-                                    0
-                                ) {
-                                    Diagram.Drawn("<svg/>", "<svg/>")
-                                } else {
-                                    Diagram.Failed("Syntax?", firstLine + bad)
-                                }
-                            Rendering(listOf(diagram), false)
-                        },
-                    ),
-                ),
-            )
-
-        assertEquals(2, asked.size)
-        assertEquals(listOf("2", "0"), page.select(".cell.markdown div.plantuml").map { it.attr("data-line") })
-        assertEquals(1, page.select(".cell.markdown img.plantuml-light").size)
-        assertEquals("Cell 3, line 4: Syntax?", page.selectFirst("pre.plantuml-error")?.text())
-    }
-
     @Test
     fun `each view's preview highlights code cells and a Markdown cell's fenced code through the registry`() {
         val preview =
@@ -332,98 +286,28 @@ class NotebookRendererTest {
     }
 
     @Test
-    fun `each view's preview draws PlantUML fences and renders again when a drawing arrives, until detached`() {
-        val viewer = NotebookFileViewer(TestHighlighters.registry, TestFences.rendering())
-        assertNotSame(viewer.newPreview(), viewer.newPreview())
-        val requests = mutableListOf<CompletableFuture<Rendering>>()
-        val fxQueue = ArrayDeque<Runnable>()
-        var rerenders = 0
+    fun `a page that breaks after a fence still lets the session insert, so that no placeholder is left behind`() {
+        val fake = FakeFenceRenderer()
+        val broken =
+            """{"cells":[{"cell_type":"markdown","source":"```fake\nA\n```"},{"cell_type":"code","source":["x",{}]}]}"""
 
-        fun preview() =
-            NotebookPreview(
-                TestFences.rendering(
-                    TestFences.with { _, _ ->
-                        CompletableFuture<Rendering>().also {
-                            requests += it
-                        }
-                    },
-                ),
+        val html =
+            NotebookRenderer.render(
+                broken,
+                dir,
                 TestHighlighters.lookup,
-                fxQueue::addLast,
-            ).apply { attach({ rerenders++ }) { null } }
-
-        fun arrive() {
-            requests.forEach { it.complete(Rendering(listOf(Diagram.Drawn("<svg/>", "<svg/>")), false)) }
-            while (fxQueue.isNotEmpty()) fxQueue.removeFirst().run()
-        }
-        val preview = preview()
-
-        val drawing = Jsoup.parse(preview.page(fences, dir, dark = false))
-        assertEquals(PlantUmlHtml.DRAWING, drawing.selectFirst(".cell.markdown p.diagram-note")?.text())
-        arrive()
-        assertEquals(1, rerenders)
-        assertEquals(2, Jsoup.parse(preview.page(fences, dir, dark = false)).select("div.plantuml").size)
-        assertEquals(2, requests.size)
-
-        val detached = preview()
-        detached.page(fences, dir, dark = false)
-        detached.detach()
-        arrive()
-        assertEquals(1, rerenders, "no rerender after detach")
-    }
-
-    @Test
-    fun `a page that breaks after a fence leaves no placeholder behind, an edited fence keeps its drawing`() {
-        val drawn = "@startuml\nA->B\n@enduml\n"
-        val diagrams =
-            TestFences.markdown(
-                TestFences.plantUml { source, _ ->
-                    if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
-                },
+                dark = false,
+                TestFences.markdown(fake.registry().sessions({}, Runnable::run)),
             )
 
-        fun render(
-            fence: String,
-            more: String = "",
-        ) = NotebookRenderer.render(
-            """{"cells":[{"cell_type":"markdown","source":"```plantuml\n$fence\n```"}$more]}""",
-            dir,
-            TestHighlighters.lookup,
-            dark = false,
-            diagrams,
+        assertTrue("Not a valid notebook" in html)
+        assertEquals(
+            1,
+            fake.sessions
+                .single()
+                .inserted.size,
+            "inserted once, into the page as it was when it broke",
         )
-        render("A->B")
-        // The code cell's source holds an object, which fails the page after the fence's placeholder was written.
-        assertTrue("Not a valid notebook" in render("A->B", """,{"cell_type":"code","source":["x",{}]}"""))
-
-        val page = Jsoup.parse(render("A->B : edited"))
-
-        assertEquals(1, page.select("img.plantuml-light").size)
-    }
-
-    @Test
-    fun `an edited fence in a later cell shows its previous drawing, numbered across the page`() {
-        val drawn = "@startuml\nA -> B\n@enduml\n"
-        val diagrams =
-            TestFences.markdown(
-                TestFences.plantUml { source, _ ->
-                    if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
-                },
-            )
-
-        fun cells(second: String) =
-            """{"cells":[{"cell_type":"markdown","source":"```plantuml\nC -> D\n```"},""" +
-                """{"cell_type":"code","source":"x","outputs":[]},""" +
-                """{"cell_type":"markdown","source":"```plantuml\n$second\n```"}]}"""
-        NotebookRenderer.render(cells("A -> B"), dir, TestHighlighters.lookup, dark = false, diagrams)
-
-        val page =
-            Jsoup.parse(
-                NotebookRenderer.render(cells("A -> B : edited"), dir, TestHighlighters.lookup, dark = false, diagrams),
-            )
-
-        val shown = page.select(".cell.markdown").map { it.select("img.plantuml-light").size }
-        assertEquals(listOf(0, 1), shown)
     }
 
     @Test

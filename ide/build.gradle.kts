@@ -40,7 +40,6 @@ dependencies {
     implementation(project(":modules:editors:graphql-editor"))
     // The TOML viewer and highlighter, found by component scan (ADR 0203).
     implementation(project(":modules:editors:toml-editor"))
-    // The image and SVG viewers: found by component scan (ADR 0203).
     // The image, SVG and HTML viewers: found by component scan (ADR 0203).
     implementation(project(":modules:editors:image-editor"))
     implementation(project(":modules:editors:html-editor"))
@@ -51,6 +50,11 @@ dependencies {
     // TypeScriptUpdates) and Settings → Languages → TypeScript are found by component scan; the page opens release
     // notes in the system browser (ADR 0159).
     implementation(project(":modules:editors:typescript-editor"))
+    // The PlantUML editor and preview, the PlantUML fence renderer of Markdown and notebooks, and the PlantUML engine:
+    // beans found by component scan (ADR 0203).
+    implementation(project(":modules:editors:plantuml-editor"))
+    // The PlantUML fence tests draw with a fake engine (FakeDrawing, fakePlantUmlFenceRenderer).
+    testImplementation(testFixtures(project(":modules:editors:plantuml-editor")))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.

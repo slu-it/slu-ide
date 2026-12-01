@@ -1,13 +1,11 @@
 package dev.sluide.previews.preview
 
-import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.notebook.NotebookFileViewer
-import dev.sluide.previews.plantuml.PlantUmlFileViewer
 import dev.sluide.previews.workflow.WorkflowFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -17,8 +15,6 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotSame
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Which files the preview viewers of this module accept. */
@@ -41,20 +37,6 @@ class PreviewFileViewersTest {
             },
         )
         assertFalse(MermaidFileViewer(TestHighlighters.registry).canOpen(binary("broken.mmd")))
-    }
-
-    @Test
-    fun `PlantUML files open in Split with a zooming preview of their own per view`() {
-        val viewer = PlantUmlFileViewer(TestHighlighters.registry)
-        val names = listOf("seq.puml", "Class.PLANTUML", "a.pu", "lib.iuml", "seq.puml.txt", "a.md", "puml")
-
-        assertEquals(names.take(4), names.filter { viewer.canOpen(text(it)) })
-        assertFalse(viewer.canOpen(binary("broken.puml")))
-        assertSame(TestHighlighters.registry.forLanguage("plantuml"), viewer.sourceHighlighter)
-        val preview = viewer.newPreview()
-        assertNotSame(preview, viewer.newPreview(), "a preview per view")
-        assertEquals(PreviewMode.SPLIT, preview.defaultMode)
-        assertTrue(preview.zooms)
     }
 
     @Test

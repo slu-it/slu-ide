@@ -1,17 +1,13 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.text
-import dev.sluide.plantuml.Diagram
-import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.plantuml.PlantUmlHtml
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
 import java.nio.file.Path
-import java.util.Base64
-import java.util.concurrent.CompletableFuture
 import kotlin.io.path.Path
 import kotlin.io.path.readText
 import kotlin.io.path.writeBytes
@@ -63,34 +59,10 @@ class MarkdownHtmlExportTest {
             }
         }
 
-    /** What the fake PlantUML engine was asked for: each source with its first line. */
-    private val drawn = mutableListOf<Pair<String, Int>>()
-
-    /**
-     * Draws a PlantUML source on another thread, as the engine does: as SVGs naming the variant, or with an error in
-     * the line after the first if it says `bad`, or given up without a line (the engine's watchdog) if it says `slow`;
-     * without an `@end…` line no diagram at all, as PlantUML makes no block of an unclosed one.
-     */
-    private val plantUml = { source: String, firstLine: Int ->
-        drawn += source to firstLine
-        CompletableFuture.supplyAsync {
-            if (source.lines().none { it.startsWith("@end") }) return@supplyAsync Rendering(emptyList(), false)
-            val diagram =
-                if ("bad" in source) {
-                    Diagram.Failed("Syntax <error>", firstLine + 1)
-                } else if ("slow" in source) {
-                    Diagram.Failed("Drawing took longer than 20 s", null)
-                } else {
-                    Diagram.Drawn("<svg>light</svg>", "<svg>dark</svg>")
-                }
-            Rendering(listOf(diagram), false)
-        }
-    }
-
     private fun export(images: Map<String, FetchedImage> = emptyMap()) =
         MarkdownHtmlExport(
             TestHighlighters.lookup,
-            TestFences.with(drawer, plantUml),
+            TestFences.with(drawer),
             {
                 fetched += it
                 images[it.toString()]
@@ -275,52 +247,16 @@ class MarkdownHtmlExportTest {
     }
 
     @Test
-    fun `PlantUML fences are drawn in both variants, which the page's theme switches, and reference nothing`() {
-        val page = page("# Notes\n\n```plantuml\nA -> B\n```\n")
+    fun `fences of a renderer are drawn by its session for the page, which reports their problems`() {
+        val fake = FakeFenceRenderer()
 
-        assertEquals(listOf("@startuml\nA -> B\n@enduml\n"), drawn.map { it.first })
-        val doc = Jsoup.parse(page.html)
-        val images = doc.select("div.plantuml[data-line=2] img")
-        assertEquals(listOf("plantuml-light", "plantuml-dark"), images.map { it.className() })
-        assertEquals(
-            listOf("<svg>light</svg>", "<svg>dark</svg>"),
-            images.map { String(Base64.getDecoder().decode(it.attr("src").substringAfter("base64,"))) },
-        )
-        assertTrue(doc.select("[src]:not([src^=data:]), link, [href^=http]").isEmpty())
-        assertTrue("body.dark .plantuml-diagram img.plantuml-light" in doc.select("style").html())
-        assertEquals(emptyList(), page.problems)
-    }
-
-    @Test
-    fun `the export draws PlantUML fences with the app's engine`() {
         val page =
-            MarkdownHtmlExport(TestHighlighters.lookup, TestFences.registry, {
-                null
-            }, typesetter).render(dir.resolve("notes.md"), "```plantuml\nA -> B\n```\n")
+            MarkdownHtmlExport(TestHighlighters.lookup, fake.registry(), { null }, typesetter)
+                .render(dir.resolve("notes.md"), "# Notes\n\n```fake\nA -> B\n```\n")
 
-        val image = Jsoup.parse(page.html).select("img.plantuml-light").single()
-        val svg = String(Base64.getDecoder().decode(image.attr("src").substringAfter("base64,")))
-        assertTrue(svg.startsWith("<svg") && "A" in svg, svg.take(200))
-    }
-
-    @Test
-    fun `a PlantUML fence with an error or without a block exports what it shows and is reported`() {
-        val unclosed = "```plantuml\n@startuml\nA -> B\n```\n"
-        val page = page("# Notes\n\n```puml\nbad\n```\n\n```plantuml\nslow\n```\n\n$unclosed")
-        val doc = Jsoup.parse(page.html)
-
-        assertEquals("Line 4: Syntax <error>", doc.select("pre.plantuml-error.syntax").single().text())
-        assertEquals("Drawing took longer than 20 s", doc.select("pre.plantuml-error:not(.syntax)").single().text())
-        assertTrue(doc.select("img").isEmpty())
-        assertEquals(PlantUmlHtml.NO_BLOCK_IN_FENCE, doc.select("p.diagram-note[data-line=10]").single().text())
-        assertEquals(
-            listOf(
-                "PlantUML diagram (line 4) could not be drawn: Syntax <error>",
-                "PlantUML diagram (line 7) could not be drawn: Drawing took longer than 20 s",
-                "PlantUML diagram (line 11) could not be drawn: no @start…/@end… block",
-            ),
-            page.problems,
-        )
+        assertEquals(listOf("drawn A -> B"), Jsoup.parse(page.html).select("p.drawn").map { it.text() })
+        assertEquals(listOf("fake problem"), page.problems)
+        assertTrue(fake.sessions.single().closed, "the export's session is closed")
     }
 
     private companion object {

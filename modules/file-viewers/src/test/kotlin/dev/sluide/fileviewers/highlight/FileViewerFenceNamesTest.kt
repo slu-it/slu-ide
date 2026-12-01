@@ -11,7 +11,6 @@ class FileViewerFenceNamesTest {
         val expected =
             mapOf(
                 MarkupLanguages.mermaid to listOf("mermaid", "mmd"),
-                MarkupLanguages.plantuml to listOf("plantuml", "puml"),
                 BicepHighlighter to listOf("bicep"),
             )
         for ((highlighter, names) in expected) {

@@ -2,6 +2,8 @@ package dev.sluide.ide.editors
 
 import dev.sluide.editors.core.TokenStyle
 import dev.sluide.editors.core.highlight.Highlighted
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -20,6 +22,14 @@ class AllHighlightersTest {
         markdown.assertExactly(TokenStyle.TYPE, "[tool.ruff]")
         markdown.assertExactly(TokenStyle.PROPERTY, "line-length")
         markdown.assertExactly(TokenStyle.NUMBER, "120")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["puml", "plantuml"])
+    fun `Markdown code fences use the PlantUML highlighter`(name: String) {
+        val markdown = Highlighted("# D\n\n```$name\n@startuml\nA -> B\n```\n", AllHighlighters.of("markdown"))
+        markdown.assertExactly(TokenStyle.KEYWORD, "@startuml")
+        markdown.assertExactly(TokenStyle.OPERATOR, "->")
     }
 
     private companion object {

@@ -30,9 +30,6 @@ dependencies {
     implementation(project(":modules:github-actions"))
     // Deliberate module dependency: the source side of a preview knows the comment syntax of a file (CommentSyntax).
     implementation(project(":modules:text-editing"))
-    // Deliberate module dependency: the PlantUML preview, the Markdown and notebook fences and the exports draw with
-    // the engine's PlantUml.render (ADR 0193); both are in the editor family.
-    implementation(project(":modules:plantuml"))
     implementation(libs.spring.context)
     // Markdown preview: commonmark renders HTML, jsoup sanitises it (ADR 0016).
     implementation(libs.bundles.commonmark)

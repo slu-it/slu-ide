@@ -9,12 +9,9 @@ import dev.sluide.editors.preview.ExportControls
 import dev.sluide.editors.preview.FileExport
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
-import dev.sluide.plantuml.PlantUml
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.plantuml.PlantUmlFileViewer
-import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.MenuButton
@@ -38,7 +35,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import kotlin.io.path.exists
-import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -66,14 +62,12 @@ class ExportUiTest {
         robot: FxRobot,
         name: String,
         text: String,
-        pumlViewer: PlantUmlFileViewer = PlantUmlFileViewer(TestHighlighters.registry),
     ): PreviewFileView {
         val file = dir.resolve(name).apply { writeText(text) }
         val viewer =
             when (name.substringAfterLast('.')) {
                 "md" -> MarkdownFileViewer(TestHighlighters.registry, TestFences.registry)
                 "svg" -> SvgFileViewer()
-                "puml" -> pumlViewer
                 else -> error("no viewer for $name")
             }
         val view = WaitForAsyncUtils.asyncFx<PreviewFileView> { viewer.open(file) as PreviewFileView }.get()
@@ -311,60 +305,6 @@ class ExportUiTest {
         val view = open(robot, "broken.svg", "not an image")
         assertEquals(listOf("Could not export broken.svg: Not an SVG image"), exported(view, "PNG 300%"))
         assertFalse(dir.resolve("broken@3x.png").exists())
-    }
-
-    @Test
-    fun `the Export menu of a PlantUML file lists the SVG and PNG items and SVG writes the diagram beside it`(
-        robot: FxRobot,
-    ) {
-        val view = open(robot, "diagram.puml", "@startuml\nAlice -> Bob : hi\n@enduml\n")
-        assertEquals(
-            listOf("SVG", "PNG 100%", "PNG 200%", "PNG 300%", "PNG Custom…"),
-            fx { checkNotNull(view.export).button.items.map { it.text } },
-        )
-        assertTrue(exported(view, "SVG").isEmpty())
-        assertTrue(dir.resolve("diagram.svg").readText().startsWith("<svg"))
-    }
-
-    @Test
-    fun `PNG Custom of a PlantUML file asks on the FX thread and writes every diagram at its scaled size`(
-        robot: FxRobot,
-    ) {
-        val askedOnFx = CopyOnWriteArrayList<Boolean>()
-        val naturals = CopyOnWriteArrayList<Pair<Int, Int>>()
-        val viewer =
-            PlantUmlFileViewer(
-                TestHighlighters.registry,
-                ask = { _, natural ->
-                    askedOnFx += Platform.isFxApplicationThread()
-                    naturals += natural
-                    natural.first * 2 to natural.second * 2
-                },
-            ) { source, line -> PlantUml.shared.render(source, line) }
-        val source =
-            "@startuml\nAlice -> Bob : hi\n@enduml\n@startuml\nA -> B : a much longer label than that\n@enduml\n"
-        val view = open(robot, "diagram.puml", source, viewer)
-        assertEquals(emptyList(), exported(view, "PNG Custom…"))
-        assertEquals(listOf(true), askedOnFx)
-        val (width, height) = naturals.single().let { it.first * 2 to it.second * 2 }
-        val first = assertNotNull(ImageIO.read(dir.resolve("diagram-${width}x$height.png").toFile()))
-        assertEquals(width to height, first.width to first.height)
-        val second = dir.listDirectoryEntries("diagram-2-*.png").single()
-        val (secondWidth, secondHeight) =
-            Regex("diagram-2-(\\d+)x(\\d+)\\.png").matchEntire(second.fileName.toString())!!.destructured
-        val image = assertNotNull(ImageIO.read(second.toFile()))
-        assertEquals(secondWidth.toInt() to secondHeight.toInt(), image.width to image.height)
-        // Both diagrams are drawn at twice their natural size: the longer label makes the second the wider.
-        assertTrue(image.width > first.width, "${image.width} x ${first.width}")
-    }
-
-    @Test
-    fun `a PlantUML file without a drawable diagram reports why and writes nothing`(robot: FxRobot) {
-        val view = open(robot, "diagram.puml", "@startuml\nthis is no diagram\n@enduml\n")
-        val reports = exported(view, "SVG")
-        assertEquals(1, reports.size, reports.toString())
-        assertTrue(reports.single().startsWith("Could not export diagram.puml: Line "), reports.toString())
-        assertFalse(dir.resolve("diagram.svg").exists())
     }
 
     /** An export of the files `out-1.txt` and `out-2.txt` beside the file, which writes both. */

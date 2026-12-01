@@ -5,6 +5,9 @@ import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.previews.TestHighlighters
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,6 +37,40 @@ class MarkdownFencesTest {
         assertTrue(inserted.select("div.fake [data-o]").isEmpty(), "no text runs in the fence")
         assertEquals(listOf("drawn A -> B"), page.select("p.drawn").map { it.text() })
         assertEquals(listOf("Title", "After"), page.select("span[data-o]").map { it.text() })
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["fake", "FAKE", "Fake title=\"x\""])
+    fun `a fence is the renderer's by its language, whatever the case and the rest of its info string`(info: String) {
+        MarkdownRenderer.body("```$info\nA -> B\n```\n", dir, TestHighlighters.lookup, fences = sessions)
+
+        assertEquals(listOf(FenceBlock("fake", "A -> B\n", 0, 2, "Line")), fake.sessions.single().blocks)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            // The fence's opening line, 0-based, after a list item, in a block quote, after front matter.
+            "- item\\n\\n  ```fake\\n  bad\\n  ```\\n|2",
+            "> quote\\n>\\n> ```fake\\n> bad\\n> ```\\n|2",
+            "---\\ntitle: x\\n---\\n\\n```fake\\nbad\\n```\\n|4",
+        ],
+    )
+    fun `a fence in a list, a block quote or after front matter keeps the file's lines`(
+        written: String,
+        line: Int,
+    ) {
+        MarkdownRenderer.body(
+            written.replace("\\n", "\n"),
+            dir,
+            TestHighlighters.lookup,
+            frontMatter = true,
+            fences = sessions,
+        )
+
+        // The first content line is the fence's line after the opening one, 1-based.
+        assertEquals(listOf(FenceBlock("fake", "bad\n", line, line + 2, "Line")), fake.sessions.single().blocks)
     }
 
     @Test
