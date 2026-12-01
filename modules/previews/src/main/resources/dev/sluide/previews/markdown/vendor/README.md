@@ -1,8 +1,8 @@
 # Bundled libraries
 
 Used by the Markdown previews (ADR 0017), loaded as page assets by `MathAssets.kt` (package
-`dev.sluide.previews.markdown`). Mermaid has its own list in `mermaid-rendering`. Downloaded from the npm registry; the tarball's `integrity`
-was checked before unpacking. Only the files listed are kept.
+`dev.sluide.previews.markdown`). Mermaid has its own list in `mermaid-rendering`. Downloaded from the npm registry;
+the tarball's `integrity` was checked before unpacking. Only the files listed are kept.
 
 | Library | Version | Licence | Files | Tarball integrity |
 |---------|---------|---------|-------|-------------------|

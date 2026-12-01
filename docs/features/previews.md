@@ -6,8 +6,10 @@ zoom, folds, exports; `previews` — one viewer per format on top of it (the JSO
 `json-yaml-editor`, `modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`; the XML preview in
 `xml-editor`, package `dev.sluide.editors.xml`; PEM in `pem-editor`, `dev.sluide.editors.pem`; the CSV and cookie-jar
 tables in `table-editor`, `dev.sluide.editors.table`; the HTML preview in `html-editor`, package
-`dev.sluide.editors.html`; the SVG preview and the image viewer in `image-editor`, package `dev.sluide.editors.image`,
-all in `modules/editors/`); decisions in
+`dev.sluide.editors.html`; the SVG preview and the image viewer in `image-editor`, package `dev.sluide.editors.image`;
+the Mermaid viewer in `mermaid-editor`, package `dev.sluide.editors.mermaid`, on the library `mermaid-rendering`,
+package `dev.sluide.editors.mermaidrendering`, which also draws the Bicep and workflow graphs; all in
+`modules/editors/`); decisions in
 [ADR 0016](../adr/0016-markdown-preview.md), [ADR 0017](../adr/0017-webview-previews.md),
 [ADR 0018](../adr/0018-html-preview-server.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md),
 [ADR 0083](../adr/0083-zooming-document-previews.md) and
@@ -198,6 +200,8 @@ as in a browser (see
 - A file that is no valid JSON, or not shaped like a notebook, shows "Not a valid notebook: …".
 
 ## Mermaid (`.mmd`, `.mermaid`) — `MermaidFileViewer`
+Module: `mermaid-editor` (`dev.sluide.editors.mermaid`: viewer, fence renderer, highlighter), drawing in `mermaid-rendering`
+(`dev.sluide.editors.mermaidrendering`: `MermaidPreview`, `MermaidAssets`, the export drawer).
 - Opens in **Split**: the highlighted source beside the diagram, drawn by the bundled Mermaid like ` ```mermaid `
   fences in Markdown ([markdown-preview.md](markdown-preview.md)): `securityLevel: 'strict'`, the light or dark
   Mermaid theme, drawn again when the theme changes. No scroll sync.
@@ -277,7 +281,7 @@ YAML, XML, CSV, cookie jar, PEM and image pages keep their own frame (`HtmlPage`
 What a page needs is a list of page assets (`PageAsset`: a classpath resource, stylesheet or script, and a start
 call), each lying in its owner's package folder, so that `preview.css` and `preview.js` keep only what every page
 needs:
-- Mermaid (`MermaidAssets`, `markdown/`): `mermaid.css`, the bundled Mermaid and `mermaid.js` (draws the diagrams,
+- Mermaid (`MermaidAssets`, `mermaid-rendering`): `mermaid.css`, the bundled Mermaid and `mermaid.js` (draws the diagrams,
   again after a theme change, and marks the boxes that link to their source). Pages with a ` ```mermaid ` fence (the
   fence session's assets) and Mermaid file, Bicep and workflow graph pages load it; the workflow graph adds
   `workflow/workflow-graph.css`.
@@ -348,5 +352,5 @@ a timeout, answers an `OffscreenRun` of the messages and a failure; used by the 
 drawing), and the image export helpers `PngSize`,
 `PngSizeDialog`, `SvgRasterizer`, `SvgMeasurer`, `WebViewSvgRasterizer`, `pngSuffix` and `imageTypes`.
 `PreviewFileView` is public too, with the `TableOfContents`, `ExportControls`, `FoldControls` and `CopyFormattedControls` it exposes. `PreviewFileViewer` has a protected constructor, a public `sourceHighlighter` (as `CodeFileViewer`), a public
-`comment`, a protected `matchesExtension` and a public open `newPreview`. `MermaidPreview` and `MermaidAssets` are public for the
-Mermaid users in other packages.
+`comment`, a protected `matchesExtension` and a public open `newPreview`. `MermaidPreview` and `MermaidAssets` are in `mermaid-rendering`, public for the
+Mermaid users in other modules.

@@ -57,7 +57,11 @@ rule (`java-common` is `dev.sluide.javacommon`). Resource paths follow the packa
   domain modules, that may depend on the editors base. Type and domain modules may depend on it. The first is
   `mermaid-rendering` (`modules/editors/mermaid-rendering`, `dev.sluide.editors.mermaidrendering`): the Mermaid JS and
   CSS assets and `MermaidPreview.render` for generated graphs; used by `mermaid-editor`, `markdown-editor` (the
-  Mermaid fence, through `mermaid-editor`'s renderer), `bicep-editor` and `github-actions-editor`.
+  Mermaid fence, through `mermaid-editor`'s renderer), `bicep-editor` and `github-actions-editor`. As built in P14:
+  it holds `MermaidPreview`, `MermaidAssets` and the export drawing (`DiagramDrawer`, `WebViewDiagramDrawer`,
+  `DrawnDiagram`, public because `mermaid-editor`'s fence renderer takes them); `previews` (Bicep, workflow) and
+  `mermaid-editor` (viewer, `MermaidFenceRenderer`, highlighter) depend on it. Markdown reaches Mermaid only through
+  the fence registry: its tests use fake fence renderers, and the tests of Mermaid inside Markdown are in `ide`.
 - Foundation modules stay at `modules/<name>`: `json-yaml`, `json-schema`, `github-actions`, `language-servers`,
   `server-tools` and the others, plus the new `java-common` (`Jdks.kt`: `Jdk`, `JdkSource`, `ProjectJdk`, `Jdks`,
   `JavaHomes`, and `JavaProjectSettings`; used by `java-editor` and `jshell`). A foundation module or editors library

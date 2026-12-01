@@ -80,16 +80,18 @@ record.
   sha256 `856267e8...` in its README. `npm ci` checks each tarball against `package-lock.json`.
   Procedure: `modules/previews/src/main/js/workflow-parser/README.md`, "Updating versions".
 
-- Tests: `MermaidPreviewTest`, `MermaidPreviewUiTest` (Mermaid); `PreviewFileViewUiTest`, `MathTypesetterUiTest` (KaTeX,
-  fonts) and `MermaidDiagramDrawerUiTest` (the export's diagrams; `MarkdownMathTest` is unit-only); `WorkflowPreviewTest`,
-  `WebViewWorkflowParserUiTest`, `WorkflowPreviewUiTest`.
+- Tests: `MermaidPreviewUiTest` (`mermaid-editor`; Mermaid files), `MermaidPreviewTest` and `MermaidDiagramDrawerUiTest`
+  (`mermaid-rendering`; the export's diagrams) and `MarkdownMermaidUiTest` (`ide`; Mermaid fences in Markdown and its
+  export); `PreviewFileViewUiTest`, `MathTypesetterUiTest` (KaTeX, fonts; `MarkdownMathTest` is unit-only);
+  `WorkflowPreviewTest`, `WebViewWorkflowParserUiTest`, `WorkflowPreviewUiTest`.
 
 **Update (KaTeX and Mermaid).** `curl -s https://registry.npmjs.org/<pkg>/latest` gives `version` and `dist.integrity`;
 download `dist.tarball`, compare its sha512 (`openssl dgst -sha512 -binary f.tgz | base64`) with `dist.integrity`, copy
-exactly the files listed in the library's `vendor/README.md` (`markdown/vendor/README.md` for KaTeX, mermaid-rendering's for Mermaid), copy the tarball's `LICENSE` into `vendor/katex` or `vendor/mermaid`,
-confirm it is still permissive (MIT, ISC, Apache-2.0, BSD), update the README table including the licence column. Tests:
-`verify.sh :modules:previews :modules:editors:mermaid-rendering MermaidPreviewUiTest PreviewFileViewUiTest MathTypesetterUiTest MermaidDiagramDrawerUiTest` (the last three typeset with
-KaTeX or draw with Mermaid). Real-app check: a Markdown file with a formula and a Mermaid diagram in the preview.
+exactly the files listed in the library's `vendor/README.md` (`markdown/vendor/README.md` for KaTeX, mermaid-rendering's
+for Mermaid), copy the tarball's `LICENSE` into `vendor/katex` or `vendor/mermaid`, confirm it is still permissive (MIT,
+ISC, Apache-2.0, BSD), update the README table including the licence column. Tests: `verify.sh :modules:previews
+:modules:editors:mermaid-rendering :modules:editors:mermaid-editor :ide MermaidPreviewUiTest PreviewFileViewUiTest
+MathTypesetterUiTest MermaidDiagramDrawerUiTest MarkdownMermaidUiTest` (these draw with Mermaid or typeset with KaTeX). Real-app check: a Markdown file with a formula and a Mermaid diagram in the preview.
 
 **Update (Workflow parser bundle).** Follow `modules/previews/src/main/js/workflow-parser/README.md`, "Updating
 versions" (`npm view`, exact versions, `./build.sh`, `node check.mjs --compare`, licence check, vendor README versions
