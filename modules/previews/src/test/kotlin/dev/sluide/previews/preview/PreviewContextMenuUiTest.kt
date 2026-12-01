@@ -3,9 +3,9 @@ package dev.sluide.previews.preview
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.jsonyaml.json.JsonFileViewer
+import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
 import dev.sluide.editors.preview.PreviewFileView
-import dev.sluide.previews.json.JsonFileViewer
-import dev.sluide.previews.yaml.YamlFileViewer
 import javafx.concurrent.Worker
 import javafx.event.Event
 import javafx.geometry.Point2D

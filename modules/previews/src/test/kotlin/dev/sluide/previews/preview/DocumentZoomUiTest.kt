@@ -2,6 +2,7 @@ package dev.sluide.previews.preview
 
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
@@ -12,7 +13,6 @@ import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer
-import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker

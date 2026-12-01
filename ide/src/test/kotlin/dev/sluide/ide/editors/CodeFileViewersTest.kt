@@ -4,6 +4,8 @@ import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.code.CodeFileViewer
+import dev.sluide.editors.jsonyaml.json.Json5FileViewer
+import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
 import dev.sluide.fileviewers.bicep.BicepParamFileViewer
 import dev.sluide.fileviewers.languages.AssemblerFileViewer
 import dev.sluide.fileviewers.languages.BatchFileViewer
@@ -31,8 +33,6 @@ import dev.sluide.fileviewers.languages.IgnoreFileViewer
 import dev.sluide.fileviewers.languages.IniFileViewer
 import dev.sluide.fileviewers.languages.JavaFileViewer
 import dev.sluide.fileviewers.languages.JavaScriptFileViewer
-import dev.sluide.fileviewers.languages.Json5FileViewer
-import dev.sluide.fileviewers.languages.JsonLinesFileViewer
 import dev.sluide.fileviewers.languages.JspFileViewer
 import dev.sluide.fileviewers.languages.JsxFileViewer
 import dev.sluide.fileviewers.languages.KotlinFileViewer

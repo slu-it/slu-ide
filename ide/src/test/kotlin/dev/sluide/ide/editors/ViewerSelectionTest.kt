@@ -3,11 +3,11 @@ package dev.sluide.ide.editors
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.ide.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.image.ImageFileViewer
 import dev.sluide.previews.image.SvgFileViewer
-import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.notebook.NotebookFileViewer
 import dev.sluide.previews.xml.XmlFileViewer
 import org.junit.jupiter.api.io.TempDir
