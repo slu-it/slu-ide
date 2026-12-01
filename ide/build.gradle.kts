@@ -36,6 +36,8 @@ dependencies {
     implementation(project(":modules:editors:kql-editor"))
     // The Terraform (HCL) viewer and highlighter, found by component scan (ADR 0203).
     implementation(project(":modules:editors:hcl-editor"))
+    // The GraphQL viewer and highlighter, found by component scan (ADR 0203).
+    implementation(project(":modules:editors:graphql-editor"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.

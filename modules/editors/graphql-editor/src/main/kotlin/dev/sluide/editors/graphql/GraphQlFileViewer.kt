@@ -1,7 +1,6 @@
-package dev.sluide.fileviewers.languages
+package dev.sluide.editors.graphql
 
 import dev.sluide.editors.core.code.CodeFileViewer
-import dev.sluide.fileviewers.highlight.GraphQlHighlighter
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
 

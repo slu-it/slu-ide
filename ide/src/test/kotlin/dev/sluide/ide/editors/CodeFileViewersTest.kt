@@ -4,6 +4,7 @@ import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.code.CodeFileViewer
+import dev.sluide.editors.graphql.GraphQlFileViewer
 import dev.sluide.editors.hcl.TerraformFileViewer
 import dev.sluide.editors.jsonyaml.json.Json5FileViewer
 import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
@@ -27,7 +28,6 @@ import dev.sluide.fileviewers.languages.GitBlameIgnoreRevsFileViewer
 import dev.sluide.fileviewers.languages.GitattributesFileViewer
 import dev.sluide.fileviewers.languages.GoFileViewer
 import dev.sluide.fileviewers.languages.GoModFileViewer
-import dev.sluide.fileviewers.languages.GraphQlFileViewer
 import dev.sluide.fileviewers.languages.GroovyFileViewer
 import dev.sluide.fileviewers.languages.HandlebarsFileViewer
 import dev.sluide.fileviewers.languages.HtaccessFileViewer
