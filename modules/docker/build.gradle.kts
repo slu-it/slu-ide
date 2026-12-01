@@ -11,10 +11,12 @@ javafx {
 }
 
 dependencies {
-    // Deliberate module API dependency: the docker executable and its environment are looked up in the login shell
-    // (loginShellPrints, ADR 0087, ADR 0117), and Docker takes the window's Terminals to open container shells as
-    // terminal tabs (ADR 0118).
+    // Deliberate module API dependency: Docker takes the window's Terminals to open container shells as terminal tabs
+    // (ADR 0118).
     api(project(":modules:terminal"))
+    // Deliberate module dependency: the docker executable and its environment are looked up in the login shell
+    // (loginShellPrints, ADR 0087, ADR 0117).
+    implementation(project(":modules:login-shell"))
     // Deliberate module API dependency: the Docker tab is shown as an EditorTab, opened from the Services menu
     // (ADR 0110, ADR 0118).
     api(project(":modules:editors:editor-area"))

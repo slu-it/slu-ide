@@ -47,5 +47,5 @@
 - Structure: `DockerSandbox` (window-scoped Spring bean: `sbxInstalled`, `problem(action, folder)`,
   `open(action, folder)`, `consoleProblem()`, `openConsole()`; `problem` and `open` take the folder as `Path?`, `null`
   meaning no folder is open), `SandboxAction` (title, command, required file), `SandboxFolder` (the folder rule),
-  `SbxCheck` (`command -v sbx` in the login shell, via the terminal module's `loginShellFinds`, which the Gradle check
+  `SbxCheck` (`command -v sbx` in the login shell, via the `login-shell` module's `loginShellFinds`, which the Gradle check
   uses too).

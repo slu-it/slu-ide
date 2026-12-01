@@ -19,7 +19,7 @@ dependencies {
     // The session's thread is one of NamedThreads (ADR 0060).
     implementation(project(":modules:background-tasks"))
     // Deliberate module dependency: the global gradle check is loginShellFinds.
-    implementation(project(":modules:terminal"))
+    implementation(project(":modules:login-shell"))
     // Deliberate module API dependency: the viewers of build files are public SourceFileViewers and NamedFileViewers
     // showing a CodeEditor (ADR 0047).
     api(project(":modules:editors:editor-core"))

@@ -1,7 +1,7 @@
 package dev.sluide.docker.cli
 
 import dev.sluide.docker.model.EngineFlavor
-import dev.sluide.terminal.loginShellPrints
+import dev.sluide.loginshell.loginShellPrints
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.InvalidPathException

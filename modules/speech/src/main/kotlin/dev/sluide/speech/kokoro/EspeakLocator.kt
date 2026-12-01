@@ -1,6 +1,6 @@
 package dev.sluide.speech.kokoro
 
-import dev.sluide.terminal.loginShellPrints
+import dev.sluide.loginshell.loginShellPrints
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path

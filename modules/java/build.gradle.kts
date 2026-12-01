@@ -35,7 +35,7 @@ dependencies {
     implementation(project(":modules:library-code"))
     // Deliberate module dependency: the project JDK is JAVA_HOME of the user's login shell (loginShellPrints,
     // ADR 0087, ADR 0179).
-    implementation(project(":modules:terminal"))
+    implementation(project(":modules:login-shell"))
     // Deliberate module dependency: the workspace listing and deleting of the settings page and the session's threads run on
     // logged NamedThreads, and JdtlsInstaller runs on BackgroundTasks (ADR 0060).
     implementation(project(":modules:background-tasks"))

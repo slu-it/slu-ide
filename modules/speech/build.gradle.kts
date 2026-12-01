@@ -20,7 +20,7 @@ dependencies {
     // speeds (PlaybackSpeeds) (ADR 0123, ADR 0124).
     implementation(project(":modules:media"))
     // Deliberate module dependency: espeak-ng is looked up through the login shell (loginShellPrints, ADR 0124).
-    implementation(project(":modules:terminal"))
+    implementation(project(":modules:login-shell"))
     // Deliberate module API dependency: the Kokoro files download and their install states come from the shared
     // local-models module (ModelSpecs, ModelInstaller, InstallState in the installer's API), and the session unloads
     // when idle with its IdleSession (ADR 0125).

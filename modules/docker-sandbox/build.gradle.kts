@@ -15,6 +15,8 @@ dependencies {
     implementation(project(":modules:background-tasks"))
     // Deliberate module API dependency: sandboxes run in terminal tabs (ADR 0010).
     api(project(":modules:terminal"))
+    // Deliberate module dependency: sbx is looked up in the user's login shell (loginShellFinds, ADR 0087).
+    implementation(project(":modules:login-shell"))
     implementation(libs.spring.context)
 
     testImplementation(libs.testfx.core)

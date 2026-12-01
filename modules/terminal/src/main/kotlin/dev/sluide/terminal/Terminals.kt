@@ -1,6 +1,7 @@
 package dev.sluide.terminal
 
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.loginshell.loginShellRunning
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.terminal.settings.TerminalScrollSettings
@@ -21,15 +22,6 @@ class TerminalStartException(
     message: String,
     cause: Throwable,
 ) : RuntimeException(message, cause)
-
-/**
- * The command line of the user's login shell (`SHELL` in [environment]) running [command] and then ending, with the
- * login environment (e.g. its `PATH`): the shell that [Terminals.open] runs a command in.
- */
-fun loginShellRunning(
-    command: String,
-    environment: Map<String, String>,
-): List<String> = TerminalSession.loginShellRunning(command, environment)
 
 /**
  * Starts terminals as editor tabs or embedded in other views ([embed]) and ends their shells when it is closed,
@@ -93,7 +85,7 @@ class Terminals(
         open(
             folder,
             name,
-            TerminalSession.loginShellRunning(command, environment),
+            loginShellRunning(command, environment),
             environment,
             command,
             closeOnSuccess,
@@ -116,7 +108,7 @@ class Terminals(
             // Shown inside another view, which keeps the focus where the user was (ADR 0086).
             startView(
                 folder,
-                TerminalSession.loginShellRunning(command, environment),
+                loginShellRunning(command, environment),
                 environment,
                 label,
                 focusWhenShown = false,

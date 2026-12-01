@@ -1,6 +1,6 @@
 package dev.sluide.java
 
-import dev.sluide.terminal.loginShellPrints
+import dev.sluide.loginshell.loginShellPrints
 import java.io.IOException
 import java.nio.file.DirectoryIteratorException
 import java.nio.file.Files

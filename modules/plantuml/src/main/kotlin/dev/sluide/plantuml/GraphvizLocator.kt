@@ -1,6 +1,6 @@
 package dev.sluide.plantuml
 
-import dev.sluide.terminal.loginShellPrints
+import dev.sluide.loginshell.loginShellPrints
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException

@@ -1,6 +1,6 @@
 package dev.sluide.dockersandbox
 
-import dev.sluide.terminal.loginShellFinds
+import dev.sluide.loginshell.loginShellFinds
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

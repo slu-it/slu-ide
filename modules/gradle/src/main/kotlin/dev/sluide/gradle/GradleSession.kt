@@ -4,8 +4,8 @@ import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.gradle.tasks.TaskModel
 import dev.sluide.gradle.tasks.extractInitScript
+import dev.sluide.loginshell.loginShellFinds
 import dev.sluide.projecttrust.ProjectTrust
-import dev.sluide.terminal.loginShellFinds
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component

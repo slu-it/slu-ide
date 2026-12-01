@@ -1,4 +1,4 @@
-package dev.sluide.terminal
+package dev.sluide.loginshell
 
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach

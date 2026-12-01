@@ -18,6 +18,8 @@ import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
 import com.pty4j.WinSize
 import dev.sluide.childprocesses.ChildProcessLabels
+import dev.sluide.loginshell.TERMINAL_TYPE
+import dev.sluide.loginshell.userShell
 import java.nio.file.Path
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -28,9 +30,6 @@ import java.util.concurrent.TimeUnit
 private val log = System.getLogger(TerminalSession::class.java.name)
 
 private const val EXIT_GRACE_SECONDS = 2L
-
-/** The terminal type shells are told (`TERM`), in terminals and in the program check ([loginShellFinds]). */
-internal const val TERMINAL_TYPE = "xterm-256color"
 
 /**
  * A shell running in a pseudo terminal, started in [folder], whose output is interpreted by the JediTerm emulator into
@@ -258,18 +257,5 @@ internal class TerminalSession(
          * terminal app does.
          */
         fun defaultShell(environment: Map<String, String>): List<String> = listOf(userShell(environment), "-l")
-
-        /**
-         * The login shell (`SHELL` in [environment]) running [command] and then ending, interactive (`-i`) so that it
-         * reads the same startup files as a terminal tab (e.g. `.zshrc`, where SDKMAN or nvm set `PATH` and
-         * `JAVA_HOME`), not only the login profile (ADR 0087).
-         */
-        fun loginShellRunning(
-            command: String,
-            environment: Map<String, String>,
-        ): List<String> = listOf(userShell(environment), "-l", "-i", "-c", command)
-
-        private fun userShell(environment: Map<String, String>) =
-            environment["SHELL"]?.takeIf { it.isNotBlank() } ?: "/bin/bash"
     }
 }

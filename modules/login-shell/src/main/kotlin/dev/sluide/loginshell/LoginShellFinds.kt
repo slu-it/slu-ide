@@ -1,4 +1,4 @@
-package dev.sluide.terminal
+package dev.sluide.loginshell
 
 import com.pty4j.PtyProcessBuilder
 import java.io.ByteArrayOutputStream
@@ -10,7 +10,10 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-private val log = System.getLogger("dev.sluide.terminal.LoginShellFinds")
+private val log = System.getLogger("dev.sluide.loginshell.LoginShellFinds")
+
+/** The terminal type shells are told (`TERM`), in terminals and in the lookups, so that startup files take the same path. */
+const val TERMINAL_TYPE = "xterm-256color"
 
 private const val CHECK_COLUMNS = 80
 private const val CHECK_ROWS = 24
@@ -95,6 +98,20 @@ internal fun between(
     val stop = output.indexOf("\n$end", start).takeIf { it >= 0 } ?: return null
     return output.substring(start, stop)
 }
+
+/**
+ * The login shell (`SHELL` in [environment]) running [command] and then ending, interactive (`-i`) so that it reads the
+ * same startup files as a terminal tab (e.g. `.zshrc`, where SDKMAN or nvm set `PATH` and `JAVA_HOME`), not only the
+ * login profile (ADR 0087).
+ */
+fun loginShellRunning(
+    command: String,
+    environment: Map<String, String>,
+): List<String> = listOf(userShell(environment), "-l", "-i", "-c", command)
+
+/** The user's shell: `SHELL` in [environment], falling back to `/bin/bash`. */
+fun userShell(environment: Map<String, String>): String =
+    environment["SHELL"]?.takeIf { it.isNotBlank() } ?: "/bin/bash"
 
 /**
  * Runs [command] in the interactive login shell of [environment] in a pseudo terminal of its own, copying everything it

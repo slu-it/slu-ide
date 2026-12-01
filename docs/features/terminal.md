@@ -73,8 +73,9 @@
   "(exited)" when the command ends with 0 or an unknown code and "(exited N)" for a non-zero code N, and stays open;
   with `closeOnSuccess = true` it closes itself when the command exits with 0 instead (the Docker sandbox tabs,
   [docker-sandbox.md](docker-sandbox.md); other callers, such as the Docker tabs, keep the default). `loginShellRunning(command,
-  environment)` returns that shell's command line. `loginShellFinds(program, environment)` asks that shell whether it
-  finds a program (`command -v`; the `sbx` and `gradle` checks), in a pseudo terminal of its own, so the interactive
+  environment)` returns that shell's command line. That and `loginShellFinds(program, environment)` live in the
+  `login-shell` foundation module (package `dev.sluide.loginshell`; `terminal` depends on it); `loginShellFinds` asks that
+  shell whether it finds a program (`command -v`; the `sbx` and `gradle` checks), in a pseudo terminal of its own, so the interactive
   shell never touches the terminal Thoreau was started from.
 - Views of other modules can embed a terminal that runs one command, in a pane of their own instead of a tab
   (`Terminals.embed(folder, command, label, environment)`, an `EmbeddedTerminal`;
