@@ -1,6 +1,6 @@
 # Editor Tabs
 
-**Module:** `modules/editor-area` (package `dev.sluide.editorarea`), depends on `modules/editors/editor-core` and
+**Module:** `modules/editors/editor-area` (package `dev.sluide.editors.area`), depends on `modules/editors/editor-core` and
 `modules/file-watcher`
 
 - `EditorArea` (Spring `@Component`) is the central area right of the file explorer. `open(path)` shows a file in a

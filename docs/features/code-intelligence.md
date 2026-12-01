@@ -1,6 +1,6 @@
 # Code intelligence in the editors
 
-**Module:** `modules/code-intelligence` (package `dev.sluide.codeintelligence`: `CodeIntelligence`, `InstallPrompts`;
+**Module:** `modules/editors/editor-intelligence` (package `dev.sluide.editors.intelligence`: `CodeIntelligence`, `InstallPrompts`;
 the binding in `binding`, the banners and the restart item in `server`, the popups in `ui`, navigation in
 `navigation`, completion and signature help in `completion` and `signature`, diagnostics, quick fixes and semantic
 colours in `diagnostics`, `quickfix` and `semantic`, edits of other files in `edits`, rename in `rename`, file

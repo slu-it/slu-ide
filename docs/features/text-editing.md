@@ -1,6 +1,6 @@
 # Text Editing
 
-**Modules:** `modules/text-editing` (logic without JavaFX), `modules/editors/editor-core` (`CodeView`), `modules/editor-area`
+**Modules:** `modules/text-editing` (logic without JavaFX), `modules/editors/editor-core` (`CodeView`), `modules/editors/editor-area`
 (saving and prompts), wired in `MainWindow`; decisions in [ADR 0020](../adr/0020-editing-and-saving-files.md) (editing
 and saving), [ADR 0022](../adr/0022-editor-key-bindings.md) (keys) and
 [ADR 0023](../adr/0023-indentation-from-editorconfig.md) (indentation)

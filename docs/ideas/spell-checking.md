@@ -63,7 +63,7 @@ dictionary.
 - Editors from `CodeEditors.text` in dialogs and tool tabs (Translate, Read Aloud input) get no extensions and would be
   wired directly.
 - Alt+Enter is the language-server quick fix key and only the first handler wins: merge spell suggestions into that
-  popup or offer them in the context menu only. `CaretPopup` is internal to `code-intelligence`.
+  popup or offer them in the context menu only. `CaretPopup` is internal to `editor-intelligence`.
 - The extension API exposes neither the editor's language nor the token type at a position.
 
 ## Open questions

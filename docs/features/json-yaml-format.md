@@ -1,6 +1,6 @@
 # Reformat, Minify and Sort Keys in JSON and YAML editors
 
-**Modules:** `json-yaml` (`JsonFormat`, `YamlFormat`, `SortKeys`) and `code-intelligence` (context menu items,
+**Modules:** `json-yaml` (`JsonFormat`, `YamlFormat`, `SortKeys`) and `editor-intelligence` (context menu items,
 Shortcut+Alt+L, the edit; [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlFormat.kt`
 maps the transforms to the seam (indent, scope, outcome), `CodeMenu.kt` is the Code menu and `JsonYamlContribution`
 registers the two sources; decision in [ADR 0198](../adr/0198-format-sources.md)

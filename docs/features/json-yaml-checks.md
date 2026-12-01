@@ -1,6 +1,6 @@
 # Live checks in JSON and YAML editors
 
-**Modules:** `json-yaml` (`JsonChecks`, `YamlChecks`, `jsonDialectOf`, `isYamlFile`) and `code-intelligence` (the
+**Modules:** `json-yaml` (`JsonChecks`, `YamlChecks`, `jsonDialectOf`, `isYamlFile`) and `editor-intelligence` (the
 display, [code-intelligence.md](code-intelligence.md)); `ide/.../codeintelligence/JsonYamlDiagnostics.kt` maps the
 findings and `JsonYamlContribution` registers the two sources; decision in
 [ADR 0196](../adr/0196-in-process-diagnostics-sources.md)

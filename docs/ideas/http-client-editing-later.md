@@ -2,7 +2,7 @@
 
 Follow-ups of the completion in `.http` files ([ADR 0195](../adr/0195-http-file-completion.md),
 [http-client.md](../features/http-client.md)) that the first round left out. Each would build on the context detection
-of `HttpCompletion` (it already knows when the caret is inside `{{ }}`) and on code-intelligence's `HoverProvider` and
+of `HttpCompletion` (it already knows when the caret is inside `{{ }}`) and on editor-intelligence's `HoverProvider` and
 navigation.
 
 - **Underlining unresolved `{{variables}}` while typing.** A `{{name}}` that no `@name` line of the file, no `$`
@@ -19,7 +19,7 @@ navigation.
   editor does only with its **Show values** toggle ([http-client-env-editor.md](../features/http-client-env-editor.md)).
 - **Going to a variable's definition.** Go to Definition (Shortcut+B) on `{{name}}` jumps to its `@` line in the file,
   or to its key in the `http-client.env.json` that defines it. It builds on the same resolution as the hover and on
-  the navigation of code-intelligence (history entry, opening the env file in its editor). Open questions: which
+  the navigation of editor-intelligence (history entry, opening the env file in its editor). Open questions: which
   environment's file to choose when several define the name (a list, as for several definitions in code), and the
   private file's key (opens it, which shows the value in its editor).
 
