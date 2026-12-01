@@ -33,10 +33,10 @@ class MarkdownHtmlExportTest {
     private val askedDiagrams = mutableListOf<List<String>>()
 
     /** Typesets `$tex` as `<b>tex</b>`, but not `nope`. */
-    private val renderer =
-        ExportRenderer { math ->
+    private val typesetter =
+        MathTypesetter { math ->
             asked += math
-            ExportRendering(math.map { if (it.tex == "nope") null else "<b class=\"katex\">${it.tex}</b>" })
+            math.map { if (it.tex == "nope") null else "<b class=\"katex\">${it.tex}</b>" }
         }
 
     /**
@@ -95,7 +95,7 @@ class MarkdownHtmlExportTest {
                 fetched += it
                 images[it.toString()]
             },
-            renderer,
+            typesetter,
         )
 
     private fun page(
@@ -296,7 +296,7 @@ class MarkdownHtmlExportTest {
         val page =
             MarkdownHtmlExport(TestHighlighters.lookup, TestFences.registry, {
                 null
-            }, renderer).render(dir.resolve("notes.md"), "```plantuml\nA -> B\n```\n")
+            }, typesetter).render(dir.resolve("notes.md"), "```plantuml\nA -> B\n```\n")
 
         val image = Jsoup.parse(page.html).select("img.plantuml-light").single()
         val svg = String(Base64.getDecoder().decode(image.attr("src").substringAfter("base64,")))

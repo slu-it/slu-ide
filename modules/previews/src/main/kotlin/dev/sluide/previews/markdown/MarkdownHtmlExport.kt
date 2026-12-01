@@ -26,7 +26,7 @@ internal class ExportedPage(
 
 /**
  * Markdown as a self-contained HTML page `name.html` beside `name.md`: images (local and, via [images], remote) are
- * embedded, math is typeset by [renderer], the fences of [fences] are drawn by their sessions' `drawAll` in a light and
+ * embedded, math is typeset by [typesetter], the fences of [fences] are drawn by their sessions' `drawAll` in a light and
  * a dark variant (Mermaid's SVGs, PlantUML's as `data:` images, which `plantuml.css` switches with `body.dark`), and a
  * `name.css` beside the file is inlined after the built-in styles. The page follows the reader's colour scheme and has no script
  * but the one that does so.
@@ -35,7 +35,7 @@ internal class MarkdownHtmlExport(
     private val highlighters: (String) -> SyntaxHighlighter?,
     private val fences: FenceRenderers,
     private val images: ImageFetcher = HttpImageFetcher(),
-    private val renderer: ExportRenderer = WebViewExportRenderer(),
+    private val typesetter: MathTypesetter = WebViewMathTypesetter(),
 ) : FileExport {
     override val label get() = "HTML"
 
@@ -101,18 +101,17 @@ internal class MarkdownHtmlExport(
      */
     private fun typesetMath(body: Element): List<String> {
         val formulas = body.select(".math")
-        val rendering =
-            renderer.render(formulas.map { MathSource(it.wholeText(), it.hasClass("display")) })
+        val typeset = typesetter.typeset(formulas.map { MathSource(it.wholeText(), it.hasClass("display")) })
         var untypeset = false
-        formulas.zip(rendering.math).forEach { (formula, html) ->
+        formulas.zip(typeset).forEach { (formula, html) ->
             if (html == null) {
                 untypeset = true
                 return@forEach
             }
             // The same tag: inline display math is a span, so that it stays in its paragraph.
-            val typeset = Element(formula.tagName()).addClass("math-rendered").appendChild(DataNode(html))
-            if (formula.hasClass("display")) typeset.addClass("display")
-            formula.replaceWith(typeset)
+            val rendered = Element(formula.tagName()).addClass("math-rendered").appendChild(DataNode(html))
+            if (formula.hasClass("display")) rendered.addClass("display")
+            formula.replaceWith(rendered)
         }
         return if (untypeset) listOf("Math could not be typeset") else emptyList()
     }
