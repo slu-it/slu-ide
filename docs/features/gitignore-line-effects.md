@@ -1,7 +1,8 @@
 # Which `.gitignore` lines have an effect
 
-**Modules:** `file-viewers` (`GitignoreFileView`, `IgnoreRuleEffects`), `git` (`GitStatusService.ignoreRulesAsync`),
-wired in `ide`'s `MainWindow`; decision in [ADR 0080](../adr/0080-gitignore-line-effects.md)
+**Modules:** `file-viewers` (`GitignoreDots` in `IgnoreFileViewer.extend`, `IgnoreRuleEffects`), `git`
+(`GitStatusService.ignoreRulesAsync`), wired in `ide`'s `MainWindow`; decision in
+[ADR 0080](../adr/0080-gitignore-line-effects.md)
 
 A file named `.gitignore` shows, in a gutter column next to the line numbers, which of its lines currently do
 something.

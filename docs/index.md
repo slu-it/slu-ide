@@ -55,7 +55,7 @@ updated when the summary or keywords no longer fit.
 | [0027](adr/0027-http-client-sending.md) | Requests on the JDK `HttpClient` off the FX thread | JDK `HttpClient`, headers, redirects, timeouts, cookies, Basic/Digest, proxy | |
 | [0028](adr/0028-http-client-secrets.md) | Secrets only from env files; OAuth2 tokens and certificates per window | secrets, private env file, OAuth2, tokens, client certificates, trust-all, saved passphrases | amended by 0122 |
 | [0029](adr/0029-file-name-and-shebang-matching.md) | Viewers match by exact name, extension, pattern, then shebang | name matching, extension, shebang, `NameMatch`, line rules | amends 0004; amended by 0031, 0074, 0119, 0120 |
-| [0030](adr/0030-masking-env-values.md) | `.env` values masked by a style overlay, text untouched | `.env`, masking, `masked` style, Show values | |
+| [0030](adr/0030-masking-env-values.md) | `.env` values masked by a style overlay, text untouched | `.env`, masking, `masked` style, `ExtensibleCodeEditor.MASKED`, `EnvValueMasks`, Show values | |
 | [0031](adr/0031-own-tokenizers.md) | Own `SyntaxHighlighter`s for TOML, Bicep and KQL | tokenizers, TOML, Bicep, KQL, `SyntaxHighlighter` | amends 0005, 0029; amended by 0097, 0203 |
 | [0032](adr/0032-product-name-thoreau.md) | Users see the name Thoreau; the technical name `sluide` stays | Thoreau, `sluide`, naming, bundle identifier, `~/.sluide` | |
 | [0033](adr/0033-zooming-images-and-diagrams.md) | Images and diagrams zoom in the page, reported via `sluideBridge` | zoom, images, SVG, Mermaid, PlantUML, Bicep graph, Fit, `sluideBridge` | amended by 0050, 0083; see 0193 |
@@ -105,7 +105,7 @@ updated when the summary or keywords no longer fit.
 | [0077](adr/0077-graph-nodes-open-their-source.md) | Workflow graph boxes open their source | `WorkflowGraph.locations`, `SourceLocation`, `openNode`, `FileView.showLine` | amends 0075; amended by 0141 |
 | [0078](adr/0078-deleting-remote-branches-and-tags.md) | Delete remote branches and remote tags from the git log | remote delete, `git push :<ref>`, `--force-with-lease`, protected main/master | see 0041, 0049; amended by 0173 |
 | [0079](adr/0079-yaml-preview.md) | YAML preview on the fold parts from SnakeYAML events | YAML preview, SnakeYAML, Copy Formatted, anchors, `---` documents, Resolved, merge keys | amends 0074; amended by 0119; see 0064, 0065 |
-| [0080](adr/0080-gitignore-line-effects.md) | Gutter dots for `.gitignore` lines from `git check-ignore -v` | `.gitignore`, `check-ignore`, gutter dots, `IgnoreRuleEffects`, `GitignoreFileView` | |
+| [0080](adr/0080-gitignore-line-effects.md) | Gutter dots for `.gitignore` lines from `git check-ignore -v` | `.gitignore`, `check-ignore`, gutter dots, `IgnoreRuleEffects`, `GitignoreDots`, `LineEdit` | |
 | [0081](adr/0081-parallel-ui-tests-on-a-display-pool.md) | Modules' `uiTest` tasks run in parallel on a display pool | `uiTest`, `DisplayService`, `sluide.uiDisplays`, Xvfb, `full-build.sh` | amended by 0082 |
 | [0082](adr/0082-split-ui-tests-of-long-modules.md) | Long modules' UI tests split into two parts | `uiTestSplits`, `uiTestPart1`, `uiTestPart2`, git-log, previews | amends 0081; amended by 0203 |
 | [0083](adr/0083-zooming-document-previews.md) | Document previews zoom with `WebView.zoom` | zoom, `WebView.zoom`, document previews, Shortcut+wheel | amends 0033 |
@@ -259,7 +259,7 @@ updated when the summary or keywords no longer fit.
 | [editor-tabs.md](features/editor-tabs.md) | Tab area for files and other `EditorTab`s | tabs, unsaved ●, close confirmation, tab menu, split, side by side, Move to Right Side, drag between sides, `onFileClosed`, activity marker, `tabMenuItems`, `lockMarkerText` |
 | [text-editing.md](features/text-editing.md) | Editing, saving and editor keys for code and text | save, Save All, changes on disk, line endings, indentation, find/replace, go to line, encoding, Windows-1252 |
 | [soft-wrap.md](features/soft-wrap.md) | Soft wrap: long lines wrap at the visible edge in every file editor, by one user-wide switch | soft wrap, wrap, long lines, Shortcut+Alt+Z, Soft Wrap button, context menu, `SoftWrap`, shared.json, `LongLineWrap` |
-| [file-viewers.md](features/file-viewers.md) | The `FileViewer` extension point, code viewers, syntax highlighting, highlighters by language (`CoreHighlighters`) | `FileViewer`, `CodeFileViewer`, `CodeEditors.text`, `RunnableFileViewer`, `ExtensibleCodeEditor`, `ContentFileViewer`, `SyntaxHighlighters`, `LanguageHighlighters`, `extend` hook, `sourceHighlighter`, `nameMatch` |
+| [file-viewers.md](features/file-viewers.md) | The `FileViewer` extension point, code viewers, syntax highlighting, highlighters by language (`CoreHighlighters`) | `FileViewer`, `CodeFileViewer`, `CodeEditors.text`, `RunnableFileViewer`, `ExtensibleCodeEditor`, `ContentFileViewer`, `SyntaxHighlighters`, `LanguageHighlighters`, `extend` hook, `sourceHighlighter`, `nameMatch`, `LineEdit` |
 | [json-yaml-checks.md](features/json-yaml-checks.md) | Live errors and warnings in JSON and YAML editors: parse errors, duplicate keys, YAML 1.1 traps, quick fixes | duplicate-key, yaml11-boolean, big-integer, trailing comma, unused-anchor, redefined-anchor, Quote value, `JsonChecks`, `YamlChecks`, Alt+Enter |
 | [json-yaml-paths.md](features/json-yaml-paths.md) | Path at the caret in JSON and YAML editors: status crumbs, Copy Path in four notations, Go to Path | key path, breadcrumbs, jq, JSONPath, JSON Pointer, dotted, Copy JSON Path, Go to Path, doc N, JSON Lines, Shortcut+Alt+Shift+C, Shortcut+Alt+Shift+G |
 | [json-yaml-format.md](features/json-yaml-format.md) | Reformat, Minify and Sort Keys in JSON and YAML editors: context menu, Code menu, safety | reformat, format, minify, sort keys, pretty print, Shortcut+Alt+L, Code menu, JSONC, JSON Lines, YAML, indentation, editorconfig |
@@ -270,7 +270,7 @@ updated when the summary or keywords no longer fit.
 | [typescript.md](features/typescript.md) | TypeScript and JavaScript through the TypeScript 7 server: served projects, banners, monorepos, settings page | TypeScript, JavaScript, Settings → Languages → TypeScript, `typescript.server.path`, version gate, node_modules, tsconfig, Deno, monorepo, npm, `registry.npmjs.org`, `TypeScriptSpec` |
 | [java.md](features/java.md) | Java through jdtls: build roots, import banners and status line, the JDK, Lombok, library classes | jdtls, Java, Maven, Gradle, monorepo, import, JDK, Lombok, Retry Import, Clean Java Workspace, .gitignore, jdtls log |
 | [file-comparison.md](features/file-comparison.md) | Two files from the explorer side by side in a read-only tab | Compare Files, compare two files, `GitFileComparison`, `FileComparisonTab`, Swap Sides, `--no-index`, diff, `Shortcut+Shift+D` |
-| [env-files.md](features/env-files.md) | `.env` files with masked values | `.env`, masking, Show values, placeholder files |
+| [env-files.md](features/env-files.md) | `.env` files with masked values | `.env`, masking, Show values, placeholder files, `EnvValueMasks` |
 
 ### Previews
 | Feature | Summary | Keywords |
@@ -293,7 +293,7 @@ updated when the summary or keywords no longer fit.
 | Feature | Summary | Keywords |
 |---|---|---|
 | [git-status.md](features/git-status.md) | Git status colours and bubbles in the explorer | status colours, unversioned, modified, ignored, folder bubbles |
-| [gitignore-line-effects.md](features/gitignore-line-effects.md) | Gutter dots showing which `.gitignore` lines have an effect | `.gitignore`, gutter dots, tracked-only matches, tooltips |
+| [gitignore-line-effects.md](features/gitignore-line-effects.md) | Gutter dots showing which `.gitignore` lines have an effect | `.gitignore`, gutter dots, tracked-only matches, tooltips, `GitignoreDots` |
 | [git-diff.md](features/git-diff.md) | Change markers in the gutter and a side-by-side diff against `HEAD` | change markers, Show Changes, Shortcut+Shift+D, changed words |
 | [git-log.md](features/git-log.md) | Git log area: commits, graph, details, filters, branch, tag and commit operations | Alt+9, commit graph, branches pane, remotes, cherry-pick, rebase, new branch from default, merge, fetch, pull, ssh passphrase, known_hosts |
 | [code-review.md](features/code-review.md) | Review window: a branch, commits or uncommitted changes like a pull request, in one scroll with a filterable tree | Review Branch, Review Commits, Shortcut+Shift+R, base picker, commit picker, unified, split, hide whitespace, expand context, Viewed, Load diff, Reload |

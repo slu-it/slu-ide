@@ -145,7 +145,7 @@ the Bicep graph and `BicepParamFileViewer`.
   | `CodeownersFileViewer` | `CODEOWNERS` | no lexer; line rules: `#` comments (also after the owners), unescaped `**`, `*`, `?` in the pattern (first word) as `operator`, `@user`, `@org/team` and e-mail addresses as `annotation` |
   | `GitattributesFileViewer` | `.gitattributes`, `*.gitattributes` | no lexer; line rules: `#` comment lines, wildcards in the pattern as `operator`, attributes after it as `property`, a leading `-` or `!` as `keyword`, the value of `eol=lf` plain. Known gap: an indented pattern without attributes after it shows as an attribute |
   | `MailmapFileViewer` | `.mailmap` | no lexer; line rules: `#` comment lines, `<e-mail>` as `string`. Known gap: a trailing `#` comment is not recognised |
-  | `IgnoreFileViewer` | `.gitignore`, `.dockerignore`, `.npmignore`, `.prettierignore`, `.eslintignore`, `.helmignore` (by extension, so `Python.gitignore` too) | no lexer; line rules: `#` comments at the start of a line, a leading `!` as `keyword`, unescaped `**`, `*`, `?` as `operator`; files named exactly `.gitignore` open in `GitignoreFileView` with gutter dots for the lines that have an effect ([gitignore-line-effects.md](gitignore-line-effects.md)) |
+  | `IgnoreFileViewer` | `.gitignore`, `.dockerignore`, `.npmignore`, `.prettierignore`, `.eslintignore`, `.helmignore` (by extension, so `Python.gitignore` too) | no lexer; line rules: `#` comments at the start of a line, a leading `!` as `keyword`, unescaped `**`, `*`, `?` as `operator`; a file opened as exactly `.gitignore` gets gutter dots for the lines that have an effect (`GitignoreDots`, added in `extend`; [gitignore-line-effects.md](gitignore-line-effects.md)) |
   | `GitBlameIgnoreRevsFileViewer` | `.git-blame-ignore-revs` | no lexer; line rules: `#` comments, commit hashes (7 to 64 hex digits) as `number` |
   | `SshConfigFileViewer` | `sshd_config`, `ssh_config` | no lexer; line rules: `#` comment lines, the first word (the option) as `keyword`, what `Host`/`Match` apply to as `type` |
   | `CaddyfileFileViewer` | `Caddyfile`, `Caddyfile.*`, `.caddyfile` | no lexer; line rules: `#` comments, site addresses and snippets (unindented lines opening a block) as `type`, quoted and backtick strings, directives as `keyword`, `@matchers` and `{placeholders}` as `annotation`. Known gaps: a site address without a block shows as a directive; placeholders inside quotes stay string |
@@ -179,10 +179,10 @@ the Bicep graph and `BicepParamFileViewer`.
   A preview that answers `Preview.outline` with headings (Markdown) gets a table-of-contents button in the toolbar.
 - Every code view wraps long lines while the user-wide **Soft Wrap** switch is on (toolbar button, context menu,
   Shortcut+Alt+Z; [soft-wrap.md](soft-wrap.md), [ADR 0130](../adr/0130-soft-wrap.md)).
-- `EnvFileViewer` is a `CodeFileViewer` whose `EnvFileView` wraps the `CodeView` with a toolbar (Soft Wrap on the left,
-  **Show values** on the right) and
-  masks the values: `CodeView.maskedRanges` adds the style class `masked` over the token styles, below the find bar's
-  matches ([env-files.md](env-files.md), [ADR 0030](../adr/0030-masking-env-values.md)).
+- `EnvFileViewer` is a `CodeFileViewer` whose `extend` hook adds `EnvValueMasks`: **Show values** as a trailing
+  toolbar item (on the right, Soft Wrap on the left) and the values masked as an overlay layer of the class
+  `ExtensibleCodeEditor.MASKED`, set again on every change of the text ([env-files.md](env-files.md),
+  [ADR 0030](../adr/0030-masking-env-values.md)). Like the `.gitignore` dots, it uses only the public editor API.
 - `MarkdownFileViewer` (`.md`, `.markdown`) is no code viewer: it shows the Markdown source, highlighted like the
   code views, beside a rendered preview ([markdown-preview.md](markdown-preview.md)). Fenced code in the source is
   highlighted as its language by `FencedCodeHighlighter` when it names a known one (` ```ts `, `~~~python`). Front matter at the start (YAML or TOML) is highlighted as that language, its marker
@@ -208,8 +208,8 @@ the Bicep graph and `BicepParamFileViewer`.
   shown ("line" is the paragraph: with soft wrap, one whose lower rows are cut is not shown), a view not yet laid
   out (a tab just opened) scrolls once it is, near the end of the text the scroll stops short.
   `openFile(file, line, column)` goes to a column too (UTF-16 units, [ADR 0141](../adr/0141-editor-api-for-language-features.md)) through
-  `FileView.showPosition` (by default `showLine`): code views, previews, the `.gitignore` view and the Gradle, shell
-  script, Dockerfile and Compose views put the caret there.
+  `FileView.showPosition` (by default `showLine`): code views, previews and the Gradle, shell script, Dockerfile and
+  Compose views put the caret there.
   `windowService(type)` gives the service the window registered under exactly `type` (`WindowServices`), e.g. the
   HTTP client's session, or `null` ([ADR 0026](../adr/0026-http-client-window-session.md),
   [ADR 0070](../adr/0070-window-services.md)). `save(file)` saves the open file's editor text as File → Save does
@@ -275,13 +275,16 @@ the Bicep graph and `BicepParamFileViewer`.
     The editor also lets an extension see the text and add features of its own (each of these has a default in the
     interface, so test fakes implement only what they use):
     - `plainText` (a file without a language viewer, no highlighting), `text` (built on each call, so not per
-      keystroke), `caretOffset`, `selection`, and `onTextChanged` for every change of the text, a reload included.
+      keystroke), `caretOffset`, `selection`, and `onTextChanged` for every change of the text, a reload included:
+      once for changes made together (Replace All, `applyEdits`, undoing them), after all are applied and the overlay
+      layers and `onTextChange` listeners took them, so a consumer that recomputes from the whole text does so once.
     - `addToolbarItems(nodes)`: the items go to `CodeEditor.toolbarItems` (read-only, in the order added) until their
-      handle is closed. A view of its own (`CodeFileViewer`s, `DefaultTextFileViewer` and the `.gitignore` view)
-      always shows a row at the very top, above the find bar: Soft Wrap first, then the items (`.code-editor-toolbar`,
-      styled with the other views' toolbars in `view-toolbar.css`). An embedded editor (`CodeEditors.open`) shows no
-      row: the embedding view places the items in its own toolbar, after `CodeEditor.softWrapButton`. The `.env` view
-      (`EnvFileView`) embeds its `CodeView` without a row: its own toolbar has Soft Wrap but not the items.
+      handle is closed. A view of its own (`CodeFileViewer`s and `DefaultTextFileViewer`) always shows a row at the
+      very top, above the find bar: Soft Wrap first, then the items (`.code-editor-toolbar`, styled with the other
+      views' toolbars in `view-toolbar.css`). `addToolbarItems(nodes, trailing = true)` puts the items at the row's
+      right end instead (after the trailing ones added before; the `.env` files' Show values). An embedded editor
+      (`CodeEditors.open`) shows no row: the embedding view places all items, trailing ones included, in its own
+      toolbar, after `CodeEditor.softWrapButton`.
     - `addBanner(node)` shows a banner above the text, below the find bar and the view's own banners, until closed.
     - `addStatusItem(node)` shows an item in a bar below the text (`.code-status-bar`, after the items added before it,
       hidden while empty) until closed; embedded editors show it too.
@@ -296,13 +299,16 @@ the Bicep graph and `BicepParamFileViewer`.
       Unlike a file shown read-only for its encoding, a lock shows no banner.
     - `readOnlyLock()` is a lock that also makes Save do nothing and sets the view's `FileView.readOnlyMarked` (a
       lock icon in its tab) until every such lock is closed; library code uses it ([library-code.md](library-code.md)).
-      Views that embed a code view (`.gitignore`, `.env`, the previews, shell scripts, Gradle, Dockerfile, Compose)
-      show the embedded view's `readOnlyMarked`.
-    - `overlay(layer, ranges)` shows `StyledRange`s as a named layer over highlighting, masks and find matches,
-      replacing that layer's previous ranges (an empty list clears it); layers stay through background highlighting
-      and find updates, and any change of the text (an edit, a reload) clears them, unless they follow edits (below).
-      Ranges are clamped to the text and overlapping ones add both classes; the class names must differ from the
-      highlighter's and the find bar's. The view that embeds an editor (`CodeEditors.open`) can follow the layers with
+      Views that embed a code view (the previews, shell scripts, Gradle, Dockerfile, Compose) show the embedded
+      view's `readOnlyMarked`.
+    - `overlay(layer, ranges)` shows `StyledRange`s as a named layer over highlighting and find matches, replacing
+      that layer's previous ranges (an empty list clears it); layers stay through background highlighting and find
+      updates, and any change of the text (an edit, a reload) clears them, unless they follow edits (below). Ranges
+      are clamped to the text and overlapping ones add both classes; the class names must differ from the
+      highlighter's and the find bar's. The class `ExtensibleCodeEditor.MASKED` (`masked`) hides the characters of its
+      ranges behind a solid bar (`syntax.css`), also over find matches and on the part of a line too long for all its
+      styles ([ADR 0199](../adr/0199-long-lines.md)); the text stays, so copy, find and save use it (the `.env`
+      values, [ADR 0030](../adr/0030-masking-env-values.md)). The view that embeds an editor (`CodeEditors.open`) can follow the layers with
       `CodeEditor.addOverlayListener { layer, ranges -> }`: it is called on the FX thread after every change of a
       layer's ranges, with the clamped ranges, none when the layer was cleared (also by an edit or a reload), and a
       following layer's moved ranges; the Markdown preview mirrors them into the rendered page
@@ -316,7 +322,10 @@ the Bicep graph and `BicepParamFileViewer`.
     - `addStylesheet(url)` adds a stylesheet to the editor's text area (e.g. for the classes of an overlay) until its
       handle is closed.
     - For language features ([ADR 0141](../adr/0141-editor-api-for-language-features.md)), all on the FX thread:
-      - `host`, the `FileViewHost` the editor was extended with (known while extending).
+      - `host`, the `FileViewHost` the editor was extended with (known while extending; before, the view's last host,
+        also of a window without `CodeEditorExtensions`), and `hostProperty`, which tells when it is set: a viewer's
+        `extend` hook runs before the editor has a host and follows it to reach the window's services (the
+        `.gitignore` dots' `IgnoreRuleEffects`).
       - `onTextChange` gets every change as a `TextChange(start, removed, inserted)` (UTF-16 offsets), in order and
         synchronously, from every source (typing, editing keys, undo/redo, reload and `replaceText` with only the
         differing range, find and replace, `applyEdits`); applied in order to a copy they rebuild the text. Changes
@@ -336,8 +345,14 @@ the Bicep graph and `BicepParamFileViewer`.
       - `applyEdits(edits)`: `OffsetEdit(start, end, text)`s in the current text, any order, not overlapping, applied
         as one undo step, their line breaks turned into `\n`; caret and selection move with the text, the caret kept in
         view. `false` and nothing changed while locked or read-only.
-      - `dirty`, `onSaved(listener)` after each successful save, and `setTextCursor(cursor)` (`null` for the text
-        cursor).
+      - `dirty`, `onSaved(listener)` after each successful save, `savedTextProperty` (the text as last read or saved,
+        changing on save, reload and Keep mine over a change on disk) and `setTextCursor(cursor)` (`null` for the
+        text cursor).
+      - `selectionProperty` (the `selection` as it changes), `isFindMatch(range)` (whether a range is one of the
+        matches of the open find bar, e.g. the selection after going to a match) and `textFocusOwnerProperty`
+        (whether the text area is its scene's focus owner: the focus within the window, also while another app has
+        the keyboard).
+        The `.env` masks reveal the caret's line and a selected match with them.
       - `overlay(layer, ranges, followEdits = true)`: a layer that follows edits; ranges entirely before an edit stay,
         those entirely after it move with the text, those overlapping or touching it are dropped for the owner to set
         again. Background highlighting keeps the moved ranges.
@@ -386,7 +401,10 @@ the Bicep graph and `BicepParamFileViewer`.
   closes before theirs. It also runs for views that never get a host (dialogs) and for confidential content, where
   the window's extensions do not attach. The editor is the same `ExtensibleCodeEditor` they get; the returned handle
   is closed once when the view is disposed. If `extend` throws, `open` disposes the view and rethrows. Subclasses that
-  override `open` to build another view do not get the hook.
+  override `open` to build another view do not get the hook. `EnvFileViewer` (`EnvValueMasks`) and `IgnoreFileViewer`
+  (`GitignoreDots`, for a file opened as `.gitignore`) add their behaviour this way, on the public API only, so that
+  they can move to another module unchanged. `LineEdit.between(old, new)` (public) tells how the lines of a saved text
+  moved in the edited one, for marks of saved lines that follow edits (the `.gitignore` dots in big files).
 - To add a viewer, implement `FileViewer` as a `@Component` in any module below `dev.sluide`. For a language with an
   RSyntaxTextArea lexer, add its highlighter to the family file in `highlight` (`WebLanguages.kt`, `ScriptLanguages.kt`,
   `CompiledLanguages.kt`, `ConfigLanguages.kt` or `MarkupLanguages.kt`) with a one-line delegation in

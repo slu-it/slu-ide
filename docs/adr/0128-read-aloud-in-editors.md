@@ -71,7 +71,8 @@ Read Aloud in the editors:
 ## Consequences
 - Other views that embed a code editor (Compose, Dockerfile, Gradle, HTTP, the env editor) don't place `toolbarItems`
   or forward `activity` yet: an extension's items don't show there. `EnvFileView` and `GitignoreFileView` show none.
-  Read Aloud in them is in [ideas](../ideas/speech.md).
+  Read Aloud in them is in [ideas](../ideas/speech.md). (Note 2026-12-01: both are plain code views now, ADR 0203,
+  which show the items.)
 - A selection is prepared without its surroundings: Markdown inside a selection is cleaned without the context of the
   lines around it.
 - Interface defaults keep fakes compiling but hide a missing override in the real view, so the real view's members are

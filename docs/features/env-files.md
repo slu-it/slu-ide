@@ -1,7 +1,7 @@
 # .env files
 
-**Module:** `file-viewers` — `EnvFileViewer` (a `CodeFileViewer`), `EnvFileView`, `EnvValues`; decision in
-[ADR 0030](../adr/0030-masking-env-values.md)
+**Module:** `file-viewers` — `EnvFileViewer` (a `CodeFileViewer`), `EnvValueMasks` (its `extend`), `EnvValues`;
+decision in [ADR 0030](../adr/0030-masking-env-values.md)
 
 - `.env`, `.env.*` and `*.env` files open as highlighted, editable code; names like `.env.json` go to the viewer of
   their extension ([file-viewers.md](file-viewers.md)). Keys are `property`, values `string`, `export` a keyword. A
@@ -14,9 +14,12 @@
   (`# KEY=value`) are masked too, prose comments are not.
 - **Revealed:** the line with the caret, while the text has the focus and once the caret was placed (not right after
   opening), so editing is never blind; and the lines of the match the find bar selected. Other matches inside masked
-  values stay hidden. Every edit is masked at once, not only after highlighting caught up.
+  values stay hidden. Every edit is masked at once, not only after highlighting caught up. A jump into the file (Find
+  in Files, a code review's finding, Go to Definition) puts the caret on its line and focuses the text, so that
+  line's value shows.
 - **Show values** on the right of the tab's toolbar shows all values. It is off whenever the file opens and never
-  stored. Soft Wrap ([soft-wrap.md](soft-wrap.md)) is on the left of the toolbar, which every `.env` file shows.
+  stored. Soft Wrap ([soft-wrap.md](soft-wrap.md)) is on the left of the toolbar, which every `.env` file shows, followed
+  by the items window features add to every code view.
 - The text itself is untouched, only its styles change: copy, find, replace, save, undo and the unsaved-changes dot
   work on the real values. Selecting text reveals nothing.
 - Not masked: names ending in `.example`, `.sample` or `.template` (`.env.example`, `.env.local.example`), which have

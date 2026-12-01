@@ -66,3 +66,9 @@ has no `.gitignore` parser of its own.
 - The dots are for `.gitignore` only, not for `.git/info/exclude` or global excludes.
 - An unsaved line has no dot until it is saved: what it would do is not computed without git.
 - Added to [../index.md](../index.md).
+
+Note 2026-12-01 (ADR 0203): no wrapper view any more. `IgnoreFileViewer` is a plain `CodeFileViewer` whose `extend`
+hook adds `GitignoreDots` to an editor opened as `.gitignore`: a gutter column on the public `ExtensibleCodeEditor`,
+the saved text from `savedTextProperty`, the window's `IgnoreRuleEffects` through `host` once `hostProperty` tells
+that the editor has one (the hook runs before the tab sets the host), and the line shift of big files from the now
+public `LineEdit`. Edits shift the dots once per change or set of changes made together (`onTextChanged`).

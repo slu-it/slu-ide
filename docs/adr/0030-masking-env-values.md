@@ -37,3 +37,12 @@ Rejected:
 - The bars are square: RichTextFX has no background radius for text.
 - Any `CodeView` can mask ranges this way; only `.env` files use it.
 - The diff of a `.env` file (View → Show Changes) shows its values.
+
+Note 2026-12-01 (ADR 0203): the masks moved onto the public editor API. `EnvFileViewer` is a plain `CodeFileViewer`
+whose `extend` hook adds `EnvValueMasks`: the values are an overlay layer (`ExtensibleCodeEditor.overlay`, following
+edits) of the class `ExtensibleCodeEditor.MASKED`, set again synchronously after every text change, once for changes
+made together such as Replace All (`onTextChanged`), and kept by background highlighting and find updates; `CodeView.maskedRanges` is gone. The layer lies over the find bar's
+matches instead of below them; the `.masked.search-match` rules make both orders look the same. The view is a code
+view of its own now: Show values is a trailing toolbar item (`addToolbarItems(nodes, trailing = true)`, at the row's
+right end, with Soft Wrap and the window's extensions' items on the left), and Go to Line and other tabs' text edits
+reach `.env` files as they reach any code file.
