@@ -1,7 +1,8 @@
 package dev.sluide.fileviewers.highlight
 
-import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.highlight.RSyntaxHighlighter
+import dev.sluide.editors.core.highlight.assertFast
+import dev.sluide.editors.core.highlight.lines
 import dev.sluide.fileviewers.bicep.MAIN_BICEP
 import dev.sluide.fileviewers.env.EnvValues
 import kotlin.test.Test
@@ -20,23 +21,6 @@ import kotlin.time.measureTime
  * 450,000 spans that take 0.5 s locally; nearly 100,000 spans still make a quadratic version fail.
  */
 class HighlightingPerformanceTest {
-    private fun assertFast(
-        name: String,
-        highlighter: SyntaxHighlighter,
-        text: String,
-        limit: Duration = 3.seconds,
-    ) {
-        highlighter.highlight("warm up\n")
-        val runs = mutableListOf<Duration>()
-        while (runs.size < 3 && runs.none { it < limit }) runs += measureTime { highlighter.highlight(text) }
-        assertTrue(runs.any { it < limit }, "$name took $runs")
-    }
-
-    private fun lines(
-        line: String,
-        count: Int = 50_000,
-    ) = (line + "\n").repeat(count)
-
     @Test
     fun `large files with line rules`() {
         assertFast("Ruby", RSyntaxHighlighter.ruby, lines("  x = { name: 1, k: %i[a b] }.map(&:to_s) # c"))
@@ -277,14 +261,7 @@ class HighlightingPerformanceTest {
     }
 
     @Test
-    fun `KQL`() {
-        val kql = KqlHighlighter
-        val query =
-            "| where TimeGenerated > ago(1d) and Name !has 'x' // c\n" +
-                "| summarize n = count() by bin(TimeGenerated, 5m), k = datetime(2024-01-01)\n" +
-                "| project-away a, b\n| extend p = @\"C:\\x\", q = h'y', r = a-b, t = 1.5e3"
-        assertFast("KQL", kql, "let x = 1;\nT\n" + lines(query, 15_000) + ".show tables\n")
-        assertFast("KQL multi-line strings", kql, lines("print ```a\nb``` // ```", 25_000))
+    fun `lexer languages with long tokens and blanks`() {
         val blanks = " ".repeat(80_000)
         assertFast("Ruby keys and literals", RSyntaxHighlighter.ruby, "a${blanks}b: " + "%i[".repeat(40_000) + "\n")
         assertFast("Ruby unclosed %i", RSyntaxHighlighter.ruby, "%i[a ".repeat(16_000) + "\n")
@@ -316,19 +293,6 @@ class HighlightingPerformanceTest {
             "%a".repeat(40_000) + "\n" + "!a".repeat(40_000) + "\n%" + "a".repeat(80_000) + "\n",
         )
         assertFast("batch blanks", batch, "goto$blanks:x\n($blanks" + "title$blanks\n:" + blanks + "x\n")
-        assertFast("KQL blanks", kql, "T$blanks|$blanks where$blanks x\n$blanks.show\n")
-        assertFast(
-            "KQL query starts",
-            kql,
-            "print$blanks\n" + "(range ".repeat(20_000) + "\n" + "(".repeat(50_000) + "\n",
-        )
-        assertFast("KQL pipes", kql, "|".repeat(100_000) + "\n" + "<|".repeat(50_000) + "\n")
-        assertFast("KQL literals", kql, "print " + "datetime(".repeat(20_000) + "\n" + "guid(x".repeat(20_000) + "\n")
-        assertFast("KQL hyphens", kql, "project-".repeat(20_000) + "\n" + "graph-to-".repeat(20_000) + "x\n")
-        assertFast("KQL negations", kql, "!".repeat(50_000) + "\n" + "!in~".repeat(20_000) + "\n")
-        assertFast("KQL escapes", kql, "print '" + "\\x".repeat(50_000) + "\n" + "@'".repeat(50_000) + "\n")
-        assertFast("KQL unclosed", kql, "print ```" + "x\n".repeat(50_000))
-        assertFast("KQL numbers", kql, "print " + "1.".repeat(40_000) + "\n" + "0x".repeat(40_000) + "\n")
     }
 
     @Test

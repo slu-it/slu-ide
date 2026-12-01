@@ -1,4 +1,4 @@
-package dev.sluide.fileviewers.highlight
+package dev.sluide.editors.kql
 
 import dev.sluide.editors.core.TokenStyle
 import dev.sluide.editors.core.highlight.Highlighted

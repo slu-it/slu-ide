@@ -2,6 +2,7 @@ package dev.sluide.ide.editors
 
 import dev.sluide.editors.jsonyaml.json.Json5FileViewer
 import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
+import dev.sluide.editors.kql.KqlFileViewer
 import dev.sluide.fileviewers.bicep.BicepParamFileViewer
 import dev.sluide.fileviewers.languages.AssemblerFileViewer
 import dev.sluide.fileviewers.languages.BatchFileViewer
@@ -32,7 +33,6 @@ import dev.sluide.fileviewers.languages.JavaScriptFileViewer
 import dev.sluide.fileviewers.languages.JspFileViewer
 import dev.sluide.fileviewers.languages.JsxFileViewer
 import dev.sluide.fileviewers.languages.KotlinFileViewer
-import dev.sluide.fileviewers.languages.KqlFileViewer
 import dev.sluide.fileviewers.languages.LatexFileViewer
 import dev.sluide.fileviewers.languages.LessFileViewer
 import dev.sluide.fileviewers.languages.LispFileViewer

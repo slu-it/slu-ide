@@ -45,7 +45,6 @@ class LanguageHighlightersTest {
                 "puml" to MarkupLanguages.plantuml,
                 "bicepparam" to BicepHighlighter,
                 "bicep" to BicepHighlighter,
-                "kusto" to KqlHighlighter,
                 "gql" to GraphQlHighlighter,
                 "tf" to HclHighlighter,
                 "toml" to TomlHighlighter,
