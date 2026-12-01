@@ -172,6 +172,7 @@ interface ExtensibleCodeEditor : GutterColumns {
      * ranges; an empty list clears it. Layers stay through background highlighting and find updates and are all
      * cleared by any change of the text (an edit or a reload). Ranges are clamped to the text; overlapping ones add
      * both classes. The class names must differ from the highlighter's and the find bar's: they are removed by name.
+     * The class [MASKED] hides the text of its ranges.
      */
     fun overlay(
         layer: String,
@@ -344,6 +345,16 @@ interface ExtensibleCodeEditor : GutterColumns {
         ranges: List<StyledRange>,
         followEdits: Boolean,
     ) = overlay(layer, ranges)
+
+    companion object {
+        /**
+         * The [overlay] class that hides the characters of its ranges behind a solid bar (`syntax.css`, light and
+         * dark), for secrets such as the values of `.env` files: the text itself stays, so copying, finding and saving
+         * use it, and selecting reveals nothing. Unlike the other classes, it stays on the part of a line too long for
+         * all its styles (ADR 0199).
+         */
+        const val MASKED = "masked"
+    }
 }
 
 /**

@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.code
 
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.SyntaxHighlighter
 import org.fxmisc.richtext.CodeArea
 import org.fxmisc.richtext.model.StyleSpans
@@ -53,4 +54,4 @@ internal class CodeViewStyles(
 }
 
 /** The style class of [CodeViewStyles.maskedRanges] (`syntax.css`); the span budget keeps it ([capSpansPerLine]). */
-internal const val MASKED = "masked"
+internal const val MASKED = ExtensibleCodeEditor.MASKED
