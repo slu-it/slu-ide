@@ -183,6 +183,8 @@ as in a browser (see
 - Quotes are part of the values (`"dark"` stays quoted; `CsvRenderer` with `quotes = false`).
 
 ## Jupyter notebooks (`.ipynb`) — `NotebookFileViewer`
+- Module `modules/editors/notebook-editor` (package `dev.sluide.editors.notebook`, `NotebookRenderer`, `notebook.css`);
+  it knows no Markdown or PlantUML code, only the `MarkdownRendering` SPI.
 - Opens in **Preview**: the notebook as Jupyter shows it, with its stored outputs; Source shows the JSON. Nothing is
   run. No scroll sync (JSON lines do not match cells).
 - Markdown cells render like Markdown files (math, diagrams, attached images; through `MarkdownRendering`, see
@@ -281,8 +283,10 @@ needs:
   `workflow/workflow-graph.css`.
 - Math (`MathAssets`, `markdown/`): `math.css`, KaTeX's stylesheet (its woff fonts inlined as `data:` URIs) and script,
   and `math.js`; only pages with math (`.math`).
-- PlantUML (`PlantUmlAssets`, `plantuml-editor`'s `preview` package): `plantuml.css`; pages with a PlantUML fence and PlantUML file pages.
-- Tables (`table/csv-table.css`, `table/csv-table.js`, in `table-editor`), notebooks (`notebook/notebook.css`), PEM
+- PlantUML (`PlantUmlAssets`, `plantuml-editor`'s `preview` package): `plantuml.css`; pages with a PlantUML fence and
+  PlantUML file pages.
+- Tables (`table/csv-table.css`, `table/csv-table.js`, in `table-editor`), notebooks (`notebook/notebook.css`, in
+  `notebook-editor`), PEM
   (`pem/pem.css`, in `pem-editor`),
   images (`image-page.css`, in `image-editor`); the workflow parser's page loads `workflow/vendor/workflow-parser/`.
 
