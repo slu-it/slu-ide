@@ -115,11 +115,19 @@ JSON/YAML advanced-feature rounds, splitting non-editor modules, regrouping the 
   registry never builds per lookup; tests assert identity with `assertSame`. Non-bean callers (`MarkdownRenderer`,
   `NotebookRenderer`, `ValueViewer`, `TextFormat`, `HttpSyntaxHighlighter`, `ResponsePane`, `DetailViews`) receive the
   registry, or a `(String) -> SyntaxHighlighter?` lookup, from the bean that builds them.
-- Fences: `line` is the 1-based `data-line` of the fence in the whole document (scroll sync,
-  `sluide.scrollToLine`); `firstContentLine` shifts error lines; notebooks pass `label` "Cell N, line" and
-  cell-relative lines as today. Sessions are created when a view attaches and closed on view dispose; `rerender`
-  fires only when a block asked since the last rerender finished (today's `DiagramRenders` rule, on the FX thread).
-  Fence content carries no `data-o` (Read Aloud offsets unchanged). Export uses `drawAll`, never placeholders.
+- Fences (as built in P3a): `line` is the 0-based `data-line` of the fence in the whole document (scroll sync,
+  `sluide.scrollToLine`); `firstContentLine` (1-based, `line + 2`) shifts error lines; notebooks pass `label`
+  "Cell N, line" with cell-relative lines, and "Cell N output, line" for fences in a cell's Markdown output. A view's
+  sessions (`FenceSessions`, from `FenceRenderers.sessions(rerender, runLater)`) are created with the view's preview,
+  `rerender` is bound when the view attaches, and they close on detach; `rerender` fires only when a block asked since
+  the last rerender finished (today's `DiagramRenders` rule, on the FX thread). One session holds the placeholders of
+  the page being built (emptied by `insert`/`drawAll`, also when a page fails) and the drawings kept while editing.
+  Fence content carries no `data-o` (Read Aloud offsets unchanged). The export makes its own sessions off the FX thread
+  and calls `drawAll`, which replaces the placeholders by drawings in both themes; no "Drawing…" note reaches an
+  export. The registry takes languages lower case as `fenceLanguage` returns them; renderers carry `@Order`, which
+  fixes the order of export problems. Behaviour changes accepted in P3a: Mermaid and PlantUML fences in a notebook's
+  Markdown outputs are drawn (PlantUML stayed code before); an export with math and Mermaid loads the offscreen engine
+  twice.
 - Page frame order (load-bearing): base CSS, then owner CSS; base `preview.js` (sets `window.sluide`), then
   `TextMarks.SCRIPT`, then owner scripts, then the `init` calls. Resource paths are absolute and unique per module
   (`/dev/sluide/editors/<short>/...`), so no classpath collisions; `text-marks.js` stays beside `TextMarks`.
@@ -152,13 +160,15 @@ data class FenceBlock(val language: String, val code: String, val line: Int, val
 interface FenceRenderer {                       // Spring bean
     val languages: Set<String>                  // after fenceLanguage(): "mermaid"; "plantuml", "puml"
     fun draws(block: FenceBlock): Boolean = true   // false: highlighted-code fallback (blank PlantUML)
-    fun session(rerender: () -> Unit, runLater: (Runnable) -> Unit): FenceSession   // one per view, FX thread
+    fun session(rerender: () -> Unit, runLater: (Runnable) -> Unit): FenceSession   // one per view (FX thread);
+                                                // the export makes its own off the FX thread
 }
 interface FenceSession : AutoCloseable {        // close() = today's DiagramRenders.detach
     fun placeholder(block: FenceBlock): String  // HTML written at render time; must pass the safelist
     fun insert(page: org.jsoup.nodes.Element): List<String>   // after sanitising; returns problem messages
     fun assets(): List<PageAsset>               // only asked when the page holds a block of this renderer
-    fun drawAll(dark: Boolean)                  // export mode: blocks until every block is drawn (light and dark)
+    fun drawAll(page: org.jsoup.nodes.Element): List<String>  // built in P3a: export, replaces the placeholders by
+                                                // drawings in both themes, blocks, returns problems
 }
 data class PageAsset(val resource: String /* absolute classpath path */, val kind: Kind, val init: String? = null)
 //   Kind = STYLE | SCRIPT; init = call appended after all scripts, e.g. "sluide.renderDiagrams();"
