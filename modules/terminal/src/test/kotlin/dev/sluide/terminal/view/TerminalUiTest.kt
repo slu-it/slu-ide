@@ -145,22 +145,48 @@ class TerminalUiTest {
         }
     }
 
+    /** Whether the canvas shows any of the green background `ESC[42m` paints. */
+    private fun greenPainted(
+        robot: FxRobot,
+        view: TerminalView,
+    ): Boolean {
+        lateinit var image: WritableImage
+        robot.interact { image = view.snapshot(null, null) }
+        return (0 until image.height.toInt() step 4).any { y ->
+            (0 until image.width.toInt() step 8).any { x ->
+                image.pixelReader.getColor(x, y).let { it.green > 0.6 && it.red < 0.2 && it.blue < 0.2 }
+            }
+        }
+    }
+
     @Test
     fun `output is drawn on the canvas`(robot: FxRobot) {
         val tab = open(robot)
         type(robot, tab.view, "printf '\\033[42m%80s\\033[0m\\n' ''")
 
-        eventually {
-            lateinit var image: WritableImage
-            robot.interact { image = tab.view.snapshot(null, null) }
-            val green =
-                (0 until image.height.toInt() step 4).any { y ->
-                    (0 until image.width.toInt() step 8).any { x ->
-                        image.pixelReader.getColor(x, y).let { it.green > 0.6 && it.red < 0.2 && it.blue < 0.2 }
-                    }
-                }
-            assertTrue(green, "a green background line is painted")
+        eventually { assertTrue(greenPainted(robot, tab.view), "a green background line is painted") }
+    }
+
+    @Test
+    fun `a screen change that moves no cursor is painted too`(robot: FxRobot) {
+        // Without echo, Enter prints nothing; erasing the screen (ESC[2J) changes only the buffer, not the cursor.
+        lateinit var tab: TerminalTab
+        robot.interact {
+            tab =
+                terminals.open(
+                    dir,
+                    "Job 1",
+                    "stty -echo; printf '\\033[42m%80s\\033[0m' ''; read x; printf '\\033[2J'; read y",
+                ) as TerminalTab
+            root.children.setAll(tab.content)
         }
+        eventually { assertTrue(greenPainted(robot, tab.view), "a green background line is painted") }
+
+        robot.interact {
+            Event.fireEvent(tab.view, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false))
+        }
+
+        eventually { assertFalse(greenPainted(robot, tab.view), "the erased line is painted over") }
     }
 
     @Test
