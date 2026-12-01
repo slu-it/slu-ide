@@ -9,7 +9,7 @@
 # file URI, into ${NAME}, and "processId" values become null, so that a recording holds no user's paths and replays on
 # another machine (the fake puts its own paths back). Check the log for names before committing it anyway.
 # Use it where the client lets you name the server command (a custom server path, a spike's own client), e.g.
-#   .claude/scripts/record-lsp.sh --placeholder /tmp/demo=PROJECT modules/java/src/test/resources/jdtls/import.jsonl \
+#   .claude/scripts/record-lsp.sh --placeholder /tmp/demo=PROJECT modules/editors/java-editor/src/test/resources/jdtls/import.jsonl \
 #     -- /path/to/jdtls -data /tmp/ws
 # The log is written fresh each time (record again after a server update: one file is one session). Commit it with a
 # line in the folder's README.md: the tool's version, the command and what was done.

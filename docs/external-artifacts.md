@@ -22,8 +22,8 @@ Facts were checked against the repository on 2026-11-07; items marked "unverifie
 | espeak-ng | user's installation | external, never bundled | ADR 0124; `modules/speech/src/main/kotlin/dev/sluide/speech/kokoro/EspeakLocator.kt` | none |
 | ty (Python language server) | 0.0.99 | download on click (Settings → Languages → Python) | `modules/editors/python-editor/src/main/resources/dev/sluide/editors/python/ty-release.properties` | bytes + sha256 per platform asset, same file (checked against the `.sha256` files and the GitHub API `digest`); updates: GitHub's `digest` and `size` at runtime |
 | TypeScript language server | 7.0.2 | download on click (Settings → Languages → TypeScript) | `modules/editors/typescript-editor/src/main/resources/dev/sluide/editors/typescript/typescript-release.properties` | bytes + npm SRI `sha512` integrity per platform package tarball, same file (compared with a recomputed sha512 of the download); updates: the registry's `dist.integrity` and the tarball size at runtime |
-| jdtls (Java language server) | 1.63.0 | download on click (Settings → Languages → Java) | `modules/java/src/main/resources/dev/sluide/java/jdtls-release.properties` | bytes + sha256 of the one archive for every platform, same file (checked against the `.sha256` file beside it and a recomputed hash); updates: the `.sha256` file and the size at runtime |
-| Lombok (agent jar for jdtls) | 1.18.48 | download on click, with jdtls | constants of `modules/java/src/main/kotlin/dev/sluide/java/LombokTool.kt` | bytes + sha256 in `LombokTool.PIN` (computed; the published sha1 was compared when the pin was made); no update check |
+| jdtls (Java language server) | 1.63.0 | download on click (Settings → Languages → Java) | `modules/editors/java-editor/src/main/resources/dev/sluide/editors/java/jdtls-release.properties` | bytes + sha256 of the one archive for every platform, same file (checked against the `.sha256` file beside it and a recomputed hash); updates: the `.sha256` file and the size at runtime |
+| Lombok (agent jar for jdtls) | 1.18.48 | download on click, with jdtls | constants of `modules/editors/java-editor/src/main/kotlin/dev/sluide/editors/java/LombokTool.kt` | bytes + sha256 in `LombokTool.PIN` (computed; the published sha1 was compared when the pin was made); no update check |
 | JSON Schema bundle (SchemaStore snapshot, Kubernetes kinds, meta-schemas) | SchemaStore commit `5e3e906`, yannh `v1.37.3`, networknt jar 3.0.9 | bundled resources | `modules/json-schema/bundle/pins.txt`; files and `manifest.json` in `modules/json-schema/src/main/resources/dev/sluide/jsonschema/bundle/` | commit pins, sha256 and bytes per file in `manifest.json` (checked by `BundleIntegrityTest`) |
 | networknt json-schema-validator | 3.0.9 | Gradle library | `gradle/libs.versions.toml` | jar sha256 in `pins.txt` (meta-schemas are read from it); also runs on `jackson-dataformat-yaml` and `com.ethlo.time:itu` |
 | CI tools | see CI section | CI | `.github/workflows/*.yml` | none |
@@ -233,13 +233,13 @@ Real-app check: Settings → Languages → TypeScript → Install, then open a T
 (`<a href='/jdtls/milestones/1.63.0'>`); versions are not in numeric order (compare as numbers), skip `repository`.
 `<version>/latest.txt` names the tarball (`jdt-language-server-<version>-<timestamp>.tar.gz`), the `<tarball>.sha256`
 file is the bare 64-hex hash; the size is the `content-length` of `curl -sIL` on the tarball. The pin is
-`modules/java/src/main/resources/dev/sluide/java/jdtls-release.properties`: `version` and for each of the three
+`modules/editors/java-editor/src/main/resources/dev/sluide/editors/java/jdtls-release.properties`: `version` and for each of the three
 platforms the same `<platform>.asset`, `.bytes`, `.sha256`. Download the tarball into a fresh folder (`curl -L`),
 compare `sha256sum` with the `.sha256` file, take `.bytes` from `stat`, and check that the archive still holds
 `bin/jdtls`, `plugins/org.eclipse.equinox.launcher_*.jar` (exactly one) and `config_linux`, `config_linux_arm`,
 `config_mac`, `config_mac_arm` (`tar -tzf`). Do not use the `www.eclipse.org/downloads/download.php` mirror links of the
 version page. Update the properties and this section (version, sizes, date). Tests:
-`verify.sh :modules:java` with `SLUIDE_TEST_JDTLS=<the unpacked folder>` for the real smoke test. Real-app check:
+`verify.sh :modules:editors:java-editor` with `SLUIDE_TEST_JDTLS=<the unpacked folder>` for the real smoke test. Real-app check:
 Settings → Languages → Java → Install, then open a Java file.
 
 ## Lombok (agent jar for jdtls)
@@ -257,7 +257,7 @@ Settings → Languages → Java → Install, then open a Java file.
 - Tests: `LombokToolTest`, `JdtlsInstallerTest`.
 
 **Update.** Latest via `https://repo1.maven.org/maven2/org/projectlombok/lombok/maven-metadata.xml` (`<release>`). The
-pin is `LombokTool.PIN` in `modules/java/src/main/kotlin/dev/sluide/java/LombokTool.kt` (version, URL, bytes, sha256).
+pin is `LombokTool.PIN` in `modules/editors/java-editor/src/main/kotlin/dev/sluide/editors/java/LombokTool.kt` (version, URL, bytes, sha256).
 Maven Central publishes no sha256: download `lombok-<version>.jar` into a fresh folder (`curl -L`), compute `sha256sum`,
 and compare the `.jar.sha1` file Maven Central publishes with `sha1sum` of the download; take the bytes from `stat`.
 Update the constants and this section (and the Lombok version in ADR 0179's text

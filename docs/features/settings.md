@@ -97,8 +97,8 @@
   registers its opener for its folder (`register(folder, show)`, closed when the window closes) and
   `show(folder, path)` calls the latest registration of that folder, `false` when no window has the folder. A language
   server's "Choose JDK…" notice uses it ([ADR 0179](../adr/0179-java-via-jdtls.md)).
-- **Java** page (`JavaProjectSettingsPage` and `JavaProjectSettingsPageModel` in `modules/java`, package
-  `dev.sluide.java.settings`): the project's JDK, a combo box. Entries: "JAVA_HOME: <version> (<path>)" (the login
+- **Java** page (`JavaProjectSettingsPage` and `JavaProjectSettingsPageModel` in `modules/editors/java-editor`, package
+  `dev.sluide.editors.java.settings`): the project's JDK, a combo box. Entries: "JAVA_HOME: <version> (<path>)" (the login
   shell's, else Thoreau's environment's; stores no setting; without a usable one it reads "JAVA_HOME: not set or
   not a JDK (Thoreau's JDK is used)"), the JDKs found in the well-known folders
   (`Jdks.installed`), "Thoreau's JDK: ...", then **Other…**, which asks for a folder; a folder that is no JDK shows

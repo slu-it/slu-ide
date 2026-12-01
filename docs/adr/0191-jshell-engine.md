@@ -94,6 +94,11 @@ requests with its messages. `JShellRealTest` runs the real agent process on the 
 - A version change of JShell's feedback or completion lists shows in `AgentRecordingsTest` on the build JDK; record again
   then (`docs/testing.md`, "Fakes of external servers").
 
+## Amendment (2026-12-01): the Java family ended
+ADR 0203 split `java` into the type module `java-editor` and the foundation module `java-common` (`Jdk`, `JdkSource`,
+`ProjectJdk`, `Jdks`, `JavaHomes`, `JavaProjectSettings`). `jshell` depends on `java-common` only, so the Java family
+no longer exists; where this ADR says `java` or "the Java family", read `java-common`.
+
 ## Amendment (2026-11-21): the module is in both families
 `jshell` is in the Java family (it runs on the JDKs the Java support resolves: `JShellJdks` takes `JavaHomes` and
 `Jdks`) and in the editor family: its `.jsh` view is a file view (`JShellFileViewer`, a public `SourceFileViewer`

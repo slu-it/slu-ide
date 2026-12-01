@@ -30,3 +30,11 @@ Shared by every type module (ADR 0203, "Module API"); module-specific lines are 
   (the fixtures `FakeDrawing` and `fakePlantUmlFenceRenderer`), never the internal engine types.
 - The engine (`engine`) is internal; its `GraphvizLocator` asks the login shell through the foundation module
   `login-shell`, not `terminal`.
+
+## `java-editor`
+- `ide` calls `OutputIgnoreChecks` (the output-ignore registration) and wires the bean types in `SpringWiringTest`;
+  the JDKs and `JavaProjectSettings` are the foundation module `java-common`'s (`JShellWiring` and `jshell` use them),
+  and its `testJavaProjectSettings` builds the settings with a synchronous dispatch. The scan excludes the module's
+  non-viewer beans (`AllViewers` by package, as for python and typescript).
+- jdtls's log (`JdtlsLogExtension`, `JdtlsLogContribution`) lives here with the path rule `isJdtlsLog`; its banner is
+  editor-core's `banner(...)`.

@@ -1,9 +1,13 @@
 # Java: jdtls
 
-**Module:** `modules/java` (package `dev.sluide.java`: `JdtlsSpec`, `JavaSession` with `JavaImports` and
-`ImportFailures`, `JavaBuilds`, `Jdks`/`JavaHomes`, `JavaProjectSettings`, `JavaProjectSettingsPage` (the JDK and Clean Java Workspace), `OutputIgnore`, `OutputIgnoreOffers` and `OutputIgnoreChecks` (the offer to ignore compiled output in git), `JdtlsLog`, `JavaWorkspaces`, and `JdtlsInstaller`,
-`JdtlsUpdates`, `JavaSettings` over the shared server-tool layer of `modules/server-tools`); decisions in
-[ADR 0179](../adr/0179-java-via-jdtls.md) and [ADR 0159](../adr/0159-shared-server-tool-layer.md)
+**Modules:** `modules/editors/java-editor` (package `dev.sluide.editors.java`: `JdtlsSpec`, `JavaSession` with
+`JavaImports` and `ImportFailures`, `JavaBuilds`, `JavaProjectSettingsPage` (the JDK and Clean Java Workspace),
+`OutputIgnore`, `OutputIgnoreOffers` and `OutputIgnoreChecks` (the offer to ignore compiled output in git), `JdtlsLog`
+with `JdtlsLogExtension` and `JdtlsLogContribution`, `JavaWorkspaces`, `JavaFileViewer`, and `JdtlsInstaller`,
+`JdtlsUpdates`, `JavaSettings` over the shared server-tool layer of `modules/server-tools`) and the foundation module
+`modules/java-common` (package `dev.sluide.javacommon`: `Jdks`/`JavaHomes` and `JavaProjectSettings`, which JShell
+uses too); decisions in [ADR 0179](../adr/0179-java-via-jdtls.md), [ADR 0159](../adr/0159-shared-server-tool-layer.md)
+and [ADR 0203](../adr/0203-editor-modules-per-file-type.md)
 
 Java code intelligence comes from the language server [jdtls](https://github.com/eclipse-jdtls/eclipse.jdt.ls) (Eclipse),
 run through the language-server client of [ADR 0142](../adr/0142-language-server-foundation.md) for files ending in
