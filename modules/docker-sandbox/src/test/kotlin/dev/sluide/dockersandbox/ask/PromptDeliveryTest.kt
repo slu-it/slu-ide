@@ -76,16 +76,13 @@ internal class PromptDeliveryTest {
     /** How often the delivery looked a program up: once per change it evaluates. */
     private var lookups = 0
 
-    /** What each `onPasted` got. */
-    private val pasted = mutableListOf<Boolean>()
-
     private fun deliver(
         program: FakeTerminalProgram?,
         prompt: String = PROMPT,
         to: EditorTab = tab,
     ) {
         if (program != null) programs[to] = program
-        delivery.deliver(to, { programs[to].also { lookups++ } }, prompt) { pasted += it }
+        delivery.deliver(to, { programs[to].also { lookups++ } }, prompt)
     }
 
     private fun <T> only(items: List<T>): T {
@@ -114,7 +111,7 @@ internal class PromptDeliveryTest {
     }
 
     @Test
-    fun `a session READY at the call gets the prompt as it is after the quiet period, at once`() {
+    fun `a session READY at the call gets the prompt as it is after the quiet period`() {
         val program = showing(READY)
 
         deliver(program)
@@ -123,7 +120,6 @@ internal class PromptDeliveryTest {
         assertEquals(emptyList(), program.pastes, "not before the quiet period")
         quietPasses()
         assertEquals(listOf(PROMPT), program.pastes, "exactly the prompt, no \\r: Enter is the user's")
-        assertEquals(listOf(true), pasted)
     }
 
     @Test
@@ -142,7 +138,7 @@ internal class PromptDeliveryTest {
 
     @ParameterizedTest(name = "{0} {1} -> {2}")
     @MethodSource("waits")
-    fun `a session that is not READY gets nothing until it is, and not at once`(
+    fun `a session that is not READY gets nothing until it is`(
         file: String,
         waiting: List<String>,
         ready: String,
@@ -160,7 +156,6 @@ internal class PromptDeliveryTest {
         program.show(recordedScreen(file, ready))
         quietPasses()
         assertEquals(listOf(PROMPT), program.pastes)
-        assertEquals(listOf(false), pasted)
     }
 
     /**
@@ -179,7 +174,6 @@ internal class PromptDeliveryTest {
         assertEquals(emptyList(), program.pastes, "the first quiet period was cut short")
         quietPasses()
         assertEquals(listOf(PROMPT), program.pastes)
-        assertEquals(listOf(true), pasted, "READY all the time")
     }
 
     @Test
@@ -194,7 +188,6 @@ internal class PromptDeliveryTest {
         program.show(recordedScreen("c4-paste-busy", "ZEBRA shown ok=True"))
         quietPasses()
         assertEquals(listOf(PROMPT), program.pastes)
-        assertEquals(listOf(false), pasted)
     }
 
     @Test
@@ -210,7 +203,6 @@ internal class PromptDeliveryTest {
         program.show(recordedScreen("c2b-askuserquestion", "after Escape"))
         quietPasses()
         assertEquals(listOf(PROMPT), program.pastes)
-        assertEquals(listOf(false), pasted)
     }
 
     @ParameterizedTest
@@ -255,7 +247,6 @@ internal class PromptDeliveryTest {
         assertLetGo(program)
         quietPasses()
         assertEquals(emptyList(), program.pastes)
-        assertEquals(emptyList(), pasted)
     }
 
     @Test
@@ -270,7 +261,6 @@ internal class PromptDeliveryTest {
         assertEquals(listOf(true), rows.map { it.closed }, "row ended")
         assertLetGo(program)
         assertEquals(emptyList(), program.pastes)
-        assertEquals(emptyList(), pasted)
     }
 
     @Test
@@ -279,7 +269,6 @@ internal class PromptDeliveryTest {
 
         assertEquals(emptyList(), rows)
         assertEquals(emptyList(), liveTimers())
-        assertEquals(emptyList(), pasted)
     }
 
     @Test
@@ -293,7 +282,6 @@ internal class PromptDeliveryTest {
         assertLetGo(program)
         quietPasses()
         assertEquals(emptyList(), program.pastes)
-        assertEquals(emptyList(), pasted)
     }
 
     @Test
@@ -306,7 +294,6 @@ internal class PromptDeliveryTest {
         assertEquals(listOf(true, false), rows.map { it.closed })
         quietPasses()
         assertEquals(listOf(PROMPT), program.pastes)
-        assertEquals(listOf(true), pasted)
     }
 
     @Test
@@ -377,7 +364,6 @@ internal class PromptDeliveryTest {
         assertLetGo(programOfOther)
         quietPasses()
         assertEquals(emptyList(), program.pastes + programOfOther.pastes)
-        assertEquals(emptyList(), pasted)
     }
 
     @Test
@@ -386,7 +372,7 @@ internal class PromptDeliveryTest {
         val tasks = BackgroundTasks.forTests(log::add)
         val program = showing(DIALOG)
 
-        promptDelivery(tasks).deliver(tab, { program }, PROMPT) {}
+        promptDelivery(tasks).deliver(tab, { program }, PROMPT)
 
         val task = only(tasks.shown)
         assertEquals("Waiting for Claude Code 2", task.name.value)

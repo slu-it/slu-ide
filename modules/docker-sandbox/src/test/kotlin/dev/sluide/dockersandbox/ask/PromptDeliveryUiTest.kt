@@ -9,9 +9,8 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.util.WaitForAsyncUtils
 import java.time.Duration
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -39,19 +38,20 @@ class PromptDeliveryUiTest {
         val tasks = BackgroundTasks.forTests()
         val dropped = readyProgram()
         val program = readyProgram()
-        val pasted = CountDownLatch(1)
         var startedAt = 0L
-        var elapsed = Duration.ZERO
         robot.interact {
             startedAt = System.nanoTime()
-            promptDelivery(tasks).apply { deliver(tab("Claude Code 1"), { dropped }, "dropped") {} }.close()
-            promptDelivery(tasks).deliver(tab("Claude Code 2"), { program }, "prompt") {
-                elapsed = Duration.ofNanos(System.nanoTime() - startedAt)
-                pasted.countDown()
-            }
+            promptDelivery(tasks).apply { deliver(tab("Claude Code 1"), { dropped }, "dropped") }.close()
+            promptDelivery(tasks).deliver(tab("Claude Code 2"), { program }, "prompt")
         }
 
-        assertTrue(pasted.await(20, TimeUnit.SECONDS), "pasted")
+        // Polled on the FX thread, where the program is read, with a deadline.
+        val deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos()
+        while (WaitForAsyncUtils.asyncFx<Boolean> { program.pastes.isEmpty() }.get()) {
+            assertTrue(System.nanoTime() < deadline, "pasted")
+            Thread.sleep(10)
+        }
+        val elapsed = Duration.ofNanos(System.nanoTime() - startedAt)
         // The dropped one was due in the same pulse, before the other: once this ran, it would have pasted too.
         robot.interact {
             assertEquals(listOf("prompt"), program.pastes)

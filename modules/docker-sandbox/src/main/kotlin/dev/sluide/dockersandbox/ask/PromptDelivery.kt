@@ -34,21 +34,18 @@ internal class PromptDelivery(
 
     /**
      * Pastes [prompt] into [tab]'s program once Claude Code is READY and has stayed READY for [quiet] with no change.
-     * [program] looks the tab's program up (null once the tab is closed). [onPasted] gets `atOnce = true` when the
-     * session was READY at the call and stayed so until the paste (the caller may then select and focus the tab),
-     * `false` after a wait (then it must not: a late focus change would send what the user types elsewhere to the
-     * terminal).
+     * [program] looks the tab's program up (null once the tab is closed). Nothing is selected or focused
+     * here, ever: a late focus change would send what the user types elsewhere to the terminal.
      * A later call for the same tab replaces the pending prompt. FX thread.
      */
     fun deliver(
         tab: EditorTab,
         program: () -> TerminalProgram?,
         prompt: String,
-        onPasted: (atOnce: Boolean) -> Unit,
     ) {
         pending[tab]?.end()
         val current = program() ?: return
-        val delivery = Delivery(tab, program, prompt, onPasted)
+        val delivery = Delivery(tab, program, prompt)
         pending[tab] = delivery
         delivery.start(current)
     }
@@ -61,16 +58,12 @@ internal class PromptDelivery(
         private val tab: EditorTab,
         private val program: () -> TerminalProgram?,
         private val prompt: String,
-        private val onPasted: (atOnce: Boolean) -> Unit,
     ) {
         private var subscription = Subscription.EMPTY
         private var timer: AutoCloseable? = null
 
         // After the fields its cancel (end) uses.
         private val row = startTask("Waiting for ${tab.title.value}", ::end)
-
-        /** Whether the session has been READY since the prompt came. */
-        private var atOnce = true
 
         fun start(current: TerminalProgram) {
             subscription =
@@ -104,7 +97,7 @@ internal class PromptDelivery(
                 }
 
                 else -> {
-                    atOnce = false
+                    // Not at its input box: the timer is already closed, a later change looks again.
                 }
             }
         }
@@ -112,7 +105,6 @@ internal class PromptDelivery(
         private fun paste(current: TerminalProgram) {
             current.paste(prompt)
             end()
-            onPasted(atOnce)
         }
 
         /** Drops the prompt, or ends the wait after the paste. */

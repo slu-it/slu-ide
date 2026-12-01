@@ -1,5 +1,7 @@
 package dev.sluide.dockersandbox
 
+import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.dockersandbox.ask.DockerSandboxSessions
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore
@@ -165,6 +167,7 @@ class DockerSandboxUiTest {
         }
         val (first, _, second, third) = tabs
         robot.interact { assertEquals(listOf(first, second, third), sandbox.sessions) }
+        robot.interact { assertEquals(sandbox.sessions, DockerSandboxSessions(sandbox).running, "Ask Claude's view") }
 
         robot.interact { assertNotNull(terminals.program(second)).paste("\n") }
         eventually { assertEquals("Claude Code 2 (exited 1)", second.title.value) }
@@ -172,6 +175,38 @@ class DockerSandboxUiTest {
 
         robot.interact { first.dispose() }
         robot.interact { assertEquals(listOf(third), sandbox.sessions, "a closed session") }
+    }
+
+    @Test
+    fun `Ask Claude starts a session of the sandbox and waits for its input box in a task row`(robot: FxRobot) {
+        val tasks = BackgroundTasks.forTests()
+        val opened = mutableListOf<EditorTab>()
+        val askClaude =
+            AskClaude(
+                // The stub sbx never shows Claude Code's input box, so the prompt waits.
+                sandbox(then = "read line\n"),
+                terminals,
+                tasks,
+                openTab = { tab ->
+                    opened += tab
+                    pane.children.setAll(tab.content)
+                },
+                selectTab = {},
+                showError = { error("unexpected error: $it") },
+                dialogOwner = { null },
+            )
+
+        robot.interact { askClaude.ask("PROMPT", project) }
+
+        val tab = opened.single()
+        assertEquals("Claude Code 1", tab.title.value.substringBefore(" ("))
+        robot.interact {
+            assertEquals(listOf("Waiting for ${tab.title.value}"), tasks.shown.map { it.name.value })
+            assertNotNull(terminals.program(tab), "the delivery looks the program up through the window's terminals")
+        }
+        robot.interact { askClaude.close() }
+        robot.interact { assertEquals(emptyList(), tasks.shown.toList(), "closing drops the waiting prompt") }
+        tasks.close()
     }
 
     private fun eventually(assertion: () -> Unit) {

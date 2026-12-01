@@ -1,0 +1,341 @@
+package dev.sluide.dockersandbox.ask
+
+import dev.sluide.dockersandbox.SessionChoice
+import javafx.application.Platform
+import javafx.event.Event
+import javafx.scene.Scene
+import javafx.scene.control.Button
+import javafx.scene.control.ButtonBar
+import javafx.scene.control.ButtonType
+import javafx.scene.control.DialogPane
+import javafx.scene.control.Label
+import javafx.scene.control.ListCell
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyEvent
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
+import javafx.scene.layout.Region
+import javafx.scene.layout.StackPane
+import javafx.stage.Stage
+import javafx.stage.Window
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.extension.ExtendWith
+import org.testfx.api.FxRobot
+import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * The chooser dialog needs a scene (focus, cells, default button), so this is a UI test; it shows the dialog with
+ * `show()`, as `showAndWait` would block the test. Needs a display, see the `uiTest` Gradle task.
+ */
+@Tag("ui")
+@ExtendWith(ApplicationExtension::class)
+class FxAskClaudeDialogsUiTest {
+    private lateinit var stage: Stage
+    private val shown = mutableListOf<SessionChooser>()
+
+    @Start
+    fun start(stage: Stage) {
+        this.stage = stage
+        stage.scene = Scene(StackPane(Label()), 300.0, 200.0)
+        stage.show()
+    }
+
+    @AfterEach
+    fun closeDialogs() {
+        // A dialog left showing would block the next test's window.
+        WaitForAsyncUtils.asyncFx { shown.forEach { it.dialog.close() } }.get()
+    }
+
+    /** Runs [read] on the FX thread, where the controls may be read. */
+    private fun <T> onFx(read: () -> T): T = WaitForAsyncUtils.asyncFx<T> { read() }.get()
+
+    private fun show(
+        robot: FxRobot,
+        newSessionProblem: String? = null,
+        preselected: Int = 1,
+        sessions: List<String> = listOf("Claude Code 1", "Claude Code 2"),
+    ): SessionChooser {
+        var chooser: SessionChooser? = null
+        robot.interact {
+            chooser =
+                SessionChooser(
+                    sessions,
+                    "New Session (Claude Code)",
+                    newSessionProblem,
+                    preselected,
+                    stage,
+                ).also(shown::add)
+            chooser.dialog.show()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+        return checkNotNull(chooser)
+    }
+
+    private fun SessionChooser.cell(index: Int): ListCell<String> =
+        list.lookupAll(".list-cell").filterIsInstance<ListCell<String>>().single { it.index == index }
+
+    private fun SessionChooser.askType() = dialog.dialogPane.buttonTypes.first()
+
+    private fun SessionChooser.button(type: ButtonType) = dialog.dialogPane.lookupButton(type) as Button
+
+    /** A click on [cell] as a pointer makes it: press, release, clicked with the click [count]. */
+    private fun click(
+        cell: ListCell<String>,
+        count: Int,
+        button: MouseButton = MouseButton.PRIMARY,
+    ) {
+        for (type in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+            Event.fireEvent(
+                cell,
+                MouseEvent(
+                    type,
+                    5.0,
+                    5.0,
+                    5.0,
+                    5.0,
+                    button,
+                    count,
+                    false,
+                    false,
+                    false,
+                    false,
+                    type != MouseEvent.MOUSE_RELEASED,
+                    false,
+                    false,
+                    true,
+                    false,
+                    true,
+                    null,
+                ),
+            )
+        }
+    }
+
+    /** Presses [code] on the list as the keyboard would; returns the event, to see whether the list consumed it. */
+    private fun press(
+        chooser: SessionChooser,
+        code: KeyCode,
+    ): KeyEvent {
+        val event = KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false)
+        Event.fireEvent(chooser.list, event)
+        return event
+    }
+
+    private fun pressEnter(chooser: SessionChooser) = press(chooser, KeyCode.ENTER)
+
+    @Test
+    fun `lists the sessions then the new session, titled Ask Claude, the preselected row selected and focused`(
+        robot: FxRobot,
+    ) {
+        val chooser = show(robot)
+
+        assertSame(stage, onFx { chooser.dialog.owner })
+        assertEquals("Ask Claude", onFx { chooser.dialog.title })
+        assertEquals("Which session should explain this?", onFx { chooser.dialog.headerText })
+        assertEquals(
+            listOf("Claude Code 1", "Claude Code 2", "New Session (Claude Code)"),
+            onFx { chooser.list.items.toList() },
+        )
+        assertEquals(1, onFx { chooser.list.selectionModel.selectedIndex })
+        assertTrue(onFx { chooser.list.isFocused }, "the list has the focus")
+        val ask = onFx { chooser.askType() }
+        assertEquals("Ask", ask.text)
+        assertEquals(ButtonBar.ButtonData.OK_DONE, ask.buttonData)
+        assertTrue(onFx { chooser.button(ask).isDefaultButton })
+    }
+
+    @Test
+    fun `Ask answers the selected session`(robot: FxRobot) {
+        val chooser = show(robot, preselected = 0)
+
+        robot.interact { chooser.button(chooser.askType()).fire() }
+
+        assertEquals(SessionChoice.Existing(0), onFx { chooser.dialog.result })
+        assertFalse(onFx { chooser.dialog.isShowing })
+    }
+
+    @Test
+    fun `a new session with a problem shows it, is not choosable and leaves Ask disabled`(robot: FxRobot) {
+        val chooser = show(robot, newSessionProblem = "No folder is open.")
+        val ask = onFx { chooser.button(chooser.askType()) }
+
+        assertEquals("New Session (Claude Code) — No folder is open.", onFx { chooser.list.items.last() })
+        assertTrue(onFx { chooser.cell(2).isDisable }, "the row is greyed out and takes no click")
+        assertFalse(onFx { chooser.cell(1).isDisable })
+        assertFalse(onFx { ask.isDisable })
+
+        robot.interact { chooser.list.selectionModel.select(2) }
+        assertTrue(onFx { ask.isDisable })
+        robot.interact { pressEnter(chooser) }
+        assertTrue(onFx { chooser.dialog.isShowing }, "Enter on it does not ask")
+        assertNull(onFx { chooser.dialog.result })
+    }
+
+    @Test
+    fun `a new session without a problem can be chosen`(robot: FxRobot) {
+        val chooser = show(robot, preselected = 2)
+
+        assertFalse(onFx { chooser.button(chooser.askType()).isDisable })
+        robot.interact { chooser.button(chooser.askType()).fire() }
+
+        assertSame(SessionChoice.NewSession, onFx { chooser.dialog.result })
+    }
+
+    @Test
+    fun `a single click or a secondary double-click does not ask, a primary double-click does`(robot: FxRobot) {
+        val chooser = show(robot, preselected = 1)
+
+        // The press of a synthetic click selects nothing, so the row is selected by the model.
+        robot.interact { chooser.list.selectionModel.select(0) }
+        robot.interact { click(chooser.cell(0), 2, MouseButton.SECONDARY) }
+        assertTrue(onFx { chooser.dialog.isShowing }, "a secondary double-click does not ask")
+        assertNull(onFx { chooser.dialog.result })
+        robot.interact { click(chooser.cell(0), 1) }
+        assertTrue(onFx { chooser.dialog.isShowing })
+        assertNull(onFx { chooser.dialog.result })
+
+        robot.interact { click(chooser.cell(0), 2) }
+
+        assertEquals(SessionChoice.Existing(0), onFx { chooser.dialog.result })
+        assertFalse(onFx { chooser.dialog.isShowing })
+    }
+
+    @Test
+    fun `Enter on a session asks`(robot: FxRobot) {
+        val chooser = show(robot)
+
+        robot.interact { pressEnter(chooser) }
+
+        assertEquals(SessionChoice.Existing(1), onFx { chooser.dialog.result })
+        assertFalse(onFx { chooser.dialog.isShowing })
+    }
+
+    @Test
+    fun `rows show their titles, and the list and dialog are sized to their rows`(robot: FxRobot) {
+        val chooser = show(robot)
+
+        assertEquals("Claude Code 1", onFx { chooser.cell(0).text })
+        assertEquals("New Session (Claude Code)", onFx { chooser.cell(2).text })
+        assertFalse(onFx { chooser.cell(2).isDisable }, "a new session without a problem is not greyed out")
+        onFx {
+            assertEquals(3 * 24 + 4.0, chooser.list.prefHeight)
+            assertEquals(420.0, chooser.list.prefWidth)
+            assertEquals(Region.USE_PREF_SIZE, chooser.list.minHeight)
+            assertEquals(Region.USE_PREF_SIZE, chooser.dialog.dialogPane.minHeight)
+        }
+    }
+
+    @Test
+    fun `many sessions give the list ten rows and scroll to the preselected one`(robot: FxRobot) {
+        val sessions = (1..12).map { "Claude Code $it" }
+        val chooser = show(robot, preselected = 11, sessions = sessions)
+
+        assertEquals(10 * 24 + 4.0, onFx { chooser.list.prefHeight })
+        assertTrue(onFx { chooser.cell(11).isVisible }, "the preselected row is scrolled into view")
+        assertEquals("Claude Code 12", onFx { chooser.cell(11).text })
+    }
+
+    @Test
+    fun `a double-click below the rows asks nothing and an empty row is neither greyed out nor titled`(robot: FxRobot) {
+        // One session and a new one that cannot start: the third row of the list is empty.
+        val chooser =
+            show(robot, newSessionProblem = "No folder is open.", preselected = 0, sessions = listOf("Claude Code 1"))
+        val empties =
+            onFx {
+                chooser.list
+                    .lookupAll(".list-cell")
+                    .filterIsInstance<ListCell<String>>()
+                    .filter { it.isEmpty }
+            }
+
+        assertTrue(onFx { empties.any { it.index == 2 } }, "the row at the index after the new session is empty")
+        assertTrue(onFx { empties.all { it.text == null && !it.isDisable } })
+        robot.interact { click(empties.first(), 2) }
+
+        assertTrue(onFx { chooser.dialog.isShowing })
+        assertNull(onFx { chooser.dialog.result })
+    }
+
+    @Test
+    fun `without a selection Ask is disabled`(robot: FxRobot) {
+        val chooser = show(robot)
+
+        robot.interact { chooser.list.selectionModel.clearSelection() }
+
+        assertTrue(onFx { chooser.button(chooser.askType()).isDisable })
+    }
+
+    @Test
+    fun `only Enter asks, and the list consumes it`(robot: FxRobot) {
+        val chooser = show(robot)
+        // What bubbles up from the list to the dialog pane: a consumed key does not.
+        val reached = mutableListOf<KeyCode>()
+        robot.interact { chooser.dialog.dialogPane.addEventHandler(KeyEvent.KEY_PRESSED) { reached += it.code } }
+
+        robot.interact { press(chooser, KeyCode.A) }
+        assertTrue(onFx { chooser.dialog.isShowing }, "another key does not ask")
+        robot.interact { pressEnter(chooser) }
+
+        assertEquals(listOf(KeyCode.A), reached)
+        assertEquals(SessionChoice.Existing(1), onFx { chooser.dialog.result })
+    }
+
+    @Test
+    fun `Cancel answers nothing and closes`(robot: FxRobot) {
+        val chooser = show(robot, preselected = 0)
+
+        robot.interact { chooser.button(ButtonType.CANCEL).fire() }
+
+        assertNull(onFx { chooser.dialog.result })
+        assertFalse(onFx { chooser.dialog.isShowing })
+    }
+
+    @Test
+    fun `chooseSession shows the dialog over the window and returns what Ask answers`(robot: FxRobot) {
+        val answer = AtomicReference<SessionChoice?>()
+        val answered = CountDownLatch(1)
+
+        // showAndWait runs a nested event loop, so it is started from a later FX event and answered from the test.
+        Platform.runLater {
+            answer.set(
+                FxAskClaudeDialogs { stage }.chooseSession(
+                    listOf("Claude Code 1", "Claude Code 2"),
+                    "New Session",
+                    null,
+                    1,
+                ),
+            )
+            answered.countDown()
+        }
+        try {
+            WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) {
+                onFx { Window.getWindows().any { it.isShowing && it !== stage } }
+            }
+            val window = onFx { Window.getWindows().single { it.isShowing && it !== stage } }
+            assertSame(stage, onFx { (window as Stage).owner }, "owned by the editor's window")
+            robot.interact {
+                val pane = window.scene.root as DialogPane
+                assertEquals("Which session should explain this?", pane.headerText)
+                (pane.buttonTypes.first { it.text == "Ask" }.let(pane::lookupButton) as Button).fire()
+            }
+        } finally {
+            // A dialog left showing (a failed assertion above) would block the next test.
+            onFx { Window.getWindows().filter { it.isShowing && it !== stage }.forEach { (it as Stage).close() } }
+        }
+
+        assertTrue(answered.await(5, TimeUnit.SECONDS))
+        assertEquals(SessionChoice.Existing(1), answer.get())
+    }
+}
