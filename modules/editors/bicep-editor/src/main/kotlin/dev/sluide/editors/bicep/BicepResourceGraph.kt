@@ -1,12 +1,10 @@
-package dev.sluide.fileviewers
-
-import dev.sluide.fileviewers.bicep.BicepGraph
+package dev.sluide.editors.bicep
 
 /**
  * The resources and modules of a Bicep file and how they depend on each other, as a Mermaid diagram for the Bicep
  * preview. Only the first resources and dependencies are kept, so that Mermaid can draw them ([note]).
  */
-class BicepResourceGraph private constructor(
+internal class BicepResourceGraph private constructor(
     /** The graph as a Mermaid `flowchart LR`. */
     val mermaid: String,
     /** Whether the file has no resources or modules, so there is nothing to draw. */

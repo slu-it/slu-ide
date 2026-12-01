@@ -26,8 +26,8 @@ dependencies {
     // The UI tests open files in real previews.
     // FenceRenderers (the fence registry the preview viewers are built with) come from the preview base.
     testImplementation(project(":modules:editors:editor-preview"))
-    // PreviewOnlyViewer (opens in its preview alone) and ZoomingPreviewViewer (a zooming preview): the samples of the
-    // focus tests.
+    // PreviewOnlyViewer (opens in its preview alone), ZoomingPreviewViewer (a zooming preview) and
+    // SourceFirstZoomingViewer (a zooming preview that opens as source): the samples of the focus tests.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
     testImplementation(project(":modules:previews"))
     // Diff views are RichTextFX code areas; the tests read their text.

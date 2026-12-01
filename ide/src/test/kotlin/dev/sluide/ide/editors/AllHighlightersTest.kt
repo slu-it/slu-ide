@@ -39,6 +39,12 @@ class AllHighlightersTest {
         markdown.assertExactly(TokenStyle.OPERATOR, "-->")
     }
 
+    @Test
+    fun `bicep code fences use Bicep's highlighter`() {
+        val markdown = Highlighted("# Infra\n\n```bicep\nparam name string\n```\n", AllHighlighters.of("markdown"))
+        markdown.assertExactly(TokenStyle.KEYWORD, "param")
+    }
+
     private companion object {
         /** Every language id and alias of the registry, sorted. */
         val IDS =

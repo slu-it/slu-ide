@@ -1,12 +1,8 @@
-package dev.sluide.fileviewers.highlight
+package dev.sluide.editors.bicep
 
 import dev.sluide.editors.core.TokenStyle
 import dev.sluide.editors.core.highlight.Highlighted
-import dev.sluide.fileviewers.TestHighlighters
-import dev.sluide.fileviewers.bicep.MAIN_BICEP
-import dev.sluide.fileviewers.bicep.PARAMS_BICEP
 import kotlin.test.Test
-import kotlin.test.assertSame
 
 class BicepHighlightingTest {
     private fun bicep(text: String) = Highlighted(text, BicepHighlighter)
@@ -214,11 +210,5 @@ class BicepHighlightingTest {
         params.assertExactlyAfter(TokenStyle.STRING, "'westeurope'")
         params.assertExactlyAfter(TokenStyle.BUILTIN, "readEnvironmentVariable")
         params.assertExactlyAfter(TokenStyle.COMMENT, "// Secrets come from the environment")
-    }
-
-    @Test
-    fun `Markdown fences and notebooks know bicep`() {
-        assertSame(BicepHighlighter, TestHighlighters.of("bicep"))
-        assertSame(BicepHighlighter, TestHighlighters.of("bicepparam"))
     }
 }

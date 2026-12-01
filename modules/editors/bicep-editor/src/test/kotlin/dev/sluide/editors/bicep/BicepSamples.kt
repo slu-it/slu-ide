@@ -1,4 +1,4 @@
-package dev.sluide.fileviewers.bicep
+package dev.sluide.editors.bicep
 
 /**
  * A realistic Bicep file: decorators, user-defined types, a function, interpolated and multi-line strings, a storage

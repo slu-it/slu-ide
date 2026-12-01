@@ -41,8 +41,6 @@ class LanguageHighlightersTest {
                 "jsonc" to CoreHighlighters.json,
                 "jsonl" to CoreHighlighters.json,
                 "dotenv" to CoreHighlighters.env,
-                "bicepparam" to BicepHighlighter,
-                "bicep" to BicepHighlighter,
             )
         for ((id, highlighter) in expected) assertSame(highlighter, registry.forLanguage(id), id)
         assertSame(registry.forLanguage("markdown"), registry.forLanguage("md"))

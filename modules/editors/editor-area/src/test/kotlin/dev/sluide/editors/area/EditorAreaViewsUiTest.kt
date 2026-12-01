@@ -6,9 +6,9 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewOnlyViewer
+import dev.sluide.editors.preview.SourceFirstZoomingViewer
 import dev.sluide.editors.preview.ZoomingPreviewViewer
 import dev.sluide.fileviewers.env.EnvFileViewer
-import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSpec
@@ -265,7 +265,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                     MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
                     PreviewOnlyViewer(),
                     ZoomingPreviewViewer(),
-                    BicepFileViewer(TestHighlighters.registry),
+                    SourceFirstZoomingViewer(),
                     EnvFileViewer(),
                 ),
             )
@@ -274,7 +274,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                 textFile("notes.txt") to "CodeArea",
                 textFile(".env", "KEY=value\n") to "CodeArea",
                 textFile("README.md", "# Title\n") to "CodeArea",
-                textFile("main.bicep", "param name string\n") to "CodeArea",
+                textFile("graph.dgm", "a -> b\n") to "CodeArea",
                 textFile("flow.mmd", "flowchart LR\n  A --> B\n") to WEB_VIEW,
                 textFile("book.ipynb", """{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}""") to
                     WEB_VIEW,
@@ -349,10 +349,10 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
     }
 
     @Test
-    fun `a Bicep file in Split focuses its diagram, as it zooms`(robot: FxRobot) {
-        val field = fieldAbove(robot, listOf(BicepFileViewer(TestHighlighters.registry)))
-        val bicep = textFile("main.bicep", "param name string\n")
-        open(robot, bicep)
+    fun `a zooming preview that opens as source, in Split, focuses its diagram`(robot: FxRobot) {
+        val field = fieldAbove(robot, listOf(SourceFirstZoomingViewer()))
+        val graph = textFile("graph.dgm", "a -> b\n")
+        open(robot, graph)
         val split =
             robot
                 .lookup(".editor-content .preview-mode")
@@ -361,7 +361,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
         robot.interact { split.fire() }
         robot.interact { field.requestFocus() }
 
-        open(robot, bicep)
+        open(robot, graph)
 
         eventually(robot) { assertEquals(WEB_VIEW, stage.scene.focusOwner.javaClass.simpleName) }
     }

@@ -1,7 +1,6 @@
-package dev.sluide.fileviewers.bicep
+package dev.sluide.editors.bicep
 
 import dev.sluide.editors.core.code.CodeFileViewer
-import dev.sluide.fileviewers.highlight.BicepHighlighter
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
 

@@ -64,6 +64,8 @@ dependencies {
     implementation(project(":modules:editors:mermaid-editor"))
     // The GitHub Actions workflow viewer (WorkflowFileViewer): found by component scan (ADR 0203).
     implementation(project(":modules:editors:github-actions-editor"))
+    // The Bicep viewers, resource graph preview and highlighter: found by component scan (ADR 0203).
+    implementation(project(":modules:editors:bicep-editor"))
     // The tests read Mermaid's assets in Markdown and notebook pages (MermaidAssets).
     testImplementation(project(":modules:editors:mermaid-rendering"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).

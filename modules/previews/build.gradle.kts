@@ -19,12 +19,6 @@ dependencies {
     // Deliberate module API dependency: every preview is a PreviewFileViewer on the preview base (page frame, fences,
     // zoom, folds, exports; ADR 0203).
     api(project(":modules:editors:editor-preview"))
-    // Deliberate module dependency: the Bicep preview draws the resource graph that file-viewers builds
-    // (BicepResourceGraph).
-    implementation(project(":modules:file-viewers"))
-    // Deliberate module dependency: the Bicep preview draws its generated graph with MermaidPreview.render,
-    // and the Markdown tests read its assets (MermaidAssets; ADR 0203).
-    implementation(project(":modules:editors:mermaid-rendering"))
     // Deliberate module dependency: exports and image downloads run on logged threads and as window tasks,
     // ADRs 0060, 0061.
     implementation(project(":modules:background-tasks"))
@@ -45,6 +39,10 @@ dependencies {
     // The tests read the source's RichTextFX area (SourceArea.kt).
     testImplementation(libs.richtextfx)
 
+    // Test-only dependency: the Markdown tests read Mermaid's assets (MermaidAssets; ADR 0203).
+    testImplementation(project(":modules:editors:mermaid-rendering"))
+    // Test-only dependency: the tests build the registry of all file-viewers languages (TestHighlighters).
+    testImplementation(project(":modules:file-viewers"))
     // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // Test-only dependency: the JSON and YAML viewers are the samples of the preview zoom and context menu tests.

@@ -1,5 +1,6 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.bicep.BicepFileViewer
 import dev.sluide.editors.githubactions.WorkflowFileViewer
 import dev.sluide.editors.html.HtmlFileViewer
 import dev.sluide.editors.image.SvgFileViewer
@@ -12,7 +13,6 @@ import dev.sluide.editors.table.CookiesFileViewer
 import dev.sluide.editors.table.CsvFileViewer
 import dev.sluide.editors.xml.XmlFileViewer
 import dev.sluide.ide.TestHighlighters
-import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test
@@ -34,7 +34,7 @@ class PreviewCommentSyntaxTest {
                 NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()) to CommentSyntax.NONE,
                 MermaidFileViewer(AllHighlighters.registry) to CommentSyntax.MERMAID,
                 CookiesFileViewer() to CommentSyntax.NONE,
-                BicepFileViewer(TestHighlighters.registry) to CommentSyntax.SLASHES,
+                BicepFileViewer(AllHighlighters.registry) to CommentSyntax.SLASHES,
                 WorkflowFileViewer() to CommentSyntax.HASH,
                 PlantUmlFileViewer(AllHighlighters.registry) to CommentSyntax.PLANTUML,
             )

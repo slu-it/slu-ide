@@ -1,7 +1,7 @@
-package dev.sluide.fileviewers.bicep
+package dev.sluide.editors.bicep
 
-import dev.sluide.fileviewers.bicep.BicepGraph.Edge
-import dev.sluide.fileviewers.bicep.BicepGraph.Kind
+import dev.sluide.editors.bicep.BicepGraph.Edge
+import dev.sluide.editors.bicep.BicepGraph.Kind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

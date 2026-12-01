@@ -1,4 +1,4 @@
-package dev.sluide.previews.bicep
+package dev.sluide.editors.bicep
 
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.mermaidrendering.MermaidPreview
@@ -7,7 +7,6 @@ import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.PreviewPage
 import dev.sluide.editors.preview.loadPage
-import dev.sluide.fileviewers.BicepResourceGraph
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
 import org.jsoup.nodes.Element

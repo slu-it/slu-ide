@@ -1,8 +1,8 @@
 package dev.sluide.githubactions.mermaid
 
 /**
- * Escaping of Mermaid labels. A copy of `BicepGraph.mermaidLabel` and `escape` in `file-viewers`
- * (`dev.sluide.fileviewers.bicep.BicepGraph`), kept in sync with it by hand: this module depends on no other.
+ * Escaping of Mermaid labels. A copy of `BicepGraph.mermaidLabel` and `escape` in `bicep-editor`
+ * (`dev.sluide.editors.bicep.BicepGraph`), kept in sync with it by hand: this module depends on no other.
  */
 internal object MermaidLabels {
     /**

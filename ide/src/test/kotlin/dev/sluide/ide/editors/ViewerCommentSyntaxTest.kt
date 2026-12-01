@@ -1,5 +1,6 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.bicep.BicepParamFileViewer
 import dev.sluide.editors.graphql.GraphQlFileViewer
 import dev.sluide.editors.hcl.TerraformFileViewer
 import dev.sluide.editors.java.JavaFileViewer
@@ -12,7 +13,6 @@ import dev.sluide.editors.typescript.JavaScriptFileViewer
 import dev.sluide.editors.typescript.JsxFileViewer
 import dev.sluide.editors.typescript.TsxFileViewer
 import dev.sluide.editors.typescript.TypeScriptFileViewer
-import dev.sluide.fileviewers.bicep.BicepParamFileViewer
 import dev.sluide.fileviewers.languages.AssemblerFileViewer
 import dev.sluide.fileviewers.languages.BatchFileViewer
 import dev.sluide.fileviewers.languages.CFileViewer
