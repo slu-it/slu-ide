@@ -8,8 +8,9 @@ zoom, folds, exports; `previews` — one viewer per format on top of it (the JSO
 tables in `table-editor`, `dev.sluide.editors.table`; the HTML preview in `html-editor`, package
 `dev.sluide.editors.html`; the SVG preview and the image viewer in `image-editor`, package `dev.sluide.editors.image`;
 the Mermaid viewer in `mermaid-editor`, package `dev.sluide.editors.mermaid`, on the library `mermaid-rendering`,
-package `dev.sluide.editors.mermaidrendering`, which also draws the Bicep and workflow graphs; the workflow
-viewer in `github-actions-editor`, package `dev.sluide.editors.githubactions`; all in `modules/editors/`); decisions in
+package `dev.sluide.editors.mermaidrendering`, which also draws the Bicep and workflow graphs; the Bicep viewers in
+`bicep-editor`, package `dev.sluide.editors.bicep`, and the workflow viewer in `github-actions-editor`, package
+`dev.sluide.editors.githubactions`; all in `modules/editors/`); decisions in
 [ADR 0016](../adr/0016-markdown-preview.md), [ADR 0017](../adr/0017-webview-previews.md),
 [ADR 0018](../adr/0018-html-preview-server.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md),
 [ADR 0083](../adr/0083-zooming-document-previews.md) and
@@ -225,6 +226,7 @@ Module: `mermaid-editor` (`dev.sluide.editors.mermaid`: viewer, fence renderer, 
   file's line, a note when Graphviz is missing. Details: [plantuml.md](plantuml.md).
 
 ## Bicep resource graph (`.bicep`) — `BicepFileViewer`
+Module: `bicep-editor` (`dev.sluide.editors.bicep`: viewers, graph, highlighter), drawn by `mermaid-rendering`.
 - Opens in **Source** (highlighted, [file-viewers.md](file-viewers.md)); **Preview** or **Split** draws the saved
   file's resources and modules as a Mermaid `flowchart LR` (`BicepGraph`), shown like a Mermaid file: zoomable and
   fitted at first, drawn again on a theme change, Mermaid's message if it fails. No scroll sync.
