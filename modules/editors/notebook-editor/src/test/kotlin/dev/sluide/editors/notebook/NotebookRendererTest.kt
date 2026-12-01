@@ -1,12 +1,7 @@
-package dev.sluide.previews.notebook
+package dev.sluide.editors.notebook
 
-import dev.sluide.editors.preview.FakeFenceRenderer
-import dev.sluide.editors.preview.FenceBlock
-import dev.sluide.editors.preview.text
-import dev.sluide.previews.TestFences
-import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.markdown.MathAssets
-import dev.sluide.previews.markdown.MermaidAssets
+import dev.sluide.editors.core.TestHighlighters
+import dev.sluide.editors.preview.PageAsset
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -14,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -21,8 +17,12 @@ class NotebookRendererTest {
     @TempDir
     lateinit var dir: Path
 
-    private fun render(json: String) =
-        Jsoup.parse(NotebookRenderer.render(json, dir, TestHighlighters.lookup, dark = false, TestFences.markdown()))
+    private val lookup = TestHighlighters.registry::forLanguage
+
+    private fun render(
+        json: String,
+        session: FakeMarkdownSession = FakeMarkdownSession(emptyList()),
+    ) = Jsoup.parse(NotebookRenderer.render(json, dir, lookup, dark = false, session))
 
     private val notebook =
         """
@@ -54,58 +54,18 @@ class NotebookRendererTest {
                 """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
                 """"data":{"text/markdown":"*<i>out</i>*"}}]}]}"""
 
-        val html = NotebookRenderer.render(notebook, dir, TestHighlighters.lookup, dark = false, markdown = null)
+        val html = NotebookRenderer.render(notebook, dir, lookup, dark = false, markdown = null)
         val page = Jsoup.parse(html)
 
         assertEquals("# <b>Hi</b> ${'$'}x${'$'}", page.selectFirst(".cell.markdown > pre")?.wholeText())
         assertEquals("*<i>out</i>*", page.selectFirst(".cell.code .output > pre")?.wholeText())
         assertTrue(page.select("h1, b, i, .math").isEmpty())
-        assertFalse(MathAssets.KATEX.text() in html)
         val preview = NotebookFileViewer(TestHighlighters.registry, null).newPreview() as NotebookPreview
         assertEquals(
             "*<i>out</i>*",
             Jsoup.parse(preview.page(notebook, dir, dark = false)).selectFirst(".output > pre")?.text(),
         )
         preview.detach()
-    }
-
-    @Test
-    fun `a notebook that fails after its math and diagrams loads neither on its error page`() {
-        // The code cell's source holds an object, which fails the page after the Markdown cell was rendered.
-        val notebook =
-            """{"cells":[{"cell_type":"markdown","source":"${'$'}x${'$'}\n\n```mermaid\ngraph TD; A-->B\n```\n"},""" +
-                """{"cell_type":"code","source":["x",{}]}]}"""
-
-        val html =
-            NotebookRenderer.render(
-                notebook,
-                dir,
-                TestHighlighters.lookup,
-                false,
-                TestFences.markdown(TestFences.sessions()),
-            )
-
-        assertTrue("Not a valid notebook" in html)
-        assertFalse(MathAssets.KATEX.text() in html || MermaidAssets.LIBRARY.text() in html)
-    }
-
-    @Test
-    fun `a markdown cell between thematic breaks is not front matter`() {
-        val page =
-            render("""{"cells":[{"cell_type":"markdown","source":["---\n","### Exercise 1\n","---"]}]}""")
-
-        assertEquals(2, page.select(".cell.markdown hr").size)
-        assertEquals("Exercise 1", page.selectFirst(".cell.markdown h3")?.text())
-        assertTrue(page.select("pre.front-matter").isEmpty())
-    }
-
-    @Test
-    fun `markdown cells are rendered with math and attached images`() {
-        val page = render(notebook)
-
-        assertEquals("Analysis", page.selectFirst(".cell.markdown h1")?.text())
-        assertEquals("E=mc^2", page.selectFirst(".cell.markdown .math")?.text())
-        assertEquals("data:image/png;base64,iVBORw0KGgo=", page.selectFirst(".cell.markdown img")?.attr("src"))
     }
 
     @Test
@@ -171,20 +131,6 @@ class NotebookRendererTest {
             val error = assertNotNull(render(json).selectFirst(".notebook-error"), json)
             assertTrue(error.text().startsWith("Not a valid notebook: "), json)
         }
-    }
-
-    @Test
-    fun `raw cells show their text, Markdown outputs are rendered`() {
-        val json =
-            """{"cells":[{"cell_type":"raw","source":["<b>raw</b>\n","*text*"]},
-            {"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",
-              "data":{"text/markdown":"**bold** <script>alert(1)</script>","text/plain":"<Markdown>"}}]}]}"""
-        val page = render(json)
-
-        assertEquals("<b>raw</b>\n*text*", page.selectFirst(".cell.raw pre")?.wholeText())
-        val output = assertNotNull(page.selectFirst(".output"))
-        assertEquals("bold", output.selectFirst("strong")?.text())
-        assertNull(output.selectFirst("script"))
     }
 
     @Test
@@ -268,143 +214,75 @@ class NotebookRendererTest {
     }
 
     @Test
-    fun `each view's preview highlights code cells and a Markdown cell's fenced code through the registry`() {
-        val preview =
-            NotebookFileViewer(
-                TestHighlighters.registry,
-                TestFences.rendering(),
-            ).newPreview() as NotebookPreview
-        val notebook =
-            """{"metadata":{"language_info":{"name":"kotlin"}},"cells":[""" +
-                """{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"},""" +
-                """{"cell_type":"code","source":"val y = 2","outputs":[]}]}"""
+    fun `a notebook that fails after a Markdown cell loads none of the session's assets but draws its cells`() {
+        val assets =
+            listOf(PageAsset("/dev/sluide/editors/preview/fold-tree.css", PageAsset.Kind.STYLE))
+        val markdown = FakeMarkdownSession(assets)
+        val valid = """{"cells":[{"cell_type":"markdown","source":"x"}]}"""
+        val broken = """{"cells":[{"cell_type":"markdown","source":"x"},{"cell_type":"code","source":["x",{}]}]}"""
 
-        val page = Jsoup.parse(preview.page(notebook, dir, dark = false))
+        val broken1 = NotebookRenderer.render(broken, dir, lookup, false, markdown)
+        val valid1 = NotebookRenderer.render(valid, dir, lookup, false, markdown)
 
-        assertEquals("val", page.selectFirst(".cell.markdown span.keyword")?.text())
-        assertEquals("val", page.selectFirst(".cell.code span.keyword")?.text())
+        assertTrue("Not a valid notebook" in broken1)
+        val styles = { html: String -> Jsoup.parse(html).select("style").size }
+        assertEquals(styles(broken1) + 1, styles(valid1), "only a valid page loads the session's assets")
+        assertEquals(2, markdown.inserted.size, "the placeholders of a failed page are drawn too")
     }
 
     @Test
-    fun `a page that breaks after a fence still lets the session insert, so that no placeholder is left behind`() {
-        val fake = FakeFenceRenderer()
-        val broken =
-            """{"cells":[{"cell_type":"markdown","source":"```fake\nA\n```"},{"cell_type":"code","source":["x",{}]}]}"""
+    fun `Markdown cells and Markdown outputs go to the session, named after the cell and its output`() {
+        val markdown = FakeMarkdownSession(emptyList())
+        val json =
+            """{"cells":[{"cell_type":"code","source":"x","outputs":[]},{"cell_type":"markdown","source":"# Cell"},""" +
+                """{"cell_type":"code","source":"y","outputs":[{"output_type":"display_data",""" +
+                """"data":{"text/markdown":"out"}}]}]}"""
 
-        val html =
-            NotebookRenderer.render(
-                broken,
-                dir,
-                TestHighlighters.lookup,
-                dark = false,
-                TestFences.markdown(fake.registry().sessions({}, Runnable::run)),
-            )
+        val page = render(json, markdown)
 
-        assertTrue("Not a valid notebook" in html)
-        assertEquals(
-            1,
-            fake.sessions
-                .single()
-                .inserted.size,
-            "inserted once, into the page as it was when it broke",
-        )
+        assertEquals(listOf("# Cell" to "Cell 2, line", "out" to "Cell 3 output, line"), markdown.bodies)
+        assertEquals("# Cell", page.selectFirst(".cell.markdown")?.text())
+        assertEquals("out", page.selectFirst(".cell.code .output")?.text())
+        assertEquals(1, markdown.inserted.size, "one insert for the whole page")
     }
 
     @Test
-    fun `Mermaid fences in Markdown cells and in Markdown outputs are left to the page's script`() {
-        val notebook =
-            """{"cells":[{"cell_type":"markdown","source":"```mermaid\ngraph TD; A-->B\n```\n"},""" +
-                """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
-                """"data":{"text/markdown":"```mermaid\ngraph TD; C-->D\n```\n"}}]}]}"""
+    fun `raw cells show their text`() {
+        val json = """{"cells":[{"cell_type":"raw","source":["<b>raw</b>\n","*text*"]}]}"""
 
-        val html =
-            NotebookRenderer.render(
-                notebook,
-                dir,
-                TestHighlighters.lookup,
-                false,
-                TestFences.markdown(TestFences.sessions()),
-            )
-        val page = Jsoup.parse(html)
-
-        assertEquals(
-            listOf("graph TD; A-->B\n", "graph TD; C-->D\n"),
-            page.select("pre.mermaid").map { it.attr("data-source") },
-        )
-        assertTrue(MermaidAssets.LIBRARY.text() in html && "sluide.renderDiagrams()" in html, "the page loads Mermaid")
-        val code = """{"cells":[{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"}]}"""
-        val without =
-            NotebookRenderer.render(
-                code,
-                dir,
-                TestHighlighters.lookup,
-                false,
-                TestFences.markdown(TestFences.sessions()),
-            )
-        assertFalse(MermaidAssets.LIBRARY.text() in without, "only a page with a diagram")
+        assertEquals("<b>raw</b>\n*text*", render(json).selectFirst(".cell.raw pre")?.wholeText())
     }
 
     @Test
-    fun `fences of Markdown cells reach the renderer's session in the cell's lines, named after the cell`() {
-        val fake = FakeFenceRenderer()
-        val notebook =
-            """{"cells":[{"cell_type":"code","source":"x","outputs":[]},""" +
-                """{"cell_type":"markdown","source":"Intro\n\n```fake\nA\n```\n"}]}"""
-
-        val page =
-            Jsoup.parse(
-                NotebookRenderer.render(
-                    notebook,
-                    dir,
-                    TestHighlighters.lookup,
-                    dark = false,
-                    TestFences.markdown(fake.registry().sessions({}, Runnable::run)),
-                ),
-            )
-
-        assertEquals(listOf(FenceBlock("fake", "A\n", 2, 4, "Cell 2, line")), fake.sessions.single().blocks)
-        assertEquals(listOf("drawn A"), page.select(".cell.markdown p.drawn").map { it.text() })
-    }
-
-    @Test
-    fun `fences of Markdown outputs reach the session in the output's lines, named after the cell's output`() {
-        val fake = FakeFenceRenderer()
-        val notebook =
-            """{"cells":[{"cell_type":"markdown","source":"Intro"},""" +
-                """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
-                """"data":{"text/markdown":"```fake\nB\n```\n"}}]}]}"""
-
-        val page =
-            Jsoup.parse(
-                NotebookRenderer.render(
-                    notebook,
-                    dir,
-                    TestHighlighters.lookup,
-                    dark = false,
-                    TestFences.markdown(fake.registry().sessions({}, Runnable::run)),
-                ),
-            )
-
-        assertEquals(listOf(FenceBlock("fake", "B\n", 0, 2, "Cell 2 output, line")), fake.sessions.single().blocks)
-        assertEquals(listOf("drawn B"), page.select(".cell.code .output p.drawn").map { it.text() })
-    }
-
-    @Test
-    fun `each view's preview has its own sessions, which render it again and close with it`() {
-        val fake = FakeFenceRenderer()
-        val viewer = NotebookFileViewer(TestHighlighters.registry, TestFences.rendering(fake.registry()))
+    fun `each view's preview has its own session, which renders it again and closes with it`() {
+        val markdown = FakeMarkdown()
+        val viewer = NotebookFileViewer(TestHighlighters.registry, markdown)
+        assertNotSame(viewer.newPreview(), viewer.newPreview())
         val preview = viewer.newPreview()
-        val session = fake.sessions.last()
+        val session = markdown.sessions.last()
         var rerenders = 0
         preview.attach({ rerenders++ }) { null }
 
-        session.rerender()
-        viewer.newPreview()
+        markdown.rerender()
 
         assertEquals(1, rerenders)
-        assertEquals(3, fake.sessions.size, "the viewer's, and one per view")
+        assertEquals(4, markdown.sessions.size, "the viewer's, and one per preview")
         assertFalse(session.closed)
         preview.detach()
         assertTrue(session.closed)
+    }
+
+    @Test
+    fun `the viewer's previews highlight code cells through the registry and zoom as documents`() {
+        val viewer = NotebookFileViewer(TestHighlighters.registry, null)
+        val preview = viewer.newPreview() as NotebookPreview
+        val json =
+            """{"metadata":{"language_info":{"name":"kotlin"}},"cells":[{"cell_type":"code","source":"val y = 2"}]}"""
+
+        val page = Jsoup.parse(preview.page(json, dir, dark = false))
+
+        assertEquals("val", page.selectFirst(".cell.code span.keyword")?.text())
+        assertFalse(preview.zooms, "notebooks zoom as documents, without Fit")
+        assertEquals(setOf("ipynb"), viewer.fileExtensions)
     }
 }

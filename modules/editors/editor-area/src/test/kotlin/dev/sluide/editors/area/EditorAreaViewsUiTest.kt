@@ -5,11 +5,11 @@ import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.PreviewOnlyViewer
 import dev.sluide.fileviewers.env.EnvFileViewer
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
-import dev.sluide.previews.notebook.NotebookFileViewer
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSpec
 import dev.sluide.settings.FontStyle
@@ -263,7 +263,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                 robot,
                 listOf(
                     MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
-                    NotebookFileViewer(TestHighlighters.registry, null),
+                    PreviewOnlyViewer(),
                     MermaidFileViewer(TestHighlighters.registry),
                     BicepFileViewer(TestHighlighters.registry),
                     EnvFileViewer(),

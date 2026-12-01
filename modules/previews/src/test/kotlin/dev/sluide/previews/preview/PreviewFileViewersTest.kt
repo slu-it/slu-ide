@@ -5,7 +5,6 @@ import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
-import dev.sluide.previews.notebook.NotebookFileViewer
 import dev.sluide.previews.workflow.WorkflowFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -69,11 +68,7 @@ class PreviewFileViewersTest {
     }
 
     @Test
-    fun `which previews zoom as pages, have an outline or export`() {
-        assertFalse(
-            NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()).newPreview().zooms,
-            "notebooks zoom as documents, without Fit",
-        )
+    fun `which previews have an export`() {
         assertEquals(
             listOf("HTML"),
             MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).newPreview().exports.map { it.label },

@@ -1,5 +1,6 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.notebook.NotebookFileViewer
 import dev.sluide.editors.plantuml.FakeDrawing
 import dev.sluide.editors.plantuml.fakePlantUmlFenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
@@ -7,7 +8,6 @@ import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.ide.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.notebook.NotebookFileViewer
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.scene.Scene

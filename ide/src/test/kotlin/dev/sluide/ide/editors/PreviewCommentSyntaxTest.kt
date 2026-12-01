@@ -4,6 +4,7 @@ import dev.sluide.editors.html.HtmlFileViewer
 import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
+import dev.sluide.editors.notebook.NotebookFileViewer
 import dev.sluide.editors.plantuml.preview.PlantUmlFileViewer
 import dev.sluide.editors.table.CookiesFileViewer
 import dev.sluide.editors.table.CsvFileViewer
@@ -12,7 +13,6 @@ import dev.sluide.ide.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
-import dev.sluide.previews.notebook.NotebookFileViewer
 import dev.sluide.previews.workflow.WorkflowFileViewer
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test

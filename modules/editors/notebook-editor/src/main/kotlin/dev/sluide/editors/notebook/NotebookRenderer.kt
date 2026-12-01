@@ -1,4 +1,4 @@
-package dev.sluide.previews.notebook
+package dev.sluide.editors.notebook
 
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.preview.MarkdownSession
@@ -33,7 +33,7 @@ internal object NotebookRenderer {
      * The notebook's stylesheet. A page loads it after the Markdown session's assets, so its rules come after theirs, as
      * they did when all were one stylesheet.
      */
-    val STYLE = PageAsset("/dev/sluide/previews/notebook/notebook.css", PageAsset.Kind.STYLE)
+    val STYLE = PageAsset("/dev/sluide/editors/notebook/notebook.css", PageAsset.Kind.STYLE)
 
     /** Marker path for `attachment:` images, which the sanitiser would drop; see [markdownCell]. */
     private const val ATTACHMENT = ".sluide-attachment/"

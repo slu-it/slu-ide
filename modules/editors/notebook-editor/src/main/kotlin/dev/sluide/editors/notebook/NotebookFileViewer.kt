@@ -1,4 +1,4 @@
-package dev.sluide.previews.notebook
+package dev.sluide.editors.notebook
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost

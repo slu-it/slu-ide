@@ -55,10 +55,17 @@ dependencies {
     implementation(project(":modules:editors:plantuml-editor"))
     // The PlantUML fence tests draw with a fake engine (FakeDrawing, fakePlantUmlFenceRenderer).
     testImplementation(testFixtures(project(":modules:editors:plantuml-editor")))
+    // Jupyter notebooks: the viewer is found by component scan and takes the Markdown preview's MarkdownRendering
+    // bean (ADR 0017).
+    implementation(project(":modules:editors:notebook-editor"))
+    // testNotebookPage: the notebook page with the real Markdown, in NotebookMarkdownTest.
+    testImplementation(testFixtures(project(":modules:editors:notebook-editor")))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.
     testImplementation(project(":modules:editors:editor-preview"))
+    // FakeFenceRenderer: the notebook tests with the real Markdown draw ```fake fences.
+    testImplementation(testFixtures(project(":modules:editors:editor-preview")))
     implementation(project(":modules:editors:editor-area"))
     implementation(project(":modules:file-watcher"))
     implementation(project(":modules:terminal"))

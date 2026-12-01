@@ -7,9 +7,9 @@ import dev.sluide.editors.html.HtmlFileViewer
 import dev.sluide.editors.image.ImageFileViewer
 import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
+import dev.sluide.editors.notebook.NotebookFileViewer
 import dev.sluide.editors.xml.XmlFileViewer
 import dev.sluide.ide.TestHighlighters
-import dev.sluide.previews.notebook.NotebookFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeBytes
