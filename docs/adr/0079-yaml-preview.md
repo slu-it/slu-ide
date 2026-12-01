@@ -92,3 +92,5 @@ file's.
 - Added to [../index.md](../index.md).
 
 Note 2026-11-30 (ADR 0203): `Highlighters.yaml` is now `CoreHighlighters.yaml`.
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `YamlFileViewer` and its preview are in `modules/editors/json-yaml-editor` (package `dev.sluide.editors.jsonyaml`); the `previews` module is gone.

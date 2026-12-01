@@ -35,3 +35,5 @@ The entries today:
 - Another service is one `register` call in `MainWindow`, and a deliberate decision, as this ADR limits what belongs
   in the registry.
 - Listed in [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `WindowServices` is in `modules/editors/editor-core` (package `dev.sluide.editors.core`).

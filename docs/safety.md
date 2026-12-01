@@ -12,7 +12,7 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   `CREATE_NEW` and retried under the next name.
 - Replacing an existing target the app picked (export, Convert to ▸) asks "Replace X?" ("Replace N files?" for an export
   of several) with Cancel as the default, then writes a temp file and moves it with `ATOMIC_MOVE`, keeping the
-  permissions (`writeReplacing` in `previews/.../FileExport.kt`, `writeAtomically` in
+  permissions (`writeReplacing` in `modules/editors/editor-preview/.../FileExport.kt`, `writeAtomically` in
   `ide/.../conversions/AtomicWrite.kt`; ADR 0058, 0115). Editor Save writes in place by decision (ADR 0020).
   The copies Open Schema makes of bundled and downloaded schemas in the app-owned `~/.sluide/schema-copies/` are
   replaced without asking, through the same temp file and `ATOMIC_MOVE` (ADR 0200).

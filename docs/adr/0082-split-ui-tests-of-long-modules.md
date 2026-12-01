@@ -41,3 +41,5 @@ its display. Two tasks can each lease a display of their own.
 - On CI's one display the parts run one after the other, as `uiTest` did, so CI time is unchanged.
 - More load on the machine made a test-thread race visible: `EditorAreaFileChangesUiTest` read the watch count off
   the FX thread while a late watch event renewed a watch. Such reads belong in `robot.interact`.
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `previews` has no `uiTestSplits` entry any more: the module is gone and its UI tests are in `editor-preview` and the type modules.

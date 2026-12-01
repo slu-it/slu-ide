@@ -33,3 +33,5 @@ so Option+Up/Down have no Shift variant. Git log's `LinkText` and plain JavaFX c
 - On a wrapped line Cmd+Left/Right and Cmd+Shift+Left/Right behave like Home / End: `lineEnd` of RichTextFX stops one
   character before the wrap point, at the trailing space, on a visual line that is not the last of its paragraph. So
   Cmd+Delete there may need a second press to remove that space (known limit, no special code).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `EditorKeys` is in `modules/editors/editor-core/src/main/kotlin/dev/sluide/editors/core/code/EditorKeys.kt`.

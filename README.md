@@ -64,7 +64,7 @@ app and window icons from it.
 |------|---------|
 | `ide/` | Application: launcher, window, fat jar |
 | `modules/` | Feature modules (`file-explorer`, `file-watcher`, `terminal`, `settings`, `docker-sandbox`, `git`, `git-log`, `text-editing`, `http-client`, `projects`, `project-trust`, `file-icons`, `background-tasks`, `scratches`, `todos`) |
-| `modules/editors/` | Editors base modules (`editor-core`, `editor-intelligence`, `editor-area`) |
+| `modules/editors/` | The editor modules: base (`editor-core`, `editor-preview`, `editor-intelligence`, `editor-area`), `simple-editors` and one module per file type (`json-yaml-editor`, `markdown-editor`, `java-editor`, ...) |
 | `docs/` | Architecture, ADRs and feature descriptions, starting at [`docs/index.md`](docs/index.md) |
 | `.claude/` | Claude Code settings, agents, rules and scripts |
 | `.github/` | CI and release workflows |

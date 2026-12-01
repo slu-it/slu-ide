@@ -41,3 +41,5 @@ a generic preview, not part of `http-client`.
 
 Note 2026-11-30 (ADR 0203): `Highlighters` is gone; use `CoreHighlighters` for a fixed language and the
   `SyntaxHighlighters` registry for a language id.
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the `previews` module is gone: the preview base is `modules/editors/editor-preview` (`dev.sluide.editors.preview`), the viewers of each format are in their own type modules (`modules/editors/*-editor`).

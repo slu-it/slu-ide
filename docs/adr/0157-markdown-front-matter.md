@@ -31,3 +31,5 @@ of contents. The HTML export (ADR 0058) had the same defect.
 
 Note 2026-11-30 (ADR 0203): `Highlighters.frontMatter` is now the top-level `frontMatter` function in
   `dev.sluide.fileviewers`.
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): front matter is parsed in `editor-core` (`dev.sluide.editors.core.highlight.FrontMatter`); Markdown is in `modules/editors/markdown-editor`.

@@ -46,3 +46,5 @@ an empty file nothing is copied: the clipboard stays untouched and a message bes
 - `JsonFileViewer` moved to `dev.sluide.fileviewers.json` and is no longer a `CodeFileViewer`; the HTTP client's
   environment files still go to their own viewer by name.
 - Added to [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `JsonFileViewer` is in `modules/editors/json-yaml-editor` (package `dev.sluide.editors.jsonyaml`).

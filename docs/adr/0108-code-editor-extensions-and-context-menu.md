@@ -43,3 +43,5 @@ Every view that embeds a `CodeView` (the code viewers, the previews' source side
   with the other window services, before any tab is opened.
 - Extensions must keep their gutter refreshes rare: `refreshGutter` rebuilds every shown row, including other columns.
 - Listed in [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the module `file-viewers` is `modules/editors/editor-core` (package `dev.sluide.editors.core`).

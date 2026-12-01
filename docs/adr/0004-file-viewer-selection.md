@@ -28,3 +28,5 @@ changes in the code that opens files.
   ([ADR 0029](0029-file-name-and-shebang-matching.md), [file-viewers.md](../features/file-viewers.md)).
 - Text files in other encodings (e.g. Latin-1) are not opened yet.
 - Views are created on the JavaFX thread; very slow file systems block the UI while a file is read.
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the module `file-viewers` is gone: its code is in `modules/editors/editor-core` (package `dev.sluide.editors.core`), the language viewers in `simple-editors`, the type viewers in their own modules.

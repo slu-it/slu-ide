@@ -34,3 +34,5 @@ smaller to see more of a long JSON or table at once.
 - Amends [ADR 0033](0033-zooming-images-and-diagrams.md), whose Markdown and notebook previews did not zoom.
 - 2026-11-25: the zoom steps, key mapping and the group's stylesheet moved to `file-viewers` (`dev.sluide.fileviewers.zoom`) as a deliberate sub-package API, like `code` and `highlight` (ADR 0055), so non-WebView views (the PDF view, ADR 0192) share them.
 - Added to [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the zoom steps are in `editor-core`, package `dev.sluide.editors.core.zoom`; the document zoom is `DocumentZoom` in `editor-preview`.

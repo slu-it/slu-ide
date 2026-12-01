@@ -53,3 +53,5 @@ packages.
 - New files go into the sub-package of what they belong to. A new kind of file viewer gets its own package if it
   brings more than the viewer, e.g. a renderer.
 - Added to [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the `previews` module is gone; its sub-packages are in `editor-preview` and the type modules (`modules/editors/*-editor`).

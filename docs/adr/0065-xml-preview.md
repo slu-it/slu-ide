@@ -53,3 +53,5 @@ an empty file nothing is copied: the clipboard stays untouched and a message bes
 - Documents whose internal DTD subset contains `]>` inside a quoted value or a comment are reported as errors
   (the JDK parser skips the DTD textually).
 - Added to [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `XmlFileViewer` is in `modules/editors/xml-editor` (package `dev.sluide.editors.xml`).

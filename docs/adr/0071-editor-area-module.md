@@ -19,3 +19,5 @@ move.
   the same (`editor-area` -> `file-viewers`, `terminal` -> `editor-area`).
 - Older ADRs keep the name `editor` as a record of their time; current documents use `editor-area`.
 - Listed in [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the module is `modules/editors/editor-area` (`:modules:editors:editor-area`), package `dev.sluide.editors.area`; its `file-viewers` is `editor-core`.

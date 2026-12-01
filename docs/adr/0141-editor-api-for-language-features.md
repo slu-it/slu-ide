@@ -95,3 +95,5 @@ Rejected:
   tested in `ExtensibleCodeEditorApiUiTest`.
 - Views that embed a code editor without forwarding `showLine` (HTTP, `.env`) get neither line nor column from a host.
 - Listed in [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the module `file-viewers` is `modules/editors/editor-core` (package `dev.sluide.editors.core`).

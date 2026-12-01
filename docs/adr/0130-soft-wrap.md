@@ -51,3 +51,5 @@ in the views that embed an editor, and what of the editor depends on lines being
 - Views of other modules show no Soft Wrap control until they place `softWrapButton`; their editors still follow the
   switch and the key and menu item work in them.
 - Listed in [../index.md](../index.md); feature page [soft-wrap.md](../features/soft-wrap.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `SoftWrap` is in `modules/editors/editor-core` (package `dev.sluide.editors.core`).

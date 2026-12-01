@@ -97,3 +97,5 @@ How it is built (`code-intelligence`):
 - A fresh editor is laid out before its first reveal: unlaid, its area is 0 px high and `revealRange` scrolls the
   start of a range near the top of the file away.
 - Listed in [../index.md](../index.md).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `FilePreview` is in `editor-core` (`modules/editors/editor-core`, package `dev.sluide.editors.core`).

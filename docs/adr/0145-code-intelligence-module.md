@@ -239,3 +239,5 @@ own and closes the handles in reverse order before the intelligence. `JShellComp
 sources, the schema copies and `JdtlsLogExtension` are contributed from `ide` (ADR 0203 moves them further).
 `IntelligenceWindow.viewOf` replaces a plain reload callback, because JShell completion needs the view. Order among
 contributions is `@Order`: the jdtls log first, then JSON and YAML.
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the module `code-intelligence` is `modules/editors/editor-intelligence`, package `dev.sluide.editors.intelligence`.

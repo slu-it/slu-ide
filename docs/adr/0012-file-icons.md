@@ -52,3 +52,5 @@ Options considered:
 - Files without a known extension are read (up to 8 KB, by the viewers' text check) when their cell is first shown;
   the result is cached per tree item and checked again when the file changes (all files of a folder whose watch lost
   events).
+
+Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): `modules/file-viewers` is now `modules/editors/editor-core` (package `dev.sluide.editors.core`).
