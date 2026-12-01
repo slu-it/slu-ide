@@ -2,6 +2,7 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.previews.image.imageTypes
+import dev.sluide.previews.preview.PreviewHtml
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
@@ -32,7 +33,7 @@ internal fun interface ImageFetcher {
  * The client is only built when the first image is fetched.
  */
 internal class HttpImageFetcher(
-    private val maxBytes: Long = MarkdownRenderer.MAX_IMAGE_BYTES,
+    private val maxBytes: Long = PreviewHtml.MAX_IMAGE_BYTES,
     private val timeout: Duration = Duration.ofSeconds(30),
 ) : ImageFetcher {
     private val client by lazy {

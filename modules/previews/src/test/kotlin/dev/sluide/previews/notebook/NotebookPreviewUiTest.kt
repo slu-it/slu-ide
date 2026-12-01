@@ -62,7 +62,7 @@ class NotebookPreviewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> {
-                    NotebookFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView
+                    NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()).open(file) as PreviewFileView
                 }.get()
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
@@ -87,7 +87,7 @@ class NotebookPreviewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> {
-                    NotebookFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView
+                    NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()).open(file) as PreviewFileView
                 }.get()
         robot.interact { container.children.setAll(view.node) }
 

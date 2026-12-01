@@ -32,7 +32,7 @@ class PreviewCommentSyntaxTest {
                 JsonFileViewer() to CommentSyntax.NONE,
                 XmlFileViewer() to CommentSyntax.XML,
                 YamlFileViewer() to CommentSyntax.HASH,
-                NotebookFileViewer(TestHighlighters.registry, TestFences.registry) to CommentSyntax.NONE,
+                NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()) to CommentSyntax.NONE,
                 MermaidFileViewer(TestHighlighters.registry) to CommentSyntax.MERMAID,
                 CookiesFileViewer() to CommentSyntax.NONE,
                 BicepFileViewer(TestHighlighters.registry) to CommentSyntax.SLASHES,

@@ -74,7 +74,7 @@ class ViewerSelectionTest {
 
         val svg = SvgFileViewer()
         val html = HtmlFileViewer()
-        val notebook = NotebookFileViewer(TestHighlighters.registry, TestFences.registry)
+        val notebook = NotebookFileViewer(TestHighlighters.registry, TestFences.rendering())
         val viewers = FileViewers(listOf(fallback, xml, svg, html, notebook), fallback)
         assertSame(xml, viewers.viewerFor(file("pom.xml")))
         assertSame(svg, viewers.viewerFor(file("icon.svg")))

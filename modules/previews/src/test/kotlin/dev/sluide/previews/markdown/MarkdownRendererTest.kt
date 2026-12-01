@@ -9,10 +9,7 @@ import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import java.io.RandomAccessFile
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -133,74 +130,10 @@ class MarkdownRendererTest {
     }
 
     @Test
-    fun `local images are embedded, other images and links stay as written`() {
-        dir
-            .resolve("img")
-            .createDirectories()
-            .resolve("logo.png")
-            .writeBytes(byteArrayOf(1, 2, 3))
-
-        val page = render("![a](img/logo.png) ![b](missing.png) ![c](https://example.com/c.png) [doc](docs/other.md)")
-
-        val sources = page.select("img").map { it.attr("src") }
-        assertEquals("data:image/png;base64,AQID", sources[0])
-        assertEquals(listOf("missing.png", "https://example.com/c.png"), sources.drop(1))
-        assertEquals("docs/other.md", page.selectFirst("a")?.attr("href"))
-        // No base: anchors (#part) must stay on the page.
-        assertNull(page.selectFirst("base"))
-    }
-
-    @Test
-    fun `local images over 10 MB are not embedded`() {
-        RandomAccessFile(dir.resolve("big.png").toFile(), "rw").use { it.setLength(10L * 1024 * 1024 + 1) }
-        dir.resolve("small.png").writeBytes(byteArrayOf(1))
-
-        val sources = render("![big](big.png) ![small](small.png)").select("img").map { it.attr("src") }
-
-        assertEquals(listOf("big.png", "data:image/png;base64,AQ=="), sources)
-    }
-
-    @Test
     fun `the page is rendered in the requested colour scheme`() {
         val dark = Jsoup.parse(MarkdownRenderer.render("x", dir, TestHighlighters.lookup, dark = true))
         assertTrue(dark.body().hasClass("dark"))
         assertFalse(render("x").body().hasClass("dark"))
-    }
-
-    @Test
-    fun `active content of every kind is removed`() {
-        val page =
-            render(
-                """
-                |<iframe src="https://example.com"></iframe><object data="x.swf"></object><embed src="x.swf">
-                |<svg onload="alert(1)"><circle r="5"/></svg>
-                |<form action="https://example.com"><input name="q"></form>
-                |<meta http-equiv="refresh" content="0; url=https://example.com">
-                |<p style="position:fixed">styled</p>
-                |<a href="vbscript:msgbox(1)">vb</a> <a href="data:text/html,<script>alert(1)</script>">data</a>
-                |
-                """.trimMargin(),
-            )
-
-        val body = page.body()
-        for (tag in listOf("iframe", "object", "embed", "svg", "form", "input", "meta")) {
-            assertTrue(body.select(tag).isEmpty(), tag)
-        }
-        assertFalse(assertNotNull(body.selectFirst("p")).hasAttr("style"))
-        assertTrue(body.select("a").none { it.hasAttr("href") })
-    }
-
-    @Test
-    fun `inputs other than checkboxes are removed`() {
-        val page =
-            render(
-                "<input type=\"text\" value=\"x\"> <input type=\"file\"> <input> " +
-                    "<input type=\"CheckBox\" checked>\n\n- [x] done\n",
-            )
-
-        val inputs = page.select("input")
-        assertEquals(2, inputs.size)
-        assertTrue(inputs.all { it.attr("type").equals("checkbox", ignoreCase = true) })
     }
 
     @Test

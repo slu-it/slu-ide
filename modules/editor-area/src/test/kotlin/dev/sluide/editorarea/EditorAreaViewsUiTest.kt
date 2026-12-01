@@ -264,7 +264,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                 listOf(
                     MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
                     SvgFileViewer(),
-                    NotebookFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
+                    NotebookFileViewer(TestHighlighters.registry, null),
                     MermaidFileViewer(TestHighlighters.registry),
                     BicepFileViewer(TestHighlighters.registry),
                     EnvFileViewer(),

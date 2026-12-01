@@ -227,7 +227,7 @@ class PreviewFileViewersTest {
     @Test
     fun `which previews zoom as pages, have an outline or export`() {
         assertFalse(
-            NotebookFileViewer(TestHighlighters.registry, TestFences.registry).newPreview().zooms,
+            NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()).newPreview().zooms,
             "notebooks zoom as documents, without Fit",
         )
         assertFalse(CsvFileViewer().newPreview().hasOutline)

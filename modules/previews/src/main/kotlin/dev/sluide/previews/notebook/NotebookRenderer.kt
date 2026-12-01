@@ -1,10 +1,12 @@
 package dev.sluide.previews.notebook
 
 import dev.sluide.fileviewers.SyntaxHighlighter
-import dev.sluide.previews.markdown.MarkdownRenderer
-import dev.sluide.previews.preview.FenceSessions
+import dev.sluide.previews.preview.MarkdownSession
 import dev.sluide.previews.preview.PageAsset
+import dev.sluide.previews.preview.PreviewHtml
+import dev.sluide.previews.preview.PreviewPage
 import dev.sluide.previews.preview.writeHighlighted
+import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
@@ -15,9 +17,10 @@ import java.util.Base64
 
 /**
  * Renders a Jupyter notebook (nbformat 4) as a preview page (ADR 0017):
- * - Markdown cells through [MarkdownRenderer] (math and diagrams included), with their `attachment:` images;
+ * - Markdown cells through the view's [MarkdownSession] (math and diagrams included), with their `attachment:`
+ *   images; without one (no [dev.sluide.previews.preview.MarkdownRendering] bean) as their text;
  * - code cells highlighted in the notebook's language, with their execution count;
- * - stored outputs: PNG, JPEG and SVG images (as `<img>`), HTML (sanitised like Markdown, e.g. pandas tables), plain
+ * - stored outputs: PNG, JPEG and SVG images (as `<img>`), HTML (sanitised like Markdown by [PreviewHtml], e.g. pandas tables), plain
  *   text and streams, and errors with their traceback (ANSI colours removed). Outputs are shown, never run.
  *
  * A file that is no JSON, or JSON of another shape, shows "Not a valid notebook".
@@ -26,44 +29,50 @@ internal object NotebookRenderer {
     private val mapper = JsonMapper.builder().build()
     private val ansiCodes = Regex("""\u001B\[[0-9;]*[A-Za-z]""")
 
-    /** The notebook's stylesheet, after the fences' (as it was before them in one stylesheet). */
+    /**
+     * The notebook's stylesheet. A page loads it after the Markdown session's assets, so its rules come after theirs, as
+     * they did when all were one stylesheet.
+     */
     val STYLE = PageAsset("/dev/sluide/previews/notebook/notebook.css", PageAsset.Kind.STYLE)
 
     /** Marker path for `attachment:` images, which the sanitiser would drop; see [markdownCell]. */
     private const val ATTACHMENT = ".sluide-attachment/"
 
     /**
-     * The page of the notebook [text], a file in [folder]; the fences of its Markdown cells and Markdown outputs drawn
-     * by the view's [fences] if given, in the cell's or output's lines, their errors naming the cell (or its output)
-     * and the line.
+     * The page of the notebook [text], a file in [folder]; its Markdown cells and Markdown outputs rendered by the
+     * view's [markdown] session if there is one, their fences in the cell's or output's lines, their errors naming the
+     * cell (or its output) and the line. The page of an invalid notebook loads none of the session's assets.
      */
     fun render(
         text: String,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean,
-        fences: FenceSessions? = null,
+        markdown: MarkdownSession?,
     ): String {
-        val body = body(text, folder, highlighters, fences)
-        return MarkdownRenderer.page(body, dark, assets = fences?.assets().orEmpty() + STYLE)
+        val body = Element("body").addClass("notebook")
+        val valid = fill(body, text, folder, highlighters, markdown)
+        val assets = if (valid) markdown?.assets().orEmpty() else emptyList()
+        return PreviewPage.render(body, dark, assets + STYLE)
     }
 
-    fun body(
+    /** Fills [body] with the cells of the notebook [text]; false if it is not a valid notebook (the body says so). */
+    private fun fill(
+        body: Element,
         text: String,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
-        fences: FenceSessions? = null,
-    ): Element {
-        val body = Element("body").addClass("notebook")
+        markdown: MarkdownSession?,
+    ): Boolean {
         val problem =
             try {
                 val notebook = mapper.readTree(text)
                 if (notebook.isObject && notebook.path("cells").isArray) {
                     try {
-                        cells(body, notebook, folder, highlighters, fences)
+                        cells(body, notebook, folder, highlighters, markdown)
                     } finally {
                         // Also when a later cell fails the page: its placeholders must not stay for the next one.
-                        fences?.insert(body)
+                        markdown?.insert(body)
                     }
                     null
                 } else {
@@ -77,7 +86,7 @@ internal object NotebookRenderer {
             body.empty()
             body.appendElement("p").addClass("notebook-error").text("Not a valid notebook: $problem")
         }
-        return body
+        return problem == null
     }
 
     private fun cells(
@@ -85,7 +94,7 @@ internal object NotebookRenderer {
         notebook: JsonNode,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
-        fences: FenceSessions?,
+        markdown: MarkdownSession?,
     ) {
         val metadata = notebook.path("metadata")
         val language =
@@ -100,19 +109,13 @@ internal object NotebookRenderer {
         for ((index, cell) in notebook.path("cells").values().withIndex()) {
             when (cell.path("cell_type").asString()) {
                 "markdown" -> {
-                    markdownCell(body, cell, folder, highlighters, fences, "Cell ${index + 1}, line")
+                    markdownCell(body, cell, folder, markdown, "Cell ${index + 1}, line")
                 }
 
                 "code" -> {
                     // Markdown outputs are drawn like Markdown cells, their errors naming the output, in its lines.
-                    codeCell(body, cell, highlighter, folder) { markdown ->
-                        MarkdownRenderer.body(
-                            markdown,
-                            folder,
-                            highlighters,
-                            fences = fences,
-                            label = "Cell ${index + 1} output, line",
-                        )
+                    codeCell(body, cell, highlighter, folder) { text ->
+                        markdown(markdown, text, folder, "Cell ${index + 1} output, line")
                     }
                 }
 
@@ -127,12 +130,22 @@ internal object NotebookRenderer {
         }
     }
 
+    /** [text] rendered by [session], or as text without one. */
+    private fun markdown(
+        session: MarkdownSession?,
+        text: String,
+        folder: Path,
+        label: String,
+    ): Element {
+        if (session == null) return Element("div").also { it.appendElement("pre").text(text) }
+        return Jsoup.parseBodyFragment(session.body(text, folder, label)).body()
+    }
+
     private fun markdownCell(
         body: Element,
         cell: JsonNode,
         folder: Path,
-        highlighters: (String) -> SyntaxHighlighter?,
-        fences: FenceSessions?,
+        session: MarkdownSession?,
         label: String,
     ) {
         val div = body.appendElement("div").addClass("cell markdown")
@@ -143,7 +156,7 @@ internal object NotebookRenderer {
                 .source()
                 .replace("](attachment:", "]($ATTACHMENT")
                 .replace("src=\"attachment:", "src=\"$ATTACHMENT")
-        appendAll(div, MarkdownRenderer.body(markdown, folder, highlighters, fences = fences, label = label))
+        appendAll(div, markdown(session, markdown, folder, label))
         for (image in div.select("img[src^=$ATTACHMENT]")) {
             val name = URLDecoder.decode(image.attr("src").removePrefix(ATTACHMENT), Charsets.UTF_8)
             val data = cell.path("attachments").path(name)
@@ -209,7 +222,7 @@ internal object NotebookRenderer {
             data
                 .takeIf {
                     it.has("text/html")
-                }?.let { MarkdownRenderer.sanitized(it.path("text/html").joined(), folder) }
+                }?.let { PreviewHtml.sanitized(it.path("text/html").joined(), folder) }
         when {
             image != null -> {
                 out.appendElement("img").attr("src", dataUri(image, data.path(image)))

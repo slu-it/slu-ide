@@ -4,6 +4,7 @@ import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
+import dev.sluide.previews.markdown.MathAssets
 import dev.sluide.previews.markdown.MermaidAssets
 import dev.sluide.previews.plantuml.PlantUmlHtml
 import dev.sluide.previews.preview.FakeFenceRenderer
@@ -26,7 +27,7 @@ class NotebookRendererTest {
     lateinit var dir: Path
 
     private fun render(json: String) =
-        Jsoup.parse(NotebookRenderer.render(json, dir, TestHighlighters.lookup, dark = false))
+        Jsoup.parse(NotebookRenderer.render(json, dir, TestHighlighters.lookup, dark = false, TestFences.markdown()))
 
     private val notebook =
         """
@@ -50,6 +51,48 @@ class NotebookRendererTest {
           ]
         }
         """.trimIndent()
+
+    @Test
+    fun `without Markdown rendering a Markdown cell and a Markdown output show as their text`() {
+        val notebook =
+            """{"cells":[{"cell_type":"markdown","source":"# <b>Hi</b> ${'$'}x${'$'}"},""" +
+                """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
+                """"data":{"text/markdown":"*<i>out</i>*"}}]}]}"""
+
+        val html = NotebookRenderer.render(notebook, dir, TestHighlighters.lookup, dark = false, markdown = null)
+        val page = Jsoup.parse(html)
+
+        assertEquals("# <b>Hi</b> ${'$'}x${'$'}", page.selectFirst(".cell.markdown > pre")?.wholeText())
+        assertEquals("*<i>out</i>*", page.selectFirst(".cell.code .output > pre")?.wholeText())
+        assertTrue(page.select("h1, b, i, .math").isEmpty())
+        assertFalse(MathAssets.KATEX.text() in html)
+        val preview = NotebookFileViewer(TestHighlighters.registry, null).newPreview() as NotebookPreview
+        assertEquals(
+            "*<i>out</i>*",
+            Jsoup.parse(preview.page(notebook, dir, dark = false)).selectFirst(".output > pre")?.text(),
+        )
+        preview.detach()
+    }
+
+    @Test
+    fun `a notebook that fails after its math and diagrams loads neither on its error page`() {
+        // The code cell's source holds an object, which fails the page after the Markdown cell was rendered.
+        val notebook =
+            """{"cells":[{"cell_type":"markdown","source":"${'$'}x${'$'}\n\n```mermaid\ngraph TD; A-->B\n```\n"},""" +
+                """{"cell_type":"code","source":["x",{}]}]}"""
+
+        val html =
+            NotebookRenderer.render(
+                notebook,
+                dir,
+                TestHighlighters.lookup,
+                false,
+                TestFences.markdown(TestFences.sessions()),
+            )
+
+        assertTrue("Not a valid notebook" in html)
+        assertFalse(MathAssets.KATEX.text() in html || MermaidAssets.LIBRARY.text() in html)
+    }
 
     @Test
     fun `a markdown cell between thematic breaks is not front matter`() {
@@ -245,20 +288,22 @@ class NotebookRendererTest {
                     dir,
                     TestHighlighters.lookup,
                     dark = false,
-                    TestFences.plantUml { source, firstLine ->
-                        asked += source to firstLine
-                        // As the engine counts: the line of the source's position from firstLine on.
-                        val bad = source.lines().indexOf("bad")
-                        val diagram =
-                            if (bad <
-                                0
-                            ) {
-                                Diagram.Drawn("<svg/>", "<svg/>")
-                            } else {
-                                Diagram.Failed("Syntax?", firstLine + bad)
-                            }
-                        Rendering(listOf(diagram), false)
-                    },
+                    TestFences.markdown(
+                        TestFences.plantUml { source, firstLine ->
+                            asked += source to firstLine
+                            // As the engine counts: the line of the source's position from firstLine on.
+                            val bad = source.lines().indexOf("bad")
+                            val diagram =
+                                if (bad <
+                                    0
+                                ) {
+                                    Diagram.Drawn("<svg/>", "<svg/>")
+                                } else {
+                                    Diagram.Failed("Syntax?", firstLine + bad)
+                                }
+                            Rendering(listOf(diagram), false)
+                        },
+                    ),
                 ),
             )
 
@@ -269,18 +314,26 @@ class NotebookRendererTest {
     }
 
     @Test
-    fun `each view's preview highlights a Markdown cell's fenced code through the registry`() {
-        val preview = NotebookFileViewer(TestHighlighters.registry, TestFences.registry).newPreview() as NotebookPreview
-        val notebook = """{"cells":[{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"}]}"""
+    fun `each view's preview highlights code cells and a Markdown cell's fenced code through the registry`() {
+        val preview =
+            NotebookFileViewer(
+                TestHighlighters.registry,
+                TestFences.rendering(),
+            ).newPreview() as NotebookPreview
+        val notebook =
+            """{"metadata":{"language_info":{"name":"kotlin"}},"cells":[""" +
+                """{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"},""" +
+                """{"cell_type":"code","source":"val y = 2","outputs":[]}]}"""
 
-        val page = preview.page(notebook, dir, dark = false)
+        val page = Jsoup.parse(preview.page(notebook, dir, dark = false))
 
-        assertTrue("""<span class="keyword">val</span>""" in page, page)
+        assertEquals("val", page.selectFirst(".cell.markdown span.keyword")?.text())
+        assertEquals("val", page.selectFirst(".cell.code span.keyword")?.text())
     }
 
     @Test
     fun `each view's preview draws PlantUML fences and renders again when a drawing arrives, until detached`() {
-        val viewer = NotebookFileViewer(TestHighlighters.registry, TestFences.registry)
+        val viewer = NotebookFileViewer(TestHighlighters.registry, TestFences.rendering())
         assertNotSame(viewer.newPreview(), viewer.newPreview())
         val requests = mutableListOf<CompletableFuture<Rendering>>()
         val fxQueue = ArrayDeque<Runnable>()
@@ -288,11 +341,13 @@ class NotebookRendererTest {
 
         fun preview() =
             NotebookPreview(
-                TestFences.with { _, _ ->
-                    CompletableFuture<Rendering>().also {
-                        requests += it
-                    }
-                },
+                TestFences.rendering(
+                    TestFences.with { _, _ ->
+                        CompletableFuture<Rendering>().also {
+                            requests += it
+                        }
+                    },
+                ),
                 TestHighlighters.lookup,
                 fxQueue::addLast,
             ).apply { attach({ rerenders++ }) { null } }
@@ -321,9 +376,11 @@ class NotebookRendererTest {
     fun `a page that breaks after a fence leaves no placeholder behind, an edited fence keeps its drawing`() {
         val drawn = "@startuml\nA->B\n@enduml\n"
         val diagrams =
-            TestFences.plantUml { source, _ ->
-                if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
-            }
+            TestFences.markdown(
+                TestFences.plantUml { source, _ ->
+                    if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
+                },
+            )
 
         fun render(
             fence: String,
@@ -348,9 +405,11 @@ class NotebookRendererTest {
     fun `an edited fence in a later cell shows its previous drawing, numbered across the page`() {
         val drawn = "@startuml\nA -> B\n@enduml\n"
         val diagrams =
-            TestFences.plantUml { source, _ ->
-                if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
-            }
+            TestFences.markdown(
+                TestFences.plantUml { source, _ ->
+                    if (source == drawn) Rendering(listOf(Diagram.Drawn("<svg>old</svg>", "<svg/>")), false) else null
+                },
+            )
 
         fun cells(second: String) =
             """{"cells":[{"cell_type":"markdown","source":"```plantuml\nC -> D\n```"},""" +
@@ -374,7 +433,14 @@ class NotebookRendererTest {
                 """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
                 """"data":{"text/markdown":"```mermaid\ngraph TD; C-->D\n```\n"}}]}]}"""
 
-        val html = NotebookRenderer.render(notebook, dir, TestHighlighters.lookup, false, TestFences.sessions())
+        val html =
+            NotebookRenderer.render(
+                notebook,
+                dir,
+                TestHighlighters.lookup,
+                false,
+                TestFences.markdown(TestFences.sessions()),
+            )
         val page = Jsoup.parse(html)
 
         assertEquals(
@@ -383,7 +449,14 @@ class NotebookRendererTest {
         )
         assertTrue(MermaidAssets.LIBRARY.text() in html && "sluide.renderDiagrams()" in html, "the page loads Mermaid")
         val code = """{"cells":[{"cell_type":"markdown","source":"```kotlin\nval x = 1\n```\n"}]}"""
-        val without = NotebookRenderer.render(code, dir, TestHighlighters.lookup, false, TestFences.sessions())
+        val without =
+            NotebookRenderer.render(
+                code,
+                dir,
+                TestHighlighters.lookup,
+                false,
+                TestFences.markdown(TestFences.sessions()),
+            )
         assertFalse(MermaidAssets.LIBRARY.text() in without, "only a page with a diagram")
     }
 
@@ -401,7 +474,7 @@ class NotebookRendererTest {
                     dir,
                     TestHighlighters.lookup,
                     dark = false,
-                    fake.registry().sessions({}, Runnable::run),
+                    TestFences.markdown(fake.registry().sessions({}, Runnable::run)),
                 ),
             )
 
@@ -424,7 +497,7 @@ class NotebookRendererTest {
                     dir,
                     TestHighlighters.lookup,
                     dark = false,
-                    fake.registry().sessions({}, Runnable::run),
+                    TestFences.markdown(fake.registry().sessions({}, Runnable::run)),
                 ),
             )
 
@@ -435,7 +508,7 @@ class NotebookRendererTest {
     @Test
     fun `each view's preview has its own sessions, which render it again and close with it`() {
         val fake = FakeFenceRenderer()
-        val viewer = NotebookFileViewer(TestHighlighters.registry, fake.registry())
+        val viewer = NotebookFileViewer(TestHighlighters.registry, TestFences.rendering(fake.registry()))
         val preview = viewer.newPreview()
         val session = fake.sessions.last()
         var rerenders = 0

@@ -1,6 +1,8 @@
 package dev.sluide.previews
 
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.markdown.CommonMarkRendering
+import dev.sluide.previews.markdown.CommonMarkSession
 import dev.sluide.previews.markdown.ExportRenderer
 import dev.sluide.previews.markdown.MermaidFenceRenderer
 import dev.sluide.previews.markdown.WebViewExportRenderer
@@ -9,6 +11,8 @@ import dev.sluide.previews.plantuml.PlantUmlFences
 import dev.sluide.previews.preview.FenceRenderer
 import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.previews.preview.FenceSessions
+import dev.sluide.previews.preview.MarkdownRendering
+import dev.sluide.previews.preview.MarkdownSession
 import java.util.concurrent.CompletableFuture
 
 /** The fence renderers of the app, for viewers and renderers under test. */
@@ -21,6 +25,14 @@ internal object TestFences {
         mermaid: ExportRenderer = WebViewExportRenderer(),
         plantUml: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
     ) = FenceRenderers(listOf(PlantUmlFenceRenderer(plantUml), MermaidFenceRenderer(mermaid)))
+
+    /** The app's Markdown for other pages, its fences drawn by [fences]. */
+    fun rendering(fences: FenceRenderers = registry): MarkdownRendering =
+        CommonMarkRendering(TestHighlighters.lookup, fences)
+
+    /** A view's Markdown session with the fences of [fences] (none: all fences are code). */
+    fun markdown(fences: FenceSessions = FenceRenderers(emptyList()).sessions({}, Runnable::run)): MarkdownSession =
+        CommonMarkSession(TestHighlighters.lookup, fences)
 
     /** A view's sessions of the [registry] that never render again. */
     fun sessions(): FenceSessions = registry.sessions({}, Runnable::run)
