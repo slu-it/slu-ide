@@ -47,7 +47,7 @@ and `github-actions` (model and drawing, `WorkflowGraphs`, the `RemoteSources` i
   composite action or called workflow shows them in a dashed box at the top of its box instead, above its steps or
   the jobs that need none (kept there by invisible links). No `with:`, no block. Inputs are added last: those that do
   not fit the diagram's limits are left out, without a note, and the step stays.
-  - The block is a `div.sluide-inputs` in the box's label (Mermaid sizes the box around it), framed by `preview.css`;
+  - The block is a `div.sluide-inputs` in the box's label (Mermaid sizes the box around it), framed by `workflow-graph.css`;
     it has no opacity, transform or filter, which JavaFX's WebKit paints at the page's origin inside an SVG label.
 - **Links**: from each job a job `needs`, or from the triggers when it needs none. A job with an `if:` gets dotted
   links labelled with the condition.
@@ -160,5 +160,5 @@ a hand over those boxes and their label is underlined while hovered.
   (`https://<host>/<owner>/<repo>/blob/<commit>/<path>#L<line>`, by https on the host it was read from, also when
   fetched over ssh). Boxes of a remote file whose page is not known are not clickable.
 - In `github-actions`, `WorkflowGraph.locations` maps the Mermaid ids to `SourceLocation`s; the page lists the
-  clickable ids in `data-node-links`, `preview.js` marks the drawn elements and hands a click to
+  clickable ids in `data-node-links`, `mermaid.js` marks the drawn elements and hands a click to
   `WorkflowPreview.openNode`, which opens it through `FileViewHost.openFile(file, line)` or `openWebPage`.

@@ -1,6 +1,6 @@
 # 0077. Boxes of the workflow graph open their source
 
-- Status: accepted; amended by [0141](0141-editor-api-for-language-features.md)
+- Status: accepted; amended by [0141](0141-editor-api-for-language-features.md) and [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-10-23
 
 ## Context
@@ -30,7 +30,9 @@ labels (names, conditions, expressions from the file) can never become markup or
   `data-node-link`): Mermaid 11 prefixes element ids with the drawing's id (`<svg id>-flowchart-<id>-<n>` for nodes,
   `<svg id>-<id>` for subgraphs; a `data-id` is used where it sets one); of a subgraph only its title is linked, so
   a click on its area still zooms. A click on a linked element calls `sluideBridge.openNode(id)` and does not zoom;
-  every other click behaves as before. The page knows nothing about workflows.
+  every other click behaves as before. The page knows nothing about workflows. *Amended 2026-12-01
+  ([ADR 0203](0203-editor-modules-per-file-type.md)):* the marking moved with the rest of Mermaid's page code from
+  `preview.js` to `mermaid.js` (Mermaid's page asset); the click on `[data-node-link]` stays in `preview.js`.
 - **`Preview.openNode(id, host)`** (default: nothing; FX thread) receives it. `WorkflowPreview` looks the id up in
   the graph shown for the latest text: a local file opens through `FileViewHost.openFile(file, line)`, resolved
   against the repository root and normalised, and only if it stays inside; a remote one through `openWebPage`,

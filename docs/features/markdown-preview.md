@@ -86,11 +86,17 @@ Markdown content that is not on disk (`ContentFileViewer`, e.g. a decrypted file
   plain code without a highlighter. The renderers today, in their `@Order`: `PlantUmlFenceRenderer` (`plantuml`,
   `puml`; a blank fence stays code), then `MermaidFenceRenderer` (`mermaid`); sessions insert and draw in that order,
   so an HTML export lists PlantUML's problems before Mermaid's (math's come last). ` ```markdown ` fences stay source.
+  Since the fences' sessions decide what a page loads, a `<pre class="mermaid">` written as HTML in the file is not
+  drawn (before 2026-12-01 it was, as Mermaid loaded for any `pre.mermaid` on the page).
 - Each Markdown and notebook view gets one `FenceSession` per renderer (`FenceSessions`) with its preview, which
   renders the view again when a drawing it asked for arrives; the sessions are closed when the view is disposed. A
   session writes a placeholder per fence (`FenceBlock`: language, code, the fence's `data-line`, the first content
   line, the label of error lines: "Cell N, line" in a notebook's Markdown cell, "Cell N output, line" in a Markdown
   output, whose lines are the output's), which passes the sanitiser; after sanitising, the
   preview calls `insert`, the HTML export `drawAll` (both themes, waiting for every drawing). The placeholders carry
-  no text runs (`data-o`), so Read Aloud and text marks skip them. A session names its page assets (`PageAsset`);
-  until the page frame uses them, `MarkdownRenderer.page` still adds Mermaid to pages with `pre.mermaid`.
+  no text runs (`data-o`), so Read Aloud and text marks skip them. A session names its page assets (`PageAsset`):
+  Mermaid's stylesheet, library and script, PlantUML's stylesheet. A page loads those of the sessions that wrote a
+  placeholder for it, KaTeX (`MathAssets`) only if it has math; the HTML export takes their stylesheets only. The
+  frame and the owners of the assets: [previews.md](previews.md#page-frame-and-page-assets).
+- Notebooks reach this rendering through `MarkdownRendering` (`CommonMarkRendering`, one `MarkdownSession` per view),
+  not through `MarkdownRenderer`; without that bean their Markdown shows as text.

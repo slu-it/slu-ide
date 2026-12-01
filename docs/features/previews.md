@@ -176,8 +176,9 @@ as in a browser (see
 ## Jupyter notebooks (`.ipynb`) — `NotebookFileViewer`
 - Opens in **Preview**: the notebook as Jupyter shows it, with its stored outputs; Source shows the JSON. Nothing is
   run. No scroll sync (JSON lines do not match cells).
-- Markdown cells render like Markdown files (math, diagrams, attached images); PlantUML fences in them are drawn, their
-  errors naming the cell and its line ([plantuml.md](plantuml.md#in-markdown-and-notebooks)). Code cells are
+- Markdown cells render like Markdown files (math, diagrams, attached images; through `MarkdownRendering`, see
+  [Page frame and page assets](#page-frame-and-page-assets)); PlantUML fences in them are drawn, their errors naming
+  the cell and its line ([plantuml.md](plantuml.md#in-markdown-and-notebooks)). Code cells are
   highlighted in the notebook's language (`language_info`, else the kernel's, else Python) with `In [n]:`.
 - Outputs, the richest form first: PNG/JPEG/SVG images, HTML (sanitised like Markdown, e.g. pandas tables), Markdown
   (rendered like a Markdown cell, Mermaid and PlantUML fences drawn, errors naming "Cell N output" and the line in the
@@ -252,7 +253,44 @@ as in a browser (see
 - Certificate requests: subject and public key (a minimal DER reader plus the JDK, no library). Other labels are
   "Not shown in detail"; a block that cannot be read shows its label and the error; a note counts BEGIN lines
   without an END line.
-- All text is HTML-escaped. Styles in `pem.css`, after `preview.css`, with `body.dark` rules.
+- All text is HTML-escaped. Styles in `pem/pem.css`, after `preview.css`, with `body.dark` rules.
+
+## Page frame and page assets
+Every page that a preview builds from a string (Markdown, notebooks, Mermaid, PlantUML, Bicep and workflow graphs)
+gets its frame from `PreviewPage` ([ADR 0203](../adr/0203-editor-modules-per-file-type.md), "Page frame order"): the
+previews' `preview.css`, then the stylesheets the page needs; the previews' `preview.js` (which sets `window.sluide`),
+then the script of `TextMarks` (Markdown files), then the scripts the page needs (which extend `window.sluide`), each
+in a script element of its own, then their start calls (`sluide.renderDiagrams();`, `sluide.renderMath();`). The JSON,
+YAML, XML, CSV, cookie jar, PEM and image pages keep their own frame (`HtmlPage`), with the same order.
+
+What a page needs is a list of page assets (`PageAsset`: a classpath resource, stylesheet or script, and a start
+call), each lying in its owner's package folder, so that `preview.css` and `preview.js` keep only what every page
+needs:
+- Mermaid (`MermaidAssets`, `markdown/`): `mermaid.css`, the bundled Mermaid and `mermaid.js` (draws the diagrams,
+  again after a theme change, and marks the boxes that link to their source). Pages with a ` ```mermaid ` fence (the
+  fence session's assets) and Mermaid file, Bicep and workflow graph pages load it; the workflow graph adds
+  `workflow/workflow-graph.css`.
+- Math (`MathAssets`, `markdown/`): `math.css`, KaTeX's stylesheet (its woff fonts inlined as `data:` URIs) and script,
+  and `math.js`; only pages with math (`.math`).
+- PlantUML (`PlantUmlAssets`, `plantuml/`): `plantuml.css`; pages with a PlantUML fence and PlantUML file pages.
+- Tables (`table/csv-table.css`, `table/csv-table.js`), notebooks (`notebook/notebook.css`), PEM (`pem/pem.css`),
+  images (`image/image-page.css`); the workflow parser's page loads `workflow/vendor/workflow-parser/`.
+
+A page's fences decide what it loads: a view's `FenceSessions` remember which sessions wrote a placeholder for the
+page last built, and only their assets load; an HTML export takes their stylesheets only. A `<pre class="mermaid">`
+written as HTML in a Markdown file is therefore not drawn (it was before this change, as Mermaid loaded for any
+`pre.mermaid`).
+
+The zoom of a zoomable page (`preview.js`) is described by its owner on the page's body: `data-zoom-target` (what
+zooms; none: the image), `data-zoom-parts` (its parts sized as one stack: a PlantUML file's images), `data-zoom-click`
+(where a click switches between fitted and 100%; none: anywhere) and `data-zoom-fit="room"` (fitted into the room the
+page leaves below a note, else into the window). `MermaidPreview` and `PlantUmlPage` set them.
+
+Notebooks render their Markdown cells and Markdown outputs through the `MarkdownRendering` bean of the Markdown preview
+(`CommonMarkRendering`): one `MarkdownSession` per view, which renders each piece of Markdown, draws the fences into the
+whole page and names what the page loads (KaTeX with math, the fences' assets). Without the bean a Markdown cell or
+output shows as its text. HTML outputs, like the HTML written in Markdown, go through the previews' sanitiser
+(`PreviewHtml`), with or without the bean.
 
 ## Web kit for other modules
 

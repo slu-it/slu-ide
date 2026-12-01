@@ -49,3 +49,10 @@ theme change.
   measures the room they leave, as for a Mermaid file. Sizes are remembered in `data-width`/`data-height` before the
   first sizing, because JavaFX's WebKit reports a sized SVG `<img>`'s current size as its
   `naturalWidth`/`naturalHeight`.
+- Amended 2026-12-01 ([ADR 0203](0203-editor-modules-per-file-type.md)): `preview.js` no longer knows Mermaid or
+  PlantUML files (`mermaid-file`, `plantuml-file`). The owner of a zoomable page describes its zoom on the body:
+  `data-zoom-target` (what zooms; none: the image), `data-zoom-parts` (parts sized as one stack: a PlantUML file's
+  images), `data-zoom-click` (where a click switches between fitted and 100%; none: anywhere) and
+  `data-zoom-fit="room"` (fitted into the room the page leaves, as for Mermaid and PlantUML files). `MermaidPreview`
+  and `PlantUmlPage` set them; the body classes stay for the stylesheets. Mermaid's script (`mermaid.js`) applies the
+  zoom again through `sluide.applyZoom` once it has drawn.

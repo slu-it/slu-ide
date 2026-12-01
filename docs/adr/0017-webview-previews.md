@@ -39,7 +39,16 @@ they come with their own scripts and links and are shown as their author made th
 
 - **Notebooks** are rendered by us from their JSON (Jackson, from the Spring Boot BOM): Markdown cells through the
   Markdown renderer, code highlighted, stored outputs shown. HTML outputs go through the same sanitiser as Markdown,
-  images as `data:` URIs; nothing in a notebook runs.
+  images as `data:` URIs; nothing in a notebook runs. *Since 2026-12-01 ([ADR 0203](0203-editor-modules-per-file-type.md)):*
+  Markdown cells and outputs go through the `MarkdownRendering` bean of the Markdown preview; without it they show as
+  text.
+
+- *Since 2026-12-01 ([ADR 0203](0203-editor-modules-per-file-type.md)):* each library lies in the resource folder of the
+  package that uses it (Mermaid and KaTeX in `markdown/vendor/`, the workflow parser in `workflow/vendor/`, each with its
+  `README.md`), not in one `vendor/` folder, and reaches a page as a page asset (`PageAsset`): a page names what it
+  needs and the page frame (`PreviewPage`) inlines it, the previews' own stylesheet and script first. The libraries'
+  page code (drawing the diagrams, typesetting the math) and the stylesheets of Mermaid, PlantUML, math, tables and
+  notebooks left `preview.js` and `preview.css` for files of their owners.
 
 ## Consequences
 - A new rendered format is a `Preview` and a `PreviewFileViewer` subclass.

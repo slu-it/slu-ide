@@ -42,7 +42,7 @@ updated when the summary or keywords no longer fit.
 | [0014](adr/0014-project-windows.md) | One project per window; Spring scope `window` | windows, Open Folder, `window` scope, `ProjectWindows`, close confirmation | amends 0002; amended by 0034 |
 | [0015](adr/0015-git-diff.md) | Side-by-side diff against `HEAD` from git, no diff library | diff, `git diff -U0`, `git cat-file`, side by side, filler rows | amended by 0021, 0062 |
 | [0016](adr/0016-markdown-preview.md) | Markdown rendered by commonmark-java as sanitised HTML in a WebView | Markdown, commonmark-java, jsoup, WebView, javafx.web | amended by 0017, 0157 |
-| [0017](adr/0017-webview-previews.md) | One `PreviewFileView` (source beside a WebView) for all rendered formats | `PreviewFileView`, WebView, scripts off, navigation, KaTeX, Mermaid, notebooks | amends 0016; amended by 0075 |
+| [0017](adr/0017-webview-previews.md) | One `PreviewFileView` (source beside a WebView) for all rendered formats | `PreviewFileView`, WebView, scripts off, navigation, KaTeX, Mermaid, notebooks, vendored libraries, page assets | amends 0016; amended by 0075, 0203 |
 | [0018](adr/0018-html-preview-server.md) | HTML previews served by a loopback server confined to the project | HTML preview, local server, loopback, `file:` URLs, security | |
 | [0019](adr/0019-word-diff.md) | Changed words by an own token LCS over git's line diff | word diff, LCS, changed words, tokens, `git diff` |  |
 | [0020](adr/0020-editing-and-saving-files.md) | Editing in RichTextFX `CodeView`s with explicit save in place | `EditableFileView`, `CodeView`, undo, dirty, save, line endings, `DiskChange` | amends 0004, 0005 |
@@ -58,7 +58,7 @@ updated when the summary or keywords no longer fit.
 | [0030](adr/0030-masking-env-values.md) | `.env` values masked by a style overlay, text untouched | `.env`, masking, `masked` style, `ExtensibleCodeEditor.MASKED`, `EnvValueMasks`, Show values | |
 | [0031](adr/0031-own-tokenizers.md) | Own `SyntaxHighlighter`s for TOML, Bicep and KQL | tokenizers, TOML, Bicep, KQL, `SyntaxHighlighter` | amends 0005, 0029; amended by 0097, 0203 |
 | [0032](adr/0032-product-name-thoreau.md) | Users see the name Thoreau; the technical name `sluide` stays | Thoreau, `sluide`, naming, bundle identifier, `~/.sluide` | |
-| [0033](adr/0033-zooming-images-and-diagrams.md) | Images and diagrams zoom in the page, reported via `sluideBridge` | zoom, images, SVG, Mermaid, PlantUML, Bicep graph, Fit, `sluideBridge` | amended by 0050, 0083; see 0193 |
+| [0033](adr/0033-zooming-images-and-diagrams.md) | Images and diagrams zoom in the page, reported via `sluideBridge` | zoom, images, SVG, Mermaid, PlantUML, Bicep graph, Fit, `sluideBridge` | amended by 0050, 0083, 0203; see 0193 |
 | [0034](adr/0034-project-picker.md) | Project picker at startup and after the last window closes | project picker, `lastOpened`, implicit exit, recent projects | amends 0014; amended by 0090, 0156 |
 | [0035](adr/0035-git-log-area.md) | Git log as a collapsible area under the editor | git log area, `git-log` module, paging, `gitFolderChanged`, collapsed | amended by 0062 |
 | [0036](adr/0036-commit-graph-layout.md) | Own commit-graph lane layout drawn as CSS-coloured shapes | commit graph, lanes, `Path`, `Circle`, graph colours | |
@@ -102,7 +102,7 @@ updated when the summary or keywords no longer fit.
 | [0074](adr/0074-path-matched-file-viewers.md) | `PathFileViewer` claims files by folder path | `PathFileViewer`, `NameMatch.PATH`, path match, `.github/workflows`, workflows | amends 0029; amended by 0079 |
 | [0075](adr/0075-github-actions-workflow-graph.md) | Workflow graph via GitHub's own parser in a hidden WebEngine | GitHub Actions, workflow graph, `@actions/workflow-parser`, `github-actions`, `uses:` | amends 0017; amended by 0076, 0077 |
 | [0076](adr/0076-cache-of-remote-action-sources.md) | Remote `uses:` read from a git cache of shallow bare repositories | `RemoteSourceCache`, `~/.sluide/cache/git`, Fetch References, GHES, `RemoteSources` | amends 0070, 0075; see 0053 |
-| [0077](adr/0077-graph-nodes-open-their-source.md) | Workflow graph boxes open their source | `WorkflowGraph.locations`, `SourceLocation`, `openNode`, `FileView.showLine` | amends 0075; amended by 0141 |
+| [0077](adr/0077-graph-nodes-open-their-source.md) | Workflow graph boxes open their source | `WorkflowGraph.locations`, `SourceLocation`, `openNode`, `FileView.showLine` | amends 0075; amended by 0141, 0203 |
 | [0078](adr/0078-deleting-remote-branches-and-tags.md) | Delete remote branches and remote tags from the git log | remote delete, `git push :<ref>`, `--force-with-lease`, protected main/master | see 0041, 0049; amended by 0173 |
 | [0079](adr/0079-yaml-preview.md) | YAML preview on the fold parts from SnakeYAML events | YAML preview, SnakeYAML, Copy Formatted, anchors, `---` documents, Resolved, merge keys | amends 0074; amended by 0119; see 0064, 0065 |
 | [0080](adr/0080-gitignore-line-effects.md) | Gutter dots for `.gitignore` lines from `git check-ignore -v` | `.gitignore`, `check-ignore`, gutter dots, `IgnoreRuleEffects`, `GitignoreDots`, `LineEdit` | |
@@ -275,8 +275,8 @@ updated when the summary or keywords no longer fit.
 ### Previews
 | Feature | Summary | Keywords |
 |---|---|---|
-| [previews.md](features/previews.md) | Rendered previews beside the source and how they zoom | SVG, CSV, PEM, Mermaid, PlantUML, Bicep graph, TextMarks, DocumentZoom, `Preview.toggles`, Resolved |
-| [markdown-preview.md](features/markdown-preview.md) | Markdown source beside a sanitised rendered preview | Markdown, KaTeX, Mermaid, PlantUML fences, `FenceRenderer`, `FenceSession`, Source/Split/Preview, table of contents, scroll sync, Read Aloud, source offsets, Export on the right |
+| [previews.md](features/previews.md) | Rendered previews beside the source and how they zoom | SVG, CSV, PEM, Mermaid, PlantUML, Bicep graph, TextMarks, DocumentZoom, `Preview.toggles`, Resolved, `PreviewPage`, `PageAsset` |
+| [markdown-preview.md](features/markdown-preview.md) | Markdown source beside a sanitised rendered preview | Markdown, KaTeX, Mermaid, PlantUML fences, `FenceRenderer`, `MarkdownRendering`, Source/Split/Preview, table of contents, scroll sync, Read Aloud, source offsets, Export on the right |
 | [markdown-export.md](features/markdown-export.md) | Markdown exported as self-contained HTML | Export → HTML, self-contained, `<name>.css`, light/dark, confidential content |
 | [plantuml.md](features/plantuml.md) | PlantUML drawn in-process: files beside their source, fences in Markdown and notebooks, SVG/PNG export | PlantUML, `.puml`, `PlantUmlFileViewer`, Graphviz, SANDBOX, syntax error, fences, `PlantUmlFenceRenderer`, Export, SVG, PNG, theme dropdown |
 | [media-player.md](features/media-player.md) | Audio and video files play in a tab with controls, one at a time, in the background | `MediaFileViewer`, mp3, wav, mp4, volume, mute, `PlaybackCoordinator`, ffmpeg |
