@@ -172,15 +172,19 @@ interface MarkdownSession : AutoCloseable {
 }
 
 // editor-intelligence (built in dev.sluide.codeintelligence first, moved by P9)
-interface IntelligenceContribution { fun contribute(window: IntelligenceWindow): AutoCloseable } // @Scope("window") beans
+fun interface IntelligenceContribution { fun contribute(window: IntelligenceWindow): AutoCloseable } // @Scope("window") beans
 class IntelligenceWindow(
     val intelligence: CodeIntelligence,
-    val projectFolder: () -> Path?,
+    val projectFolder: () -> Path?,                              // any thread (sources run off the FX thread); the rest FX
     val openPaths: () -> List<Path>,
     val open: (Path) -> Unit,
     val viewOf: (Path) -> FileView?,                           // replaces the planned `reload`: JShell completion needs the view
     val addEditorExtension: (CodeEditorExtension) -> Unit,     // collected by the wiring: the window's CodeEditorExtensions is built after it
 )
+// Built in P4: IntelligenceContributions(contributions, window) runs each contribution once, keeps their extensions in
+// order, closes the handles in reverse (all of them, first failure rethrown, the rest suppressed; a failing contribute
+// closes what was collected). addEditorExtension after contribute returned throws IllegalStateException. Order between
+// contributions: @Order (JdtlsLogContribution 1, JsonYamlContribution 2).
 
 // editor-core (P5)
 abstract class CodeFileViewer protected constructor(/* same params */) : ShebangViewer, SourceFileViewer {
