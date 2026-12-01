@@ -52,11 +52,12 @@ dependencies {
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // Test-only dependency: the JSON and YAML viewers are the samples of the preview zoom and context menu tests.
     testImplementation(project(":modules:editors:json-yaml-editor"))
-    // Test-only dependency: the image and SVG viewers are samples of the zoom and export tests (a transition edge; it
-    // goes when those tests move to editor-preview with a fixture viewer).
+    // Test-only dependency: the image, SVG and HTML viewers are samples of the zoom, export and view tests (the same
+    // transition edge; they go when those tests move to editor-preview).
     testImplementation(project(":modules:editors:image-editor"))
     // imageZoom and imageWebView: the zoom tests reach the image view's zoom controls and web view through them.
     testImplementation(testFixtures(project(":modules:editors:image-editor")))
+    testImplementation(project(":modules:editors:html-editor"))
     // SourceArea, KeyPresses, MouseEvents, ZoomEvents and FakeFenceRenderer from the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }

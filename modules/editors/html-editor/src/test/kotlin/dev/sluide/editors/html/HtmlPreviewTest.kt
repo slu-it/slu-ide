@@ -1,4 +1,4 @@
-package dev.sluide.previews.html
+package dev.sluide.editors.html
 
 import dev.sluide.editors.preview.LinkTarget
 import org.junit.jupiter.api.io.TempDir
@@ -18,6 +18,13 @@ class HtmlPreviewTest {
     private val file get() = dir.resolve("index.html").apply { writeText("<h1>Hi</h1>") }
 
     private fun url(page: Path = file) = PreviewServer.url(dir, page).toString()
+
+    @Test
+    fun `HTML previews open their text files`() {
+        val names = listOf("index.html", "old.HTM", "page.xhtml", "icon.svg", "notes.txt", "pom.xml")
+        val opened = names.filter { HtmlFileViewer().canOpen(dir.resolve(it).apply { writeText("<x/>\n") }) }
+        assertEquals(listOf("index.html", "old.HTM", "page.xhtml"), opened)
+    }
 
     @Test
     fun `the own page is the file at any anchor`() {

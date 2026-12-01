@@ -1,4 +1,4 @@
-package dev.sluide.previews.html
+package dev.sluide.editors.html
 
 import org.junit.jupiter.api.io.TempDir
 import java.net.Socket

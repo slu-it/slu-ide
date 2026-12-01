@@ -41,7 +41,9 @@ dependencies {
     // The TOML viewer and highlighter, found by component scan (ADR 0203).
     implementation(project(":modules:editors:toml-editor"))
     // The image and SVG viewers: found by component scan (ADR 0203).
+    // The image, SVG and HTML viewers: found by component scan (ADR 0203).
     implementation(project(":modules:editors:image-editor"))
+    implementation(project(":modules:editors:html-editor"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.

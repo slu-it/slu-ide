@@ -1,4 +1,4 @@
-package dev.sluide.previews.html
+package dev.sluide.editors.html
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer

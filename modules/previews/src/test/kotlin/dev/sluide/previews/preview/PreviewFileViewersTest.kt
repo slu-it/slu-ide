@@ -4,7 +4,6 @@ import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
-import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.notebook.NotebookFileViewer
@@ -31,12 +30,6 @@ class PreviewFileViewersTest {
 
     private fun binary(name: String) =
         dir.resolve(name).apply { writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x00, 0x01)) }
-
-    @Test
-    fun `HTML previews open their text files`() {
-        val names = listOf("index.html", "old.HTM", "page.xhtml", "icon.svg", "notes.txt", "pom.xml")
-        assertEquals(listOf("index.html", "old.HTM", "page.xhtml"), names.filter { HtmlFileViewer().canOpen(text(it)) })
-    }
 
     @Test
     fun `Mermaid previews open their text files`() {

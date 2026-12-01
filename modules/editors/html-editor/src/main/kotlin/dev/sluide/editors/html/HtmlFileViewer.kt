@@ -1,4 +1,4 @@
-package dev.sluide.previews.html
+package dev.sluide.editors.html
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.preview.LinkTarget
