@@ -23,7 +23,7 @@ class IgnoreFileViewer :
     /** A file named exactly `.gitignore` shows which lines have an effect ([GitignoreFileView]). */
     override fun open(file: Path): FileView =
         if (file.fileName.toString() == ".gitignore") {
-            GitignoreFileView(file, highlighter, comment, defaultIndent)
+            GitignoreFileView(file, sourceHighlighter, comment, defaultIndent)
         } else {
             super.open(file)
         }

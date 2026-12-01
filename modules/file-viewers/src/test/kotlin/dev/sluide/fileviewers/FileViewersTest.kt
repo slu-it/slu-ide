@@ -17,6 +17,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -219,6 +220,7 @@ class FileViewersTest {
         val viewers = FileViewers(listOf(source, ExtensionViewer("txt")), fallback)
 
         assertTrue(viewers.showsDiffs(source))
+        assertTrue(viewers.showsDiffs(DefaultTextFileViewer()))
         assertFalse(viewers.showsDiffs(ExtensionViewer("txt")))
     }
 
@@ -235,7 +237,8 @@ class FileViewersTest {
         val viewers = FileViewers(listOf(source), fallback)
 
         assertSame(source.sourceHighlighter, viewers.highlighterOf(source))
-        assertSame(KotlinFileViewer().highlighter, viewers.highlighterOf(KotlinFileViewer()))
+        assertIs<SourceFileViewer>(KotlinFileViewer())
+        assertSame(KotlinFileViewer().sourceHighlighter, viewers.highlighterOf(KotlinFileViewer()))
         assertNull(viewers.highlighterOf(ExtensionViewer("txt")))
     }
 
@@ -270,7 +273,7 @@ class FileViewersTest {
         val image = ExtensionsStub(setOf("png"))
         val viewers = FileViewers(listOf(image, kotlin, PythonFileViewer()), fallback)
 
-        assertSame(kotlin.highlighter, viewers.highlighterFor(Path.of("src/Main.kt"), ""))
+        assertSame(kotlin.sourceHighlighter, viewers.highlighterFor(Path.of("src/Main.kt"), ""))
         assertSame(RSyntaxHighlighter.python, viewers.highlighterFor(Path.of("run"), "#!/usr/bin/env python3\n"))
         assertNull(viewers.highlighterFor(Path.of("logo.png"), ""), "no text, no highlighter")
         assertNull(viewers.highlighterFor(Path.of("notes.txt"), "plain"), "plain text has none")

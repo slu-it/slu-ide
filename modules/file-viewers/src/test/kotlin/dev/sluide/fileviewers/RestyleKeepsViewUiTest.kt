@@ -54,7 +54,7 @@ class RestyleKeepsViewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<CodeView> {
-                    CodeView(file, PythonFileViewer().highlighter, highlightPause = Duration.ofDays(1)) {}
+                    CodeView(file, PythonFileViewer().sourceHighlighter, highlightPause = Duration.ofDays(1)) {}
                 }.get()
         val editors = mutableListOf<ExtensibleCodeEditor>()
         val extensions =

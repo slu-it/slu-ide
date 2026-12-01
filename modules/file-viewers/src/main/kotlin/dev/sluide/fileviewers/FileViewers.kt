@@ -126,7 +126,6 @@ class FileViewers(
 
     internal fun highlighterOf(viewer: FileViewer): SyntaxHighlighter? =
         when (viewer) {
-            is CodeFileViewer -> viewer.highlighter
             is SourceFileViewer -> viewer.sourceHighlighter
             else -> null
         }
@@ -203,7 +202,6 @@ class FileViewers(
 
     /** Whether files shown by [viewer] have diffs ([openDiff]) and change markers: those shown as text. */
     fun showsDiffs(viewer: FileViewer): Boolean =
-        viewer is CodeFileViewer ||
-            viewer is DefaultTextFileViewer ||
+        viewer is DefaultTextFileViewer ||
             viewer is SourceFileViewer
 }

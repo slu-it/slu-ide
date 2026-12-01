@@ -384,7 +384,7 @@ class ExtensibleCodeEditorApiUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<CodeView> {
-                    CodeView(file, PythonFileViewer().highlighter, highlightPause = Duration.ofMillis(1)) {
+                    CodeView(file, PythonFileViewer().sourceHighlighter, highlightPause = Duration.ofMillis(1)) {
                         results += it
                     }
                 }.get()

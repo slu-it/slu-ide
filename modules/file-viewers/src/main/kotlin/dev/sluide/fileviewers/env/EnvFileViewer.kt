@@ -36,7 +36,7 @@ class EnvFileViewer :
         CommentSyntax.HASH,
         namePatterns = listOf(Regex("""\.env\..+""")),
     ) {
-    override fun open(file: Path): FileView = EnvFileView(file, highlighter, comment, defaultIndent)
+    override fun open(file: Path): FileView = EnvFileView(file, sourceHighlighter, comment, defaultIndent)
 }
 
 /**

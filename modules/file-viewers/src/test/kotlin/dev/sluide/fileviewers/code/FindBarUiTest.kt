@@ -51,7 +51,7 @@ class FindBarUiTest {
         dispatch: ((Runnable) -> Unit)? = null,
     ): CodeView {
         val file = dir.resolve("main.py").apply { writeText(text) }
-        val highlighter = PythonFileViewer().highlighter
+        val highlighter = PythonFileViewer().sourceHighlighter
         val view =
             WaitForAsyncUtils
                 .asyncFx<CodeView> {

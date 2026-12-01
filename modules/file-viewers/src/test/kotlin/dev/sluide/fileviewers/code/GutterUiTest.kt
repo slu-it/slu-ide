@@ -53,7 +53,7 @@ class GutterUiTest {
         robot: FxRobot,
     ): CodeView {
         val file = dir.resolve("main.py").apply { writeText(text) }
-        val view = WaitForAsyncUtils.asyncFx<CodeView> { CodeView(file, PythonFileViewer().highlighter) }.get()
+        val view = WaitForAsyncUtils.asyncFx<CodeView> { CodeView(file, PythonFileViewer().sourceHighlighter) }.get()
         robot.interact { container.children.setAll(view.node) }
         return view
     }

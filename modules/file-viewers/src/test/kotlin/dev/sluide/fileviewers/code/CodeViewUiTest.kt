@@ -66,7 +66,7 @@ class CodeViewUiTest {
         file: Path,
         robot: FxRobot,
     ): CodeView {
-        val view = WaitForAsyncUtils.asyncFx<CodeView> { CodeView(file, PythonFileViewer().highlighter) }.get()
+        val view = WaitForAsyncUtils.asyncFx<CodeView> { CodeView(file, PythonFileViewer().sourceHighlighter) }.get()
         robot.interact { container.children.setAll(view.node) }
         return view
     }
@@ -445,8 +445,13 @@ class CodeViewUiTest {
         val file = dir.resolve("main.py").apply { writeText("x = 1\n") }
         val view =
             WaitForAsyncUtils
-                .asyncFx<CodeView> { CodeView(file, PythonFileViewer().highlighter, highlightPause = SHORT_PAUSE) }
-                .get()
+                .asyncFx<CodeView> {
+                    CodeView(
+                        file,
+                        PythonFileViewer().sourceHighlighter,
+                        highlightPause = SHORT_PAUSE,
+                    )
+                }.get()
         robot.interact { container.children.setAll(view.node) }
 
         robot.interact { view.area.insertText(0, "def f(): pass\n") }
@@ -464,7 +469,7 @@ class CodeViewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<CodeView> {
-                    CodeView(file, PythonFileViewer().highlighter, highlightPause = SHORT_PAUSE) { results += it }
+                    CodeView(file, PythonFileViewer().sourceHighlighter, highlightPause = SHORT_PAUSE) { results += it }
                 }.get()
         robot.interact { container.children.setAll(view.node) }
 
@@ -488,7 +493,7 @@ class CodeViewUiTest {
         val view =
             WaitForAsyncUtils
                 .asyncFx<CodeView> {
-                    CodeView(file, PythonFileViewer().highlighter, highlightPause = SHORT_PAUSE) { results += it }
+                    CodeView(file, PythonFileViewer().sourceHighlighter, highlightPause = SHORT_PAUSE) { results += it }
                 }.get()
         robot.interact { container.children.setAll(view.node) }
 

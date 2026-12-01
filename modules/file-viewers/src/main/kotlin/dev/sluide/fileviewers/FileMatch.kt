@@ -11,7 +11,7 @@ import kotlin.io.path.name
  * ([matchesName]). Files without an extension that no viewer opens by name may also be opened by a shebang naming
  * one of the [interpreters] ([matchesInterpreter]); [FileViewers] reads the shebang once for all viewers.
  */
-internal class FileMatch(
+class FileMatch(
     extensions: Set<String>,
     names: Set<String> = emptySet(),
     namePatterns: List<Regex> = emptyList(),
@@ -49,7 +49,7 @@ internal class FileMatch(
  * (`.md`), and that over one matching a name pattern (`dockerfile\..+`), so that `Dockerfile.md` is Markdown whatever
  * the order of the viewers.
  */
-internal enum class NameMatch { PATH, NAME, EXTENSION, PATTERN }
+enum class NameMatch { PATH, NAME, EXTENSION, PATTERN }
 
 /**
  * The interpreter a shebang [line] names, without its folder: `bash` for `#!/bin/bash` or `#! /bin/bash -e`, and

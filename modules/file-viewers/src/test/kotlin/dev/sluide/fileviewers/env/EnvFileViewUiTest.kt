@@ -59,7 +59,7 @@ class EnvFileViewUiTest {
                     if (dispatch == null) {
                         viewer.open(file) as EnvFileView
                     } else {
-                        EnvFileView(file, viewer.highlighter, viewer.comment, viewer.defaultIndent, dispatch)
+                        EnvFileView(file, viewer.sourceHighlighter, viewer.comment, viewer.defaultIndent, dispatch)
                     }
                 }.get()
         robot.interact {
