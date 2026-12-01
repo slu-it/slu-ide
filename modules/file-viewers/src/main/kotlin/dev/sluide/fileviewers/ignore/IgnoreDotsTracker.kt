@@ -9,7 +9,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The bookkeeping behind the dots of a `.gitignore` view ([GitignoreFileView]): takes the window's [IgnoreRuleEffects]
+ * The bookkeeping behind the dots of a `.gitignore` editor ([GitignoreDots]): takes the window's [IgnoreRuleEffects]
  * from [serviceOf], looks the effects of the saved file up on [connect], [lookUp] and on every change of the service,
  * drops answers of older or disposed requests and those of a file whose text on disk is not [savedText], and keeps
  * the dots shifted to the current [text]. [onChanged] is called when the dots or whether they are known changed, so

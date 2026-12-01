@@ -1,12 +1,11 @@
 package dev.sluide.fileviewers.languages
 
-import dev.sluide.fileviewers.FileView
+import dev.sluide.fileviewers.CoreHighlighters
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.code.CodeFileViewer
-import dev.sluide.fileviewers.highlight.RSyntaxHighlighter
-import dev.sluide.fileviewers.ignore.GitignoreFileView
+import dev.sluide.fileviewers.ignore.GitignoreDots
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
-import java.nio.file.Path
 
 /**
  * Shows ignore files (`.gitignore`, `.dockerignore`, `.npmignore`, `.prettierignore`, `.eslintignore`, `.helmignore`)
@@ -17,14 +16,18 @@ import java.nio.file.Path
 class IgnoreFileViewer :
     CodeFileViewer(
         setOf("gitignore", "dockerignore", "npmignore", "prettierignore", "eslintignore", "helmignore"),
-        RSyntaxHighlighter.ignoreFile,
+        CoreHighlighters.ignoreFile,
         CommentSyntax.HASH,
     ) {
-    /** A file named exactly `.gitignore` shows which lines have an effect ([GitignoreFileView]). */
-    override fun open(file: Path): FileView =
-        if (file.fileName.toString() == ".gitignore") {
-            GitignoreFileView(file, sourceHighlighter, comment, defaultIndent)
-        } else {
-            super.open(file)
-        }
+    /** A file opened as exactly `.gitignore` shows which lines have an effect ([GitignoreDots]). */
+    override fun extend(editor: ExtensibleCodeEditor): AutoCloseable {
+        val name =
+            editor.file.value.fileName
+                .toString()
+        return if (name == GITIGNORE) GitignoreDots(editor) else AutoCloseable {}
+    }
+
+    private companion object {
+        const val GITIGNORE = ".gitignore"
+    }
 }

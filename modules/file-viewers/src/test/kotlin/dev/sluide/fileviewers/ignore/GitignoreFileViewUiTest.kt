@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.ignore
 
+import dev.sluide.fileviewers.ExtensibleCodeEditor
 import dev.sluide.fileviewers.FileView
 import dev.sluide.fileviewers.FileViewHost
 import dev.sluide.fileviewers.IgnoreFileEffects
@@ -17,6 +18,7 @@ import javafx.scene.layout.HBox
 import javafx.scene.layout.Pane
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
+import javafx.util.Subscription
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -32,7 +34,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The dots beside the lines of a `.gitignore` in a real view. Needs a display. */
+/**
+ * The dots beside the lines of a `.gitignore` ([GitignoreDots]) in a real view of [IgnoreFileViewer]. Needs a display:
+ * the gutter's rows exist only in a shown view.
+ */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
 class GitignoreFileViewUiTest {
@@ -63,6 +68,7 @@ class GitignoreFileViewUiTest {
             complete = true,
         )
 
+    /** The host of a window with the [service] if not `null`, without code editor extensions. */
     private fun host(service: IgnoreRuleEffects?) =
         object : FileViewHost {
             override fun openFile(file: Path) = false
@@ -113,17 +119,19 @@ class GitignoreFileViewUiTest {
 
     @Test
     fun `dots show the effect of each pattern line, none for comments and blanks`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as GitignoreFileView
+        val view = open(".gitignore", robot) as CodeView
         assertEquals(
             mapOf("2" to "ignore-rule-active", "4" to "ignore-rule-tracked", "5" to "ignore-rule-none"),
             kinds(robot),
         )
-        val tooltip = dotNodes(robot).getValue("2").properties["javafx.scene.control.Tooltip"] as Tooltip
+        val dot = dotNodes(robot).getValue("2")
+        assertEquals(7.0 to 7.0, dot.layoutBounds.width to dot.layoutBounds.height, "a 7 px circle")
+        val tooltip = dot.properties["javafx.scene.control.Tooltip"] as Tooltip
         assertEquals("Ignores 1 path: build/", tooltip.text)
 
         val row = robot.lookup(".code-editor-toolbar").queryAs(WrappingToolbar::class.java)
         assertTrue(row.isVisible, "a toolbar of its own")
-        assertSame(view.source.softWrapButton, row.leading.first())
+        assertSame(view.softWrapButton, row.leading.first())
     }
 
     @Test
@@ -141,17 +149,17 @@ class GitignoreFileViewUiTest {
 
     @Test
     fun `an edited line loses its dot`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as GitignoreFileView
-        robot.interact { view.source.area.insertText(view.source.area.getAbsolutePosition(1, 5), "s") }
+        val view = open(".gitignore", robot) as CodeView
+        robot.interact { view.area.insertText(view.area.getAbsolutePosition(1, 5), "s") }
         assertEquals(mapOf("4" to "ignore-rule-tracked", "5" to "ignore-rule-none"), kinds(robot))
     }
 
     @Test
     fun `saving looks the effects up again`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as GitignoreFileView
+        val view = open(".gitignore", robot) as CodeView
         val before = lookups
         robot.interact {
-            view.source.area.appendText("more\n")
+            view.area.appendText("more\n")
             view.save()
         }
         assertEquals(before + 1, lookups)
@@ -159,13 +167,70 @@ class GitignoreFileViewUiTest {
 
     @Test
     fun `renamed away from gitignore the view keeps its text and loses its dots`(robot: FxRobot) {
-        val view = open(".gitignore", robot) as GitignoreFileView
-        robot.interact { view.source.area.appendText("more\n") }
+        val view = open(".gitignore", robot) as CodeView
+        robot.interact { view.area.appendText("more\n") }
         var moved = false
         robot.interact { moved = view.moved(dir.resolve("notes.txt")) }
         assertTrue(moved)
         assertTrue(dotNodes(robot).isEmpty())
         assertTrue(view.text.endsWith("more\n"))
+    }
+
+    @Test
+    fun `replacing all of many matches shifts the dots once`(robot: FxRobot) {
+        val file = dir.resolve(".gitignore").apply { writeText((1..50).joinToString("") { "build$it/\n" }) }
+        var told = 0
+        val viewer = IgnoreFileViewer()
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<CodeView> {
+                    CodeView(file, viewer.sourceHighlighter, viewer.comment, viewer.defaultIndent, ownToolbar = true)
+                        .also { view ->
+                            // Counts how often the dots are told of a change of the text.
+                            val counting =
+                                object : ExtensibleCodeEditor by view.extensible {
+                                    override fun onTextChanged(action: () -> Unit): Subscription =
+                                        view.extensible.onTextChanged {
+                                            told++
+                                            action()
+                                        }
+                                }
+                            view.closeOnDispose(GitignoreDots(counting))
+                        }
+                }.get()
+        robot.interact { container.children.setAll(view.node) }
+
+        robot.interact {
+            view.findBar.open(replacing = true)
+            view.findBar.query.text = "build"
+            view.findBar.replacement.text = "out"
+            view.findBar.replaceAll()
+        }
+
+        assertTrue(view.text.startsWith("out1/\n"))
+        assertEquals(1, told)
+    }
+
+    @Test
+    fun `disposed, the view asks no new host for the effects`(robot: FxRobot) {
+        val view = open(".gitignore", robot)
+        robot.interact { view.dispose() }
+        var asked = 0
+        val later =
+            object : FileViewHost {
+                override fun openFile(file: Path) = false
+
+                override fun openWebPage(uri: URI) {}
+
+                override fun <T : Any> windowService(type: Class<T>): T? {
+                    if (type == IgnoreRuleEffects::class.java) asked++
+                    return null
+                }
+            }
+
+        robot.interact { view.host = later }
+
+        assertEquals(0, asked)
     }
 
     @Test
