@@ -1,12 +1,11 @@
-package dev.sluide.fileviewers.highlight
+package dev.sluide.editors.core.highlight
 
-import dev.sluide.editors.core.highlight.RSyntaxHighlighter
-import dev.sluide.fileviewers.TestHighlighters
+import dev.sluide.editors.core.TestHighlighters
 import kotlin.test.Test
 import kotlin.test.assertSame
 
-/** The registry's fence names, for the languages of editor-core and of file-viewers. */
-class RSyntaxHighlighterTest {
+/** The registry's fence names, for the languages of editor-core; those of file-viewers: its FileViewerFenceNamesTest. */
+class FenceNamesTest {
     @Test
     fun `fence names map to their highlighters`() {
         val expected =
@@ -30,13 +29,6 @@ class RSyntaxHighlighterTest {
                 RSyntaxHighlighter.sshConfig to listOf("ssh-config"),
                 RSyntaxHighlighter.caddyfile to listOf("caddyfile"),
                 RSyntaxHighlighter.env to listOf("dotenv", "env"),
-                MarkupLanguages.mermaid to listOf("mermaid", "mmd"),
-                MarkupLanguages.plantuml to listOf("plantuml", "puml"),
-                KqlHighlighter to listOf("kql", "kusto", "csl"),
-                GraphQlHighlighter to listOf("graphql", "gql"),
-                TomlHighlighter to listOf("toml"),
-                BicepHighlighter to listOf("bicep"),
-                HclHighlighter to listOf("hcl", "terraform", "tf", "tfvars"),
                 RSyntaxHighlighter.c to listOf("c"),
                 RSyntaxHighlighter.cpp to listOf("cpp", "c++", "cxx", "h", "hpp"),
                 RSyntaxHighlighter.csharp to listOf("csharp", "cs", "c#"),

@@ -1,4 +1,4 @@
-package dev.sluide.fileviewers
+package dev.sluide.ide.editors
 
 import dev.sluide.fileviewers.bicep.BicepParamFileViewer
 import dev.sluide.fileviewers.languages.AssemblerFileViewer
@@ -63,6 +63,7 @@ import dev.sluide.fileviewers.languages.TsxFileViewer
 import dev.sluide.fileviewers.languages.TypeScriptFileViewer
 import dev.sluide.fileviewers.languages.VhdlFileViewer
 import dev.sluide.fileviewers.languages.VisualBasicFileViewer
+import dev.sluide.ide.TestHighlighters
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test
 import kotlin.test.assertEquals

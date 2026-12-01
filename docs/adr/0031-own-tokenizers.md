@@ -38,7 +38,7 @@ Rechecked on 2026-10-15:
   operators (`project-away`) are found by their known names, so other `a-b` stays arithmetic.
 - Tests: an exact-span `<Language>HighlightingTest` per tokenizer; cases in `HighlightingPerformanceTest` (50,000
   lines, long lines, a real-size `uv.lock`, unterminated and hostile inputs) within 3 seconds; rows in
-  `CodeFileViewersTest` and `ViewerCommentSyntaxTest`.
+  `CodeFileViewersTest` and `ViewerCommentSyntaxTest` (in `ide`, ADR 0203).
 
 Rejected (again): tm4e, sora-editor and tree-sitter, for the reasons above.
 

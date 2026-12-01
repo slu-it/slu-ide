@@ -1,4 +1,4 @@
-package dev.sluide.previews.preview
+package dev.sluide.ide.editors
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewer
@@ -10,14 +10,17 @@ import org.springframework.core.type.filter.AssignableTypeFilter
 import org.springframework.core.type.filter.RegexPatternTypeFilter
 import java.nio.file.Path
 
-/** The packages whose viewers the application's component scan finds: the editor core, language viewers, previews. */
-private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors.core", "dev.sluide.fileviewers", "dev.sluide.previews")
+/**
+ * The packages whose viewers the application's component scan finds: the editor modules (`dev.sluide.editors.*`, the
+ * core and what moves out of it), the language viewers and the previews.
+ */
+private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors", "dev.sluide.fileviewers", "dev.sluide.previews")
 
 private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.editors\\.core\\.(library|settings)\\..*").toPattern()
 
 /**
- * Every viewer bean, found by a component scan as in the application, so that the core's viewers need no import here.
- * In the order Spring lists them, which may differ between builds.
+ * Every viewer bean of those packages, found by a component scan as in the application, so that no viewer needs an
+ * import here. In the order Spring lists them, which may differ between builds.
  */
 internal val allViewers: List<FileViewer> by lazy {
     AnnotationConfigApplicationContext().use { context ->

@@ -74,9 +74,6 @@ class PreviewFileViewersTest {
         assertNotSame(preview, viewer.newPreview(), "a preview per view")
         assertEquals(PreviewMode.SPLIT, preview.defaultMode)
         assertTrue(preview.zooms)
-        for (viewers in allViewersInEitherOrder()) {
-            assertEquals("PlantUmlFileViewer", viewerNameFor(viewers, text("seq.puml")))
-        }
     }
 
     @Test
@@ -89,9 +86,6 @@ class PreviewFileViewersTest {
             },
         )
         assertFalse(BicepFileViewer(TestHighlighters.registry).canOpen(binary("broken.bicep")))
-        for (viewers in allViewersInEitherOrder()) {
-            assertEquals("BicepParamFileViewer", viewerNameFor(viewers, text("main.bicepparam")))
-        }
     }
 
     @Test

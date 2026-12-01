@@ -1,4 +1,4 @@
-package dev.sluide.fileviewers
+package dev.sluide.ide.editors
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewer
@@ -67,6 +67,7 @@ import dev.sluide.fileviewers.languages.TsxFileViewer
 import dev.sluide.fileviewers.languages.TypeScriptFileViewer
 import dev.sluide.fileviewers.languages.VhdlFileViewer
 import dev.sluide.fileviewers.languages.VisualBasicFileViewer
+import dev.sluide.ide.TestHighlighters
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeBytes

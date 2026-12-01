@@ -1,4 +1,4 @@
-package dev.sluide.previews.preview
+package dev.sluide.ide.editors
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.previews.json.JsonFileViewer
@@ -14,18 +14,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Which viewer opens a file among all viewers of the core and the previews, as Spring finds them ([allViewers]): their
- * rank decides, not the order of the beans.
+ * Which viewer opens a file among all viewers of the editor modules, the language viewers and the previews, as Spring
+ * finds them ([allViewers]): their rank decides, not the order of the beans.
  */
 class AllViewersTest {
     @TempDir
     lateinit var dir: Path
 
     @Test
-    fun `the scan finds the viewers of the core and of the previews`() {
+    fun `the scan finds the viewers of the core, the language viewers and the previews`() {
         val names = allViewers.map { it::class.simpleName }
 
-        assertTrue("EnvFileViewer" in names && "KotlinFileViewer" in names, "core viewers")
+        assertTrue("EnvFileViewer" in names && "KotlinFileViewer" in names, "language viewers")
         assertTrue(allViewers.any { it is MarkdownFileViewer } && allViewers.any { it is PemFileViewer }, "previews")
         assertEquals(1, allViewers.count { it is DefaultTextFileViewer })
     }
@@ -76,6 +76,24 @@ class AllViewersTest {
             }
             val raw = dir.resolve("raw.key").apply { writeText("not PEM\n") }
             assertTrue(viewers.viewerFor(raw) is DefaultTextFileViewer, "a key without PEM text is plain text")
+        }
+    }
+
+    @Test
+    fun `among all viewers, PlantUML files open as PlantUML`() {
+        for (viewers in allViewersInEitherOrder()) {
+            assertEquals(
+                "PlantUmlFileViewer",
+                viewerNameFor(viewers, dir.resolve("seq.puml").apply { writeText("<x/>\n") }),
+            )
+        }
+    }
+
+    @Test
+    fun `among all viewers, Bicep parameter files open as code, not with the resource graph`() {
+        for (viewers in allViewersInEitherOrder()) {
+            val file = dir.resolve("main.bicepparam").apply { writeText("<x/>\n") }
+            assertEquals("BicepParamFileViewer", viewerNameFor(viewers, file))
         }
     }
 }

@@ -1,7 +1,6 @@
-package dev.sluide.previews.preview
+package dev.sluide.ide.editors
 
-import dev.sluide.previews.TestFences
-import dev.sluide.previews.TestHighlighters
+import dev.sluide.ide.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.image.SvgFileViewer

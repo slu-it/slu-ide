@@ -414,11 +414,11 @@ language viewers, .env, the Bicep graph and `BicepParamFileViewer`.
   RSyntaxTextArea lexer, add its highlighter to the family file in `highlight` (`WebLanguages.kt`, `ScriptLanguages.kt`,
   `CompiledLanguages.kt`, `ConfigLanguages.kt` or `MarkupLanguages.kt`) with a one-line delegation in
   `RSyntaxHighlighter`'s companion, extend `CodeFileViewer` like `PythonFileViewer` does, and add a row to
-  `CodeFileViewersTest` and a `<Language>HighlightingTest`. A larger language without a lexer gets its own
-  `SyntaxHighlighter` object instead ([ADR 0031](../adr/0031-own-tokenizers.md), rules there), plus cases in
-  `HighlightingPerformanceTest`. Add its names to its
-  `LanguageHighlighters` bean and to `LanguageHighlightersTest` (below): that list decides which fenced code
-  (` ```py `) in Markdown and which notebook languages are highlighted. It knows `java`; `c`; `cpp` `c++` `cxx` `h`
+  `CodeFileViewersTest` (in `ide`, with the other all-viewer tests) and a `<Language>HighlightingTest`. A larger
+  language without a lexer gets its own `SyntaxHighlighter` object instead
+  ([ADR 0031](../adr/0031-own-tokenizers.md), rules there), plus cases in `HighlightingPerformanceTest`. Add its names
+  to its `LanguageHighlighters` bean and to the id list of the ide's `AllHighlightersTest` (below): that list decides
+  which fenced code (` ```py `) in Markdown and which notebook languages are highlighted. It knows `java`; `c`; `cpp` `c++` `cxx` `h`
   `hpp`; `csharp` `cs` `c#`; `go` `golang`; `gomod` `go.mod` `go.work`; `rust` `rs`; `d`; `scala`; `dart`; `vb` `vbnet`
   `vbscript`; `pascal` `delphi` `pas`; `fortran` `f90`; `asm` `nasm` `x86asm`; `vhdl`; `kotlin` `kt` `kts`; `groovy`
   `gradle`; `python` `py`; `ruby` `rb`; `php`; `perl` `pl`; `lua`; `clojure` `clj` `edn`; `lisp` `elisp` `emacs-lisp`
@@ -453,8 +453,8 @@ viewers do.
   `MarkdownHighlighters`), each in its own file so that it can move to its type's module.
 - Markdown and MDX highlight fenced code and front matter through the registry, looked up on the first fence or front matter (the
   registry is built from `MarkdownHighlighters` too), so a fence may be in any module's language, Markdown included.
-- `LanguageHighlightersTest` pins the registry's full id set (a sorted literal list: a new language is added there),
-  a sample id per bean with its highlighter, that Markdown and MDX highlight their fences, and that their fences reach
-  a language only another bean contributes. The static `Highlighters` object, `RSyntaxHighlighter.forLanguage` and
+- The ide's `AllHighlightersTest` pins the registry's full id set over all modules' beans (a sorted literal list: a new
+  language is added there); `LanguageHighlightersTest` pins a sample id per bean with its highlighter, that Markdown
+  and MDX highlight their fences, and that their fences reach a language only another bean contributes. The static `Highlighters` object, `RSyntaxHighlighter.forLanguage` and
   `MarkupLanguages.forLanguage` are gone; outside this module, Markdown, MDX, Mermaid, PlantUML and Bicep are reached
   through the registry only.
