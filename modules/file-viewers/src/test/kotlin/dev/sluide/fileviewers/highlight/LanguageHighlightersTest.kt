@@ -45,7 +45,6 @@ class LanguageHighlightersTest {
                 "puml" to MarkupLanguages.plantuml,
                 "bicepparam" to BicepHighlighter,
                 "bicep" to BicepHighlighter,
-                "toml" to TomlHighlighter,
             )
         for ((id, highlighter) in expected) assertSame(highlighter, registry.forLanguage(id), id)
         assertSame(registry.forLanguage("markdown"), registry.forLanguage("md"))

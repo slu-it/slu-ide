@@ -1,5 +1,7 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.core.TokenStyle
+import dev.sluide.editors.core.highlight.Highlighted
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -8,6 +10,16 @@ class AllHighlightersTest {
     @Test
     fun `the registry knows exactly these languages and aliases`() {
         assertEquals(IDS, AllHighlighters.registry.ids.sorted())
+    }
+
+    @Test
+    fun `a Markdown fence is highlighted by the TOML module's highlighter`() {
+        // The Markdown highlighter (file-viewers) finds TOML (toml-editor) only through the registry.
+        val markdown =
+            Highlighted("# Config\n\n```toml\n[tool.ruff]\nline-length = 120\n```\n", AllHighlighters.of("markdown"))
+        markdown.assertExactly(TokenStyle.TYPE, "[tool.ruff]")
+        markdown.assertExactly(TokenStyle.PROPERTY, "line-length")
+        markdown.assertExactly(TokenStyle.NUMBER, "120")
     }
 
     private companion object {

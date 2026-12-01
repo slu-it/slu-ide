@@ -12,7 +12,6 @@ class FileViewerFenceNamesTest {
             mapOf(
                 MarkupLanguages.mermaid to listOf("mermaid", "mmd"),
                 MarkupLanguages.plantuml to listOf("plantuml", "puml"),
-                TomlHighlighter to listOf("toml"),
                 BicepHighlighter to listOf("bicep"),
             )
         for ((highlighter, names) in expected) {

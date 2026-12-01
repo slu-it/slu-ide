@@ -1,6 +1,8 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.editors.core.HighlightSpan
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TokenStyle
 import dev.sluide.editors.preview.TextMarks
 import dev.sluide.editors.preview.text
 import dev.sluide.previews.TestFences
@@ -65,7 +67,11 @@ class MarkdownRendererTest {
 
     @Test
     fun `TOML front matter is a TOML block`() {
-        val page = render("+++\ntitle = \"Hi\"\n+++\n\nText\n")
+        // toml-editor owns the TOML highlighter and previews never depends on it: a fake stands in for the language.
+        val toml = SyntaxHighlighter { listOf(HighlightSpan(0, it.length, TokenStyle.KEYWORD)) }
+        val lookup: (String) -> SyntaxHighlighter? = { if (it == "toml") toml else TestHighlighters.lookup(it) }
+        val markdown = "+++\ntitle = \"Hi\"\n+++\n\nText\n"
+        val page = Jsoup.parse(MarkdownRenderer.render(markdown, dir, lookup, fences = TestFences.sessions()))
 
         assertEquals(1, page.select("pre.front-matter code.language-toml").size)
         assertTrue(page.select("pre.front-matter span").isNotEmpty())
