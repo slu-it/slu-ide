@@ -41,9 +41,9 @@ A spike against Claude Code 2.1.333 in a pty (recordings in
   nothing marks the end of one update). This is a time-based heuristic, chosen because no exact signal exists.
 - **Waiting is visible and cancellable**: a background-task row "Waiting for Claude Code N"; the prompt is dropped
   when the row is cancelled or the session ends or its tab closes; a new request for the same session replaces it.
-- **Focus:** the chosen tab is selected at once; the terminal gets the focus only when the paste happened without
-  waiting. After a wait nothing is selected or focused, so the user's typing (and Enter) never moves into the terminal
-  by surprise.
+- **Focus:** at the user's click the chosen (or newly started) session's tab is selected and its terminal focused,
+  as every terminal tab takes the focus when shown. Afterwards nothing is selected or focused, whether the paste comes
+  at once or after a wait, so the user's typing (and Enter) never moves into the terminal by surprise.
 - **What is sent:** a saved file inside the project folder (the sandbox mounts it) as a reference only: relative path
   and 1-based lines (columns for part of one line). An unsaved project file, a file outside the project (scratches,
   library sources: only its name, never the host path) or text without a file goes as text, up to 100 KiB. Fixed
