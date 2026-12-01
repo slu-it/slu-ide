@@ -58,8 +58,8 @@
   `PythonSettingsPage`, package `dev.sluide.python.settings`, over `server-tools`' `ServerToolSettingsPage`;
   [python.md](python.md), [ADR 0144](../adr/0144-python-via-ty.md), [ADR 0159](../adr/0159-shared-server-tool-layer.md)).
 - Editor: the check box "Open library code read-only" (`editor.libraryCodeReadOnly`, on by default) with a note on
-  what counts as library code; applies on OK or Apply, to open tabs at once. Lives in `file-viewers`
-  (`EditorSettingsPage` with `EditorSettingsPageModel`, package `dev.sluide.fileviewers.settings`;
+  what counts as library code; applies on OK or Apply, to open tabs at once. Lives in `editor-core`
+  (`EditorSettingsPage` with `EditorSettingsPageModel`, package `dev.sluide.editors.core.settings`;
   [library-code.md](library-code.md), [ADR 0150](../adr/0150-library-code-read-only.md)).
 - Editor › Encrypted Files: the spinner "Lock after N minutes idle (0 = never)" (`encryptedFiles.idleLockMinutes`,
   0 to 240, default 10); applies on OK or Apply, to open tabs at once. The page sits below the Editor page in the tree

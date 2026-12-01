@@ -1,6 +1,6 @@
 # Soft wrap
 
-**Module:** `file-viewers` (`SoftWrap`, `code/SoftWrapToggle.kt`), registered as a window service in `MainWindow`;
+**Module:** `editor-core` (`SoftWrap`, `code/SoftWrapToggle.kt`), registered as a window service in `MainWindow`;
 decision in [ADR 0130](../adr/0130-soft-wrap.md), the long-line exception in [ADR 0199](../adr/0199-long-lines.md).
 
 Long lines in the file editors wrap at the visible edge of the editor while soft wrap is on. The text itself does not

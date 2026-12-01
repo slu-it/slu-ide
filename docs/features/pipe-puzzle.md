@@ -5,7 +5,7 @@ pure engine (`Puzzle`, `PipePuzzleGame`, `Flow`, `NetworkSolver`, `NetworkGenera
 FX-free `PipePuzzleModel`, `KeyAction`, `PipePuzzlePreferences`, and in `ui` the tab, view, toolbar, `BoardCanvas`, the
 timing in `BoardAnimation`, `BoardGeometry` and the painters; shared with the other turn-based games: `GameClock` in
 `dev.sluide.games.common`, `TabVisibility`, `PauseOverlay` and `focusBoardOnPress` (`BoardFocus.kt`) in
-`dev.sluide.games.common.ui`, and `FocusWhenShown` from `file-viewers`); menu in `ide`
+`dev.sluide.games.common.ui`, and `FocusWhenShown` from `editor-core`); menu in `ide`
 (`ToolsMenu`, `WindowTools`); decisions in [ADR 0153](../adr/0153-pipe-puzzle.md)
 
 The pipe puzzle: every cell holds a tile, and turning the tiles has to bring the flow from the fixed source to the fixed

@@ -1,12 +1,17 @@
 # File Viewers
 
-**Module:** `modules/file-viewers` (package `dev.sluide.fileviewers` and its sub-packages, [ADR 0055](../adr/0055-sub-packages-within-modules.md))
+**Modules:** `modules/editors/editor-core` (package `dev.sluide.editors.core` and its sub-packages `code`, `diff`, `zoom`,
+`library`, `settings`, `highlight`: the extension point, the code views and diffs, the highlighting base and the lexer-based
+languages) and `modules/file-viewers` (package `dev.sluide.fileviewers`: the language viewers, `.env`, the ignore files,
+Bicep and the custom highlighters; it depends on editor-core with `api`), [ADR 0055](../adr/0055-sub-packages-within-modules.md),
+[ADR 0203](../adr/0203-editor-modules-per-file-type.md). Class names below are those of editor-core unless they are
+language viewers, `.env`, ignore, Bicep or custom highlighters.
 
 The WebView previews (Markdown, HTML, SVG and images, JSON, XML, YAML, CSV, cookie jars, notebooks, Mermaid, PEM
 and the Bicep preview) are not in this module: they live in `modules/previews` (package `dev.sluide.previews`,
-[previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only the root package of this
-module as API, listed at the end. This module keeps the code views, highlighters, diffs, language viewers, .env,
-the Bicep graph and `BicepParamFileViewer`.
+[previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only the root package of editor-core
+as API, listed at the end. editor-core keeps the code views, the lexer-based highlighters and diffs; file-viewers the
+language viewers, .env, the Bicep graph and `BicepParamFileViewer`.
 
 - `FileViewer` is the extension point: `canOpen(file)` decides cheaply whether the viewer can show a file, and
   `open(file)` creates a `FileView` for it. A `FileView` has the JavaFX `node` and `reload()`, which re-reads the file
@@ -215,7 +220,7 @@ the Bicep graph and `BicepParamFileViewer`.
   [ADR 0070](../adr/0070-window-services.md)). `save(file)` saves the open file's editor text as File → Save does
   (the host shows errors): `true` when the file on disk holds the editor's text (saved now, or nothing was unsaved,
   or the view is not editable); `false` by default, when the file is not open or saving failed.
-- For viewers of other modules, the root package `dev.sluide.fileviewers` is the API:
+- For viewers of other modules, the root package `dev.sluide.editors.core` is the API:
   - `CodeEditors.open(file, highlighter, lineComment, blockComment)` (`CodeEditors.kt`) creates the editable code view
     as a `CodeEditor`: `EditableFileView` and `GutterColumns` with `text`, `textProperty`, `onTextChanged` (every
     edit, without building the text), `caretLine`, `caretLineProperty`, `moveCaretTo`, `savedText`,

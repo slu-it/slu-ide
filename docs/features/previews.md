@@ -298,7 +298,7 @@ The `previews` module's root package (`dev.sluide.previews`, its API, ADR 0055) 
 show their own WebView page.
 
 - `DocumentZoom(webView)`: the document zoom of the HTML and Markdown previews (ADR 0083). `node` is the toolbar group
-  (zoom out, level, zoom in, 100%), which carries its own look (`zoom-controls.css` in file-viewers), so the
+  (zoom out, level, zoom in, 100%), which carries its own look (`zoom-controls.css` in editor-core), so the
   embedding view needs no stylesheet of the previews; `install()` adds Shortcut+Plus/Minus/0 and Shortcut+wheel or
   pinch on the web view.
 - `TextMarks(engine)`: marks ranges of the page's text by offset, scrolls to an offset, and finds the offset at the top

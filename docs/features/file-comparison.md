@@ -1,6 +1,6 @@
 # File Comparison
 
-**Modules:** `modules/git` (`GitFileComparison`), `modules/file-viewers` (side-by-side view, Swap Sides),
+**Modules:** `modules/git` (`GitFileComparison`), `modules/editors/editor-core` (side-by-side view, Swap Sides),
 `modules/file-explorer` (Compare Files), wired in `ide` (`dev.sluide.ide.compare`: `WindowFileComparison`,
 `FileComparisonTab`, `FileComparison`); decisions in [ADR 0113](../adr/0113-comparing-two-files.md)
 

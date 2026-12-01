@@ -1,6 +1,6 @@
 # Text Editing
 
-**Modules:** `modules/text-editing` (logic without JavaFX), `modules/file-viewers` (`CodeView`), `modules/editor-area`
+**Modules:** `modules/text-editing` (logic without JavaFX), `modules/editors/editor-core` (`CodeView`), `modules/editor-area`
 (saving and prompts), wired in `MainWindow`; decisions in [ADR 0020](../adr/0020-editing-and-saving-files.md) (editing
 and saving), [ADR 0022](../adr/0022-editor-key-bindings.md) (keys) and
 [ADR 0023](../adr/0023-indentation-from-editorconfig.md) (indentation)
@@ -135,7 +135,7 @@ and saving), [ADR 0022](../adr/0022-editor-key-bindings.md) (keys) and
     a text and `Selection`: `Indentation` (Enter, Tab, Shift+Tab, detection),
     `IndentStyle.forFile` with `EditorConfigIndent` (ec4j), `LineOperations`, `LineComments` with `CommentSyntax`,
     `TextSearch` (`SearchOptions`, find, replace, replace all), `parseGoTo` / `TextPosition`.
-  - `file-viewers`: `EditableFileView` (`dirty`, `save()`, `showChanges(diff)`), `CodeView` (editable RichTextFX
+  - `editor-core`: `EditableFileView` (`dirty`, `save()`, `showChanges(diff)`), `CodeView` (editable RichTextFX
     area with plain-text undo, banners styled by `code-view.css` (`generated-banner` for generated files,
     `encoding-banner` for Windows-1252 ones, whose encoding `FileEncoding` keeps), highlighting in the background with
     `changedSpanRange` from `StyleRanges.kt`, line numbers and change markers in its `Gutter`); `EditorContextMenu` (the context menu, `menuStates`); `EditorKeys.kt` (the

@@ -10,7 +10,7 @@ paths:
   code reads when a binding fires (a `@Volatile` mirror for another thread) is updated in an `InvalidationListener`
   registered before that binding, or a listener of the binding can still read the old value.
 - A default `ObservableValue` that all implementations of an interface share is a `ConstantValue`/`ConstantBoolean`
-  (file-viewers), never a top-level `ReadOnly*Wrapper(...).readOnlyProperty`: a shared property keeps every listener,
+  (editor-core), never a top-level `ReadOnly*Wrapper(...).readOnlyProperty`: a shared property keeps every listener,
   and with it every window that subscribed (ADR 0180).
 - `requestFocus()` on a node that is not in a scene yet, or hidden, is dropped silently. A `SplitPane` (and other
   skinned containers) put their items into the scene only once skinned, a pulse after the container: wait for the

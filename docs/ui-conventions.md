@@ -7,7 +7,7 @@ Safety of file operations, runs, secrets and network: `safety.md`.
 ## File views with a second side
 - **Two families.** Previews (Markdown, JSON, XML, YAML, SVG, ...) use the `previews` module's `PreviewMode`
   (Source | Split | Preview, ADR 0016, 0017). Run views (shell script, JShell, Gradle, Compose, Dockerfile) use the public
-  `SourceSplit` from `file-viewers` (Source | Split | `<label>`, e.g. Output, Gradle, Compose, Build; ADR 0085).
+  `SourceSplit` from `editor-core` (Source | Split | `<label>`, e.g. Output, Gradle, Compose, Build; ADR 0085).
   A new view with a second side uses `SourceSplit`; moving previews onto it is planned (`features/file-viewers.md`).
 - **Default mode:** Split, unless the second side is useless without the first or the first is rarely needed:
   Preview alone for notebooks, SVG, PEM; Source for Bicep, workflow graphs, and Gradle (until a wrapper is found).
@@ -20,7 +20,7 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   it was, clicking the selected one keeps it selected. The divider position survives hiding a side.
 
 ## Toolbars above views
-- A toolbar at the top of an editor tab is a `WrappingToolbar` (`file-viewers`, ADR 0135), not an `HBox` with a
+- A toolbar at the top of an editor tab is a `WrappingToolbar` (`editor-core`, ADR 0135), not an `HBox` with a
   spacer: what came before the spacer goes into `leading`, what came after it into `trailing`; `hgap` (`-fx-hgap`)
   replaces `HBox(n)`/`-fx-spacing`, `WrappingToolbar.setMargin` replaces `HBox.setMargin`. In a narrow view the
   trailing controls stay at the right end of the first row and the leading ones wrap onto further rows; a nested
@@ -51,7 +51,7 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   Style the toolbar like `preview-view.css`
   (`.preview-toolbar`): no new colours, small padding.
   A control that other modules place in their toolbars carries its own stylesheet on its node (`soft-wrap.css` of
-  `SoftWrapToggle`, `zoom-controls.css` (file-viewers) of `ZoomControls`/`DocumentZoom`): the embedding view does not
+  `SoftWrapToggle`, `zoom-controls.css` (editor-core) of `ZoomControls`/`DocumentZoom`): the embedding view does not
   load the owning module's stylesheet, so its icons would lose their own colours and its buttons take Modena's
   sizes (the ebook reader's zoom buttons did).
   Icons in a control's context menu (`Control.contextMenu`) are the exception: that menu is shown relative to the
@@ -115,7 +115,7 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   gives the focus back when it hides (ADR 0149). Never a `CaretPopup` or `EditorPopupWindow` for that: they strip focus
   traversal.
 - Restyling a live code area: every `setStyleSpans` of an editable code view goes through `CodeArea.restyleKeepingView`
-  (file-viewers `code`); a plain call drops the cells of the shown lines and the view jumps to the top or the caret line
+  (editor-core `code`); a plain call drops the cells of the shown lines and the view jumps to the top or the caret line
   to the top (RichTextFX/Flowless).
 
 ## Running commands

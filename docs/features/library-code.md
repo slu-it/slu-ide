@@ -1,8 +1,8 @@
 # Library code opens read-only
 
-**Modules:** `library-code` (what counts: `LibraryCode`, the setting `LibraryCodeSettings`), `file-viewers` (the tab:
-`LibraryCodeExtension`, `LibraryLockPolicy` in `dev.sluide.fileviewers.library`; the page in
-`dev.sluide.fileviewers.settings`); decision in [ADR 0150](../adr/0150-library-code-read-only.md)
+**Modules:** `library-code` (what counts: `LibraryCode`, the setting `LibraryCodeSettings`), `editor-core` (the tab:
+`LibraryCodeExtension`, `LibraryLockPolicy` in `dev.sluide.editors.core.library`; the page in
+`dev.sluide.editors.core.settings`); decision in [ADR 0150](../adr/0150-library-code-read-only.md)
 
 A dependency you installed is overwritten by the next install, so an edit there is lost. Files of Python library code
 therefore open locked, however they are opened (Go to Definition, the explorer, Back and Forward, any open).
