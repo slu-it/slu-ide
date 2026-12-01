@@ -2,10 +2,11 @@
 
 **Modules:** `modules/editors/editor-core` (package `dev.sluide.editors.core` and its sub-packages `code`, `diff`, `zoom`,
 `library`, `settings`, `highlight`: the extension point, the code views and diffs, the highlighting base and the lexer-based
-languages) and `modules/file-viewers` (package `dev.sluide.fileviewers`: the language viewers, `.env`, the ignore files,
-and the custom highlighters; it depends on editor-core with `api`), [ADR 0055](../adr/0055-sub-packages-within-modules.md),
+languages) and `modules/editors/simple-editors` (package `dev.sluide.editors.simple`: the language viewers in `.languages`,
+`.env` in `.env`, the ignore files in `.ignore`, with `IgnoreRuleEffects` in the root package; it depends on
+editor-core with `api`), [ADR 0055](../adr/0055-sub-packages-within-modules.md),
 [ADR 0203](../adr/0203-editor-modules-per-file-type.md). Class names below are those of editor-core unless they are
-language viewers, `.env`, ignore or custom highlighters. The Bicep viewers, graph and highlighter are in `bicep-editor`
+language viewers, `.env` or ignore files (those are simple-editors'). The Bicep viewers, graph and highlighter are in `bicep-editor`
 (`modules/editors/bicep-editor`, package `dev.sluide.editors.bicep`).
 
 The JSON, JSON5, JSON Lines and YAML viewers (with the JSON and YAML previews) are in `json-yaml-editor`
@@ -19,7 +20,7 @@ languages. The XML, PEM, CSV and cookie-jar viewers are in `xml-editor`, `pem-ed
 on the
 preview base `editor-preview` ([previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only
 the root package of editor-core as API, listed at the end. editor-core keeps the code views, the lexer-based
-highlighters and diffs; file-viewers the language viewers, .env and the ignore files.
+highlighters and diffs; simple-editors the language viewers, .env and the ignore files.
 
 - `FileViewer` is the extension point: `canOpen(file)` decides cheaply whether the viewer can show a file, and
   `open(file)` creates a `FileView` for it. A `FileView` has the JavaFX `node` and `reload()`, which re-reads the file
@@ -425,7 +426,7 @@ highlighters and diffs; file-viewers the language viewers, .env and the ignore f
   `RSyntaxHighlighter`'s companion, extend `CodeFileViewer` like `PythonFileViewer` does, and add a row to
   `CodeFileViewersTest` (in `ide`, with the other all-viewer tests) and a `<Language>HighlightingTest`. A larger
   language without a lexer gets its own `SyntaxHighlighter` object instead
-  ([ADR 0031](../adr/0031-own-tokenizers.md), rules there), plus cases in its module's `<Name>PerformanceTest` (`assertFast` and `lines` from editor-core's test fixtures; `HighlightingPerformanceTest` for the tokenizers that stay in file-viewers). Add its names
+  ([ADR 0031](../adr/0031-own-tokenizers.md), rules there), plus cases in its module's `<Name>PerformanceTest` (`assertFast` and `lines` from editor-core's test fixtures; `CoreHighlightingPerformanceTest` in editor-core for the lexer-based languages, `EnvPerformanceTest` in simple-editors). Add its names
   to its `LanguageHighlighters` bean and to the id list of the ide's `AllHighlightersTest` (below): that list decides
   which fenced code (` ```py `) in Markdown and which notebook languages are highlighted. It knows `java`; `c`; `cpp` `c++` `cxx` `h`
   `hpp`; `csharp` `cs` `c#`; `go` `golang`; `gomod` `go.mod` `go.work`; `rust` `rs`; `d`; `scala`; `dart`; `vb` `vbnet`

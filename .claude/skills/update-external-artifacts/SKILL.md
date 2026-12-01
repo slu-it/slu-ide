@@ -50,7 +50,7 @@ without arguments; read the `dropped:` lines and the manifest diff).
    - ONNX Runtime: `ide/build.gradle.kts` swaps in a jar with the build platform's natives; check
      `./gradlew :ide:bootJar` still lists the swapped jar. Real-app check of Read Aloud and Translate.
    - Lingua: `ide/build.gradle.kts` drops the quadri- and fivegram models; check the file names still match.
-   - RichTextFX and RSyntaxTextArea: the editor; run `:modules:text-editing` and `:modules:file-viewers`, real-app check.
+   - RichTextFX and RSyntaxTextArea: the editor; run `:modules:text-editing` and `:modules:editors:simple-editors`, real-app check.
    - lsp4j (language servers): run the tests of `language-servers` and of the type modules that use it
      (`python-editor`, `typescript-editor`).
    - pty4j and jediterm: keep `jna` equal to the JNA pty4j resolves (comment in the toml).

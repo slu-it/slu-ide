@@ -31,7 +31,7 @@ assembled from Gradle modules.
 | `hcl-editor` | type module (editors) | The HCL and Terraform editor (`modules/editors/hcl-editor`, package `dev.sluide.editors.hcl`): `TerraformFileViewer` (`.tf`, `.tfvars`, `.hcl`, `.nomad`) and its own tokenizer, `HclHighlighter` and the `HclHighlighters` bean (fences `hcl`, `terraform`, `tf`, `tfvars`). | [0097](adr/0097-second-file-type-round.md), [0203](adr/0203-editor-modules-per-file-type.md) |
 | `graphql-editor` | type module (editors) | The GraphQL editor (`modules/editors/graphql-editor`, package `dev.sluide.editors.graphql`): `GraphQlFileViewer` (`.graphql`, `.gql`, `.graphqls`) and its own tokenizer, `GraphQlHighlighter` and the `GraphQlHighlighters` bean (fences `graphql`, `gql`). | [0097](adr/0097-second-file-type-round.md), [0203](adr/0203-editor-modules-per-file-type.md) |
 | `toml-editor` | type module (editors) | The TOML editor (`modules/editors/toml-editor`, package `dev.sluide.editors.toml`): `TomlFileViewer` (`.toml`, `Pipfile` and the TOML lock files) and its own tokenizer, `TomlHighlighter` and the `TomlHighlighters` bean (fence `toml`). | [0031](adr/0031-own-tokenizers.md), [0203](adr/0203-editor-modules-per-file-type.md) |
-| `file-viewers` | feature | The viewers of the languages and file kinds on top of `editor-core`: the language viewers (`dev.sluide.fileviewers.languages`), `.env` and the ignore files with `IgnoreRuleEffects`. | [0031](adr/0031-own-tokenizers.md), [0069](adr/0069-previews-module.md), [0128](adr/0128-read-aloud-in-editors.md), [0203](adr/0203-editor-modules-per-file-type.md) |
+| `simple-editors` | type module (editors) | The editors of the one-line RSyntaxTextArea languages and file kinds (`modules/editors/simple-editors`, package `dev.sluide.editors.simple`): the language viewers (`.languages`, public beans found by component scan, each a `CodeFileViewer` over a core highlighter), the `.env` viewer (`.env`: `EnvFileViewer`, `EnvValueMasks`, `EnvValues`) and the ignore-file viewer (`.ignore`: `GitignoreDots`, `IgnoreDotsTracker`, `IgnoreRuleDots`) with `IgnoreRuleEffects`, `IgnoreFileEffects` and `IgnoreLineEffect` as the API `ide` uses. | [0030](adr/0030-masking-env-values.md), [0031](adr/0031-own-tokenizers.md), [0080](adr/0080-gitignore-line-effects.md), [0128](adr/0128-read-aloud-in-editors.md), [0203](adr/0203-editor-modules-per-file-type.md) |
 | `image-editor` | type module (editors) | The image and SVG editors (`modules/editors/image-editor`, package `dev.sluide.editors.image`): `ImageFileViewer` (png, jpg, gif, webp, bmp, ico on a checkered page with zoom, size caps before decoding) and `SvgFileViewer` with its PNG exports (`SvgPngExport`, `CustomSvgPngExport`); public are the two viewers. | [0017](adr/0017-webview-previews.md), [0033](adr/0033-zooming-images-and-diagrams.md), [0059](adr/0059-svg-export-as-png.md), [0175](adr/0175-image-size-caps.md), [0203](adr/0203-editor-modules-per-file-type.md) |
 | `html-editor` | type module (editors) | The HTML editor (`modules/editors/html-editor`, package `dev.sluide.editors.html`): `HtmlFileViewer` with its preview, served by the local `PreviewServer` (`127.0.0.1`, token path). | [0017](adr/0017-webview-previews.md), [0203](adr/0203-editor-modules-per-file-type.md) |
 | `mermaid-rendering` | editors library | Mermaid's drawing for anyone (`modules/editors/mermaid-rendering`, package `dev.sluide.editors.mermaidrendering`): `MermaidPreview.render` (generated graphs of Bicep and workflows, the Mermaid file's page), `MermaidAssets` (Mermaid JS in `vendor/mermaid`, `mermaid.css`, `mermaid.js`) and `DiagramDrawer`/`WebViewDiagramDrawer`/`DrawnDiagram` (the export's drawing in an offscreen page). | [0017](adr/0017-webview-previews.md), [0203](adr/0203-editor-modules-per-file-type.md) |
@@ -96,7 +96,7 @@ assembled from Gradle modules.
 | `library-code` | foundation | Whether a file is library code (Python, and Java classes fetched by a language server) by its path (`LibraryCode`: a virtual environment with `pyvenv.cfg`, `site-packages`/`dist-packages`, `__pypackages__`, the standard library, typeshed stubs, and files below the Java classes cache `~/.sluide/cache/java-classes`; `LibraryLocation` with its kind and description; the banner wording, the Java one included, lives in `editor-core`'s `bannerMessage`) and the setting "Open library code read-only" (`LibraryCodeSettings`, `editor.libraryCodeReadOnly`). | [0150](adr/0150-library-code-read-only.md) |
 | `ide` | app | Launcher, Spring Boot configuration, main window and its window parts; wires the modules together. | [0002](adr/0002-spring-inside-javafx.md), [0068](adr/0068-window-parts-in-ide.md) |
 
-Feature modules are one IDE capability each. The editor family (`file-viewers`, `terminal`,
+Feature modules are one IDE capability each. The editor family (`terminal`,
 `docker-sandbox`, `http-client`, `github-actions`, `command-runs`, `gradle`, `shell-scripts`, `coloring`, `codecs`,
 `barcodes`, `converting`, `docker`, `databases`, `games`, `media`, `speech`, `translation`, `encrypted-files`, `ebooks`, `pdf`, `code-review`, `find-in-files`, `jshell`: what is shown as editor tabs or file views, and what works inside them) is one capability family, and so are `git` and `git-log` ([ADR 0047](adr/0047-module-dependencies-and-shared-modules.md), amended by
 [ADR 0071](adr/0071-editor-area-module.md) and [ADR 0069](adr/0069-previews-module.md)). A member of a family that
@@ -111,7 +111,7 @@ modules are small and meant for sharing; they may be plain libraries without Spr
   `json-schema`, `file-icons`, `image-limits`, `test-support` (tests only), `project-trust`, `background-tasks`,
   `child-processes`, `login-shell`, `project-data`, `secrets`, `local-models`, `language-servers`, `server-tools`, `library-code`, `java-common`). Unrelated feature
   modules do not depend on each other: `ide` wires them through callbacks (`git-log` with `editor-area` and
-  `file-viewers`, `git` with the explorer's markers). When two modules need the same piece of a third, it is extracted
+  `editor-core`, `git` with the explorer's markers). When two modules need the same piece of a third, it is extracted
   into a small module rather than depending on the whole feature module. The families are defined under
   [Modules](#modules).
 - Editor modules ([ADR 0203](adr/0203-editor-modules-per-file-type.md)) follow stricter rules; the kinds are
@@ -131,8 +131,7 @@ modules are small and meant for sharing; they may be plain libraries without Spr
     `encrypted-files`, `ebooks`, `pdf`, `code-review`, `find-in-files`, `jshell`), which keep their
     existing edges among themselves (regrouping them is out of scope). The Java family ends: `jshell` depends on the
     foundation module `java-common`.
-  - Transition (ADR 0203): until the moves are done, today's editor-family modules (`file-viewers`,
-    `terminal`, `docker-sandbox`, `http-client`, `github-actions`, `command-runs`, `gradle`,
+  - Transition (ADR 0203): until the moves are done, today's editor-family modules (`terminal`, `docker-sandbox`, `http-client`, `github-actions`, `command-runs`, `gradle`,
     `shell-scripts`, `coloring`, `codecs`, `barcodes`, `converting`, `docker`, `databases`, `games`, `media`,
     `speech`, `translation`, `encrypted-files`, `ebooks`, `pdf`, `code-review`,
     `find-in-files`, `jshell`) keep their current dependencies; each package that moves code applies the
@@ -156,16 +155,15 @@ Every edge between modules, as in the `build.gradle.kts` files
 | From | To | Scope | Why | ADR |
 |------|----|-------|-----|-----|
 | `editor-area` | `editor-core` | `api` | Asks `FileViewers` for the view of a file; `EditorTab`s and `EditorArea` expose `FileView`, `FileViewer`, `FileViewers` and `TextDiff`. | [0004](adr/0004-file-viewer-selection.md) |
-| `editor-area` | `file-viewers` | `testImplementation` | The tests open files in the `.env` viewer and build the registry of all languages. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `editor-area` | `editor-core` | `testImplementation` (`testFixtures`) | The tests build the registry of the core languages (`syntaxHighlighters`) with editor-core's test fixtures; they open `PythonSampleViewer` as a sample viewer. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `editor-area` | `file-watcher` | `api` | Open files are watched; `EditorArea` takes the `FileWatcher`. | [0006](adr/0006-file-watching.md) |
 | `editor-area` | `settings` | `api` | Uses the configured fonts; `EditorArea` takes `FontSettings`. | [0008](adr/0008-settings.md), [0067](adr/0067-feature-settings-in-their-module.md) |
 | `editor-area` | `editor-preview` | `testImplementation` | The UI tests build the preview viewers with `FenceRenderers`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `editor-area` | `editor-preview` | `testImplementation` (`testFixtures`) | `EditorAreaViewsUiTest` opens `.ipynb` files in `PreviewOnlyViewer`, a viewer whose preview shows alone, `.mmd` files in `ZoomingPreviewViewer`, a zooming preview, `.dgm` files in `SourceFirstZoomingViewer`, a zooming preview that opens as source (the focus tests), and `.prv` files in `SplitPreviewViewer`, a split preview as a Markdown file opens (`EditorAreaViewsUiTest`, `EditorAreaDiffUiTest`). | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `editor-core` | `text-editing` | `api` | Code views keep line endings, decide what a change on disk means for edited text, indent, move and comment lines, find, replace and go to a line; `api` because `ExtensibleCodeEditor` takes and gives `TextPosition`. | [0020](adr/0020-editing-and-saving-files.md), [0022](adr/0022-editor-key-bindings.md), [0023](adr/0023-indentation-from-editorconfig.md), [0141](adr/0141-editor-api-for-language-features.md) |
-| `file-viewers` | `editor-core` | `api` | The language viewers are `CodeFileViewer`s, their highlighters `SyntaxHighlighter`s over `RSyntaxHighlighter`; the signatures have the base's types, and the modules that show files take the editors from the core. | [0203](adr/0203-editor-modules-per-file-type.md) |
-| `file-viewers` | `text-editing` | `api` | The language viewers state their comment syntax and indent style (`CommentSyntax`, `IndentStyle`); `api` because `ExtensibleCodeEditor` takes and gives `TextPosition`. | [0203](adr/0203-editor-modules-per-file-type.md) |
-| `file-viewers` | `editor-core` | `testImplementation` (`testFixtures`) | The highlighting tests use `Highlighted` and the registry of the core languages, the UI tests of the env and ignore viewers `CodeViewDriver` and `press`. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `simple-editors` | `editor-core` | `api` | The language viewers are `CodeFileViewer`s, their highlighters `SyntaxHighlighter`s over `RSyntaxHighlighter`; the signatures have the base's types. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `simple-editors` | `text-editing` | `api` | The language viewers state their comment syntax and indent style (`CommentSyntax`, `IndentStyle`); `api` because `ExtensibleCodeEditor` takes and gives `TextPosition`. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `simple-editors` | `editor-core` | `testImplementation` (`testFixtures`) | The env performance test uses `assertFast`/`lines`; the UI tests of the env and ignore viewers use `CodeViewDriver`, `codeView`, `openCodeView` and `press`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `editor-core` | `background-tasks` | `implementation` | Highlighting runs on `NamedThreads`, which logs what a task throws. | [0060](adr/0060-logging-conventions.md) |
 | `editor-core` | `project-data` | `implementation` | `SoftWrap` keeps the editors' user-wide soft wrap switch in the shared data file (field `editor`) through the `ProjectDataStore`. | [0101](adr/0101-shared-data-file.md), [0130](adr/0130-soft-wrap.md) |
 | `editor-core` | `settings` | `api` | `EditorSettingsPage` is a `SettingsPage`. | [0008](adr/0008-settings.md), [0067](adr/0067-feature-settings-in-their-module.md) |
@@ -265,15 +263,14 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `command-runs` | `test-support` | `testImplementation` | `LogCapture` for the log lines of the argument histories. | [0186](adr/0186-test-support-module.md) |
 | `gradle` | `command-runs` | `api` | Task runs and loads go through a `CommandRunner` in a `RunPane`; `GradleSession` takes the window's `CommandRunSession`; the user's arguments are split and quoted with `ShellWords`. | [0088](adr/0088-shared-command-runs.md) |
 | `gradle` | `editor-core` | `api` | `build.gradle` and `build.gradle.kts` are shown by public `SourceFileViewer`/`NamedFileViewer`s around the public code editor (`CodeEditors`, `SourceSplit`); `GradleSession` reaches the views through `FileViewHost.windowService`. | [0070](adr/0070-window-services.md), [0085](adr/0085-gradle-integration.md) |
-| `gradle` | `file-viewers` | `testImplementation` | The tests compare the build file viewers with the Kotlin and Groovy language viewers. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `gradle` | `editor-core` | `testImplementation` (`testFixtures`) | The tests compare the build file viewers with the sample viewers `KotlinSampleViewer` and `GroovySampleViewer`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `gradle` | `project-trust` | `api` | Gradle runs only in trusted folders; `GradleTrustCheck` is the `ProjectTrustCheck` for a project's wrappers and build scripts. | [0085](adr/0085-gradle-integration.md) |
 | `gradle` | `background-tasks` | `implementation` | The session's lookups and file work run on `NamedThreads`. | [0060](adr/0060-logging-conventions.md), [0085](adr/0085-gradle-integration.md) |
 | `gradle` | `login-shell` | `implementation` | The global `gradle` is looked up in the login shell (`loginShellFinds`). | [0085](adr/0085-gradle-integration.md), [0087](adr/0087-commands-in-an-interactive-login-shell.md) |
 | `shell-scripts` | `editor-core` | `api` | `ShellScriptFileViewer` is a public `SourceFileViewer`, `ExtensionFileViewer`, `ShebangViewer` and `RunnableFileViewer` around the public code editor (`CodeEditors`, `SourceSplit`); the view gets the window's `CommandRunSession` through `FileViewHost.windowService` and saves through `FileViewHost.save`. | [0070](adr/0070-window-services.md), [0089](adr/0089-running-shell-scripts.md) |
-| `shell-scripts` | `file-viewers` | `testImplementation` | The tests compare the script viewer with the Shell language viewer. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `shell-scripts` | `editor-core` | `testImplementation` (`testFixtures`) | The tests compare the script viewer with the sample viewer `ShellSampleViewer`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `shell-scripts` | `command-runs` | `implementation` | Scripts run with a `CommandRunner` in a `RunPane`; arguments are split and quoted with `ShellWords`. | [0088](adr/0088-shared-command-runs.md), [0089](adr/0089-running-shell-scripts.md) |
 | `http-client` | `editor-core` | `api` | `.http` files are shown in the public code editor (`CodeEditors`); request bodies and scripts look their language up in the `SyntaxHighlighters` registry; `api`: `HttpFileViewer` and `HttpEnvironmentFileViewer` are public `SourceFileViewer`s. `HttpClientSession` reaches the views through `FileViewHost.windowService`, and `ide` sets whether git would commit a file (`wouldCommit`); environment files are read as the editor reads them (`readTextFile`). | [0005](adr/0005-syntax-highlighting.md), [0026](adr/0026-http-client-window-session.md), [0070](adr/0070-window-services.md) |
-| `http-client` | `file-viewers` | `testImplementation` | The tests build the registry of all languages, with the highlighters the viewers add. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `http-client` | `editor-core` | `testImplementation` (`testFixtures`) | The tests build the registry of the core languages (`syntaxHighlighters`) with editor-core's test fixtures. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `http-client` | `background-tasks` | `api` | Response formatting and token requests run on `NamedThreads`; `HttpClientSession` registers long-running work as `BackgroundTasks`, given by its constructor. | [0060](adr/0060-logging-conventions.md), [0061](adr/0061-background-tasks.md) |
 | `http-client` | `secrets` | `api` | Client certificate passphrases can be saved encrypted with `Secrets` (`SavedPassphrases`), which also contributes them to Settings → Secrets as a `SavedSecretSource`; `api`: the public `SavedPassphrases` takes `Secrets` and implements `SavedSecretSource`. | [0028](adr/0028-http-client-secrets.md), [0122](adr/0122-saved-secrets.md) |
@@ -406,7 +403,6 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `barcodes` | `project-data` | `api` | `BarcodeOptionsStore` keeps the last format and options in the shared data file (field `barcodes`) and takes the `ProjectDataStore`; `api`: its public constructor takes the store. | [0101](adr/0101-shared-data-file.md), [0174](adr/0174-barcodes-tool.md) |
 | `converting` | `editor-area` | `api` | The Converting tool is an `EditorTab` that `Converting.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0115](adr/0115-converting-tool.md) |
 | `converting` | `editor-core` | `api` | Both sides are in-memory code editors (`CodeEditors.text`) highlighted per format (`TextFormat.highlighter`); it adds "Open in Converting" to the code editors' context menu. | [0108](adr/0108-code-editor-extensions-and-context-menu.md), [0115](adr/0115-converting-tool.md) |
-| `converting` | `file-viewers` | `testImplementation` | The format tests build the registry of all languages, with the highlighters the viewers add. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `converting` | `editor-core` | `testImplementation` (`testFixtures`) | The tests build the registry of the core languages (`syntaxHighlighters`) with editor-core's test fixtures. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `converting` | `settings` | `api` | The sides use the editor font (`FontSettings`, a parameter of the public `Converting` constructor). | [0115](adr/0115-converting-tool.md) |
 | `docker` | `terminal` | `api` | `Docker` takes the window's `Terminals` and opens container shells as terminal tabs (`Terminals.open`). | [0087](adr/0087-commands-in-an-interactive-login-shell.md), [0117](adr/0117-docker-through-the-cli.md), [0118](adr/0118-services-menu.md) |
@@ -457,7 +453,7 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `scratches` | `file-icons` | `implementation` | The type picker shows each type with its file-type icon. | [0066](adr/0066-scratch-files.md) |
 | `ide` | every module but `file-icons`, `text-editing`, `image-limits`, `child-processes` and `test-support` | `implementation` | Wires the modules together; the first two arrive through `api` edges, `ide` uses nothing of `image-limits` and `child-processes`, and `test-support` is for tests only (the build refuses it elsewhere, [0186](adr/0186-test-support-module.md)). | [0002](adr/0002-spring-inside-javafx.md), [0068](adr/0068-window-parts-in-ide.md) |
 | `ide` | `editor-core` | `implementation` | `MainWindow` and the compare, diff and view wiring use `FileViewers`, the code views and the diff views. | [0203](adr/0203-editor-modules-per-file-type.md) |
-| `ide` | `file-viewers` | `implementation` | The window registers `IgnoreRuleEffects` (the gitignore line effects) and uses its `IgnoreFileEffects` and `IgnoreLineEffect`. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `ide` | `simple-editors` | `implementation` | The viewers are found by component scan; the window registers `IgnoreRuleEffects` (the gitignore line effects) and uses its `IgnoreFileEffects` and `IgnoreLineEffect`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `ide` | `editor-core` | `testImplementation` (`testFixtures`) | The tests build the registry of the core languages (`syntaxHighlighters`) with editor-core's test fixtures. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `ide` | `markdown-editor` | `implementation` | `MarkdownFileViewer`, `MdxFileViewer`, the Markdown highlighters and the `MarkdownRendering` bean are found by component scan; the tests build `MarkdownFileViewer`, `MdxFileViewer` and `CommonMarkRendering`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `ide` | `editor-preview` | `testImplementation` | The tests build the preview viewers with `FenceRenderers` and `MarkdownRendering`. | [0203](adr/0203-editor-modules-per-file-type.md) |
@@ -521,7 +517,7 @@ and `git`, `git-log`, `project-trust`, `http-client` and `command-runs` also reg
 
 ### Wiring through `ide`
 Unrelated feature modules do not depend on each other; `ide` connects them. `git-log` depends on neither `editor-area`
-nor `file-viewers`: `WindowGitLog` sets its callbacks `onOpenFile` (opened with `EditorArea.open`), `onShowDiff` and
+nor `editor-core`: `WindowGitLog` sets its callbacks `onOpenFile` (opened with `EditorArea.open`), `onShowDiff` and
 `onShowWorkingTreeDiff` (diffs shown with `FileViewers.openDiff` in tabs of `ide`, by `GitDiffTabs`) and
 `beforeFileChange` (`EditorArea.saveBeforeGitChange`), tells it the followed repository, and refreshes it on
 `GitStatusService.gitFolderChanged`; `showStatus` tells when a file cannot be shown as text. The details are in
@@ -529,7 +525,7 @@ nor `file-viewers`: `WindowGitLog` sets its callbacks `onOpenFile` (opened with 
 [ADR 0044](adr/0044-git-log-compare.md) and [ADR 0068](adr/0068-window-parts-in-ide.md). Likewise `git` does not
 depend on `file-explorer` or `editor-area`: its markers and diffs reach them through `ide` (`MainWindow`)
 ([ADR 0015](adr/0015-git-diff.md), [ADR 0021](adr/0021-change-markers-and-diffs-on-demand.md)), and which
-`.gitignore` lines have an effect reaches `file-viewers` through the `IgnoreRuleEffects` window service
+`.gitignore` lines have an effect reaches `simple-editors` through the `IgnoreRuleEffects` window service
 ([ADR 0080](adr/0080-gitignore-line-effects.md)). The explorer's Run for runnable files (`WindowScriptRuns`) asks
 `FileViewers` whether a file's viewer is a `RunnableFileViewer`, opens it with `EditorArea.open` and calls
 `RunnableFileView.run()` on the view from `EditorArea.viewOf` ([ADR 0089](adr/0089-running-shell-scripts.md)).
@@ -582,7 +578,7 @@ test setup from the root build).
    its own instead of being stopped.
 
 ## Package convention
-`dev.sluide.<module>` per module, e.g. `dev.sluide.fileexplorer`, `dev.sluide.fileviewers`, `dev.sluide.ide`. All must live below
+`dev.sluide.<module>` per module, e.g. `dev.sluide.fileexplorer`, `dev.sluide.gitlog`, `dev.sluide.ide`. All must live below
 `dev.sluide` to be found by component scanning.
 
 Editor modules under `modules/editors/` use `dev.sluide.editors.<short>` ([ADR 0203](adr/0203-editor-modules-per-file-type.md)):
@@ -590,7 +586,7 @@ Editor modules under `modules/editors/` use `dev.sluide.editors.<short>` ([ADR 0
 (`editor-core` is `core`, `simple-editors` is `simple`, `json-yaml-editor` is `jsonyaml`, `xml-editor` is `xml`, `kql-editor` is `kql`, `plantuml-editor` is `plantuml`).
 
 The root package of a module holds its API: what other modules' main code imports, plus launch points. Everything
-else lives in sub-packages of files that belong together, by feature or by layer, e.g. `dev.sluide.fileviewers.env`,
+else lives in sub-packages of files that belong together, by feature or by layer, e.g. `dev.sluide.editors.simple.env`,
 `dev.sluide.git.cli`, `dev.sluide.gitlog.push`; beans that only scanning finds included. Small modules stay flat
 ([ADR 0055](adr/0055-sub-packages-within-modules.md)).
 

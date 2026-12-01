@@ -1,9 +1,10 @@
 ---
 paths:
   - "modules/editors/*-editor/src/main/**/*.kt"
+  - "modules/editors/simple-editors/src/main/**/*.kt"
 ---
 
-# The type modules (`modules/editors/*-editor`)
+# The type modules (`modules/editors/*-editor`, `simple-editors`)
 
 Shared by every type module (ADR 0203, "Module API"); module-specific lines are at the end.
 
@@ -18,6 +19,13 @@ Shared by every type module (ADR 0203, "Module API"); module-specific lines are 
   (`ide`'s wiring tests) goes through `src/testFixtures` as public factories and getters over the internals, never by
   making the internals public. A viewer of a type module is no sample in another module's tests.
 - Resource paths are absolute and unique per module (`/dev/sluide/editors/<short>/...`).
+
+## `simple-editors`
+- The language viewers (`.languages`) and `EnvFileViewer` are public because they are the bean types (`ide`'s
+  all-viewer tests construct them). The rest of `.env` and ignore stays `internal`; the API `ide` uses is
+  `IgnoreRuleEffects`, `IgnoreFileEffects` and `IgnoreLineEffect` in the root package.
+- Other modules' tests compare their viewers with editor-core's fixture sample viewers (`KotlinSampleViewer`,
+  `GroovySampleViewer`, `ShellSampleViewer`, `PythonSampleViewer`), never with these.
 
 ## `json-yaml-editor`
 - `ide` calls `JsonYamlContribution.schemaUpdates` and `forgetSchemaChoices` and builds `SchemaUpdates` in its tests;

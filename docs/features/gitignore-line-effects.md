@@ -1,6 +1,6 @@
 # Which `.gitignore` lines have an effect
 
-**Modules:** `file-viewers` (`GitignoreDots` in `IgnoreFileViewer.extend`, `IgnoreRuleEffects`), `git`
+**Modules:** `simple-editors` (`GitignoreDots` in `IgnoreFileViewer.extend`, `IgnoreRuleEffects`), `git`
 (`GitStatusService.ignoreRulesAsync`), wired in `ide`'s `MainWindow`; decision in
 [ADR 0080](../adr/0080-gitignore-line-effects.md)
 

@@ -1,6 +1,6 @@
 # .env files
 
-**Module:** `file-viewers` — `EnvFileViewer` (a `CodeFileViewer`), `EnvValueMasks` (its `extend`), `EnvValues`;
+**Module:** `simple-editors` (`modules/editors/simple-editors`, package `dev.sluide.editors.simple.env`) — `EnvFileViewer` (a `CodeFileViewer`), `EnvValueMasks` (its `extend`), `EnvValues`;
 decision in [ADR 0030](../adr/0030-masking-env-values.md)
 
 - `.env`, `.env.*` and `*.env` files open as highlighted, editable code; names like `.env.json` go to the viewer of
