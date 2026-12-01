@@ -11,18 +11,15 @@ javafx {
 }
 
 dependencies {
-    // Deliberate module dependency: the language viewers are CodeFileViewers, their highlighters SyntaxHighlighters
-    // (ADR 0203). An api dependency: the viewers' signatures have the base's types, and the modules that show files
-    // take the editors from here.
+    // Deliberate module dependency: the viewers are CodeFileViewers on the editor base (ADR 0203). An api dependency:
+    // the viewers' signatures have the base's types.
     api(project(":modules:editors:editor-core"))
     implementation(libs.spring.context)
     // Deliberate module dependency: viewers state their comment syntax and indent style (text-editing). An api
     // dependency: ExtensibleCodeEditor's positions are text-editing's TextPosition (ADR 0141).
     api(project(":modules:text-editing"))
-    // Language highlighters: RSyntaxTextArea only provides its lexers (ADR 0005).
-    implementation(libs.rsyntaxtextarea)
 
-    // Highlighted, the registry of the core languages and CodeViewDriver, press (the highlighting and viewer tests).
+    // assertFast and lines (EnvPerformanceTest), CodeViewDriver, codeView, openCodeView and press (the UI tests).
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
     testImplementation(libs.richtextfx)
     testImplementation(libs.testfx.core)

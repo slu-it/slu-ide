@@ -16,7 +16,7 @@ class AllHighlightersTest {
 
     @Test
     fun `a Markdown fence is highlighted by the TOML module's highlighter`() {
-        // The Markdown highlighter (file-viewers) finds TOML (toml-editor) only through the registry.
+        // The Markdown highlighter (markdown-editor) finds TOML (toml-editor) only through the registry.
         val markdown =
             Highlighted("# Config\n\n```toml\n[tool.ruff]\nline-length = 120\n```\n", AllHighlighters.of("markdown"))
         markdown.assertExactly(TokenStyle.TYPE, "[tool.ruff]")

@@ -5,6 +5,7 @@ import dev.sluide.converting.model.FakeFormat
 import dev.sluide.converting.model.ManualScheduler
 import dev.sluide.converting.model.Pick
 import dev.sluide.converting.model.Side
+import dev.sluide.editors.core.TestHighlighters
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec

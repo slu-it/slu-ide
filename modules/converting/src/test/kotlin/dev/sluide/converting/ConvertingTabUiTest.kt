@@ -2,6 +2,7 @@ package dev.sluide.converting
 
 import dev.sluide.converting.data.DataFamily
 import dev.sluide.converting.model.ConvertingScheduler
+import dev.sluide.editors.core.TestHighlighters
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec

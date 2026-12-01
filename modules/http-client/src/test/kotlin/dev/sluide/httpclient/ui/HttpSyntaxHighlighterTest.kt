@@ -2,6 +2,7 @@ package dev.sluide.httpclient.ui
 
 import dev.sluide.editors.core.HighlightSpan
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.TestHighlighters
 import dev.sluide.editors.core.TokenStyle.ANNOTATION
 import dev.sluide.editors.core.TokenStyle.COMMENT
 import dev.sluide.editors.core.TokenStyle.KEYWORD
@@ -10,14 +11,13 @@ import dev.sluide.editors.core.TokenStyle.OPERATOR
 import dev.sluide.editors.core.TokenStyle.PROPERTY
 import dev.sluide.editors.core.TokenStyle.STRING
 import dev.sluide.editors.core.TokenStyle.TAG
-import dev.sluide.httpclient.TestHighlighters
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class HttpSyntaxHighlighterTest {
-    private val highlighter = HttpSyntaxHighlighter(TestHighlighters.lookup)
+    private val highlighter = HttpSyntaxHighlighter(TestHighlighters.registry::forLanguage)
 
     private val sample =
         """
@@ -192,7 +192,7 @@ class HttpSyntaxHighlighterTest {
         val text = "GET http://x\n\n" + "> {%\n  client.log(1)\n%}\n".repeat(scripts)
 
         val started = System.nanoTime()
-        val spans = HttpSyntaxHighlighter(TestHighlighters.lookup).highlight(text)
+        val spans = HttpSyntaxHighlighter(TestHighlighters.registry::forLanguage).highlight(text)
         val elapsed = Duration.ofNanos(System.nanoTime() - started)
 
         assertEquals(scripts, spans.count { it.style == OPERATOR && text.startsWith("%}", it.start) })

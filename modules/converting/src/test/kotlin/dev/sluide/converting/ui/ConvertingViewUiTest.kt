@@ -1,11 +1,11 @@
 package dev.sluide.converting.ui
 
-import dev.sluide.converting.TestHighlighters
 import dev.sluide.converting.data.DataFamily
 import dev.sluide.converting.model.ConvertingModel
 import dev.sluide.converting.model.ConvertingScheduler
 import dev.sluide.converting.model.Pick
 import dev.sluide.converting.model.Side
+import dev.sluide.editors.core.TestHighlighters
 import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.event.Event

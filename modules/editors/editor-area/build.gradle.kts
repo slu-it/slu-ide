@@ -32,8 +32,6 @@ dependencies {
     // Diff views are RichTextFX code areas; the tests read their text.
     testImplementation(libs.richtextfx)
 
-    // Test-only dependency: the tests open files in the env viewer and build the registry of all languages.
-    testImplementation(project(":modules:editors:simple-editors"))
     // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

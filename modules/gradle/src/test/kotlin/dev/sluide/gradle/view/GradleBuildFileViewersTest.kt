@@ -3,8 +3,8 @@ package dev.sluide.gradle.view
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
-import dev.sluide.editors.simple.languages.GroovyFileViewer
-import dev.sluide.editors.simple.languages.KotlinFileViewer
+import dev.sluide.editors.core.GroovySampleViewer
+import dev.sluide.editors.core.KotlinSampleViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -21,8 +21,8 @@ class GradleBuildFileViewersTest {
 
     private val kotlinBuild = GradleKotlinFileViewer()
     private val groovyBuild = GradleGroovyFileViewer()
-    private val kotlin = KotlinFileViewer()
-    private val groovy = GroovyFileViewer()
+    private val kotlin = KotlinSampleViewer()
+    private val groovy = GroovySampleViewer()
     private val viewers = FileViewers(listOf(kotlin, groovy, kotlinBuild, groovyBuild), DefaultTextFileViewer())
 
     private fun file(name: String) = dir.resolve(name).apply { parent.createDirectories() }.apply { writeText("") }

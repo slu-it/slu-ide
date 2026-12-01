@@ -2,6 +2,7 @@ package dev.sluide.httpclient
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.TestHighlighters
 import dev.sluide.editors.core.TokenStyle
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

@@ -32,6 +32,7 @@ dependencies {
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 
-    // Test-only dependency: the build files' viewers are language viewers (Kotlin, Groovy) that the tests compare with.
-    testImplementation(project(":modules:editors:simple-editors"))
+    // The sample viewers (Kotlin, Groovy) that the tests compare the build files' viewers with, from editor-core's test
+    // fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

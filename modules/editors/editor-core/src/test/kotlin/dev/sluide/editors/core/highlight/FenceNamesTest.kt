@@ -4,7 +4,7 @@ import dev.sluide.editors.core.TestHighlighters
 import kotlin.test.Test
 import kotlin.test.assertSame
 
-/** The registry's fence names, for the languages of editor-core; those of file-viewers: its FileViewerFenceNamesTest. */
+/** The registry's fence names, for the languages of editor-core; those of the type modules: their own modules' tests. */
 class FenceNamesTest {
     @Test
     fun `fence names map to their highlighters`() {

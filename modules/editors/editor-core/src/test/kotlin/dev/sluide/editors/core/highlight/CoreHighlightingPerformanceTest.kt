@@ -1,9 +1,5 @@
-package dev.sluide.editors.simple.highlight
+package dev.sluide.editors.core.highlight
 
-import dev.sluide.editors.core.highlight.RSyntaxHighlighter
-import dev.sluide.editors.core.highlight.assertFast
-import dev.sluide.editors.core.highlight.lines
-import dev.sluide.editors.simple.env.EnvValues
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -19,7 +15,7 @@ import kotlin.time.measureTime
  * many spans (Mermaid links) come in fewer copies, since a GitHub ubuntu runner took over 3 s in all three runs for
  * 450,000 spans that take 0.5 s locally; nearly 100,000 spans still make a quadratic version fail.
  */
-class HighlightingPerformanceTest {
+class CoreHighlightingPerformanceTest {
     @Test
     fun `large files with line rules`() {
         assertFast("Ruby", RSyntaxHighlighter.ruby, lines("  x = { name: 1, k: %i[a b] }.map(&:to_s) # c"))
@@ -278,17 +274,6 @@ class HighlightingPerformanceTest {
             "%a".repeat(40_000) + "\n" + "!a".repeat(40_000) + "\n%" + "a".repeat(80_000) + "\n",
         )
         assertFast("batch blanks", batch, "goto$blanks:x\n($blanks" + "title$blanks\n:" + blanks + "x\n")
-    }
-
-    @Test
-    fun `masking env values is linear too`() {
-        val text = lines("export URL=https://x.y/a#b # c\nKEY=\"a # b\" # c\nMULTI=\"x\ny\" # z\n# OLD=1")
-        val blanks = " ".repeat(80_000)
-        val long = "a${blanks}b\n$blanks=x${blanks}y$blanks#z\n#${blanks}KEY$blanks=\"" + "\\\"".repeat(40_000) + "\n"
-        for ((name, env) in listOf("env lines" to text, "env long lines" to long)) {
-            val took = measureTime { EnvValues.ranges(env) }
-            assertTrue(took < 3.seconds, "$name took $took")
-        }
     }
 
     @Test

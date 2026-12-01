@@ -25,6 +25,7 @@ dependencies {
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 
-    // Test-only dependency: the tests compare the script viewer with the Shell language viewer.
-    testImplementation(project(":modules:editors:simple-editors"))
+    // The sample viewer of the shell's startup files that the tests compare the script viewer with, from editor-core's
+    // test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

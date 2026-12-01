@@ -4,7 +4,7 @@ import dev.sluide.converting.ConversionResult
 import dev.sluide.converting.OptionValues
 import dev.sluide.converting.ReadResult
 import dev.sluide.converting.convert
-import dev.sluide.httpclient.TestHighlighters
+import dev.sluide.editors.core.TestHighlighters
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments

@@ -4,11 +4,11 @@ import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewer
+import dev.sluide.editors.core.PythonSampleViewer
 import dev.sluide.editors.preview.PreviewOnlyViewer
 import dev.sluide.editors.preview.SourceFirstZoomingViewer
 import dev.sluide.editors.preview.SplitPreviewViewer
 import dev.sluide.editors.preview.ZoomingPreviewViewer
-import dev.sluide.editors.simple.env.EnvFileViewer
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSpec
 import dev.sluide.settings.FontStyle
@@ -265,13 +265,13 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                     PreviewOnlyViewer(),
                     ZoomingPreviewViewer(),
                     SourceFirstZoomingViewer(),
-                    EnvFileViewer(),
+                    PythonSampleViewer(),
                 ),
             )
         val files =
             mapOf(
                 textFile("notes.txt") to "CodeArea",
-                textFile(".env", "KEY=value\n") to "CodeArea",
+                textFile("tool.py", "x = 1\n") to "CodeArea",
                 textFile("README.prv", "# Title\n") to "CodeArea",
                 textFile("graph.dgm", "a -> b\n") to "CodeArea",
                 textFile("flow.mmd", "flowchart LR\n  A --> B\n") to WEB_VIEW,

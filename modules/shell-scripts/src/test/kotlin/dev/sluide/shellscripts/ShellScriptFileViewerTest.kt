@@ -3,7 +3,7 @@ package dev.sluide.shellscripts
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
-import dev.sluide.editors.simple.languages.ShellFileViewer
+import dev.sluide.editors.core.ShellSampleViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeBytes
@@ -22,7 +22,7 @@ class ShellScriptFileViewerTest {
     @TempDir
     lateinit var dir: Path
 
-    private val shell = ShellFileViewer()
+    private val shell = ShellSampleViewer()
     private val scripts = ShellScriptFileViewer()
     private val fallback = DefaultTextFileViewer()
 

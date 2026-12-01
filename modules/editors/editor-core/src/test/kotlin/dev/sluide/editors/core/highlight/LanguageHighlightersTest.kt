@@ -1,4 +1,4 @@
-package dev.sluide.editors.simple.highlight
+package dev.sluide.editors.core.highlight
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.SyntaxHighlighters
@@ -7,11 +7,11 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertSame
 
-/** The [SyntaxHighlighters] built by Spring from this module's `LanguageHighlighters` beans. */
+/** The [SyntaxHighlighters] built by Spring from the core's `LanguageHighlighters` beans. */
 class LanguageHighlightersTest {
     private val context =
         AnnotationConfigApplicationContext().apply {
-            scan("dev.sluide.editors.core.highlight", "dev.sluide.editors.simple.highlight")
+            scan("dev.sluide.editors.core.highlight")
             register(SyntaxHighlighters::class.java)
             refresh()
         }
