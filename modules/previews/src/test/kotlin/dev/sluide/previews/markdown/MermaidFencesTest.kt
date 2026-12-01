@@ -1,5 +1,7 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.editors.mermaidrendering.DrawnDiagram
+import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.text
 import dev.sluide.previews.TestFences
@@ -34,6 +36,13 @@ class MermaidFencesTest {
     }
 
     @Test
+    fun `fences in Markdown keep hiding their errors`() {
+        val body = body("```mermaid\ngraph TD; A-->\n```\n")
+
+        assertTrue(body.select("pre.mermaid").none { it.hasAttr("data-errors") })
+    }
+
+    @Test
     fun `the renderer draws mermaid fences, its pages load Mermaid's stylesheet, Mermaid and its page script`() {
         val renderer = MermaidFenceRenderer()
         assertEquals(setOf("mermaid"), renderer.languages)
@@ -41,10 +50,10 @@ class MermaidFencesTest {
 
         assertEquals(
             listOf(
-                PageAsset("/dev/sluide/previews/markdown/mermaid.css", PageAsset.Kind.STYLE),
-                PageAsset("/dev/sluide/previews/markdown/vendor/mermaid/mermaid.min.js", PageAsset.Kind.SCRIPT),
+                PageAsset("/dev/sluide/editors/mermaidrendering/mermaid.css", PageAsset.Kind.STYLE),
+                PageAsset("/dev/sluide/editors/mermaidrendering/vendor/mermaid/mermaid.min.js", PageAsset.Kind.SCRIPT),
                 PageAsset(
-                    "/dev/sluide/previews/markdown/mermaid.js",
+                    "/dev/sluide/editors/mermaidrendering/mermaid.js",
                     PageAsset.Kind.SCRIPT,
                     "sluide.renderDiagrams();",
                 ),

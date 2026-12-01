@@ -1,12 +1,12 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.notebook.testNotebookPage
 import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.editors.preview.MarkdownSession
 import dev.sluide.editors.preview.text
 import dev.sluide.ide.TestHighlighters
-import dev.sluide.previews.markdown.MermaidAssets
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

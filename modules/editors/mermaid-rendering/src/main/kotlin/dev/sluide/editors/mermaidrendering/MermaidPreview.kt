@@ -1,4 +1,4 @@
-package dev.sluide.previews.markdown
+package dev.sluide.editors.mermaidrendering
 
 import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.Preview

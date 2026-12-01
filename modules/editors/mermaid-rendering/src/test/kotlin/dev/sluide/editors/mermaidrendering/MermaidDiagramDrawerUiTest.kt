@@ -1,4 +1,4 @@
-package dev.sluide.previews.markdown
+package dev.sluide.editors.mermaidrendering
 
 import javafx.stage.Stage
 import org.jsoup.Jsoup

@@ -22,6 +22,9 @@ dependencies {
     // Deliberate module dependency: the Bicep preview draws the resource graph that file-viewers builds
     // (BicepResourceGraph).
     implementation(project(":modules:file-viewers"))
+    // Deliberate module dependency: the Bicep and workflow previews draw their generated graphs with
+    // MermaidPreview.render, and the Mermaid fences' tests read its assets (ADR 0203).
+    implementation(project(":modules:editors:mermaid-rendering"))
     // Deliberate module dependency: exports and image downloads run on logged threads and as window tasks,
     // ADRs 0060, 0061.
     implementation(project(":modules:background-tasks"))

@@ -1,5 +1,6 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.previews.TestFences

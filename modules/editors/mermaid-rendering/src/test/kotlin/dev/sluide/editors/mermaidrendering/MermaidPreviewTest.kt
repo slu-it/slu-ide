@@ -1,10 +1,7 @@
-package dev.sluide.previews.markdown
+package dev.sluide.editors.mermaidrendering
 
 import dev.sluide.editors.preview.text
-import dev.sluide.previews.TestFences
-import dev.sluide.previews.TestHighlighters
 import org.jsoup.Jsoup
-import kotlin.io.path.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -38,21 +35,6 @@ class MermaidPreviewTest {
         // The page's own scripts only: our script, Mermaid, its page script and the call that starts it.
         assertEquals(4, document.select("script").size)
         assertTrue(document.select("script").none { "alert(1)" in it.data() })
-    }
-
-    @Test
-    fun `Markdown diagrams keep hiding their errors`() {
-        val markdown =
-            Jsoup.parse(
-                MarkdownRenderer.render(
-                    "```mermaid\ngraph TD; A-->\n```\n",
-                    Path("."),
-                    TestHighlighters.lookup,
-                    fences = TestFences.sessions(),
-                ),
-            )
-
-        assertTrue(markdown.select("pre.mermaid").none { it.hasAttr("data-errors") })
     }
 
     @Test

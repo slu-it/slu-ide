@@ -1,5 +1,8 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.editors.mermaidrendering.DiagramDrawer
+import dev.sluide.editors.mermaidrendering.MermaidAssets
+import dev.sluide.editors.mermaidrendering.WebViewDiagramDrawer
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceSession

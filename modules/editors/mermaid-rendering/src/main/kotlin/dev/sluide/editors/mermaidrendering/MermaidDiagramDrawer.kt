@@ -1,4 +1,4 @@
-package dev.sluide.previews.markdown
+package dev.sluide.editors.mermaidrendering
 
 import dev.sluide.editors.preview.runOffscreen
 import tools.jackson.core.JacksonException
@@ -12,7 +12,7 @@ private val mapper: JsonMapper = JsonMapper.builder().build()
  * A diagram drawn for an export: its SVG in Mermaid's default and dark theme, or the [error]. The error is Mermaid's,
  * unless the drawing [failed] (timed out, for example).
  */
-internal class DrawnDiagram(
+class DrawnDiagram(
     val light: String?,
     val dark: String?,
     val error: String?,
@@ -20,7 +20,7 @@ internal class DrawnDiagram(
 )
 
 /** Draws diagrams for an export; blocking, never on the FX thread. */
-internal fun interface DiagramDrawer {
+fun interface DiagramDrawer {
     /** The drawings of the Mermaid [diagrams], one for each, in order. */
     fun draw(diagrams: List<String>): List<DrawnDiagram>
 }
@@ -30,7 +30,7 @@ internal fun interface DiagramDrawer {
  * diagrams of a call in one page, so that the ids Mermaid gives its elements stay unique (ADR 0058). The drawings come
  * in one after the other; what is not done within [timeout] fails with "Timed out".
  */
-internal class WebViewDiagramDrawer(
+class WebViewDiagramDrawer(
     private val timeout: Duration = Duration.ofSeconds(60),
 ) : DiagramDrawer {
     override fun draw(diagrams: List<String>): List<DrawnDiagram> {

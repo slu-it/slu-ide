@@ -4,6 +4,7 @@ import dev.sluide.backgroundtasks.BackgroundTask
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.mermaidrendering.MermaidPreview
 import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewAction
@@ -19,7 +20,6 @@ import dev.sluide.githubactions.WorkflowGraph
 import dev.sluide.githubactions.WorkflowGraphs
 import dev.sluide.githubactions.WorkflowParser
 import dev.sluide.githubactions.WorkflowSources
-import dev.sluide.previews.markdown.MermaidPreview
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.scene.web.WebEngine

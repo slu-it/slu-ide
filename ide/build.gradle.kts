@@ -60,6 +60,8 @@ dependencies {
     implementation(project(":modules:editors:notebook-editor"))
     // testNotebookPage: the notebook page with the real Markdown, in NotebookMarkdownTest.
     testImplementation(testFixtures(project(":modules:editors:notebook-editor")))
+    // The tests read Mermaid's assets in Markdown and notebook pages (MermaidAssets).
+    testImplementation(project(":modules:editors:mermaid-rendering"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.

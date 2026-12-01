@@ -1,10 +1,10 @@
 package dev.sluide.previews
 
+import dev.sluide.editors.mermaidrendering.DiagramDrawer
+import dev.sluide.editors.mermaidrendering.WebViewDiagramDrawer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.FenceSessions
-import dev.sluide.previews.markdown.DiagramDrawer
 import dev.sluide.previews.markdown.MermaidFenceRenderer
-import dev.sluide.previews.markdown.WebViewDiagramDrawer
 
 /** The fence renderers of the app, for viewers and renderers under test. */
 internal object TestFences {

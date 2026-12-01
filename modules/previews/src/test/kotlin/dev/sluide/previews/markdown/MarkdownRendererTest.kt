@@ -3,6 +3,7 @@ package dev.sluide.previews.markdown
 import dev.sluide.editors.core.HighlightSpan
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.TokenStyle
+import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.preview.TextMarks
 import dev.sluide.editors.preview.text
 import dev.sluide.previews.TestFences
