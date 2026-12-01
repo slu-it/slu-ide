@@ -28,6 +28,9 @@ import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.java.JdtlsLogContribution
+import dev.sluide.editors.java.JdtlsLogExtension
+import dev.sluide.editors.java.OutputIgnoreChecks
 import dev.sluide.editors.jsonyaml.JsonYamlContribution
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
@@ -79,8 +82,6 @@ import dev.sluide.httpclient.completion.HttpCompletionContribution
 import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
-import dev.sluide.ide.codeintelligence.JdtlsLogContribution
-import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
@@ -88,7 +89,6 @@ import dev.sluide.ide.speech.NoSpeechEngine
 import dev.sluide.ide.translation.NoLanguageDetector
 import dev.sluide.ide.translation.NoTranslationEngine
 import dev.sluide.ide.translation.noModelInstaller
-import dev.sluide.java.OutputIgnoreChecks
 import dev.sluide.javacommon.JavaProjectSettings
 import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.jsonschema.SchemaStore

@@ -130,10 +130,13 @@ dependencies {
     // by component scan (ADR 0124).
     implementation(project(":modules:speech"))
     implementation(project(":modules:translation"))
-    // Java through the language server jdtls: JdtlsSpec, JdtlsInstaller, JdtlsUpdates, JavaProjectSettings, the trust
-    // check for Maven builds and Settings → Languages → Java are found by component scan (ADR 0179).
+    // JShellWiring resolves the JDKs with JavaHomes and Jdks and reads the project's JDK with JavaProjectSettings, a bean
+    // found by component scan (ADR 0179, ADR 0191).
     implementation(project(":modules:java-common"))
-    implementation(project(":modules:java"))
+    // Java through the language server jdtls: the viewer, JdtlsSpec, JdtlsInstaller, JdtlsUpdates, the trust check for
+    // Maven builds, Settings → Languages → Java and the jdtls log contribution are found by component scan; ide's main
+    // code calls OutputIgnoreChecks (ADR 0179, ADR 0203).
+    implementation(project(":modules:editors:java-editor"))
     // JShellFileViewer is found by component scan; JShellWiring builds the window's JShellWindow (ADR 0191).
     implementation(project(":modules:jshell"))
     // Every window has its LanguageServers (specs from Spring, its folder, trust and the FileWatcher), registered as a

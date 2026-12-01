@@ -26,11 +26,11 @@ private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.editors\\.core\\.(libra
 private val NO_VIEWERS = Regex("dev\\.sluide\\.editors\\.(intelligence|area)\\..*").toPattern()
 
 /**
- * The packages of python-editor and typescript-editor: besides their viewers they hold the language server parts
- * (specs, installers, updates, settings and their pages), beans that need the settings store, the tool store and a
- * window, and no viewers.
+ * The packages of python-editor, typescript-editor and java-editor: besides their viewers they hold the language
+ * server parts (specs, installers, updates, settings and their pages), beans that need the settings store, the tool
+ * store and a window, and no viewers.
  */
-private val SERVER_PACKAGES = Regex("dev\\.sluide\\.editors\\.(python|typescript)\\..*").toPattern()
+private val SERVER_PACKAGES = Regex("dev\\.sluide\\.editors\\.(python|typescript|java)\\..*").toPattern()
 
 /**
  * Every viewer bean of those packages, found by a component scan as in the application, so that no viewer needs an

@@ -1,6 +1,6 @@
 package dev.sluide.ide
 
-import dev.sluide.java.OutputIgnoreChecks
+import dev.sluide.editors.java.OutputIgnoreChecks
 import javafx.beans.value.ObservableValue
 import javafx.util.Subscription
 import java.nio.file.Path

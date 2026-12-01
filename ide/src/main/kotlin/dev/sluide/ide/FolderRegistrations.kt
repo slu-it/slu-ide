@@ -1,7 +1,7 @@
 package dev.sluide.ide
 
+import dev.sluide.editors.java.OutputIgnoreChecks
 import dev.sluide.git.GitStatusService
-import dev.sluide.java.OutputIgnoreChecks
 import dev.sluide.settings.ProjectSettings
 import dev.sluide.settings.ProjectSettingsOpeners
 import javafx.stage.Stage

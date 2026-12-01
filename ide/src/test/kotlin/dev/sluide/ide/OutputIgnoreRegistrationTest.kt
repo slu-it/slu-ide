@@ -1,6 +1,6 @@
 package dev.sluide.ide
 
-import dev.sluide.java.OutputIgnoreChecks
+import dev.sluide.editors.java.OutputIgnoreChecks
 import javafx.beans.property.SimpleObjectProperty
 import java.nio.file.Path
 import kotlin.test.Test

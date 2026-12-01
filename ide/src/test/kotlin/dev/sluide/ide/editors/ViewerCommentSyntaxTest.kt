@@ -2,6 +2,7 @@ package dev.sluide.ide.editors
 
 import dev.sluide.editors.graphql.GraphQlFileViewer
 import dev.sluide.editors.hcl.TerraformFileViewer
+import dev.sluide.editors.java.JavaFileViewer
 import dev.sluide.editors.jsonyaml.json.Json5FileViewer
 import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
 import dev.sluide.editors.kql.KqlFileViewer
@@ -35,7 +36,6 @@ import dev.sluide.fileviewers.languages.HandlebarsFileViewer
 import dev.sluide.fileviewers.languages.HtaccessFileViewer
 import dev.sluide.fileviewers.languages.IgnoreFileViewer
 import dev.sluide.fileviewers.languages.IniFileViewer
-import dev.sluide.fileviewers.languages.JavaFileViewer
 import dev.sluide.fileviewers.languages.JspFileViewer
 import dev.sluide.fileviewers.languages.KotlinFileViewer
 import dev.sluide.fileviewers.languages.LatexFileViewer

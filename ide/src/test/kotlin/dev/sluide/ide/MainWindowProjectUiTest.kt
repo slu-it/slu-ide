@@ -7,6 +7,7 @@ import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.SoftWrap
+import dev.sluide.editors.java.JdtlsLogExtension
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
@@ -18,7 +19,6 @@ import dev.sluide.fileviewers.IgnoreRuleEffects
 import dev.sluide.githubactions.RemoteSources
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession
-import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.github.WindowWorkflowSources
 import dev.sluide.javacommon.JdkSource
 import dev.sluide.jshell.JShellWindow
