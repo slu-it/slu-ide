@@ -28,6 +28,10 @@ dependencies {
     // The JSON and YAML editors, previews and code intelligence: viewers found by component scan, the window's
     // JsonYamlContribution and the schema actions of the Code menu (ADR 0203).
     implementation(project(":modules:editors:json-yaml-editor"))
+    // The XML, PEM and table (CSV, cookie jar) editors and previews: viewers found by component scan (ADR 0203).
+    implementation(project(":modules:editors:xml-editor"))
+    implementation(project(":modules:editors:pem-editor"))
+    implementation(project(":modules:editors:table-editor"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.
