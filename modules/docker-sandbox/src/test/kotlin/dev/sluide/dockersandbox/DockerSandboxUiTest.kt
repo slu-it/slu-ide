@@ -29,6 +29,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -65,11 +66,14 @@ class DockerSandboxUiTest {
     /** The environment of the sandboxes' shells; tests may change it. */
     private val environment = System.getenv().toMutableMap()
 
-    /** A sandbox whose shells find a stub `sbx` that records its folder and arguments in [calls]. */
-    private fun sandbox(): DockerSandbox {
+    /**
+     * A sandbox whose shells find a stub `sbx` that records its folder and arguments in [calls], then runs [then]
+     * (shell lines).
+     */
+    private fun sandbox(then: String = ""): DockerSandbox {
         val bin = root.resolve("bin").createDirectories()
         bin.resolve("sbx").apply {
-            writeText("#!/bin/sh\necho \"$(pwd -P): $*\" >> '$calls'\n")
+            writeText("#!/bin/sh\necho \"$(pwd -P): $*\" >> '$calls'\n$then")
             setPosixFilePermissions(PosixFilePermissions.fromString("rwxr-xr-x"))
         }
         home.resolve(".profile").writeText("PATH=\"$bin:\$PATH\"\nexport PATH\n")
@@ -142,6 +146,45 @@ class DockerSandboxUiTest {
         assertEquals("SBX (exited)", tab.title.value)
         assertTrue(tab.closeRequested.value, "the stub sbx exits with 0, so the tab asks to be closed")
         assertEquals(listOf("${home.toRealPath()}: "), calls.readLines())
+    }
+
+    @Test
+    fun `sessions are the running tabs of both actions, oldest first, not the console's`(robot: FxRobot) {
+        project.resolve("sbxenv.yaml").createFile()
+        // Each stub sbx waits for a line, then exits with 1, so its tab stays open, "(exited 1)".
+        val sandbox = sandbox(then = "read line\nexit 1\n")
+        lateinit var tabs: List<EditorTab>
+        robot.interact {
+            tabs =
+                listOf(
+                    sandbox.open(SandboxAction.CLAUDE_CODE, project),
+                    sandbox.openConsole(),
+                    sandbox.open(SandboxAction.ENVIRONMENT, project),
+                    sandbox.open(SandboxAction.CLAUDE_CODE, project),
+                )
+        }
+        val (first, _, second, third) = tabs
+        robot.interact { assertEquals(listOf(first, second, third), sandbox.sessions) }
+
+        robot.interact { assertNotNull(terminals.program(second)).paste("\n") }
+        eventually { assertEquals("Claude Code 2 (exited 1)", second.title.value) }
+        robot.interact { assertEquals(listOf(first, third), sandbox.sessions, "an ended session") }
+
+        robot.interact { first.dispose() }
+        robot.interact { assertEquals(listOf(third), sandbox.sessions, "a closed session") }
+    }
+
+    private fun eventually(assertion: () -> Unit) {
+        val deadline = System.nanoTime() + 20.seconds.inWholeNanoseconds
+        while (true) {
+            WaitForAsyncUtils.waitForFxEvents()
+            try {
+                return assertion()
+            } catch (e: AssertionError) {
+                if (System.nanoTime() > deadline) throw e
+                Thread.sleep(50)
+            }
+        }
     }
 
     @Test

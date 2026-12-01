@@ -63,6 +63,15 @@ class DockerSandbox(
     /** The number of the last session tab; one counter for all actions. */
     private var started = 0
 
+    private val sessionTabs = SessionTabs(terminals::program)
+
+    /**
+     * This window's running session tabs ([open] returned them, both actions), oldest first; closed or ended ones are
+     * left out. FX thread.
+     */
+    val sessions: List<EditorTab>
+        get() = sessionTabs.running
+
     /** Why [action] cannot run in [folder] (`null`: no folder is open), or `null` if it can. */
     fun problem(
         action: SandboxAction,
@@ -110,7 +119,10 @@ class DockerSandbox(
         val number = started + 1
         return terminals
             .open(folder, "${SandboxAction.TAB_NAME} $number", action.command, environment, closeOnSuccess = true)
-            .also { started = number }
+            .also {
+                started = number
+                sessionTabs.add(it)
+            }
     }
 
     /**
