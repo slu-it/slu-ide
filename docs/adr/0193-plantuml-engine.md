@@ -126,3 +126,8 @@ engine, module `plantuml`; the views that show it (the `.puml` preview, fences, 
   [0165](0165-ebook-reader.md) (untrusted documents).
 - Amendment: the Export menu of a PlantUML file writes the variant the preview shows (its Theme dropdown: Default the
   app's scheme, Light, Dark) instead of always the light one; the choice is read when the item is chosen.
+- Note (2026-12-01): the engine module `plantuml` is folded into the type module `plantuml-editor`
+  (`modules/editors/plantuml-editor`): `PlantUml`, `GraphvizLocator` and `plantUmlBlocks` are now in the package
+  `dev.sluide.editors.plantuml.engine` (`Drawing` and `DotProcesses` in `engine.draw`) and internal; the PlantUML tests
+  named above are in that module. The `dot` lookup uses the foundation module `login-shell`, no longer `terminal`
+  ([0203](0203-editor-modules-per-file-type.md)).

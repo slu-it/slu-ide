@@ -281,7 +281,7 @@ needs:
   `workflow/workflow-graph.css`.
 - Math (`MathAssets`, `markdown/`): `math.css`, KaTeX's stylesheet (its woff fonts inlined as `data:` URIs) and script,
   and `math.js`; only pages with math (`.math`).
-- PlantUML (`PlantUmlAssets`, `plantuml/`): `plantuml.css`; pages with a PlantUML fence and PlantUML file pages.
+- PlantUML (`PlantUmlAssets`, `plantuml-editor`'s `preview` package): `plantuml.css`; pages with a PlantUML fence and PlantUML file pages.
 - Tables (`table/csv-table.css`, `table/csv-table.js`, in `table-editor`), notebooks (`notebook/notebook.css`), PEM
   (`pem/pem.css`, in `pem-editor`),
   images (`image-page.css`, in `image-editor`); the workflow parser's page loads `workflow/vendor/workflow-parser/`.

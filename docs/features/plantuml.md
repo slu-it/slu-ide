@@ -1,9 +1,11 @@
 # PlantUML
 
-**Modules:** `previews` (`dev.sluide.previews.plantuml`: `PlantUmlFileViewer`, `PlantUmlPreview`, `PlantUmlPage`,
-`PlantUmlHtml`, `DiagramRenders`, `PlantUmlExports`, `PlantUmlFenceRenderer`, `PlantUmlFences`)
-and `plantuml` (the engine: `PlantUml`, `GraphvizLocator`); `file-viewers` (`MarkupLanguages.plantuml`,
-`PlantUmlHighlighter`) and `text-editing` (`CommentSyntax.PLANTUML`). Decisions in
+**Modules:** `plantuml-editor` (`modules/editors/plantuml-editor`, package `dev.sluide.editors.plantuml`; `preview`:
+`PlantUmlFileViewer`, `PlantUmlPreview`, `PlantUmlPage`, `PlantUmlHtml`, `DiagramRenders`, `PlantUmlExports`,
+`PlantUmlFenceRenderer`, `PlantUmlFences`; `engine`: `PlantUml`, `GraphvizLocator`; `highlight`: `PlantUmlLanguage`,
+`PlantUmlHighlighter`) and `text-editing` (`CommentSyntax.PLANTUML`). Markdown and notebooks reach it only through the
+`FenceRenderer` registry of `editor-preview`; their tests in `previews` use a fake renderer, and `ide` has the UI tests
+of PlantUML fences in Markdown and notebooks (real engine, and the fake of the test fixtures). Decisions in
 [ADR 0193](../adr/0193-plantuml-engine.md) (the engine), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md) (zoom),
 [ADR 0050](../adr/0050-focus-when-a-file-tab-is-shown.md) (focus), [ADR 0058](../adr/0058-markdown-html-export.md)
 (HTML export) and [ADR 0059](../adr/0059-svg-export-as-png.md) (several export files, one question). What is left

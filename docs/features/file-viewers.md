@@ -456,7 +456,7 @@ viewers do.
 - `CoreHighlighters` holds the shared highlighters of the one-line RSyntaxTextArea languages (`json`, `yaml`, `xml`,
   `html`, `kotlin`, `groovy`, `shell`, `dockerfile`, `sql`, `cookies`, `pem`, …), for code that always highlights the
   same language; `CoreLanguageHighlighters` contributes them under their fence names. Bicep, KQL, HCL, GraphQL, TOML,
-  Mermaid, PlantUML and Markdown/MDX are contributed by beans of their own (`BicepHighlighters`, …,
+  Mermaid and Markdown/MDX are contributed by beans of their own (PlantUML's is in `plantuml-editor`) (`BicepHighlighters`, …,
   `MarkdownHighlighters`), each in its own file so that it can move to its type's module.
 - Markdown and MDX highlight fenced code and front matter through the registry, looked up on the first fence or front matter (the
   registry is built from `MarkdownHighlighters` too), so a fence may be in any module's language, Markdown included.

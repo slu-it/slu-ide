@@ -23,3 +23,10 @@ Shared by every type module (ADR 0203, "Module API"); module-specific lines are 
 - `ide` calls `JsonYamlContribution.schemaUpdates` and `forgetSchemaChoices` and builds `SchemaUpdates` in its tests;
   `JsonSchemas` is a singleton bean that the scan excludes (it needs the project data store). The wiring tests build
   it with `testJsonSchemas(...)` and read the listener counts with `testChoiceListeners`/`testDownloadListeners`.
+
+## `plantuml-editor`
+- Markdown and notebooks reach PlantUML only through the `FenceRenderer` registry; the tests of `previews` use
+  editor-preview's `FakeFenceRenderer`, and the tests that need PlantUML inside Markdown or a notebook are in `ide`
+  (the fixtures `FakeDrawing` and `fakePlantUmlFenceRenderer`), never the internal engine types.
+- The engine (`engine`) is internal; its `GraphvizLocator` asks the login shell through the foundation module
+  `login-shell`, not `terminal`.
