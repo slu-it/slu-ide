@@ -15,3 +15,20 @@ fun testNotebookPage(
     session: MarkdownSession?,
     dark: Boolean = false,
 ): String = NotebookRenderer.render(text, folder, highlighters::forLanguage, dark, session)
+
+/**
+ * The page of the notebook [text] (a file in [folder]) that a view of this viewer builds, with the viewer's own Markdown
+ * bean, for the wiring test of the Spring context; the view's session is closed again.
+ */
+fun NotebookFileViewer.testPage(
+    text: String,
+    folder: Path,
+    dark: Boolean = false,
+): String {
+    val preview = newPreview() as NotebookPreview
+    try {
+        return preview.page(text, folder, dark)
+    } finally {
+        preview.detach()
+    }
+}

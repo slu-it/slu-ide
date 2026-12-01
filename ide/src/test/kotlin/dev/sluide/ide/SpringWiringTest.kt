@@ -51,9 +51,12 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
 import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.mermaid.MermaidFenceRenderer
+import dev.sluide.editors.notebook.NotebookFileViewer
+import dev.sluide.editors.notebook.testPage
 import dev.sluide.editors.plantuml.preview.PlantUmlFenceRenderer
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.MarkdownRendering
 import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.python.TySpec
 import dev.sluide.editors.python.TyUpdates
@@ -167,6 +170,7 @@ import dev.sluide.translation.engine.LanguageDetector
 import dev.sluide.translation.engine.TranslationEngine
 import dev.sluide.translation.opusmt.OpusMtEngine
 import dev.sluide.translation.settings.TranslationSettingsPage
+import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.config.DependencyDescriptor
 import org.springframework.boot.WebApplicationType
@@ -209,6 +213,8 @@ class SpringWiringTest {
                         PythonFileViewer::class.java,
                         MarkdownFileViewer::class.java,
                         FenceRenderers::class.java,
+                        // The notebook viewer takes it as an optional parameter; see the page check below.
+                        MarkdownRendering::class.java,
                         FileWatcher::class.java,
                         JsonSchemas::class.java,
                         Terminals::class.java,
@@ -370,6 +376,12 @@ class SpringWiringTest {
                         .map { it::class }
                         .toList(),
                 )
+                // The notebook viewer takes the Markdown bean as an optional parameter: without it, Markdown cells would
+                // show as text and nothing else would notice.
+                val notebook =
+                    """{"cells":[{"cell_type":"markdown","source":["# Hi"]}],"metadata":{},"nbformat":4,"nbformat_minor":5}"""
+                val page = context.getBean(NotebookFileViewer::class.java).testPage(notebook, dir)
+                assertEquals("Hi", Jsoup.parse(page).selectFirst(".cell.markdown h1")?.text())
                 // The @Autowired no-argument constructor takes the default jdtls workspaces root; no Path bean is looked up.
                 context.getBean(JdtlsLogExtension::class.java)
                 // Takes the SettingsStore; reads settings.properties on first use only.
