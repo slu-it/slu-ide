@@ -7,7 +7,6 @@ import dev.sluide.editors.plantuml.fakePlantUmlFenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
-import dev.sluide.ide.TestHighlighters
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.scene.Scene
@@ -122,7 +121,7 @@ class PlantUmlFencesUiTest {
             showMarkdown(
                 robot,
                 "# Notes\n\n```plantuml\nAlice -> Bob : hello\n```\nAfter the diagram\n",
-                MarkdownFileViewer(TestHighlighters.registry, TestFences.registry),
+                MarkdownFileViewer(AllHighlighters.registry, TestFences.registry),
             )
 
         view.awaitDiagrams(1)
@@ -150,7 +149,7 @@ class PlantUmlFencesUiTest {
         // The edited text's drawing never comes.
         val markdown =
             MarkdownFileViewer(
-                TestHighlighters.registry,
+                AllHighlighters.registry,
                 FenceRenderers(
                     listOf(
                         fakePlantUmlFenceRenderer { _, _ ->
@@ -194,7 +193,7 @@ class PlantUmlFencesUiTest {
         val file = dir.resolve("diagram.ipynb").apply { writeText(json) }
         // The viewer as Spring creates it: the app's engine, results handed to the FX thread by Platform.runLater.
         val view =
-            fx { NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()).open(file) as PreviewFileView }
+            fx { NotebookFileViewer(AllHighlighters.registry, TestFences.rendering()).open(file) as PreviewFileView }
         robot.interact { container.children.setAll(view.node) }
 
         // The first drawing starts PlantUML, which is slow.

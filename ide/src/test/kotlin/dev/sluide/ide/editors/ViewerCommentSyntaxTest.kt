@@ -63,7 +63,6 @@ import dev.sluide.editors.typescript.JavaScriptFileViewer
 import dev.sluide.editors.typescript.JsxFileViewer
 import dev.sluide.editors.typescript.TsxFileViewer
 import dev.sluide.editors.typescript.TypeScriptFileViewer
-import dev.sluide.ide.TestHighlighters
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,7 +110,7 @@ class ViewerCommentSyntaxTest {
                 LessFileViewer() to CommentSyntax.SLASHES,
                 SassFileViewer() to CommentSyntax.SLASHES,
                 CssFileViewer() to CommentSyntax.CSS,
-                MdxFileViewer(TestHighlighters.registry) to CommentSyntax.XML,
+                MdxFileViewer(AllHighlighters.registry) to CommentSyntax.XML,
                 SingleFileComponentFileViewer() to CommentSyntax.XML,
                 ProtobufFileViewer() to CommentSyntax.SLASHES,
                 LatexFileViewer() to CommentSyntax.PERCENT,

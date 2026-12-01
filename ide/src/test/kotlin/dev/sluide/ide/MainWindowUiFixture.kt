@@ -85,6 +85,7 @@ import dev.sluide.httpclient.completion.HttpCompletionContribution
 import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
+import dev.sluide.ide.editors.AllHighlighters
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.jshell.JShellWiring
 import dev.sluide.ide.speech.NoSpeechEngine
@@ -558,10 +559,10 @@ abstract class MainWindowUiFixture {
             projectData,
             TodoPanel(todos).also(todoPanels::add),
             fontSettings,
-            TestHighlighters.registry,
+            AllHighlighters.registry,
             Coloring(SavedColors(projectData)).also(colorings::add),
             Codecs(),
-            Converting(convertingFamilies, fontSettings, TestHighlighters.registry).also(convertings::add),
+            Converting(convertingFamilies, fontSettings, AllHighlighters.registry).also(convertings::add),
             ClipboardTextTypes(convertingFamilies),
             // An engine that is never ready: no test synthesizes or opens a sound line.
             ReadAloud(
@@ -594,7 +595,7 @@ abstract class MainWindowUiFixture {
                 QueryHistory(),
                 DatabasesSettings(SettingsStore(settingsDir.resolve("settings.properties"))),
                 tasks,
-                TestHighlighters.registry,
+                AllHighlighters.registry,
                 fontSettings,
                 // Creating it touches no secret store; nothing here saves a password.
                 Secrets(),

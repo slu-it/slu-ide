@@ -67,7 +67,6 @@ import dev.sluide.editors.typescript.JavaScriptFileViewer
 import dev.sluide.editors.typescript.JsxFileViewer
 import dev.sluide.editors.typescript.TsxFileViewer
 import dev.sluide.editors.typescript.TypeScriptFileViewer
-import dev.sluide.ide.TestHighlighters
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeBytes
@@ -138,7 +137,7 @@ class CodeFileViewersTest {
             JspFileViewer() to listOf("index.jsp", "footer.jspf", "card.tag"),
             DtdFileViewer() to listOf("note.dtd", "latin1.ent"),
             HtaccessFileViewer() to listOf(".htaccess", "site.htaccess"),
-            MdxFileViewer(TestHighlighters.registry) to listOf("docs.mdx"),
+            MdxFileViewer(AllHighlighters.registry) to listOf("docs.mdx"),
             CssFileViewer() to listOf("site.css"),
             ScssFileViewer() to listOf("_vars.scss"),
             LessFileViewer() to listOf("theme.less"),

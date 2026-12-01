@@ -82,6 +82,7 @@ import dev.sluide.httpclient.completion.HttpCompletionContribution
 import dev.sluide.httpclient.send.SavedPassphrases
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
+import dev.sluide.ide.editors.AllHighlighters
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
@@ -197,7 +198,7 @@ class ProjectWindowsUiTest {
                 registerBean(EncryptedFiles::class.java, Supplier { EncryptedFiles() })
                 registerBean(ProjectPicker::class.java, Supplier { ProjectPicker(recentProjects) })
                 registerBean(FontSettings::class.java, Supplier { FontSettings(store) })
-                registerBean(SyntaxHighlighters::class.java, Supplier { TestHighlighters.registry })
+                registerBean(SyntaxHighlighters::class.java, Supplier { AllHighlighters.registry })
                 registerBean(TerminalScrollSettings::class.java, Supplier { TerminalScrollSettings(store) })
                 registerBean(ThemedWindows::class.java, Supplier { ThemedWindows(ThemeSettings(store)) })
                 registerBean(

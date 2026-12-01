@@ -2,7 +2,6 @@ package dev.sluide.ide.editors
 
 import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.preview.PreviewFileView
-import dev.sluide.ide.TestHighlighters
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.scene.Scene
@@ -54,7 +53,7 @@ class MarkdownMermaidUiTest {
         val file = dir.resolve("notes.md").apply { writeText(markdown) }
         // A WebView must be created on the FX thread, as the editor area does.
         val view =
-            fx { MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView }
+            fx { MarkdownFileViewer(AllHighlighters.registry, TestFences.registry).open(file) as PreviewFileView }
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             fx { view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }

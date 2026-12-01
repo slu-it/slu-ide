@@ -6,7 +6,6 @@ import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.editors.preview.MarkdownSession
 import dev.sluide.editors.preview.text
-import dev.sluide.ide.TestHighlighters
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -33,7 +32,7 @@ class NotebookMarkdownTest {
     private fun page(
         json: String,
         session: MarkdownSession = session(),
-    ) = testNotebookPage(json, dir, TestHighlighters.registry, session)
+    ) = testNotebookPage(json, dir, AllHighlighters.registry, session)
 
     @Test
     fun `a markdown cell between thematic breaks is not front matter`() {

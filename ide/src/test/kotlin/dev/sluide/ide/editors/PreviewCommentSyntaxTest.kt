@@ -13,7 +13,6 @@ import dev.sluide.editors.plantuml.preview.PlantUmlFileViewer
 import dev.sluide.editors.table.CookiesFileViewer
 import dev.sluide.editors.table.CsvFileViewer
 import dev.sluide.editors.xml.XmlFileViewer
-import dev.sluide.ide.TestHighlighters
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,13 +24,13 @@ class PreviewCommentSyntaxTest {
         val expected =
             mapOf(
                 HtmlFileViewer() to CommentSyntax.XML,
-                MarkdownFileViewer(TestHighlighters.registry, TestFences.registry) to CommentSyntax.XML,
+                MarkdownFileViewer(AllHighlighters.registry, TestFences.registry) to CommentSyntax.XML,
                 SvgFileViewer() to CommentSyntax.XML,
                 CsvFileViewer() to CommentSyntax.NONE,
                 JsonFileViewer() to CommentSyntax.NONE,
                 XmlFileViewer() to CommentSyntax.XML,
                 YamlFileViewer() to CommentSyntax.HASH,
-                NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()) to CommentSyntax.NONE,
+                NotebookFileViewer(AllHighlighters.registry, TestFences.rendering()) to CommentSyntax.NONE,
                 MermaidFileViewer(AllHighlighters.registry) to CommentSyntax.MERMAID,
                 CookiesFileViewer() to CommentSyntax.NONE,
                 BicepFileViewer(AllHighlighters.registry) to CommentSyntax.SLASHES,

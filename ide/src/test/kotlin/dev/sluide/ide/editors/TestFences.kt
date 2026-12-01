@@ -5,7 +5,6 @@ import dev.sluide.editors.mermaid.MermaidFenceRenderer
 import dev.sluide.editors.plantuml.preview.PlantUmlFenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.MarkdownRendering
-import dev.sluide.ide.TestHighlighters
 
 /** The fence renderers of the app, for the viewers under test. */
 internal object TestFences {
@@ -14,5 +13,5 @@ internal object TestFences {
 
     /** The app's Markdown for other pages, its fences drawn by [fences]. */
     fun rendering(fences: FenceRenderers = registry): MarkdownRendering =
-        CommonMarkRendering(TestHighlighters.registry, fences)
+        CommonMarkRendering(AllHighlighters.registry, fences)
 }

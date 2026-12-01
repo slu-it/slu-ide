@@ -9,7 +9,6 @@ import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.editors.notebook.NotebookFileViewer
 import dev.sluide.editors.xml.XmlFileViewer
-import dev.sluide.ide.TestHighlighters
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeBytes
@@ -73,7 +72,7 @@ class ViewerSelectionTest {
 
         val svg = SvgFileViewer()
         val html = HtmlFileViewer()
-        val notebook = NotebookFileViewer(TestHighlighters.registry, TestFences.rendering())
+        val notebook = NotebookFileViewer(AllHighlighters.registry, TestFences.rendering())
         val viewers = FileViewers(listOf(fallback, xml, svg, html, notebook), fallback)
         assertSame(xml, viewers.viewerFor(file("pom.xml")))
         assertSame(svg, viewers.viewerFor(file("icon.svg")))
