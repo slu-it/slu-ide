@@ -1,8 +1,8 @@
 package dev.sluide.ide
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.fileviewers.IgnoreFileEffects
-import dev.sluide.fileviewers.IgnoreRuleEffects
+import dev.sluide.editors.simple.IgnoreFileEffects
+import dev.sluide.editors.simple.IgnoreRuleEffects
 import dev.sluide.git.GitChange
 import dev.sluide.git.GitHunk
 import dev.sluide.git.GitStatus

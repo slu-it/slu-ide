@@ -58,6 +58,7 @@ import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.python.TySpec
 import dev.sluide.editors.python.TyUpdates
 import dev.sluide.editors.python.settings.PythonSettingsPage
+import dev.sluide.editors.simple.languages.IgnoreFileViewer
 import dev.sluide.editors.typescript.TypeScriptSpec
 import dev.sluide.editors.typescript.TypeScriptUpdates
 import dev.sluide.editors.typescript.settings.TypeScriptSettingsPage
@@ -68,7 +69,6 @@ import dev.sluide.encryptedfiles.ui.EncryptedFileViewer
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
 import dev.sluide.fileexplorer.FileExplorerView
-import dev.sluide.fileviewers.languages.IgnoreFileViewer
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.games.BlockBreaker
 import dev.sluide.games.Doubles

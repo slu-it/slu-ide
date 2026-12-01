@@ -226,7 +226,7 @@ class RequestFamilyTest {
     @Test
     fun `is a Spring bean of the FormatFamily type`() {
         AnnotationConfigApplicationContext().use { context ->
-            context.scan("dev.sluide.editors.core.highlight", "dev.sluide.fileviewers.highlight")
+            context.scan("dev.sluide.editors.core.highlight", "dev.sluide.editors.simple.highlight")
             context.register(SyntaxHighlighters::class.java, RequestFamily::class.java)
             context.refresh()
             assertEquals(

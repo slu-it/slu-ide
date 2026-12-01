@@ -3,8 +3,8 @@ package dev.sluide.gradle.view
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
-import dev.sluide.fileviewers.languages.GroovyFileViewer
-import dev.sluide.fileviewers.languages.KotlinFileViewer
+import dev.sluide.editors.simple.languages.GroovyFileViewer
+import dev.sluide.editors.simple.languages.KotlinFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories

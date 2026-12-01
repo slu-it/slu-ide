@@ -12,10 +12,10 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.editors.jsonyaml.schema.testProjectSchemaChoices
+import dev.sluide.editors.simple.IgnoreRuleEffects
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.FileExplorerView
-import dev.sluide.fileviewers.IgnoreRuleEffects
 import dev.sluide.githubactions.RemoteSources
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession

@@ -5,7 +5,7 @@ import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
 import dev.sluide.editors.core.WindowServices
-import dev.sluide.fileviewers.IgnoreRuleEffects
+import dev.sluide.editors.simple.IgnoreRuleEffects
 import dev.sluide.githubactions.RemoteSources
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession

@@ -12,10 +12,10 @@ import org.springframework.core.type.filter.RegexPatternTypeFilter
 import java.nio.file.Path
 
 /**
- * The packages whose viewers the application's component scan finds: the editor modules (`dev.sluide.editors.*`, the
- * core and what moves out of it), the language viewers and the previews.
+ * The package whose viewers the application's component scan finds: all editor modules (`dev.sluide.editors.*`: the
+ * core, the type modules and simple-editors).
  */
-private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors", "dev.sluide.fileviewers")
+private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors")
 
 private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.editors\\.core\\.(library|settings)\\..*").toPattern()
 

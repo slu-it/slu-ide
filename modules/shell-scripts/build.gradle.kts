@@ -26,5 +26,5 @@ dependencies {
     testImplementation(libs.testfx.junit5)
 
     // Test-only dependency: the tests compare the script viewer with the Shell language viewer.
-    testImplementation(project(":modules:file-viewers"))
+    testImplementation(project(":modules:editors:simple-editors"))
 }

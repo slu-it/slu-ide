@@ -8,7 +8,7 @@ import dev.sluide.editors.preview.PreviewOnlyViewer
 import dev.sluide.editors.preview.SourceFirstZoomingViewer
 import dev.sluide.editors.preview.SplitPreviewViewer
 import dev.sluide.editors.preview.ZoomingPreviewViewer
-import dev.sluide.fileviewers.env.EnvFileViewer
+import dev.sluide.editors.simple.env.EnvFileViewer
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSpec
 import dev.sluide.settings.FontStyle

@@ -1,6 +1,6 @@
 package dev.sluide.ide.git
 
-import dev.sluide.fileviewers.IgnoreLineEffect
+import dev.sluide.editors.simple.IgnoreLineEffect
 import dev.sluide.git.GitIgnoreLineUse
 import dev.sluide.git.GitIgnoreRules
 import org.junit.jupiter.api.Test

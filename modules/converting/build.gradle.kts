@@ -36,7 +36,7 @@ dependencies {
     testImplementation(libs.testfx.junit5)
 
     // Test-only dependency: the format tests build the registry of all languages, with the highlighters the viewers add.
-    testImplementation(project(":modules:file-viewers"))
+    testImplementation(project(":modules:editors:simple-editors"))
     // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

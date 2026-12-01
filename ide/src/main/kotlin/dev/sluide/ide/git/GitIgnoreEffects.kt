@@ -1,8 +1,8 @@
 package dev.sluide.ide.git
 
-import dev.sluide.fileviewers.IgnoreFileEffects
-import dev.sluide.fileviewers.IgnoreLineEffect
-import dev.sluide.fileviewers.IgnoreRuleEffects
+import dev.sluide.editors.simple.IgnoreFileEffects
+import dev.sluide.editors.simple.IgnoreLineEffect
+import dev.sluide.editors.simple.IgnoreRuleEffects
 import dev.sluide.git.GitIgnoreRules
 import dev.sluide.git.GitStatusService
 

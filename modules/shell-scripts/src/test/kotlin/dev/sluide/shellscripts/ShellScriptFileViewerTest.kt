@@ -3,7 +3,7 @@ package dev.sluide.shellscripts
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
-import dev.sluide.fileviewers.languages.ShellFileViewer
+import dev.sluide.editors.simple.languages.ShellFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.writeBytes

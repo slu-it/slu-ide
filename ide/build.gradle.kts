@@ -22,7 +22,8 @@ dependencies {
     implementation(project(":modules:file-explorer"))
     // The editors' base: MainWindow and the diff and compare tabs use FileViewers, the code views and the diff views.
     implementation(project(":modules:editors:editor-core"))
-    implementation(project(":modules:file-viewers"))
+    // The language viewers, .env and ignore-file editors, found by component scan; the window uses IgnoreRuleEffects.
+    implementation(project(":modules:editors:simple-editors"))
     // The Markdown and MDX viewers, the Markdown highlighters and the MarkdownRendering bean: found by component scan
     // (ADR 0203).
     implementation(project(":modules:editors:markdown-editor"))
