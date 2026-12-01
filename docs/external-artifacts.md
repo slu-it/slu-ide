@@ -15,7 +15,7 @@ Facts were checked against the repository on 2026-11-07; items marked "unverifie
 | Opus-MT models (Xenova) | per pair, commit per repo | download on click | `modules/translation/src/main/resources/dev/sluide/translation/opus-mt-catalog.tsv` | bytes + sha256 per file, same file |
 | KaTeX (+ woff fonts) | 0.18.9 | vendored | `modules/previews/src/main/resources/dev/sluide/previews/markdown/vendor/README.md` | npm sha512 in README |
 | Mermaid | 11.17.2 | vendored | `modules/editors/mermaid-rendering/src/main/resources/dev/sluide/editors/mermaidrendering/vendor/README.md` | npm sha512 in README |
-| Workflow parser bundle | @actions/workflow-parser 0.3.61, esbuild 0.28.2 | built, vendored | `modules/previews/src/main/js/workflow-parser/package.json` + `package-lock.json` | lockfile `integrity`; bundle sha256 in `.../previews/workflow/vendor/README.md` |
+| Workflow parser bundle | @actions/workflow-parser 0.3.61, esbuild 0.28.2 | built, vendored | `modules/editors/github-actions-editor/src/main/js/workflow-parser/package.json` + `package-lock.json` | lockfile `integrity`; bundle sha256 in `.../editors/githubactions/vendor/README.md` |
 | Simple Icons path data (postgresql, mariadb) | 14.0.0 | vendored | comment of `modules/databases/src/main/kotlin/dev/sluide/databases/ui/cards/DbIcons.kt` | sha256 of both SVGs in that comment |
 | Word Guess word lists | ENABLE2K, SCOWL commit `1e5b7d3`, german-wordlist commit `1071d87`, Leipzig news 2023 | bundled text | `modules/games/src/main/resources/dev/sluide/games/wordguess/NOTICE-word-lists.txt` | sha256 per source in that file |
 | Gradle wrapper | 9.8.1 | build tool | `gradle/wrapper/gradle-wrapper.properties`, vendored `gradle/wrapper/gradle-wrapper.jar` | `distributionSha256Sum`; jar: `gradle-<v>-wrapper.jar.sha256` |
@@ -70,15 +70,16 @@ with a downloaded pair.
 Each library lies in the resource folder of the package that loads it, as a page asset (ADR 0203): Mermaid in
 `modules/editors/mermaid-rendering/src/main/resources/dev/sluide/editors/mermaidrendering/vendor/` (`MermaidAssets.kt`),
 KaTeX in `modules/previews/src/main/resources/dev/sluide/previews/markdown/vendor/` (`MathAssets.kt`), the
-workflow parser in `.../previews/workflow/vendor/` (`WebViewWorkflowParser.kt`); each folder's `README.md` is the
-record.
+workflow parser in
+`modules/editors/github-actions-editor/src/main/resources/dev/sluide/editors/githubactions/vendor/`
+(`WebViewWorkflowParser.kt`); each folder's `README.md` is the record.
 - Mermaid 11.17.2 (`dist/mermaid.min.js`), KaTeX 0.18.9 (`katex.min.js`, `katex.min.css`, `dist/fonts/*.woff`; woff2
   is not loaded from `data:` URIs by JavaFX WebKit). Source: npm registry tarballs; sha512 in the README table.
   Licence: MIT.
 - Workflow parser bundle `workflow-parser/workflow-parser.min.js`: built with esbuild 0.28.2 from
   @actions/workflow-parser and @actions/expressions 0.3.61 (MIT), yaml 2.9.1 (ISC), cronstrue 2.59.0 (MIT). Bundle
   sha256 `856267e8...` in its README. `npm ci` checks each tarball against `package-lock.json`.
-  Procedure: `modules/previews/src/main/js/workflow-parser/README.md`, "Updating versions".
+  Procedure: `modules/editors/github-actions-editor/src/main/js/workflow-parser/README.md`, "Updating versions".
 
 - Tests: `MermaidPreviewUiTest` (`mermaid-editor`; Mermaid files), `MermaidPreviewTest` and `MermaidDiagramDrawerUiTest`
   (`mermaid-rendering`; the export's diagrams) and `MarkdownMermaidUiTest` (`ide`; Mermaid fences in Markdown and its
@@ -93,8 +94,8 @@ ISC, Apache-2.0, BSD), update the README table including the licence column. Tes
 :modules:editors:mermaid-rendering :modules:editors:mermaid-editor :ide MermaidPreviewUiTest PreviewFileViewUiTest
 MathTypesetterUiTest MermaidDiagramDrawerUiTest MarkdownMermaidUiTest` (these draw with Mermaid or typeset with KaTeX). Real-app check: a Markdown file with a formula and a Mermaid diagram in the preview.
 
-**Update (Workflow parser bundle).** Follow `modules/previews/src/main/js/workflow-parser/README.md`, "Updating
-versions" (`npm view`, exact versions, `./build.sh`, `node check.mjs --compare`, licence check, vendor README versions
+**Update (Workflow parser bundle).** Follow
+`modules/editors/github-actions-editor/src/main/js/workflow-parser/README.md`, "Updating versions" (`npm view`, exact versions, `./build.sh`, `node check.mjs --compare`, licence check, vendor README versions
 and bundle sha256). `npm ci` verifies the lockfile hashes. Tests: `verify.sh WebViewWorkflowParserUiTest
 WorkflowPreviewUiTest WorkflowPreviewTest`. Real-app check: a workflow file in the preview.
 

@@ -70,3 +70,8 @@ of our own would drift from GitHub's; the user chose exact upstream semantics.
 - Mermaid's limits apply (500 edges, 50,000 characters): large workflows are cut, with a note saying so; with
   nested expansions the text estimate counts their deeper indents and longer ids.
 - The first workflow parsed creates the engine (a few hundred milliseconds); it stays for the app's lifetime.
+
+## Note (2026-12-01)
+The bundle, its build inputs and the `WorkflowParser` implementation (`WebViewWorkflowParser`) now live in
+`github-actions-editor`, package `dev.sluide.editors.githubactions` ([ADR 0203](0203-editor-modules-per-file-type.md)).
+Where this ADR says `previews`, read that module.

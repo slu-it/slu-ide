@@ -8,8 +8,8 @@ zoom, folds, exports; `previews` — one viewer per format on top of it (the JSO
 tables in `table-editor`, `dev.sluide.editors.table`; the HTML preview in `html-editor`, package
 `dev.sluide.editors.html`; the SVG preview and the image viewer in `image-editor`, package `dev.sluide.editors.image`;
 the Mermaid viewer in `mermaid-editor`, package `dev.sluide.editors.mermaid`, on the library `mermaid-rendering`,
-package `dev.sluide.editors.mermaidrendering`, which also draws the Bicep and workflow graphs; all in
-`modules/editors/`); decisions in
+package `dev.sluide.editors.mermaidrendering`, which also draws the Bicep and workflow graphs; the workflow
+viewer in `github-actions-editor`, package `dev.sluide.editors.githubactions`; all in `modules/editors/`); decisions in
 [ADR 0016](../adr/0016-markdown-preview.md), [ADR 0017](../adr/0017-webview-previews.md),
 [ADR 0018](../adr/0018-html-preview-server.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md),
 [ADR 0083](../adr/0083-zooming-document-previews.md) and
@@ -246,6 +246,8 @@ Module: `mermaid-editor` (`dev.sluide.editors.mermaid`: viewer, fence renderer, 
   `securityLevel: 'strict'` stays. Nodes are no links (no `click`).
 
 ## GitHub Actions workflows (`.github/workflows/*.yml`) — `WorkflowFileViewer`
+Module: `github-actions-editor` (`dev.sluide.editors.githubactions`: viewer, preview, parser host, export), on the
+foundation library `github-actions`, drawing in `mermaid-rendering`.
 - Workflows open in **Source** and draw as a graph of triggers, jobs, steps and `needs`, parsed by GitHub's own
   parser: [github-actions-graph.md](github-actions-graph.md).
 - While the graph shows, a **Fetch References** button sits before the Source / Split / Preview toggles (a preview's
@@ -284,7 +286,7 @@ needs:
 - Mermaid (`MermaidAssets`, `mermaid-rendering`): `mermaid.css`, the bundled Mermaid and `mermaid.js` (draws the diagrams,
   again after a theme change, and marks the boxes that link to their source). Pages with a ` ```mermaid ` fence (the
   fence session's assets) and Mermaid file, Bicep and workflow graph pages load it; the workflow graph adds
-  `workflow/workflow-graph.css`.
+  `workflow-graph.css` (in `github-actions-editor`).
 - Math (`MathAssets`, `markdown/`): `math.css`, KaTeX's stylesheet (its woff fonts inlined as `data:` URIs) and script,
   and `math.js`; only pages with math (`.math`).
 - PlantUML (`PlantUmlAssets`, `plantuml-editor`'s `preview` package): `plantuml.css`; pages with a PlantUML fence and
@@ -292,7 +294,8 @@ needs:
 - Tables (`table/csv-table.css`, `table/csv-table.js`, in `table-editor`), notebooks (`notebook/notebook.css`, in
   `notebook-editor`), PEM
   (`pem/pem.css`, in `pem-editor`),
-  images (`image-page.css`, in `image-editor`); the workflow parser's page loads `workflow/vendor/workflow-parser/`.
+  images (`image-page.css`, in `image-editor`); the workflow parser's page loads
+  `vendor/workflow-parser/` (in `github-actions-editor`).
 
 A page's fences decide what it loads: a view's `FenceSessions` remember which sessions wrote a placeholder for the
 page last built, and only their assets load; an HTML export takes their stylesheets only. A `<pre class="mermaid">`

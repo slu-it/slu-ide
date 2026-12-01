@@ -1,6 +1,7 @@
 # GitHub Actions workflow graph
 
-**Modules:** `previews` (`WorkflowFileViewer`, `WorkflowPreview`, `WebViewWorkflowParser`, `WorkflowMermaidExport`)
+**Modules:** `github-actions-editor` (package `dev.sluide.editors.githubactions`: `WorkflowFileViewer`, `WorkflowPreview`,
+`WebViewWorkflowParser`, `WorkflowMermaidExport`)
 and `github-actions` (model and drawing, `WorkflowGraphs`, the `RemoteSources` interface for remote files), `git`
 (`RemoteSourceCache`) and `ide` (`WindowWorkflowSources`, the window's `RemoteSources`); decisions in
 [ADR 0075](../adr/0075-github-actions-workflow-graph.md), [ADR 0076](../adr/0076-cache-of-remote-action-sources.md),
