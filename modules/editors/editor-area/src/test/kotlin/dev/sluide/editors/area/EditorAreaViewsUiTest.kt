@@ -6,10 +6,10 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewOnlyViewer
+import dev.sluide.editors.preview.ZoomingPreviewViewer
 import dev.sluide.fileviewers.env.EnvFileViewer
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSpec
 import dev.sluide.settings.FontStyle
@@ -232,7 +232,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
     @Test
     fun `a zooming preview opened at a line focuses its source, not its diagram`(robot: FxRobot) {
         val viewer = HostRecordingViewer()
-        val area = areaWith(robot, viewer, MermaidFileViewer(TestHighlighters.registry))
+        val area = areaWith(robot, viewer, ZoomingPreviewViewer())
         robot.interact { area.open(textFile("readme.link")) }
         val host = assertNotNull(viewer.views.single().host)
         val chart = textFile("flow.mmd", "flowchart TB\n" + (1..200).joinToString("\n") { "  n$it --> n${it + 1}" })
@@ -264,7 +264,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
                 listOf(
                     MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
                     PreviewOnlyViewer(),
-                    MermaidFileViewer(TestHighlighters.registry),
+                    ZoomingPreviewViewer(),
                     BicepFileViewer(TestHighlighters.registry),
                     EnvFileViewer(),
                 ),

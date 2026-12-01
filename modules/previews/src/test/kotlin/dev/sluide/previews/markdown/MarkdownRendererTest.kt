@@ -6,6 +6,7 @@ import dev.sluide.editors.core.TokenStyle
 import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.preview.TextMarks
 import dev.sluide.editors.preview.text
+import dev.sluide.previews.AssetFences
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import org.jsoup.Jsoup
@@ -144,15 +145,15 @@ class MarkdownRendererTest {
     }
 
     @Test
-    fun `mermaid fences become diagrams, with Mermaid only on pages that have one`() {
+    fun `fences of a renderer are left to its session, which brings its assets only to pages that have one`() {
         val withDiagram =
             MarkdownRenderer.render(
-                "Intro\n\n```mermaid\ngraph TD; A-->B<script>\n```\n",
+                "Intro\n\n```diagram\ngraph TD; A-->B<script>\n```\n",
                 dir,
                 TestHighlighters.lookup,
-                fences = TestFences.sessions(),
+                fences = AssetFences.sessions(),
             )
-        val diagram = Jsoup.parse(withDiagram).selectFirst("pre.mermaid")
+        val diagram = Jsoup.parse(withDiagram).selectFirst("pre.diagram")
 
         assertEquals("graph TD; A-->B<script>\n", diagram?.attr("data-source"))
         assertEquals("graph TD; A-->B<script>\n", diagram?.wholeText())
@@ -164,7 +165,7 @@ class MarkdownRendererTest {
                     "```kotlin\nval x = 1\n```\n",
                     dir,
                     TestHighlighters.lookup,
-                    fences = TestFences.sessions(),
+                    fences = AssetFences.sessions(),
                 ),
         )
     }
@@ -211,12 +212,15 @@ class MarkdownRendererTest {
     fun `fenced code, math, diagrams and front matter have no runs, texts after front matter keep their offsets`() {
         val markdown =
             "---\na: b\n---\n\nText\n\n```kotlin\nval x = 1\n```\n\n\$x^2\$ and\n\n\$\$\ny\n\$\$\n\n" +
-                "```math\nz\n```\n\n```mermaid\ngraph TD; A-->B\n```\n"
-        val page = render(markdown)
+                "```math\nz\n```\n\n```diagram\ngraph TD; A-->B\n```\n"
+        val page =
+            Jsoup.parse(
+                MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup, fences = AssetFences.sessions()),
+            )
 
         assertTrue(page.select("pre [data-o], .math [data-o]").isEmpty())
         assertEquals(listOf(markdown.indexOf("Text") to "Text", markdown.indexOf(" and") to " and"), runs(markdown))
-        assertEquals(1, page.select("pre.mermaid").size)
+        assertEquals(1, page.select("pre.diagram").size)
         assertEquals("val x = 1\n", page.selectFirst("code.language-kotlin")?.wholeText())
     }
 

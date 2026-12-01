@@ -32,6 +32,13 @@ class AllHighlightersTest {
         markdown.assertExactly(TokenStyle.OPERATOR, "->")
     }
 
+    @Test
+    fun `mermaid code fences use Mermaid's highlighter`() {
+        val markdown = Highlighted("# Flow\n\n```mermaid\ngraph LR\n  A --> B\n```\n", AllHighlighters.of("markdown"))
+        markdown.assertExactly(TokenStyle.KEYWORD, "graph")
+        markdown.assertExactly(TokenStyle.OPERATOR, "-->")
+    }
+
     private companion object {
         /** Every language id and alias of the registry, sorted. */
         val IDS =

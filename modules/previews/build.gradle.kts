@@ -23,7 +23,7 @@ dependencies {
     // (BicepResourceGraph).
     implementation(project(":modules:file-viewers"))
     // Deliberate module dependency: the Bicep and workflow previews draw their generated graphs with
-    // MermaidPreview.render, and the Mermaid fences' tests read its assets (ADR 0203).
+    // MermaidPreview.render, and the Markdown tests read its assets (MermaidAssets; ADR 0203).
     implementation(project(":modules:editors:mermaid-rendering"))
     // Deliberate module dependency: exports and image downloads run on logged threads and as window tasks,
     // ADRs 0060, 0061.
@@ -58,6 +58,10 @@ dependencies {
     // imageZoom and imageWebView: the zoom tests reach the image view's zoom controls and web view through them.
     testImplementation(testFixtures(project(":modules:editors:image-editor")))
     testImplementation(project(":modules:editors:html-editor"))
+    // Test-only dependency: the Mermaid viewer is the sample of the zoom keys test (ZoomUiTest) and of the workflow
+    // test that opens the exported graph (WorkflowPreviewUiTest), with Mermaid's highlighter in their own registry
+    // (the same transition edge).
+    testImplementation(project(":modules:editors:mermaid-editor"))
     // SourceArea, KeyPresses, MouseEvents, ZoomEvents and FakeFenceRenderer from the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }

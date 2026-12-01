@@ -2,8 +2,11 @@ package dev.sluide.previews.workflow
 
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.core.syntaxHighlighters
+import dev.sluide.editors.mermaid.MermaidFileViewer
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.PreviewOnlyViewer
 import dev.sluide.editors.preview.sourceArea
 import dev.sluide.githubactions.RemoteFile
 import dev.sluide.githubactions.RemoteReader
@@ -12,8 +15,6 @@ import dev.sluide.githubactions.RemoteText
 import dev.sluide.githubactions.RepositoryFiles
 import dev.sluide.githubactions.WorkflowGraphs
 import dev.sluide.githubactions.WorkflowParser
-import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.textediting.CommentSyntax
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
@@ -46,6 +47,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+/** The registry with Mermaid's highlighter, which the Mermaid viewer needs (the shared registry has none). */
+private val mermaidHighlighters by lazy {
+    syntaxHighlighters("dev.sluide.fileviewers.highlight", "dev.sluide.editors.mermaid")
+}
 
 /**
  * Workflows with a real WebView, the bundled parser and the bundled Mermaid: the graphs of the repository's workflows
@@ -590,8 +596,8 @@ class WorkflowPreviewUiTest {
 
         robot.interact { view.mode.set(PreviewMode.SOURCE) }
         assertFalse(button.isVisible)
-        val mermaid = dir.resolve("chart.mmd").apply { writeText("flowchart LR\n  a --> b\n") }
-        val other = show(robot) { MermaidFileViewer(TestHighlighters.registry).open(mermaid) as PreviewFileView }
+        val mermaid = dir.resolve("chart.ipynb").apply { writeText("{}") }
+        val other = show(robot) { PreviewOnlyViewer().open(mermaid) as PreviewFileView }
         assertTrue(other.actionButtons.isEmpty(), "only the workflow preview has the button")
     }
 
@@ -648,7 +654,7 @@ class WorkflowPreviewUiTest {
         val other =
             show(
                 robot,
-            ) { MermaidFileViewer(TestHighlighters.registry).open(file.resolveSibling("ci.mmd")) as PreviewFileView }
+            ) { MermaidFileViewer(mermaidHighlighters).open(file.resolveSibling("ci.mmd")) as PreviewFileView }
         robot.interact { other.mode.set(PreviewMode.PREVIEW) }
         other.awaitGraph()
         assertEquals(null, other.webView.engine.mermaidError())

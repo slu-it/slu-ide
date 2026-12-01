@@ -2,11 +2,13 @@ package dev.sluide.previews.preview
 
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.syntaxHighlighters
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.editors.image.ImageFileViewer
 import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.image.imageWebView
 import dev.sluide.editors.image.imageZoom
+import dev.sluide.editors.mermaid.MermaidFileViewer
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.keyPress
@@ -14,8 +16,6 @@ import dev.sluide.editors.preview.pinchEvent
 import dev.sluide.editors.preview.press
 import dev.sluide.editors.preview.scrollEvent
 import dev.sluide.editors.preview.sourceArea
-import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.markdown.MermaidFileViewer
 import javafx.concurrent.Worker
 import javafx.event.Event
 import javafx.event.EventHandler
@@ -52,6 +52,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+
+/** The registry with Mermaid's highlighter, which the Mermaid viewer needs (the shared registry has none). */
+private val mermaidHighlighters by lazy {
+    syntaxHighlighters("dev.sluide.fileviewers.highlight", "dev.sluide.editors.mermaid")
+}
 
 /**
  * Zoom (ADR 0033, ADR 0083) beyond the basics of the image and preview tests: keys, wheel and pinch fired at the
@@ -210,7 +215,7 @@ class ZoomUiTest {
     @Test
     fun `zoom keys in the source editor of a Mermaid file do not zoom the preview`(robot: FxRobot) {
         val file = dir.resolve("flow.mmd").apply { writeText("flowchart TD\n  A --> B\n") }
-        val view = fx { MermaidFileViewer(TestHighlighters.registry).open(file) as PreviewFileView }
+        val view = fx { MermaidFileViewer(mermaidHighlighters).open(file) as PreviewFileView }
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             fx { view.webView.engine.loadWorker.state } ==

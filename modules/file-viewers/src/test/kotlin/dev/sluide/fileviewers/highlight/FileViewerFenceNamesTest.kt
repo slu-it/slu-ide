@@ -10,7 +10,6 @@ class FileViewerFenceNamesTest {
     fun `fence names map to their highlighters`() {
         val expected =
             mapOf(
-                MarkupLanguages.mermaid to listOf("mermaid", "mmd"),
                 BicepHighlighter to listOf("bicep"),
             )
         for ((highlighter, names) in expected) {

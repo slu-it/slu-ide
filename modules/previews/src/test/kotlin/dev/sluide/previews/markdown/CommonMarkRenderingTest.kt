@@ -3,7 +3,7 @@ package dev.sluide.previews.markdown
 import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceBlock
-import dev.sluide.previews.TestFences
+import dev.sluide.previews.AssetFences
 import dev.sluide.previews.TestHighlighters
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -67,7 +67,7 @@ class CommonMarkRenderingTest {
 
     @Test
     fun `a page loads KaTeX only with math and the assets of the fences it has, of the page last inserted`() {
-        val session = CommonMarkRendering(TestHighlighters.lookup, TestFences.registry).session({}, Runnable::run)
+        val session = CommonMarkRendering(TestHighlighters.lookup, AssetFences.registry).session({}, Runnable::run)
 
         fun page(markdown: String): List<String> {
             val page = Jsoup.parseBodyFragment(session.body(markdown, dir, "L")).body()
@@ -76,8 +76,8 @@ class CommonMarkRenderingTest {
         }
 
         assertEquals(MathAssets.all.map { it.resource }, page("\$x\$"))
-        assertEquals(MermaidAssets.all.map { it.resource }, page("```mermaid\nA\n```\n"))
-        assertEquals((MathAssets.all + MermaidAssets.all).map { it.resource }, page("\$x\$\n\n```mermaid\nA\n```\n"))
+        assertEquals(MermaidAssets.all.map { it.resource }, page("```diagram\nA\n```\n"))
+        assertEquals((MathAssets.all + MermaidAssets.all).map { it.resource }, page("\$x\$\n\n```diagram\nA\n```\n"))
         assertEquals(emptyList(), page("plain"))
     }
 }

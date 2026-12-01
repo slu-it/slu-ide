@@ -1,4 +1,4 @@
-package dev.sluide.previews.markdown
+package dev.sluide.editors.mermaid
 
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.mermaidrendering.MermaidPreview

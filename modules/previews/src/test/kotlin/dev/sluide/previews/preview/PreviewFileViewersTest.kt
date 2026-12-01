@@ -4,7 +4,6 @@ import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.bicep.BicepFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.workflow.WorkflowFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -25,18 +24,6 @@ class PreviewFileViewersTest {
 
     private fun binary(name: String) =
         dir.resolve(name).apply { writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x00, 0x01)) }
-
-    @Test
-    fun `Mermaid previews open their text files`() {
-        val names = listOf("flow.mmd", "Chart.MERMAID", "a.md", "flow.mmd.txt", "mermaid")
-        assertEquals(
-            listOf("flow.mmd", "Chart.MERMAID"),
-            names.filter {
-                MermaidFileViewer(TestHighlighters.registry).canOpen(text(it))
-            },
-        )
-        assertFalse(MermaidFileViewer(TestHighlighters.registry).canOpen(binary("broken.mmd")))
-    }
 
     @Test
     fun `Bicep files open with their resource graph, parameter files as code`() {

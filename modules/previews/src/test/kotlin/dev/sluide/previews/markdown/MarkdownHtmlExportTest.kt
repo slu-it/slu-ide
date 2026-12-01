@@ -1,11 +1,11 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.editors.mermaidrendering.DiagramDrawer
-import dev.sluide.editors.mermaidrendering.DrawnDiagram
 import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.preview.FakeFenceRenderer
+import dev.sluide.editors.preview.FenceRenderer
+import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.text
-import dev.sluide.previews.TestFences
+import dev.sluide.previews.AssetFenceRenderer
 import dev.sluide.previews.TestHighlighters
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -27,9 +27,8 @@ class MarkdownHtmlExportTest {
     private val fetched = mutableListOf<URI>()
     private val png = byteArrayOf(1, 2, 3)
 
-    /** What the fake typesetter and the fake Mermaid drawer were asked for. */
+    /** What the fake typesetter was asked for. */
     private val asked = mutableListOf<List<MathSource>>()
-    private val askedDiagrams = mutableListOf<List<String>>()
 
     /** Typesets `$tex` as `<b>tex</b>`, but not `nope`. */
     private val typesetter =
@@ -38,40 +37,18 @@ class MarkdownHtmlExportTest {
             math.map { if (it.tex == "nope") null else "<b class=\"katex\">${it.tex}</b>" }
         }
 
-    /**
-     * Draws a diagram as an SVG naming its theme, or as [EVIL_SVG] if it says `evil`; fails on one that says `bad`
-     * (Mermaid's error) or `slow` (timed out).
-     */
-    private val drawer =
-        DiagramDrawer { diagrams ->
-            askedDiagrams += diagrams
-            diagrams.map {
-                if ("bad" in it) {
-                    DrawnDiagram(null, null, "Parse error <here>")
-                } else if ("slow" in it) {
-                    DrawnDiagram(null, null, "Timed out", failed = true)
-                } else if ("evil" in it) {
-                    DrawnDiagram(EVIL_SVG, EVIL_SVG, null)
-                } else {
-                    DrawnDiagram(
-                        "<svg id=\"l\"><text>light</text></svg>",
-                        "<svg id=\"d\"><text>dark</text></svg>",
-                        null,
-                    )
-                }
-            }
-        }
-
-    private fun export(images: Map<String, FetchedImage> = emptyMap()) =
-        MarkdownHtmlExport(
-            TestHighlighters.lookup,
-            TestFences.with(drawer),
-            {
-                fetched += it
-                images[it.toString()]
-            },
-            typesetter,
-        )
+    private fun export(
+        images: Map<String, FetchedImage> = emptyMap(),
+        fences: List<FenceRenderer> = listOf(AssetFenceRenderer()),
+    ) = MarkdownHtmlExport(
+        TestHighlighters.lookup,
+        FenceRenderers(fences),
+        {
+            fetched += it
+            images[it.toString()]
+        },
+        typesetter,
+    )
 
     private fun page(
         text: String,
@@ -151,27 +128,20 @@ class MarkdownHtmlExportTest {
     }
 
     @Test
-    fun `math is typeset and diagrams are drawn in both variants`() {
-        val page = page("Inline \$x\$.\n\n```math\ny\n```\n\n```mermaid\ngraph TD; A-->B\n```\n")
-        // The diagrams are drawn by the Mermaid fences' session, apart from the math.
+    fun `math is typeset, and a fence beside it is left to its renderer`() {
+        val page = page("Inline \$x\$.\n\n```math\ny\n```\n\n```diagram\nA\n```\n")
         assertEquals(listOf("x" to false, "y" to true), asked.flatten().map { it.tex to it.display })
-        assertEquals(listOf("graph TD; A-->B\n"), askedDiagrams.flatten())
         val doc = Jsoup.parse(page.html)
         assertEquals(listOf("span", "div"), doc.select(".math-rendered").map { it.tagName() })
         assertEquals(listOf(false, true), doc.select(".math-rendered").map { it.hasClass("display") })
         assertEquals("x", doc.selectFirst("span.math-rendered > b.katex")?.text())
         assertTrue(doc.select(".math").isEmpty())
-        val diagram = doc.select("div.diagram").single()
-        assertEquals("light", diagram.selectFirst("> div.diagram-light > svg")?.text())
-        assertEquals("dark", diagram.selectFirst("> div.diagram-dark > svg")?.text())
-        assertFalse(diagram.hasAttr("data-line"))
-        assertTrue(doc.select("pre.mermaid").isEmpty())
         assertEquals(emptyList(), page.problems)
     }
 
     @Test
     fun `the page has no script but the theme script, references nothing and has no source offsets`() {
-        val html = page("Inline \$x\$ and `code`.\n\n```mermaid\ngraph TD; A-->B\n```\n").html
+        val html = page("Inline \$x\$ and `code`.\n\n```diagram\nA\n```\n").html
         val doc = Jsoup.parse(html)
         assertTrue(
             doc
@@ -182,44 +152,20 @@ class MarkdownHtmlExportTest {
         )
         assertTrue(doc.select("[src]:not(img), link").isEmpty())
         assertFalse(html.contains(MermaidAssets.LIBRARY.text().take(SAMPLE)))
+        assertTrue(html.contains(MermaidAssets.STYLE.text().take(SAMPLE)), "a fence's stylesheet is exported")
         assertFalse(html.contains(MathAssets.KATEX.text().take(SAMPLE)))
         assertFalse("data-o" in html, "the preview's text runs are not exported")
     }
 
     @Test
     fun `the page is small, apart from KaTeX's fonts with math`() {
-        val diagram = page("```mermaid\ngraph TD; A-->B\n```\n").html
+        val diagram = page("```diagram\nA\n```\n").html
         assertTrue(diagram.length < SMALL, "${diagram.length}")
         assertFalse(diagram.contains("KaTeX_Main"))
         assertFalse(diagram.contains(".plantuml-diagram"), "no stylesheet of fences it has none of")
-        val math = page("\$x\$\n\n```mermaid\ngraph TD; A-->B\n```\n").html
+        val math = page("\$x\$\n\n```diagram\nA\n```\n").html
         assertTrue(math.contains("KaTeX_Main"))
         assertTrue(math.length < SMALL + MathAssets.KATEX_STYLE.text().length, "${math.length}")
-    }
-
-    @Test
-    fun `a diagram that cannot be drawn shows its error and is reported`() {
-        val page = page("```mermaid\ngraph TD; A-->B\n```\n\n```mermaid\nbad\n```\n")
-        val doc = Jsoup.parse(page.html)
-        assertEquals(1, doc.select("div.diagram").size)
-        assertEquals("Parse error <here>", doc.select("pre.mermaid.error").single().text())
-        assertTrue("pre.mermaid.error::before" in doc.select("style").html(), "Mermaid's stylesheet")
-        assertTrue(doc.select("pre.mermaid.failed").isEmpty())
-        assertEquals(listOf("Diagram 2 could not be drawn: Parse error <here>"), page.problems)
-    }
-
-    @Test
-    fun `a diagram that failed for another reason than its syntax is marked`() {
-        val page = page("```mermaid\nslow\n```\n")
-        assertEquals(
-            "Timed out",
-            Jsoup
-                .parse(page.html)
-                .select("pre.mermaid.error.failed")
-                .single()
-                .text(),
-        )
-        assertEquals(listOf("Diagram 1 could not be drawn: Timed out"), page.problems)
     }
 
     @Test
@@ -241,15 +187,6 @@ class MarkdownHtmlExportTest {
     }
 
     @Test
-    fun `drawings are inserted as they are`() {
-        val page = page("```mermaid\nevil\n```\n")
-        assertTrue(page.html.contains("<div class=\"diagram-light\">$EVIL_SVG</div>"))
-        val doc = Jsoup.parse(page.html)
-        assertTrue(doc.select("img").isEmpty())
-        assertEquals(2, doc.select("div.diagram svg").size)
-    }
-
-    @Test
     fun `fences of a renderer are drawn by its session for the page, which reports their problems`() {
         val fake = FakeFenceRenderer()
 
@@ -263,9 +200,6 @@ class MarkdownHtmlExportTest {
     }
 
     private companion object {
-        /** An SVG whose style holds escaped markup, which would become an element if it were unescaped. */
-        const val EVIL_SVG = "<svg><style>a{content:\"&lt;img src=x onerror=alert(1)&gt;\"}</style></svg>"
-
         /** The largest page without math, in characters. */
         const val SMALL = 200_000
 

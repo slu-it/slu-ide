@@ -41,7 +41,6 @@ class LanguageHighlightersTest {
                 "jsonc" to CoreHighlighters.json,
                 "jsonl" to CoreHighlighters.json,
                 "dotenv" to CoreHighlighters.env,
-                "mmd" to MarkupLanguages.mermaid,
                 "bicepparam" to BicepHighlighter,
                 "bicep" to BicepHighlighter,
             )

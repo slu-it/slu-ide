@@ -1,11 +1,11 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.mermaid.MermaidFenceRenderer
 import dev.sluide.editors.plantuml.preview.PlantUmlFenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.MarkdownRendering
 import dev.sluide.ide.TestHighlighters
 import dev.sluide.previews.markdown.CommonMarkRendering
-import dev.sluide.previews.markdown.MermaidFenceRenderer
 
 /** The fence renderers of the app, for the viewers under test. */
 internal object TestFences {

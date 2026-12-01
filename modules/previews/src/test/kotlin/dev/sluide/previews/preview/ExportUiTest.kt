@@ -6,6 +6,8 @@ import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.preview.ExportControls
+import dev.sluide.editors.preview.FakeFenceRenderer
+import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.FileExport
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
@@ -62,11 +64,12 @@ class ExportUiTest {
         robot: FxRobot,
         name: String,
         text: String,
+        fences: FenceRenderers = TestFences.registry,
     ): PreviewFileView {
         val file = dir.resolve(name).apply { writeText(text) }
         val viewer =
             when (name.substringAfterLast('.')) {
-                "md" -> MarkdownFileViewer(TestHighlighters.registry, TestFences.registry)
+                "md" -> MarkdownFileViewer(TestHighlighters.registry, fences)
                 "svg" -> SvgFileViewer()
                 else -> error("no viewer for $name")
             }
@@ -176,21 +179,25 @@ class ExportUiTest {
     }
 
     @Test
-    fun `images that cannot be embedded and diagrams that cannot be drawn are reported`(robot: FxRobot) {
-        val view = open(robot, "notes.md", "![x](missing.png)\n\n```mermaid\nflowchart LR\n  A -->\n```\n")
+    fun `images that cannot be embedded and fences that cannot be drawn are reported`(robot: FxRobot) {
+        val view =
+            open(robot, "notes.md", "![x](missing.png)\n\n```fake\nA\n```\n", FakeFenceRenderer().registry())
         val report = exported(view).single()
         assertTrue(report.startsWith("Exported notes.html, with problems:\n"), report)
         assertTrue("Image not embedded: missing.png" in report, report)
-        assertTrue("Diagram 1 could not be drawn: " in report, report)
-        // Mermaid's message has several lines; each problem starts its own, once.
+        assertTrue("fake problem" in report, report)
+        // Each problem starts its own line, once.
         assertEquals(1, Regex("Image not embedded").findAll(report).count(), report)
-        assertEquals(1, Regex("could not be drawn").findAll(report).count(), report)
+        assertEquals(1, Regex("fake problem").findAll(report).count(), report)
         assertEquals(
-            listOf("Exported notes.html, with problems:", "Image not embedded: missing.png"),
-            report.lines().take(2),
+            listOf("Exported notes.html, with problems:", "Image not embedded: missing.png", "fake problem"),
+            report.lines().take(3),
         )
         assertTrue(dir.resolve("notes.html").exists())
-        assertNotNull(Jsoup.parse(dir.resolve("notes.html").readText()).selectFirst("pre.mermaid.error"))
+        assertEquals(
+            listOf("drawn A"),
+            Jsoup.parse(dir.resolve("notes.html").readText()).select("p.drawn").map { it.text() },
+        )
     }
 
     @Test

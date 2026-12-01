@@ -1,4 +1,4 @@
-package dev.sluide.fileviewers.highlight
+package dev.sluide.editors.mermaid
 
 import dev.sluide.editors.core.LanguageHighlighter
 import dev.sluide.editors.core.LanguageHighlighters
@@ -8,5 +8,5 @@ import org.springframework.stereotype.Component
 @Component
 internal class MermaidHighlighters : LanguageHighlighters {
     override fun languages(): List<LanguageHighlighter> =
-        listOf(LanguageHighlighter(setOf("mermaid", "mmd"), MarkupLanguages.mermaid))
+        listOf(LanguageHighlighter(setOf("mermaid", "mmd"), MermaidLanguages.mermaid))
 }

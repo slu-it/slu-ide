@@ -1,13 +1,12 @@
-package dev.sluide.fileviewers.highlight
+package dev.sluide.editors.mermaid
 
 import dev.sluide.editors.core.TokenStyle
 import dev.sluide.editors.core.highlight.Highlighted
-import dev.sluide.fileviewers.TestHighlighters
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MermaidHighlightingTest {
-    private fun mermaid(text: String) = Highlighted(text, MarkupLanguages.mermaid)
+    private fun mermaid(text: String) = Highlighted(text, MermaidLanguages.mermaid)
 
     private val flowchart =
         mermaid(
@@ -120,13 +119,6 @@ class MermaidHighlightingTest {
         val entities = mermaid("erDiagram\n    CUSTOMER ||--o{ ORDER : places\n    A }|..|{ B : x\n")
         entities.assertExactly(TokenStyle.OPERATOR, "||--o{")
         entities.assertExactly(TokenStyle.OPERATOR, "}|..|{")
-    }
-
-    @Test
-    fun `mermaid code fences use it`() {
-        val markdown = Highlighted("# Flow\n\n```mermaid\ngraph LR\n  A --> B\n```\n", TestHighlighters.of("markdown"))
-        markdown.assertExactly(TokenStyle.KEYWORD, "graph")
-        markdown.assertExactly(TokenStyle.OPERATOR, "-->")
     }
 
     @Test
