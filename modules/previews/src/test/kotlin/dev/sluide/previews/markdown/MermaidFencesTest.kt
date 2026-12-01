@@ -58,14 +58,14 @@ class MermaidFencesTest {
 
     @Test
     fun `for an export, a diagram without both variants shows that it was not drawn and is reported`() {
-        // Each variant comes in on its own from the export's page (`sluideExport.diagram`), and may be missing.
+        // Each diagram comes in on its own from the drawing page (`sluideOffscreen.emit`), with either variant missing.
         val drawn =
             listOf(
                 DrawnDiagram("<svg>l</svg>", null, null),
                 DrawnDiagram(null, "<svg>d</svg>", null),
                 DrawnDiagram(null, null, null),
             )
-        val session = MermaidFenceRenderer { _, _ -> ExportRendering(emptyList(), drawn) }.session({}, Runnable::run)
+        val session = MermaidFenceRenderer { drawn }.session({}, Runnable::run)
         val sources = listOf("a", "b", "c")
         val page =
             Jsoup

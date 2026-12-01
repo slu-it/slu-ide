@@ -102,10 +102,7 @@ internal class MarkdownHtmlExport(
     private fun typesetMath(body: Element): List<String> {
         val formulas = body.select(".math")
         val rendering =
-            renderer.render(
-                formulas.map { MathSource(it.wholeText(), it.hasClass("display")) },
-                emptyList(),
-            )
+            renderer.render(formulas.map { MathSource(it.wholeText(), it.hasClass("display")) })
         var untypeset = false
         formulas.zip(rendering.math).forEach { (formula, html) ->
             if (html == null) {

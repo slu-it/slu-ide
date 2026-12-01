@@ -28,34 +28,39 @@ class MarkdownHtmlExportTest {
     private val fetched = mutableListOf<URI>()
     private val png = byteArrayOf(1, 2, 3)
 
-    /** What the fake renderer was asked for. */
-    private val asked = mutableListOf<Pair<List<MathSource>, List<String>>>()
+    /** What the fake typesetter and the fake Mermaid drawer were asked for. */
+    private val asked = mutableListOf<List<MathSource>>()
+    private val askedDiagrams = mutableListOf<List<String>>()
+
+    /** Typesets `$tex` as `<b>tex</b>`, but not `nope`. */
+    private val renderer =
+        ExportRenderer { math ->
+            asked += math
+            ExportRendering(math.map { if (it.tex == "nope") null else "<b class=\"katex\">${it.tex}</b>" })
+        }
 
     /**
-     * Typesets `$tex` as `<b>tex</b>`, but not `nope`; draws a diagram as an SVG naming its theme, or as [EVIL_SVG] if
-     * it says `evil`; fails on one that says `bad` (Mermaid's error) or `slow` (timed out).
+     * Draws a diagram as an SVG naming its theme, or as [EVIL_SVG] if it says `evil`; fails on one that says `bad`
+     * (Mermaid's error) or `slow` (timed out).
      */
-    private val renderer =
-        ExportRenderer { math, diagrams ->
-            asked += math to diagrams
-            ExportRendering(
-                math.map { if (it.tex == "nope") null else "<b class=\"katex\">${it.tex}</b>" },
-                diagrams.map {
-                    if ("bad" in it) {
-                        DrawnDiagram(null, null, "Parse error <here>")
-                    } else if ("slow" in it) {
-                        DrawnDiagram(null, null, "Timed out", failed = true)
-                    } else if ("evil" in it) {
-                        DrawnDiagram(EVIL_SVG, EVIL_SVG, null)
-                    } else {
-                        DrawnDiagram(
-                            "<svg id=\"l\"><text>light</text></svg>",
-                            "<svg id=\"d\"><text>dark</text></svg>",
-                            null,
-                        )
-                    }
-                },
-            )
+    private val drawer =
+        DiagramDrawer { diagrams ->
+            askedDiagrams += diagrams
+            diagrams.map {
+                if ("bad" in it) {
+                    DrawnDiagram(null, null, "Parse error <here>")
+                } else if ("slow" in it) {
+                    DrawnDiagram(null, null, "Timed out", failed = true)
+                } else if ("evil" in it) {
+                    DrawnDiagram(EVIL_SVG, EVIL_SVG, null)
+                } else {
+                    DrawnDiagram(
+                        "<svg id=\"l\"><text>light</text></svg>",
+                        "<svg id=\"d\"><text>dark</text></svg>",
+                        null,
+                    )
+                }
+            }
         }
 
     /** What the fake PlantUML engine was asked for: each source with its first line. */
@@ -85,7 +90,7 @@ class MarkdownHtmlExportTest {
     private fun export(images: Map<String, FetchedImage> = emptyMap()) =
         MarkdownHtmlExport(
             TestHighlighters.lookup,
-            TestFences.with(renderer, plantUml),
+            TestFences.with(drawer, plantUml),
             {
                 fetched += it
                 images[it.toString()]
@@ -174,8 +179,8 @@ class MarkdownHtmlExportTest {
     fun `math is typeset and diagrams are drawn in both variants`() {
         val page = page("Inline \$x\$.\n\n```math\ny\n```\n\n```mermaid\ngraph TD; A-->B\n```\n")
         // The diagrams are drawn by the Mermaid fences' session, apart from the math.
-        assertEquals(listOf("x" to false, "y" to true), asked.flatMap { it.first }.map { it.tex to it.display })
-        assertEquals(listOf("graph TD; A-->B\n"), asked.flatMap { it.second })
+        assertEquals(listOf("x" to false, "y" to true), asked.flatten().map { it.tex to it.display })
+        assertEquals(listOf("graph TD; A-->B\n"), askedDiagrams.flatten())
         val doc = Jsoup.parse(page.html)
         assertEquals(listOf("span", "div"), doc.select(".math-rendered").map { it.tagName() })
         assertEquals(listOf(false, true), doc.select(".math-rendered").map { it.hasClass("display") })

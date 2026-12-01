@@ -13,31 +13,31 @@ import org.springframework.stereotype.Component
 /**
  * Draws the ` ```mermaid ` fences of Markdown pages with Mermaid (bundled in `markdown/vendor/mermaid`, `securityLevel:
  * 'strict'`): in the preview the page's script draws them (`sluide.renderDiagrams`, `mermaid.js`) from the source kept
- * in `data-source`, so that they can be drawn again in the other colour scheme; for an export [renderer] draws them in
+ * in `data-source`, so that they can be drawn again in the other colour scheme; for an export [drawer] draws them in
  * both themes. Spring uses the constructor without arguments; after PlantUML among the fence renderers.
  */
 @Component
 @Order(2)
 class MermaidFenceRenderer internal constructor(
-    private val renderer: ExportRenderer,
+    private val drawer: DiagramDrawer,
 ) : FenceRenderer {
     @Autowired
-    constructor() : this(WebViewExportRenderer())
+    constructor() : this(WebViewDiagramDrawer())
 
     override val languages = setOf("mermaid")
 
     override fun session(
         rerender: () -> Unit,
         runLater: (Runnable) -> Unit,
-    ): FenceSession = MermaidFences(renderer)
+    ): FenceSession = MermaidFences(drawer)
 }
 
 /**
  * The Mermaid fences of a page: each a `pre.mermaid` with its source as text and in `data-source`, which the page's
- * script draws; an export draws them with [renderer] instead ([drawAll]).
+ * script draws; an export draws them with [drawer] instead ([drawAll]).
  */
 internal class MermaidFences(
-    private val renderer: ExportRenderer,
+    private val drawer: DiagramDrawer,
 ) : FenceSession {
     override fun placeholder(block: FenceBlock): String =
         Element("pre")
@@ -53,13 +53,13 @@ internal class MermaidFences(
     override fun assets(): List<PageAsset> = MermaidAssets.all
 
     /**
-     * Replaces the diagrams in [page] by their drawings as [renderer] gives them (Mermaid's sanitised SVG in both themes,
+     * Replaces the diagrams in [page] by their drawings as [drawer] gives them (Mermaid's sanitised SVG in both themes,
      * as the preview inserts them); a diagram that could not be drawn shows its error. Returns the problems for the user.
      */
     override fun drawAll(page: Element): List<String> {
         val diagrams = page.select("pre.mermaid")
-        val rendering = renderer.render(emptyList(), diagrams.map { it.attr("data-source") })
-        return diagrams.zip(rendering.diagrams).mapIndexedNotNull { i, (diagram, drawn) ->
+        val drawings = drawer.draw(diagrams.map { it.attr("data-source") })
+        return diagrams.zip(drawings).mapIndexedNotNull { i, (diagram, drawn) ->
             val (light, dark) = drawn.light to drawn.dark
             if (drawn.error == null && light != null && dark != null) {
                 val replacement = Element("div").addClass("diagram")

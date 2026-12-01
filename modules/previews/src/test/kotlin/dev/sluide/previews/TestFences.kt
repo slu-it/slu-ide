@@ -8,9 +8,9 @@ import dev.sluide.editors.preview.MarkdownSession
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.markdown.CommonMarkRendering
 import dev.sluide.previews.markdown.CommonMarkSession
-import dev.sluide.previews.markdown.ExportRenderer
+import dev.sluide.previews.markdown.DiagramDrawer
 import dev.sluide.previews.markdown.MermaidFenceRenderer
-import dev.sluide.previews.markdown.WebViewExportRenderer
+import dev.sluide.previews.markdown.WebViewDiagramDrawer
 import dev.sluide.previews.plantuml.PlantUmlFenceRenderer
 import dev.sluide.previews.plantuml.PlantUmlFences
 import java.util.concurrent.CompletableFuture
@@ -22,7 +22,7 @@ internal object TestFences {
 
     /** With PlantUML drawn by [plantUml], and Mermaid for an export by [mermaid]. */
     fun with(
-        mermaid: ExportRenderer = WebViewExportRenderer(),
+        mermaid: DiagramDrawer = WebViewDiagramDrawer(),
         plantUml: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
     ) = FenceRenderers(listOf(PlantUmlFenceRenderer(plantUml), MermaidFenceRenderer(mermaid)))
 
