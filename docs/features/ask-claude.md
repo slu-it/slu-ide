@@ -22,8 +22,8 @@ Ask Claude puts a prompt about the code in an editor into a Claude Code session 
 - **One or more:** a dialog "Ask Claude" asks "Which session should explain this?" and lists the sessions, then
   "New Session (Claude Code)" (or "(Environment)" when the folder has `sbxenv.yaml`; shown with the reason and not
   choosable when a new session cannot start). The session used last is preselected while it runs, else the newest.
-  Ask (or Enter, or a double-click) sends; Cancel or closing the dialog does nothing. A session whose tab closes while
-  the dialog is open gets nothing.
+  Ask (or Enter, or a double-click) sends; Cancel or closing the dialog does nothing. A session that ends or whose tab
+  closes while the dialog is open gets nothing.
 
 ## Sending
 - At the click, the chosen tab is selected and its terminal gets the focus. If Claude Code sits at its input box, the
@@ -49,7 +49,8 @@ Fixed wording; paths relative to the project folder; lines and columns 1-based:
 
 ## Structure
 `AskClaude` (constructed by `WindowTools` with its collaborators; `editorExtension`), `AskClaudeExtension` (menu),
-`AskClaudeDialogs`/`FxAskClaudeDialogs`/`SessionChooser` (chooser), `SandboxSessions` (the sessions seam over
+`AskClaude.sessionPicker` (a replaceable `SessionPicker` answering a `SessionChoice`; by default
+`FxAskClaudeDialogs` with its `SessionChooser` dialog), `SandboxSessions` (the sessions seam over
 `DockerSandbox`), `explainSource` and `ExplainPrompt` (prompt), `claudeState`
 (readiness), `PromptDelivery` (waiting and pasting), `DockerSandbox.sessions` (`SessionTabs`).
 
