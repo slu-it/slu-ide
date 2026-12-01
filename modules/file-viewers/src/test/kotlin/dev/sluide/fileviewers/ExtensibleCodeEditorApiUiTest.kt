@@ -3,6 +3,7 @@ package dev.sluide.fileviewers
 import dev.sluide.fileviewers.code.CodeView
 import dev.sluide.fileviewers.code.Gutter
 import dev.sluide.fileviewers.languages.PythonFileViewer
+import dev.sluide.testsupport.LogCapture
 import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.TextPosition
 import javafx.event.Event
@@ -19,6 +20,7 @@ import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
+import javafx.util.Subscription
 import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -120,20 +122,30 @@ class ExtensibleCodeEditorApiUiTest {
         val file = file("notes.txt", "one\n")
         val view = WaitForAsyncUtils.asyncFx<CodeView> { DefaultTextFileViewer().open(file) as CodeView }.get()
         var hostSeen: FileViewHost? = null
+        var propertySeen: FileViewHost? = null
         val extensions =
             CodeEditorExtensions().apply {
                 add { editor ->
                     hostSeen = editor.host
+                    propertySeen = editor.hostProperty.value
                     null
                 }
             }
         val host = host(extensions)
         assertFalse(view.extensible.host.openFile(file), "before it is extended: a host that opens nothing")
+        assertFalse(
+            view.extensible.hostProperty.value
+                .openFile(file),
+        )
+        val hosts = mutableListOf<FileViewHost>()
+        robot.interact { view.extensible.hostProperty.addListener { _, _, extendedWith -> hosts += extendedWith } }
         robot.interact {
             container.children.setAll(view.node)
             view.host = host
         }
         assertSame(host, hostSeen, "known while extending")
+        assertSame(host, propertySeen)
+        assertEquals(listOf<FileViewHost>(host), hosts)
         val editor = view.extensible
         val changes = mutableListOf<TextChange>()
         val mismatches = mutableListOf<TextChange>()
@@ -168,8 +180,21 @@ class ExtensibleCodeEditorApiUiTest {
         assertEquals(TextChange(0, "", "zero "), changes.last(), "a reload: only what differs")
         robot.interact { view.replaceText("zero one two\n") }
         val before = changes.size
-        robot.interact { assertTrue(editor.applyEdits(listOf(OffsetEdit(9, 12, "2"), OffsetEdit(0, 4, "0")))) }
+        val batches = mutableListOf<String>()
+        val failing = WaitForAsyncUtils.asyncFx<Subscription> { editor.onTextChanged { error("broken") } }.get()
+        val batched = WaitForAsyncUtils.asyncFx<Subscription> { editor.onTextChanged { batches += editor.text } }.get()
+        val logged =
+            LogCapture("dev.sluide.fileviewers.code.TextChanges").use { log ->
+                robot.interact { assertTrue(editor.applyEdits(listOf(OffsetEdit(9, 12, "2"), OffsetEdit(0, 4, "0")))) }
+                log.lines.map { (_, message) -> message }
+            }
         assertEquals(2, changes.size - before, "one change per edit")
+        assertEquals(listOf("0 one 2\n"), batches, "onTextChanged: once for changes made together, after all")
+        assertEquals(listOf("A listener of a code editor's text changes failed"), logged, "the one that failed")
+        robot.interact {
+            failing.unsubscribe()
+            batched.unsubscribe()
+        }
         robot.interact { view.area.undo() }
 
         assertEquals("zero one two\n", view.area.text)
@@ -180,6 +205,29 @@ class ExtensibleCodeEditorApiUiTest {
         val closed = changes.size
         robot.interact { view.area.insertText(0, "y") }
         assertEquals(closed, changes.size, "closed")
+    }
+
+    @Test
+    fun `the host property follows the view's host until a window's extensions extend the editor`(robot: FxRobot) {
+        val file = file("notes.txt", "one\n")
+        val view = WaitForAsyncUtils.asyncFx<CodeView> { DefaultTextFileViewer().open(file) as CodeView }.get()
+        val plain =
+            object : FileViewHost {
+                override fun openFile(file: Path) = true
+
+                override fun openWebPage(uri: URI) {}
+            }
+        val extending = host(CodeEditorExtensions())
+
+        robot.interact { view.host = plain }
+        assertSame(plain, view.extensible.hostProperty.value, "a window without editor extensions")
+        assertSame(plain, view.extensible.host)
+        robot.interact { view.host = extending }
+        assertSame(extending, view.extensible.hostProperty.value)
+        robot.interact { view.host = plain }
+        assertSame(extending, view.extensible.hostProperty.value, "extended: later hosts change nothing")
+        robot.interact { view.host = null }
+        assertSame(extending, view.extensible.hostProperty.value, "nor does none")
     }
 
     @Test
@@ -452,18 +500,25 @@ class ExtensibleCodeEditorApiUiTest {
         assertEquals(listOf(false), focus, "the find bar's query has the focus")
         robot.interact { view.focusText() }
         assertEquals(listOf(false, true), focus)
+        robot.interact { container.children.clear() }
+        assertEquals(listOf(false, true, false), focus, "out of the scene")
+        assertEquals(false, editor.textFocusOwnerProperty.value)
     }
 
     @Test
-    fun `an extension sees the editor dirty and is told after each save`(robot: FxRobot) {
+    fun `an extension sees the editor dirty and the saved text and is told after each save`(robot: FxRobot) {
         val (view, editor) = plain(robot, "one\n")
         var saves = 0
         val handle = WaitForAsyncUtils.asyncFx<AutoCloseable> { editor.onSaved { saves++ } }.get()
+        val saved = mutableListOf<String>()
+        robot.interact { editor.savedTextProperty.addListener { _, _, text -> saved += text } }
         robot.interact { view.area.insertText(0, "x") }
         assertTrue(editor.dirty.get())
+        assertEquals("one\n", editor.savedTextProperty.value)
 
         robot.interact { view.save() }
 
+        assertEquals(listOf("xone\n"), saved)
         assertEquals(1, saves)
         assertFalse(editor.dirty.get())
         robot.interact {

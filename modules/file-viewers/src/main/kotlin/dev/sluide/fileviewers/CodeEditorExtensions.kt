@@ -122,7 +122,11 @@ interface ExtensibleCodeEditor : GutterColumns {
      */
     val textFocusOwnerProperty: ObservableValue<Boolean> get() = ConstantValue(false)
 
-    /** Calls [action] on every change of the text (an edit, a reload), without building it. Unsubscribing stops it. */
+    /**
+     * Calls [action] after every change of the text (an edit, a reload), without building it; once for changes made
+     * together (Replace All, [applyEdits], undoing them), after all of them are applied and the [overlay] layers and the
+     * [onTextChange] listeners took them. Unsubscribing stops it.
+     */
     fun onTextChanged(action: () -> Unit): Subscription = Subscription.EMPTY
 
     /**
@@ -206,9 +210,17 @@ interface ExtensibleCodeEditor : GutterColumns {
     /**
      * The host the editor was extended with (extensions attach only with one), e.g. to open another file at a
      * position ([FileViewHost.openFile]), read or edit other tabs' texts or look up a window service. Before the
-     * editor is extended, and by default, a host that opens nothing.
+     * editor is extended, the host its view got last, also of a window without [CodeEditorExtensions]; before any, and
+     * by default, a host that opens nothing.
      */
     val host: FileViewHost get() = NoHost
+
+    /**
+     * [host] as it changes: the no-host default until the view gets a host, then the view's host (set before the
+     * window's extensions run), fixed once the editor is extended. A viewer's `CodeFileViewer.extend` runs before the
+     * editor has a host and follows this to reach the window's services. By default [host], unchanging.
+     */
+    val hostProperty: ObservableValue<FileViewHost> get() = ConstantValue(host)
 
     /**
      * Calls [listener] with every change of the text, once per change, in order, synchronously on the FX thread, from
@@ -299,6 +311,13 @@ interface ExtensibleCodeEditor : GutterColumns {
 
     /** Whether the editor has unsaved changes. */
     val dirty: ObservableBooleanValue get() = ReadOnlyBooleanWrapper(false).readOnlyProperty
+
+    /**
+     * The file's text as last read or saved, `\n` line breaks, without unsaved changes, as it changes: when the file is
+     * saved or read again, or the user keeps the unsaved text over the file's new one, which then counts as saved. By
+     * default [text], unchanging.
+     */
+    val savedTextProperty: ObservableValue<String> get() = ConstantValue(text)
 
     /** Calls [listener] after each successful save of the editor's file; closing the handle stops it. */
     fun onSaved(listener: () -> Unit): AutoCloseable = AutoCloseable {}

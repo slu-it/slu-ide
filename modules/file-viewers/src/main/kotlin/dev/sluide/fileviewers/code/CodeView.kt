@@ -122,7 +122,7 @@ internal class CodeView(
 
     /** What features of the window see of the view and add to it (ADR 0108), from the first [host] that has them. */
     val extensible = ExtensibleCodeView(this, area, initialFile, additions, jumpScroll, highlighter == null)
-    private val extensions = CodeViewExtensions(extensible, content.confidential, extensible::attached)
+    private val extensions = CodeViewExtensions(extensible, content.confidential) { extensible.attached() }
     private val contextMenu = EditorContextMenu(area, extensible::contextMenuItems, listOf(softWrap.menuItem))
 
     /**
@@ -133,6 +133,7 @@ internal class CodeView(
         set(value) {
             field = value
             softWrap.attach(value)
+            if (value != null) extensible.hosted(value)
             extensions.attach(value)
         }
 

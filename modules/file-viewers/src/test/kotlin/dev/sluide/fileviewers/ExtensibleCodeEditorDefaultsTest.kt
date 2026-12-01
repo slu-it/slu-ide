@@ -55,6 +55,12 @@ class ExtensibleCodeEditorDefaultsTest {
     }
 
     @Test
+    fun `the host opens nothing and the saved text is the text`() {
+        assertFalse(editor.hostProperty.value.openFile(Path.of("b.json")))
+        assertEquals("{}", editor.savedTextProperty.value)
+    }
+
+    @Test
     fun `trailing toolbar items are added as the others`() {
         val item = Region()
 

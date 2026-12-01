@@ -54,7 +54,9 @@ internal class ExtensibleCodeView(
     private val fileWrapper = ReadOnlyObjectWrapper(initialFile)
     private val menuItems = mutableListOf<(EditorMenuTarget) -> List<MenuItem>>()
     private val savedListeners = mutableListOf<() -> Unit>()
-    private var attachedHost: FileViewHost? = null
+
+    /** The view's last host until it was extended, then the host it was extended with; the no-host default first. */
+    private val attachedHost = ReadOnlyObjectWrapper(super.host)
 
     /** The cursor over the text once an extension set one; bound, so that the area's stylesheet cannot reset it. */
     private val textCursor = SimpleObjectProperty(Cursor.TEXT)
@@ -91,9 +93,17 @@ internal class ExtensibleCodeView(
     /** The view shows [to] now. */
     fun moved(to: Path) = fileWrapper.set(to)
 
-    /** The view was extended with the extensions of [host]'s window. */
-    fun attached(host: FileViewHost) {
-        attachedHost = host
+    /** Whether the view was extended with a window's extensions, which fixes its [host]. */
+    private var extended = false
+
+    /** The view got [host]; it is the editor's [host] unless the editor was extended before. */
+    fun hosted(host: FileViewHost) {
+        if (!extended) attachedHost.set(host)
+    }
+
+    /** The view was extended with the extensions of a window, whose host it [hosted] last. */
+    fun attached() {
+        extended = true
     }
 
     /** The view's file was saved. */
@@ -153,8 +163,8 @@ internal class ExtensibleCodeView(
             .orElse(false)
 
     override fun onTextChanged(action: () -> Unit): Subscription {
-        val changes = area.plainTextChanges().subscribe { action() }
-        return Subscription { changes.unsubscribe() }
+        val handle = additions.textChanges.addBatch(action)
+        return Subscription { handle.close() }
     }
 
     override fun addToolbarItems(nodes: List<Node>): AutoCloseable = additions.toolbar.add(nodes)
@@ -203,7 +213,9 @@ internal class ExtensibleCodeView(
 
     override fun addActivity(activity: ObservableValue<ViewActivity>): Subscription = additions.activities.add(activity)
 
-    override val host: FileViewHost get() = attachedHost ?: super.host
+    override val host: FileViewHost get() = attachedHost.get()
+
+    override val hostProperty: ObservableValue<FileViewHost> = attachedHost.readOnlyProperty
 
     override fun onTextChange(listener: (TextChange) -> Unit): AutoCloseable = additions.textChanges.add(listener)
 
@@ -288,6 +300,8 @@ internal class ExtensibleCodeView(
     override val indentStyle: IndentStyle get() = view.indentStyle
 
     override val dirty: ObservableBooleanValue get() = view.dirty
+
+    override val savedTextProperty: ObservableValue<String> get() = view.savedTextProperty
 
     override fun onSaved(listener: () -> Unit): AutoCloseable {
         // A wrapper of its own, so that the same listener added twice is removed once per handle.
