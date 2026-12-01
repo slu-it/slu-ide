@@ -1,4 +1,4 @@
-package dev.sluide.java
+package dev.sluide.javacommon
 
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.application.Platform

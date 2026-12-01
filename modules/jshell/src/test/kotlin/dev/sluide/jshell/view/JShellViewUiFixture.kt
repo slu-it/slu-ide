@@ -4,8 +4,8 @@ import dev.sluide.editors.core.CodeEditor
 import dev.sluide.editors.core.CodeEditors
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.FakeAgent
 import dev.sluide.jshell.JShellJdks
 import dev.sluide.jshell.JShellSession

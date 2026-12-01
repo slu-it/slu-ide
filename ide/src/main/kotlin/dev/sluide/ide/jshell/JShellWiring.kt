@@ -6,10 +6,10 @@ import dev.sluide.ide.ProjectService
 import dev.sluide.ide.WINDOW_SCOPE
 import dev.sluide.ide.isMac
 import dev.sluide.ide.scratches.WindowScratches
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.JavaProjectSettings
-import dev.sluide.java.Jdk
-import dev.sluide.java.Jdks
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.JavaProjectSettings
+import dev.sluide.javacommon.Jdk
+import dev.sluide.javacommon.Jdks
 import dev.sluide.jshell.JShellEditorExtensions
 import dev.sluide.jshell.JShellFileView
 import dev.sluide.jshell.JShellJdks

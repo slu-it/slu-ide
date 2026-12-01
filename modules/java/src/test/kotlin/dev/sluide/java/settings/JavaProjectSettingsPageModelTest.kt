@@ -1,7 +1,7 @@
 package dev.sluide.java.settings
 
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.JavaProjectSettings
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.testJavaProjectSettings
 import dev.sluide.projectdata.ProjectDataStore
 import org.junit.jupiter.api.io.TempDir
 import java.io.IOException
@@ -25,7 +25,7 @@ class JavaProjectSettingsPageModelTest {
     private val project: Path by lazy { Files.createDirectories(dir.resolve("work/app")) }
     private val userHome: Path by lazy { Files.createDirectories(dir.resolve("home")) }
     private val store by lazy { ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList()) }
-    private val settings by lazy { JavaProjectSettings(store) { it.run() } }
+    private val settings by lazy { testJavaProjectSettings(store) }
     private val ioQueue = ArrayDeque<Runnable>()
     private val fxQueue = ArrayDeque<Runnable>()
     private var loginShell: String? = ""

@@ -1,9 +1,9 @@
 package dev.sluide.java.settings
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.JavaProjectSettings
 import dev.sluide.java.JdtlsSpec
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.JavaProjectSettings
 import dev.sluide.settings.ProjectSettingsPage
 import javafx.application.Platform
 import javafx.scene.Node

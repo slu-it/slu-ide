@@ -1,6 +1,6 @@
 package dev.sluide.jshell
 
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.engine.ProcessAgentLauncher
 import java.io.InputStream
 import java.io.OutputStream

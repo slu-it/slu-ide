@@ -90,9 +90,9 @@ import dev.sluide.ide.speech.NoSpeechEngine
 import dev.sluide.ide.translation.NoLanguageDetector
 import dev.sluide.ide.translation.NoTranslationEngine
 import dev.sluide.ide.translation.noModelInstaller
-import dev.sluide.java.JavaProjectSettings
-import dev.sluide.java.Jdk
 import dev.sluide.java.OutputIgnoreChecks
+import dev.sluide.javacommon.JavaProjectSettings
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.AgentProcess
 import dev.sluide.jshell.JShellFileViewer
 import dev.sluide.jshell.JShellSession

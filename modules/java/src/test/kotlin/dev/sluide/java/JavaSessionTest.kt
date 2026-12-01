@@ -1,6 +1,7 @@
 package dev.sluide.java
 
 import com.google.gson.JsonParser
+import dev.sluide.javacommon.testJavaProjectSettings
 import dev.sluide.languageservers.LspUris
 import dev.sluide.projectdata.ProjectDataStore
 import org.junit.jupiter.api.AfterEach
@@ -31,9 +32,7 @@ class JavaSessionTest {
     private val worker = InlineExecutor()
     private val scheduler: ScheduledExecutorService = Executors.newScheduledThreadPool(1)
     private val projectSettings by lazy {
-        JavaProjectSettings(ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())) {
-            it.run()
-        }
+        testJavaProjectSettings(ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList()))
     }
     private val lombokJar: Path by lazy { dir.resolve("lombok.jar") }
     private var jarAvailable = true

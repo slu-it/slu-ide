@@ -1,7 +1,7 @@
 package dev.sluide.jshell
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.engine.ProtocolReader
 import dev.sluide.jshell.engine.StderrTail
 import tools.jackson.databind.JsonNode

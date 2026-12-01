@@ -1,6 +1,8 @@
 package dev.sluide.java
 
 import com.google.gson.JsonParser
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.testJavaProjectSettings
 import dev.sluide.languageservers.SessionAccess
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.ProjectSettingsOpeners
@@ -20,9 +22,7 @@ internal abstract class JdtlsSpecFixture {
     protected val fakes by lazy { JdtlsFakes(dir) }
     protected val installer by lazy { fakes.installer() }
     protected val projectSettings by lazy {
-        JavaProjectSettings(ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())) {
-            it.run()
-        }
+        testJavaProjectSettings(ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList()))
     }
     protected val use by lazy { JavaWorkspaceUse { it.run() } }
 

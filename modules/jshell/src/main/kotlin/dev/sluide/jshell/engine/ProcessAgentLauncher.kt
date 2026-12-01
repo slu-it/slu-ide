@@ -1,7 +1,7 @@
 package dev.sluide.jshell.engine
 
 import dev.sluide.childprocesses.ChildProcessLabels
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.AgentLauncher
 import dev.sluide.jshell.AgentProcess
 import java.io.File

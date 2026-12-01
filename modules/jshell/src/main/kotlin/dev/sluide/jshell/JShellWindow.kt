@@ -1,6 +1,6 @@
 package dev.sluide.jshell
 
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 

@@ -1,6 +1,6 @@
 package dev.sluide.jshell.view
 
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.Completions
 import dev.sluide.jshell.EvalEvent
 import dev.sluide.jshell.JShellJdk

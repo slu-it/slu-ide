@@ -17,9 +17,9 @@ javafx {
 }
 
 dependencies {
-    // Deliberate module API dependency: JShellSession.start takes the Jdk of the Java family's Jdks, and JShellJdks
-    // resolves the project's JDK with JavaHomes and Jdks.hasJShell (ADR 0179, ADR 0191).
-    api(project(":modules:java"))
+    // Deliberate module API dependency: JShellSession.start takes the Jdk of java-common, and JShellJdks resolves the
+    // project's JDK with JavaHomes and Jdks.hasJShell (ADR 0179, ADR 0191, ADR 0203).
+    api(project(":modules:java-common"))
     // Deliberate module API dependency: JShellJdks keeps a file's chosen JDK in its project data (field `jshell`) and
     // takes the ProjectDataStore (ADR 0090, ADR 0191).
     api(project(":modules:project-data"))

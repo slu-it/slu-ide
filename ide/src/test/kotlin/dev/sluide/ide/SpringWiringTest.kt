@@ -111,13 +111,13 @@ import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
-import dev.sluide.java.JavaProjectSettings
 import dev.sluide.java.JdtlsSpec
 import dev.sluide.java.JdtlsUpdates
 import dev.sluide.java.OutputIgnoreChecks
 import dev.sluide.java.settings.JavaProjectSettingsPage
 import dev.sluide.java.settings.JavaSettingsPage
 import dev.sluide.java.trust.MavenTrustCheck
+import dev.sluide.javacommon.JavaProjectSettings
 import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.MediaFileViewer

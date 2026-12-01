@@ -1,6 +1,8 @@
 package dev.sluide.java
 
 import com.google.gson.JsonElement
+import dev.sluide.javacommon.JavaProjectSettings
+import dev.sluide.javacommon.ProjectJdk
 import dev.sluide.languageservers.LspUris
 import dev.sluide.languageservers.SessionAccess
 import dev.sluide.languageservers.SessionExtension

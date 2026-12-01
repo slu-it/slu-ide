@@ -20,7 +20,7 @@ import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
 import dev.sluide.ide.github.WindowWorkflowSources
-import dev.sluide.java.JdkSource
+import dev.sluide.javacommon.JdkSource
 import dev.sluide.jshell.JShellWindow
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog

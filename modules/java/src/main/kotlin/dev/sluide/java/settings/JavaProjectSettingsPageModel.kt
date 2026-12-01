@@ -1,11 +1,11 @@
 package dev.sluide.java.settings
 
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.JavaProjectSettings
-import dev.sluide.java.Jdk
-import dev.sluide.java.JdkSource
-import dev.sluide.java.Jdks
-import dev.sluide.java.ProjectJdk
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.JavaProjectSettings
+import dev.sluide.javacommon.Jdk
+import dev.sluide.javacommon.JdkSource
+import dev.sluide.javacommon.Jdks
+import dev.sluide.javacommon.ProjectJdk
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper

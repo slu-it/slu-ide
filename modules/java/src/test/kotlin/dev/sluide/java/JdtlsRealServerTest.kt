@@ -1,6 +1,8 @@
 package dev.sluide.java
 
 import dev.sluide.filewatcher.FileWatcher
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.testJavaProjectSettings
 import dev.sluide.languageservers.LanguageServers
 import dev.sluide.languageservers.LspUris
 import dev.sluide.languageservers.ProblemAction
@@ -320,11 +322,9 @@ class JdtlsRealServerTest {
             JdtlsSpec(
                 fakes.installer(),
                 fakes.settings,
-                JavaProjectSettings(
+                testJavaProjectSettings(
                     ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList()),
-                ) {
-                    it.run()
-                },
+                ),
                 JavaWorkspaceUse { it.run() },
                 JavaHomes({ _, _ -> null }, emptyMap(), Path.of(System.getProperty("java.home"))),
                 JavaWorkspaces(dir.resolve("workspaces")),

@@ -1,7 +1,7 @@
 package dev.sluide.jshell.view
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.EvalEvent
 import dev.sluide.jshell.FakeAgent
 import dev.sluide.jshell.JShellJdk

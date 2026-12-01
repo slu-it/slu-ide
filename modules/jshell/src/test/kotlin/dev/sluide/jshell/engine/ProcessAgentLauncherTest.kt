@@ -2,7 +2,7 @@ package dev.sluide.jshell.engine
 
 import dev.sluide.childprocesses.ChildProcessLabel
 import dev.sluide.childprocesses.ChildProcessLabels
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path

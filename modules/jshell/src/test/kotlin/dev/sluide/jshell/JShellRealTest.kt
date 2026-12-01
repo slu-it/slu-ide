@@ -1,7 +1,7 @@
 package dev.sluide.jshell
 
-import dev.sluide.java.Jdk
-import dev.sluide.java.Jdks
+import dev.sluide.javacommon.Jdk
+import dev.sluide.javacommon.Jdks
 import dev.sluide.jshell.EvalEvent.Finished
 import dev.sluide.jshell.EvalEvent.SnippetStarted
 import dev.sluide.jshell.EvalEvent.Stopped

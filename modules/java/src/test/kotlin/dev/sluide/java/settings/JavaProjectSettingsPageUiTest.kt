@@ -1,8 +1,8 @@
 package dev.sluide.java.settings
 
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.JavaProjectSettings
 import dev.sluide.java.awaitCondition
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.testJavaProjectSettings
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.scene.Scene
 import javafx.scene.control.Alert
@@ -47,9 +47,7 @@ class JavaProjectSettingsPageUiTest {
     private val project: Path by lazy { Files.createDirectories(dir.resolve("work/app")) }
     private val thoreau: Path by lazy { jdk(dir.resolve("thoreau-jdk"), "25.0.1") }
     private val settings by lazy {
-        JavaProjectSettings(ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())) {
-            it.run()
-        }
+        testJavaProjectSettings(ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList()))
     }
     private val page by lazy {
         JavaProjectSettingsPage(

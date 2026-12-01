@@ -2,6 +2,9 @@ package dev.sluide.java
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.java.trust.MavenTrustCheck
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.JavaProjectSettings
+import dev.sluide.javacommon.ProjectJdk
 import dev.sluide.languageservers.EnvironmentProblem
 import dev.sluide.languageservers.LanguageServerSpec
 import dev.sluide.languageservers.LibraryDocument

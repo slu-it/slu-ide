@@ -1,4 +1,4 @@
-package dev.sluide.java
+package dev.sluide.javacommon
 
 import dev.sluide.loginshell.loginShellPrints
 import java.io.IOException

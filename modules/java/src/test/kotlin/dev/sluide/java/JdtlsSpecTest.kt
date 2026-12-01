@@ -1,5 +1,6 @@
 package dev.sluide.java
 
+import dev.sluide.javacommon.Jdk
 import dev.sluide.languageservers.EnvironmentProblem
 import dev.sluide.languageservers.LspUris
 import dev.sluide.languageservers.ProblemAction

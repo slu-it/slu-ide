@@ -1,7 +1,7 @@
 package dev.sluide.jshell
 
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.Jdk
 import dev.sluide.projectdata.ProjectDataStore
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

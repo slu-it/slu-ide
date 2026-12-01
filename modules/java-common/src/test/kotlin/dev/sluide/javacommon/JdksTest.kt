@@ -1,4 +1,4 @@
-package dev.sluide.java
+package dev.sluide.javacommon
 
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest

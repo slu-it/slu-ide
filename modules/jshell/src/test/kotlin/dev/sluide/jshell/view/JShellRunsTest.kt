@@ -1,6 +1,6 @@
 package dev.sluide.jshell.view
 
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import dev.sluide.jshell.FakeAgent
 import dev.sluide.jshell.JShellJdk
 import dev.sluide.jshell.JShellStartException

@@ -27,15 +27,12 @@ dependencies {
     // (ADR 0008, ADR 0067); JavaProjectSettingsPage is a ProjectSettingsPage and JdtlsSpec opens it through
     // ProjectSettingsOpeners.
     implementation(project(":modules:settings"))
-    // Deliberate module API dependency: JavaProjectSettings keeps the project's JDK in its project data; its public
-    // constructor takes the ProjectDataStore (ADR 0090, ADR 0179).
-    api(project(":modules:project-data"))
+    // Deliberate module API dependency: JdtlsSpec and JavaSession take the JavaProjectSettings, ProjectJdk and
+    // JavaHomes of java-common (ADR 0179, ADR 0203).
+    api(project(":modules:java-common"))
     // Deliberate module dependency: the library classes jdtls returns are cached below LibraryCode.JAVA_CLASSES_ROOT
     // (ADR 0150, ADR 0179).
     implementation(project(":modules:library-code"))
-    // Deliberate module dependency: the project JDK is JAVA_HOME of the user's login shell (loginShellPrints,
-    // ADR 0087, ADR 0179).
-    implementation(project(":modules:login-shell"))
     // Deliberate module dependency: the workspace listing and deleting of the settings page and the session's threads run on
     // logged NamedThreads, and JdtlsInstaller runs on BackgroundTasks (ADR 0060).
     implementation(project(":modules:background-tasks"))
@@ -44,6 +41,7 @@ dependencies {
     implementation(libs.spring.context)
 
     testImplementation(testFixtures(project(":modules:server-tools")))
+    testImplementation(testFixtures(project(":modules:java-common")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }

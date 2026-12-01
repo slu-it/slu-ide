@@ -1,6 +1,6 @@
 package dev.sluide.jshell
 
-import dev.sluide.java.Jdk
+import dev.sluide.javacommon.Jdk
 import java.nio.file.Path
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit

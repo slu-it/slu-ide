@@ -1,8 +1,8 @@
 package dev.sluide.jshell
 
-import dev.sluide.java.JavaHomes
-import dev.sluide.java.Jdk
-import dev.sluide.java.Jdks
+import dev.sluide.javacommon.JavaHomes
+import dev.sluide.javacommon.Jdk
+import dev.sluide.javacommon.Jdks
 import dev.sluide.projectdata.ProjectDataStore
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
