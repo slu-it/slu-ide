@@ -93,8 +93,9 @@ rule (`java-common` is `dev.sluide.javacommon`). Resource paths follow the packa
   menu items call module APIs.
 - The `.env` and `.gitignore` editors are rewritten onto the public editor API (`CodeFileViewer.extend`,
   `ExtensibleCodeEditor`), not on `CodeView` internals; the API gets the few hooks they need.
-- Tests that need every viewer (all-viewers scan, viewer ranking and selection, comment syntax of all viewers,
-  highlighting performance, the mixed RSyntax test) move to `ide` tests (a unit scan of `dev.sluide`). Shared test
+- Tests that need every viewer (all-viewers scan, viewer ranking and selection, comment syntax of all viewers) move to
+  `ide` tests (a unit scan of `dev.sluide`); highlighting performance and the RSyntax tests stay with their
+  highlighters (as built: the tokenizers are internal to their modules). Shared test
   helpers become `testFixtures` of `editor-core` (`Highlighted`, a test registry, `FileViewers` builders) and
   `editor-preview` (`SourceArea`, `KeyPresses`, `MouseEvents`, `ZoomEvents`).
 
@@ -326,7 +327,8 @@ Implemented in packages P1 to P22 (2026-11-30 to 2026-12-01); the layout is in [
   - The fixture viewers (`PreviewOnlyViewer`, `ZoomingPreviewViewer`, `SourceFirstZoomingViewer`,
     `SplitPreviewViewer`) are test fixtures of `editor-preview`; the tests of `editor-area` and others use them instead
     of a type module's viewer.
-  - The tests that need every viewer (scan, ranking, comment syntax, highlighting performance) are in `ide`.
+  - The tests that need every viewer (scan, ranking, comment syntax) are in `ide`; each highlighter's performance test
+    is in its own module (`CoreHighlightingPerformanceTest` in `editor-core`, one per custom highlighter).
   - The rule "no type module as a test sample in another module" held at the end: the temporary `previews` ->
     `json-yaml-editor` edge ended with `previews` (see "Module API").
 - **Follow-ups** (not done in this round):

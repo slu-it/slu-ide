@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 
 /**
  * Markdown files with Mermaid fences, in a real WebView and with the app's fence renderers: drawn in the preview, and
- * reported by the HTML export. What only previews and mermaid-editor together show. Needs a display, see the `uiTest`
+ * reported by the HTML export. What only markdown-editor and mermaid-editor together show. Needs a display, see the `uiTest`
  * Gradle task.
  */
 @Tag("ui")

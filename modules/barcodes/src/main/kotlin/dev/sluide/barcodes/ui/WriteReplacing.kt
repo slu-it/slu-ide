@@ -10,7 +10,7 @@ import java.util.UUID
 
 /**
  * Writes [target] through a temporary file in its folder that [write] fills and that then replaces the target, so that
- * a failed write leaves the old file whole. A copy of `writeReplacing` in `previews`' `FileExport.kt` (modules do not
+ * a failed write leaves the old file whole. A copy of `writeReplacing` in `editor-preview`'s `FileExport.kt` (modules do not
  * depend on each other), without its permission handling: the target is a file the user just chose in the dialog,
  * which asked before replacing it. A symbolic link is followed, so that it is not replaced by a file.
  */

@@ -38,7 +38,7 @@ class DockerfileBuildViewerTest {
     }
     private val fallback = DefaultTextFileViewer()
 
-    /** A viewer of the previews module for files with the [fileExtensions], like the Markdown and YAML previews. */
+    /** A preview viewer for files with the [fileExtensions], like the Markdown and YAML previews. */
     private class ExtensionsStub(
         override val fileExtensions: Set<String>,
     ) : ExtensionFileViewer {

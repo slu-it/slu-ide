@@ -22,7 +22,7 @@ NSTextView). Deleting acts only while the area is editable, each as one undo ste
 
 The patterns use explicit `META_DOWN` and `ALT_DOWN`, not `SHORTCUT_DOWN`, so tests on Linux can fire them, and match
 no other modifier: Cmd+Option+Left/Right stay back/forward navigation of code intelligence, and Option+Shift+Up/Down
-stay "move lines" ([editorKeys](../../modules/file-viewers/src/main/kotlin/dev/sluide/fileviewers/code/EditorKeys.kt)),
+stay "move lines" ([editorKeys](../../modules/editors/editor-core/src/main/kotlin/dev/sluide/editors/core/code/EditorKeys.kt)),
 so Option+Up/Down have no Shift variant. Git log's `LinkText` and plain JavaFX controls are out of scope.
 
 ## Consequences

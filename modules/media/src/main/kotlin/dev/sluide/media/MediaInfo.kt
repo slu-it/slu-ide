@@ -20,7 +20,7 @@ internal object MediaInfo {
     }
 }
 
-/** Same format as the image preview's status line (copied, `media` does not depend on `previews`). */
+/** Same format as the image preview's status line (copied, `media` does not depend on `image-editor`). */
 internal fun humanSize(bytes: Long): String =
     when {
         bytes < 1024 -> "$bytes B"

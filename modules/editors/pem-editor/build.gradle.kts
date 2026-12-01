@@ -28,8 +28,6 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // The tests read the source's RichTextFX area (SourceArea).
     testImplementation(libs.richtextfx)
-    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
-    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // SourceArea, KeyPresses and MouseEvents from the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }

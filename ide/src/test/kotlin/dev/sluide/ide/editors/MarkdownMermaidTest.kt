@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 
 /**
  * Markdown with the app's real fence renderers: a ` ```mermaid ` fence reaches Mermaid's renderer through the fence
- * registry (`previews` and `mermaid-editor` know nothing of each other).
+ * registry (`markdown-editor` and `mermaid-editor` know nothing of each other).
  */
 class MarkdownMermaidTest {
     @TempDir
