@@ -249,6 +249,15 @@ focus ([ADR 0126](../adr/0126-translate-tool.md)). Typing filters the list.
 | Up / Down | Move the selection |
 | Escape | Close the popup without picking |
 
+## Ask Claude session chooser
+The dialog that asks which Claude Code session should explain a selection ([ask-claude.md](ask-claude.md),
+[ADR 0204](../adr/0204-ask-claude.md)).
+
+| Keys | Action |
+|---|---|
+| Enter, double-click | Ask the selected session (or start a new one) |
+| Escape | Cancel |
+
 ## HTTP client
 [http-client.md](http-client.md), [http-client-env-editor.md](http-client-env-editor.md)
 

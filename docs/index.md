@@ -229,6 +229,7 @@ updated when the summary or keywords no longer fit.
 | [0201](adr/0201-in-process-symbol-sources.md) | Symbol sources inside the app give editors without a server go to definition, usages, occurrences, rename | `SymbolSource`, `addSymbolSource`, `SourceSymbol`, `sourcesymbols`, `SymbolEditor`, go to definition, find usages, rename, occurrences, Navigate, Back | amends 0146, 0149, 0145; see 0196, 0197, 0198, 0084, 0054 |
 | [0202](adr/0202-resource-monitor.md) | Resource Monitor: app-wide Help window with 3 h of JVM charts and the child process tree with Stop Process | Resource Monitor, Help menu, CPU, memory, RSS, threads, GC, child processes, `ChildProcessLabels`, `ProcessStopper`, pid, privacy | amends 0086; see 0127, 0180, 0047 |
 | [0203](adr/0203-editor-modules-per-file-type.md) | Editor modules per file type under `modules/editors/`: base, simple, type, foundation, domain | editor modules, `modules/editors`, `dev.sluide.editors`, `SyntaxHighlighters`, `FenceRenderer`, `IntelligenceContribution`, module rules, nested modules, type module, `json-yaml-editor`, module API | amends 0004, 0005, 0026, 0031, 0047, 0055, 0069, 0071, 0082, 0145, 0185, 0196, 0200 |
+| [0204](adr/0204-ask-claude.md) | Ask Claude pastes prompts into sandbox sessions at their input box, never submits; screen-based readiness | Ask Claude, Explain Selection, Claude Code, `claudeState`, `PromptDelivery`, `TerminalProgram`, bracketed paste, quiet period, readiness | see 0010, 0007, 0108, 0133 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features
@@ -305,6 +306,7 @@ updated when the summary or keywords no longer fit.
 | Feature | Summary | Keywords |
 |---|---|---|
 | [terminal.md](features/terminal.md) | Shell terminals as editor tabs; one-command terminals in other views | New Terminal, Ctrl+Shift+T, shell, scrollback, embedded terminal, TerminalProgram, window title, bracketed paste |
+| [ask-claude.md](features/ask-claude.md) | Ask Claude ▸ Explain Selection / Explain File: a prompt pasted into a Claude Code sandbox session | Ask Claude, Explain Selection, Explain File, Claude Code, `sbx`, session chooser, prompt, context menu |
 | [docker-sandbox.md](features/docker-sandbox.md) | Claude Code or an environment in a Docker sandbox terminal | `sbx`, Claude Code, `sbxenv.yaml`, Docker Sandbox menu, Management Console, SBX |
 | [http-client.md](features/http-client.md) | `.http` request files run from the editor; Copy as cURL, Paste cURL as Request | `.http`, `.rest`, variables, environments, OAuth2, response pane, New HTTP Client Setup, cURL, completion |
 | [http-client-env-editor.md](features/http-client-env-editor.md) | Visual editor for the HTTP client environment files | `http-client.env.json`, private env file, tree table, locks |
@@ -378,3 +380,4 @@ Explored but not decided or built; options and trade-offs, no commitment.
 | [write-atomically-module.md](ideas/write-atomically-module.md) | One foundation module for writing a file atomically instead of copies in six modules | `writeAtomically`, `ATOMIC_MOVE`, `writeReplacing`, temp file, foundation module, `AtomicWrite`, ADR 0203 follow-up |
 | [json-yaml-preview-parsing.md](ideas/json-yaml-preview-parsing.md) | The JSON and YAML previews parse again with Jackson and SnakeYAML beside the `json-yaml` library | `json-yaml`, `json-yaml-editor`, Jackson, SnakeYAML, `JsonTree`, `YamlTree`, duplicate parsing, ADR 0203 follow-up |
 | [named-page-assets.md](ideas/named-page-assets.md) | Named page assets in editor-preview instead of type modules naming `/dev/sluide/editors/preview/preview.css` as a string | page assets, `preview.css`, `PreviewPage`, `OffscreenPage`, type modules, resource paths |
+| [ask-claude-later.md](ideas/ask-claude-later.md) | Ask Claude ideas left for later: more prompts and entry points, key binding, editable wording, auto-submit | Ask Claude, prompts, explorer, terminal selection, key binding, auto-submit |

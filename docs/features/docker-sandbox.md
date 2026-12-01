@@ -22,6 +22,8 @@
   new one opens next time; if it ended with another code the tab stays as "SBX (exited N)" and is replaced by a fresh
   one; if it was closed, a new one opens. If it cannot be started, an error dialog says
   "The Management Console cannot be started. …" and no tab opens.
+- **Ask Claude ▸ Explain Selection** in a code editor's context menu pastes a prompt about the selection into one of
+  these sessions, or starts one ([ask-claude.md](ask-claude.md), [ADR 0204](../adr/0204-ask-claude.md)).
 - Copying in Claude Code puts the text on the system clipboard (OSC 52,
   [ADR 0133](../adr/0133-terminal-osc-52-clipboard.md)). Claude Code takes the mouse, so to copy with Thoreau's own
   selection, Shift+drag and then Ctrl+Shift+C (Cmd+Shift+C on macOS).

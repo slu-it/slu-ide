@@ -100,7 +100,7 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   Open, and are never shown disabled (Run, ADR 0089). Folder actions use `FolderAction` (ADR 0056). Convert to ▸ is
   its own submenu hook (ADR 0115), shown the same way: only for a file it applies to.
 - Editor: extensions add items after a separator through `CodeEditorExtension` (ADR 0108). For new items (Converting:
-  "Open Selection in X" with a selection and "Open in X" without; Read Aloud: "Read Selection Aloud" and "Read Aloud"; Translate: "Translate Selection" and "Translate"),
+  "Open Selection in X" with a selection and "Open in X" without; Read Aloud: "Read Selection Aloud" and "Read Aloud"; Translate: "Translate Selection" and "Translate"; Ask Claude: the submenu "Ask Claude ▸ Explain Selection" and "Explain File", ADR 0204),
   when an item cannot act, disable it with the reason in the label ("(larger than 1 MiB)").
 - Opening something at a place: `FileViewHost.openFile(file, line)` / `FileView.showLine(line)` (ADR 0077).
   Generated text the user may keep opens as a scratch file (ADR 0066, 0114).
