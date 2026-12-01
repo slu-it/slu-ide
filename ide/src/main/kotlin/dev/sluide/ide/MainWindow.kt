@@ -303,6 +303,7 @@ class MainWindow(
             terminals,
             dockerSandbox,
             editorArea,
+            backgroundTasks,
             coloring,
             codecs,
             converting,
@@ -484,6 +485,7 @@ class MainWindow(
                 add(barcodes.editorExtension)
                 add(codeIntelligence.editorExtension)
                 add(findInFiles.editorExtension)
+                add(tools.askClaude.editorExtension)
                 add(libraryCode)
                 codeIntelligence.contributedExtensions.forEach { add(it) }
             },
@@ -590,6 +592,7 @@ class MainWindow(
         gitLog.dispose()
         todos.dispose()
         projectTrust.open(null)
+        tools.askClaude.close()
         registrations.close()
     }
 }

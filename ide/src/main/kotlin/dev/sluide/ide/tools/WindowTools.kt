@@ -1,11 +1,13 @@
 package dev.sluide.ide.tools
 
+import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.Barcodes
 import dev.sluide.codecs.Codecs
 import dev.sluide.coloring.Coloring
 import dev.sluide.converting.Converting
 import dev.sluide.databases.Databases
 import dev.sluide.docker.Docker
+import dev.sluide.dockersandbox.AskClaude
 import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.dockersandbox.SandboxAction
 import dev.sluide.dockersandbox.SandboxNotAllowedException
@@ -52,6 +54,7 @@ internal class WindowTools(
     internal val terminals: Terminals,
     private val dockerSandbox: DockerSandbox,
     private val editorArea: EditorArea,
+    backgroundTasks: BackgroundTasks,
     coloring: Coloring,
     codecs: Codecs,
     converting: Converting,
@@ -73,6 +76,18 @@ internal class WindowTools(
     openWebPage: (URI) -> Unit,
     private val showError: (Stage, String) -> Unit,
 ) {
+    /** Ask Claude of the code editors' context menu: prompts to this window's sandbox sessions. */
+    internal val askClaude =
+        AskClaude(
+            dockerSandbox,
+            terminals,
+            backgroundTasks,
+            editorArea::open,
+            editorArea::select,
+            showError = { editorArea.showError(it) },
+            dialogOwner = { editorArea.scene?.window },
+        )
+
     /** The Coloring tool of the Tools menu. */
     internal val coloringTool = WindowTool("Coloring", coloring::createTab)
 

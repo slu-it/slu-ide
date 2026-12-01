@@ -1,15 +1,22 @@
 package dev.sluide.ide
 
+import dev.sluide.dockersandbox.SessionChoice
+import dev.sluide.dockersandbox.SessionPicker
+import javafx.application.Platform
+import javafx.scene.control.Menu
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.stage.Stage
+import javafx.stage.Window
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
@@ -191,5 +198,143 @@ class MainWindowSandboxUiTest : MainWindowUiFixture() {
         stop.deleteExisting()
         robot.interact { consoleItem(robot).fire() }
         assertEquals(1, onFx { editorArea.tabs.count { it.title.value.startsWith("SBX") } })
+    }
+
+    /** What the replaced chooser was asked, and what it answers; a real dialog would block the FX thread. */
+    private val picks = mutableListOf<List<String>>()
+    private var pickAnswer: SessionChoice? = null
+
+    /** The window's own chooser, replaced by the recorder in [askClaudeMenu]. */
+    private var realPicker: SessionPicker? = null
+
+    /** Reads [read] on the FX thread, where the controls may be read. */
+    private fun <T> onFx(read: () -> T): T = WaitForAsyncUtils.asyncFx<T> { read() }.get()
+
+    /**
+     * Opens `notes.txt` of the project [folder] and returns the "Ask Claude" submenu of its context menu. The chooser
+     * and the error dialog are replaced by recorders first, as a real modal dialog would hang a broken path.
+     */
+    private fun askClaudeMenu(
+        robot: FxRobot,
+        errors: MutableList<String> = mutableListOf(),
+        folder: Path = home.resolve("work/project"),
+    ): Menu {
+        mainWindow.showError = { _, message -> errors += message }
+        realPicker = mainWindow.tools.askClaude.sessionPicker
+        mainWindow.tools.askClaude.sessionPicker =
+            SessionPicker { sessions, _, _, _ ->
+                picks += sessions
+                pickAnswer
+            }
+        folder.createDirectories()
+        val file = folder.resolve("notes.txt").apply { writeText("hello world\n") }
+        robot.interact { projectService.open(folder) }
+        robot.interact { editorArea.open(file) }
+        eventually(robot) { assertEquals(1, robot.lookup(".code-area").queryAllAs(CodeArea::class.java).size) }
+        return onFx {
+            val area = robot.lookup(".code-area").queryAs(CodeArea::class.java)
+            val menu = checkNotNull(area.contextMenu)
+            val at = area.localToScreen(5.0, 5.0)
+            menu.show(area, at.x, at.y)
+            menu.items
+                .filterIsInstance<Menu>()
+                .single { it.text == "Ask Claude" }
+                .also { menu.hide() }
+        }
+    }
+
+    /** A stub `sbx` that runs until the file `stop` exists, so session tabs stay running; found by the login shell. */
+    private fun runningSandboxes() {
+        val bin = home.resolve("bin").createDirectories()
+        bin.resolve("sbx").apply {
+            writeText("#!/bin/sh\nwhile [ ! -e '${home.resolve("stop")}' ]; do sleep 0.1; done\n")
+            toFile().setExecutable(true)
+        }
+        home.resolve(".profile").writeText("PATH=\"$bin:\$PATH\"\nexport PATH\n")
+        shellEnvironment += mapOf("HOME" to home.toString(), "SHELL" to "/bin/sh")
+    }
+
+    @Test
+    fun `an editor's context menu offers Ask Claude with Explain File once sbx is found`(robot: FxRobot) {
+        val menu = askClaudeMenu(robot)
+
+        assertEquals(listOf("Explain File"), onFx { menu.items.map { it.text } })
+        assertFalse(onFx { menu.items.single().isDisable })
+    }
+
+    @Test
+    fun `Explain File without a running session starts one and selects its tab`(robot: FxRobot) {
+        val errors = mutableListOf<String>()
+        val item = askClaudeMenu(robot, errors).items.single()
+
+        robot.interact { item.fire() }
+
+        assertEquals(emptyList(), errors)
+        assertEquals(1, terminals.openCount)
+        assertEquals(emptyList(), picks, "nothing to choose from")
+        val selected = onFx { editorArea.selectedTab!!.title.value }
+        assertTrue(selected.startsWith("Claude Code 1"), selected)
+    }
+
+    @Test
+    fun `where no session may start the item says why and firing it shows the error in the window`(robot: FxRobot) {
+        val errors = mutableListOf<String>()
+        // The project folder is the home folder: sandboxes run only below it.
+        val menu = askClaudeMenu(robot, errors, folder = home)
+        val item = menu.items.single()
+        assertTrue(onFx { item.text.startsWith("Explain File (Docker sandboxes run only") }, onFx { item.text })
+        assertTrue(onFx { item.isDisable })
+
+        // Fired directly: the menu would not offer it, the start is checked again.
+        robot.interact { item.fire() }
+
+        assertEquals(1, errors.size)
+        assertTrue(errors.single().startsWith("Claude Code cannot be started. Docker sandboxes run only"), errors[0])
+        assertEquals(emptyList(), tabTitles(robot).filter { it.startsWith("Claude Code") })
+    }
+
+    @Test
+    fun `with a running session the chooser is asked and the chosen tab is selected`(robot: FxRobot) {
+        runningSandboxes()
+        val item = askClaudeMenu(robot).items.single()
+        robot.interact { item.fire() }
+        // The stub sbx never shows Claude Code's input box, so the prompt waits, in a row of the window's tasks.
+        eventually(robot) {
+            assertEquals(
+                listOf("Waiting for Claude Code 1"),
+                onFx { backgroundTasks.first().shown.map { it.name.value } },
+            )
+        }
+        val notes = onFx { editorArea.tabs.first() }
+        val session = onFx { editorArea.tabs.single { it.title.value.startsWith("Claude Code 1") } }
+        // Another tab is selected first, so that selecting the session is what the choice did.
+        robot.interact { editorArea.select(notes) }
+        assertSame(notes, onFx { editorArea.selectedTab })
+        pickAnswer = SessionChoice.Existing(0)
+
+        robot.interact { item.fire() }
+
+        assertEquals(listOf(listOf("Claude Code 1")), picks)
+        assertSame(session, onFx { editorArea.selectedTab })
+        assertEquals(1, terminals.openCount, "no second session")
+    }
+
+    @Test
+    fun `the window's own chooser is owned by the main window`(robot: FxRobot) {
+        runningSandboxes()
+        val item = askClaudeMenu(robot).items.single()
+        robot.interact { item.fire() }
+        robot.interact { mainWindow.tools.askClaude.sessionPicker = checkNotNull(realPicker) }
+
+        try {
+            // showAndWait runs a nested event loop: fired from a later FX event, answered by closing the dialog.
+            Platform.runLater { item.fire() }
+            eventually(robot) { assertTrue(onFx { Window.getWindows().any { it.isShowing && it !== stage } }) }
+            val dialog = onFx { Window.getWindows().single { it.isShowing && it !== stage } as Stage }
+
+            assertSame(stage, onFx { dialog.owner })
+        } finally {
+            onFx { Window.getWindows().filter { it.isShowing && it !== stage }.forEach { (it as? Stage)?.close() } }
+        }
     }
 }
