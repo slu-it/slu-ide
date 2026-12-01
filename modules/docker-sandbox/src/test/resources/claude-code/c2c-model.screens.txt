@@ -1,0 +1,293 @@
+=== idle before prompt  [title='✳ Claude Code' bp=True] @1.48s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "fix lint errors"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏸ manual mode on · ← for agents
+
+=== dialog shown ok=True  [title='✳ Claude Code' bp=True] @3.81s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Select model
+  Your pick is the default for new sessions. For other models, use --model.
+
+    1.  Default (recommended)  Opus 5.5 · Best for everyday, complex tasks
+    2.  Opus 5.5               For complex work and everyday tasks
+    3.  Fable 5.2              For your toughest challenges
+    4.  Sonnet 5.5             Most efficient for simpler tasks
+  ❯ 5.  Haiku 5.5 ✔            Fastest for quick answers
+    ▸   More models
+
+  ◐ Medium effort (default) ←/→ to adjust
+
+  s to use this session only · Enter to save · Esc to cancel
+
+=== dialog +2s  [title='✳ Claude Code' bp=True] @5.82s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Select model
+  Your pick is the default for new sessions. For other models, use --model.
+
+    1.  Default (recommended)  Opus 5.5 · Best for everyday, complex tasks
+    2.  Opus 5.5               For complex work and everyday tasks
+    3.  Fable 5.2              For your toughest challenges
+    4.  Sonnet 5.5             Most efficient for simpler tasks
+  ❯ 5.  Haiku 5.5 ✔            Fastest for quick answers
+    ▸   More models
+
+  ◐ Medium effort (default) ←/→ to adjust
+
+  s to use this session only · Enter to save · Esc to cancel
+
+=== after paste (no Enter)  [title='✳ Claude Code' bp=True] @7.35s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Select model
+  Your pick is the default for new sessions. For other models, use --model.
+
+    1.  Default (recommended)  Opus 5.5 · Best for everyday, complex tasks
+    2.  Opus 5.5               For complex work and everyday tasks
+    3.  Fable 5.2              For your toughest challenges
+    4.  Sonnet 5.5             Most efficient for simpler tasks
+  ❯ 5.  Haiku 5.5 ✔            Fastest for quick answers
+    ▸   More models
+
+  ◐ Medium effort (default) ←/→ to adjust
+
+  s to use this session only · Enter to save · Esc to cancel
+
+=== after paste +2s  [title='✳ Claude Code' bp=True] @9.39s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+  Select model
+  Your pick is the default for new sessions. For other models, use --model.
+
+    1.  Default (recommended)  Opus 5.5 · Best for everyday, complex tasks
+    2.  Opus 5.5               For complex work and everyday tasks
+    3.  Fable 5.2              For your toughest challenges
+    4.  Sonnet 5.5             Most efficient for simpler tasks
+  ❯ 5.  Haiku 5.5 ✔            Fastest for quick answers
+    ▸   More models
+
+  ◐ Medium effort (default) ←/→ to adjust
+
+  s to use this session only · Enter to save · Esc to cancel
+
+=== after Escape  [title='✳ Claude Code' bp=True] @11.90s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ /model
+  ⎿  Kept model as Haiku 5.5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏸ manual mode on
+
+=== after Escape +2s  [title='✳ Claude Code' bp=True] @13.91s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ /model
+  ⎿  Kept model as Haiku 5.5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏸ manual mode on

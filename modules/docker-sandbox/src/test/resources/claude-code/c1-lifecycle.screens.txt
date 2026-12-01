@@ -1,0 +1,503 @@
+=== startup 0.15s  [title='' bp=False] @0.18s ===
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=== startup 0.45s  [title='✳ Claude Code' bp=True] @0.49s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "write a test for <filepath>"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+
+=== idle title seen ok=True  [title='✳ Claude Code' bp=True] @0.69s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "write a test for <filepath>"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+
+=== idle +3s  [title='✳ Claude Code' bp=True] @3.73s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "write a test for <filepath>"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+
+=== busy +2s  [title='◐ Sleep command with ZEBRA reply' bp=True] @6.27s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+● Sleeping for 8 seconds
+  ⎿  $ sleep 8
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+· Julienning… (1s · ↓ 76 tokens)
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt · ← for agents
+
+=== busy +6s  [title='◐ Sleep command with ZEBRA reply' bp=True] @10.31s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+● Sleeping for 8 seconds · 5s
+  ⎿  $ sleep 8 (5s)
+     (ctrl+b to run in background)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+· Julienning… (6s · ↓ 82 tokens)
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt
+
+=== busy +10s  [title='✳ Sleep command with ZEBRA reply' bp=True] @14.36s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Worked for 9s · done 9:49 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== ZEBRA shown ok=True  [title='✳ Sleep command with ZEBRA reply' bp=True] @14.57s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Worked for 9s · done 9:49 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== +1.5s  [title='✳ Sleep command with ZEBRA reply' bp=True] @16.07s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Worked for 9s · done 9:49 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== idle again +4.5s  [title='✳ Sleep command with ZEBRA reply' bp=True] @19.10s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Worked for 9s · done 9:49 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== after /exit 0.5s  [title='' bp=False] @20.14s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Worked for 9s · done 9:49 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ❯ /exit                       Exit the CLI
+    /context                    Show what fills the context
+    /usage-credits              Configure usage credits or request them from your admin when you hit a limit
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ /exituuu
+Resume this session with:───────────────────────────────────────────────────────────────────────────────────────────────
+claude --model haiku --dangerously-skip-permissions --resume 9e396c5b-49d7-423f-97b8-9842abc20c3f
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== after /exit 3.5s  [title='' bp=False] @20.64s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Worked for 9s · done 9:49 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ❯ /exit                       Exit the CLI
+    /context                    Show what fills the context
+    /usage-credits              Configure usage credits or request them from your admin when you hit a limit
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ /exituuu
+Resume this session with:───────────────────────────────────────────────────────────────────────────────────────────────
+claude --model haiku --dangerously-skip-permissions --resume 9e396c5b-49d7-423f-97b8-9842abc20c3f
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

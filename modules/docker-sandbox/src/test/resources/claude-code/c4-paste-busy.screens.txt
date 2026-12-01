@@ -1,0 +1,251 @@
+=== idle before prompt  [title='✳ Claude Code' bp=True] @1.47s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "write a test for <filepath>"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · ← for agents
+
+=== busy before paste (title spinner)  [title='◑ Sleep command and ZEBRA reply' bp=True] @5.05s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Sleeping for 8 seconds
+  ⎿  $ sleep 8
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+✽ Composing… (2s · ↓ 82 tokens)
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt · ← for agents
+
+=== busy, 1s after paste  [title='◐ Sleep command and ZEBRA reply' bp=True] @6.09s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Sleeping for 8 seconds · 2s
+  ⎿  $ sleep 8 (3s)
+     (ctrl+b to run in background)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+· Composing… (3s · ↓ 82 tokens)
+                                                                                                ctrl+g to edit in nano
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ BUSYPASTE 1 y n
+  second line
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== busy, 3s after paste  [title='◐ Sleep command and ZEBRA reply' bp=True] @8.09s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Sleeping for 8 seconds · 4s
+  ⎿  $ sleep 8 (5s)
+     (ctrl+b to run in background)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+· Composing… (5s · ↓ 82 tokens)
+                                                                                                ctrl+g to edit in nano
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ BUSYPASTE 1 y n
+  second line
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== ZEBRA shown ok=True  [title='✳ Sleep command and ZEBRA reply' bp=True] @12.45s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Sautéed for 9s · done 9:55 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ BUSYPASTE 1 y n
+  second line
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)
+
+=== idle again +3s (is the paste still in the box?)  [title='✳ Sleep command and ZEBRA reply' bp=True] @15.70s ===
+
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+❯ Run sleep 8 with the Bash tool, then reply with the single word ZEBRA
+
+  Ran 1 shell command
+
+● ZEBRA
+
+✻ Sautéed for 9s · done 9:55 PM
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                    ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ BUSYPASTE 1 y n
+  second line
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

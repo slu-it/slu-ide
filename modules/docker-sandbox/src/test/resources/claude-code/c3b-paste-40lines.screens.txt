@@ -1,0 +1,167 @@
+=== idle before paste  [title='✳ Claude Code' bp=True] @1.54s ===
+Claude Code's fullscreen renderer didn't finish starting last time on this machine, so this launch is using the classic
+renderer. It will try fullscreen again next launch; /tui classic keeps the classic renderer.
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "how does <filepath> work?"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on · ← for agents                                                                   ◐ medium · /effort
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=== immediately after write  [title='✳ Claude Code' bp=True] @1.55s ===
+Claude Code's fullscreen renderer didn't finish starting last time on this machine, so this launch is using the classic
+renderer. It will try fullscreen again next launch; /tui classic keeps the classic renderer.
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "how does <filepath> work?"
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏸ manual mode on · ← for agents                                                                   ◐ medium · /effort
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=== paste shown  [title='✳ Claude Code' bp=True] @2.67s ===
+Claude Code's fullscreen renderer didn't finish starting last time on this machine, so this launch is using the classic
+renderer. It will try fullscreen again next launch; /tui classic keeps the classic renderer.
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ [Pasted text #1 +39 lines]
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  paste again to expand                                                                             ◐ medium · /effort
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+=== paste +3s  [title='✳ Claude Code' bp=True] @5.68s ===
+Claude Code's fullscreen renderer didn't finish starting last time on this machine, so this launch is using the classic
+renderer. It will try fullscreen again next launch; /tui classic keeps the classic renderer.
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Haiku 5.5 · Claude Team
+ ▝▝   ▝▝   /…/-USERS-PROJECT________________/SESSION_____________________________/scratchpad/cc-spike/work
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ [Pasted text #1 +39 lines]
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  paste again to expand                                                                             ◐ medium · /effort
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
