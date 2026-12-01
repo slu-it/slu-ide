@@ -77,7 +77,7 @@ internal class WebViewExportRenderer(
                     "diagrams" to diagrams,
                 ),
             )
-        val session = Session(page(), input)
+        val session = Session(page(math.isNotEmpty(), diagrams.isNotEmpty()), input)
         Platform.runLater(session::start)
         val failure =
             try {
@@ -214,13 +214,18 @@ internal class WebViewExportRenderer(
     private companion object {
         val mapper: JsonMapper = JsonMapper.builder().build()
 
-        /** The driver's page; built for each call, since it is large and exports are rare. */
-        fun page() =
-            HtmlPage.render(
-                dark = false,
-                styles = listOf(HtmlPage.resource("preview.css")),
-                scripts = listOf(Vendor.katexJs, Vendor.mermaidJs, DRIVER),
-            ) {}
+        /**
+         * The driver's page with the libraries it needs for [math] and [diagrams]; built for each call, since it is
+         * large and exports are rare.
+         */
+        fun page(
+            math: Boolean,
+            diagrams: Boolean,
+        ) = HtmlPage.render(
+            dark = false,
+            styles = listOf(HtmlPage.resource("preview.css")),
+            scripts = exportLibraries(math, diagrams) + DRIVER,
+        ) {}
 
         // Reads the input from the bridge and answers through it: first the formulas as KaTeX's HTML (null: not
         // typeset), then each diagram, drawn in both themes or with Mermaid's error.
@@ -280,3 +285,9 @@ internal fun exportRendering(
         List(formulas) { typeset?.getOrNull(it) },
         List(diagrams) { drawn.getOrNull(it) ?: DrawnDiagram(null, null, failure ?: "Not drawn", failed = true) },
     )
+
+/** The libraries an export's page loads: KaTeX only to typeset [math], Mermaid only to draw [diagrams]. */
+internal fun exportLibraries(
+    math: Boolean,
+    diagrams: Boolean,
+): List<String> = listOfNotNull(Vendor.katexJs.takeIf { math }, Vendor.mermaidJs.takeIf { diagrams })

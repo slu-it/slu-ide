@@ -115,7 +115,9 @@ import dev.sluide.media.PlaybackCoordinator
 import dev.sluide.pdf.PdfFileViewer
 import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
+import dev.sluide.previews.markdown.MermaidFenceRenderer
 import dev.sluide.previews.plantuml.PlantUmlFenceRenderer
+import dev.sluide.previews.preview.FenceRenderer
 import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.previews.yaml.YamlFileViewer
 import dev.sluide.projectdata.ProjectDataStore
@@ -356,7 +358,18 @@ class SpringWiringTest {
                 // Built from every module's highlighters; a language id two of them contribute would fail here.
                 assertSame(CoreHighlighters.kotlin, context.getBean(SyntaxHighlighters::class.java).forLanguage("kt"))
                 // Built from every module's fence renderers; a language two of them draw would fail here.
-                assertIs<PlantUmlFenceRenderer>(context.getBean(FenceRenderers::class.java).forLanguage("puml"))
+                val fences = context.getBean(FenceRenderers::class.java)
+                assertIs<PlantUmlFenceRenderer>(fences.forLanguage("puml"))
+                assertIs<MermaidFenceRenderer>(fences.forLanguage("mermaid"))
+                // In this order (their @Order) in the registry, so an export lists PlantUML's problems before Mermaid's.
+                assertEquals(
+                    listOf(PlantUmlFenceRenderer::class, MermaidFenceRenderer::class),
+                    context
+                        .getBeanProvider(FenceRenderer::class.java)
+                        .orderedStream()
+                        .map { it::class }
+                        .toList(),
+                )
                 // The @Autowired no-argument constructor takes the default jdtls workspaces root; no Path bean is looked up.
                 context.getBean(JdtlsLogExtension::class.java)
                 // Takes the SettingsStore; reads settings.properties on first use only.

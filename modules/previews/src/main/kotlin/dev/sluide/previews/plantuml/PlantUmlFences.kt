@@ -10,6 +10,7 @@ import dev.sluide.previews.preview.FenceSession
 import dev.sluide.previews.preview.PageAsset
 import org.jsoup.nodes.Element
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -17,9 +18,10 @@ import java.util.concurrent.CompletableFuture
 /**
  * Draws the PlantUML fences (` ```plantuml `, ` ```puml `) of Markdown pages with [render] (the app's `PlantUml`, ADR
  * 0193); an empty fence stays an empty code block. Each view's session has its own [DiagramRenders]. Spring uses the
- * constructor without arguments.
+ * constructor without arguments; first among the fence renderers, so an export lists its problems first.
  */
 @Component
+@Order(1)
 class PlantUmlFenceRenderer internal constructor(
     private val render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
 ) : FenceRenderer {

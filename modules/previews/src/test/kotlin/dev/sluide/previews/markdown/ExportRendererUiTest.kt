@@ -88,6 +88,18 @@ class ExportRendererUiTest {
     }
 
     @Test
+    fun `math alone is typeset and diagrams alone are drawn, each page with only its library`() {
+        // Each on a page of its own, not the shared rendering: that page loads only KaTeX, this one only Mermaid.
+        val math = WebViewExportRenderer().render(listOf(MathSource("x^2", display = false)), emptyList())
+        val diagrams = WebViewExportRenderer().render(emptyList(), listOf(FLOWCHART))
+
+        assertTrue(assertNotNull(math.math.single()).contains("class=\"katex\""), math.math.single())
+        val drawn = diagrams.diagrams.single()
+        assertNull(drawn.error)
+        assertNotNull(Jsoup.parseBodyFragment(assertNotNull(drawn.light)).selectFirst("svg"))
+    }
+
+    @Test
     fun `nothing to render returns at once`() {
         val started = System.nanoTime()
         val empty = WebViewExportRenderer().render(emptyList(), emptyList())

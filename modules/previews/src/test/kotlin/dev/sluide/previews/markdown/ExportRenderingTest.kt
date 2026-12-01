@@ -1,5 +1,6 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.previews.preview.Vendor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,5 +32,24 @@ class ExportRenderingTest {
         val rendering = exportRendering(1, 1, listOf("<b>x</b>"), listOf(first), null)
         assertEquals(listOf("<b>x</b>"), rendering.math)
         assertEquals(listOf(first), rendering.diagrams)
+    }
+
+    @Test
+    fun `the export's page loads KaTeX only for math and Mermaid only for diagrams`() {
+        // By name: a failure would print the libraries whole.
+        fun names(libraries: List<String>) =
+            libraries.map {
+                if (it == Vendor.katexJs) {
+                    "KaTeX"
+                } else if (it == Vendor.mermaidJs) {
+                    "Mermaid"
+                } else {
+                    "?"
+                }
+            }
+
+        assertEquals(listOf("KaTeX"), names(exportLibraries(math = true, diagrams = false)))
+        assertEquals(listOf("Mermaid"), names(exportLibraries(math = false, diagrams = true)))
+        assertEquals(listOf("KaTeX", "Mermaid"), names(exportLibraries(math = true, diagrams = true)))
     }
 }

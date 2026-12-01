@@ -1,7 +1,9 @@
 package dev.sluide.previews
 
-import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
+import dev.sluide.previews.markdown.ExportRenderer
+import dev.sluide.previews.markdown.MermaidFenceRenderer
+import dev.sluide.previews.markdown.WebViewExportRenderer
 import dev.sluide.previews.plantuml.PlantUmlFenceRenderer
 import dev.sluide.previews.plantuml.PlantUmlFences
 import dev.sluide.previews.preview.FenceRenderer
@@ -11,12 +13,14 @@ import java.util.concurrent.CompletableFuture
 
 /** The fence renderers of the app, for viewers and renderers under test. */
 internal object TestFences {
-    /** As Spring builds them: PlantUML drawn by the app's engine. */
-    val registry: FenceRenderers by lazy { with { source, firstLine -> PlantUml.shared.render(source, firstLine) } }
+    /** As Spring builds them: PlantUML drawn by the app's engine, Mermaid for an export in an offscreen WebView. */
+    val registry: FenceRenderers by lazy { FenceRenderers(listOf(PlantUmlFenceRenderer(), MermaidFenceRenderer())) }
 
-    /** With PlantUML drawn by [plantUml]. */
-    fun with(plantUml: (source: String, firstLine: Int) -> CompletableFuture<Rendering>) =
-        FenceRenderers(listOf(PlantUmlFenceRenderer(plantUml)))
+    /** With PlantUML drawn by [plantUml], and Mermaid for an export by [mermaid]. */
+    fun with(
+        mermaid: ExportRenderer = WebViewExportRenderer(),
+        plantUml: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
+    ) = FenceRenderers(listOf(PlantUmlFenceRenderer(plantUml), MermaidFenceRenderer(mermaid)))
 
     /** A view's sessions of the [registry] that never render again. */
     fun sessions(): FenceSessions = registry.sessions({}, Runnable::run)

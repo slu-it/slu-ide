@@ -1,6 +1,7 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.fileviewers.SyntaxHighlighter
+import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.TextMarks
 import dev.sluide.previews.preview.Vendor
@@ -23,7 +24,9 @@ class MarkdownRendererTest {
     @TempDir
     lateinit var dir: Path
 
-    private fun render(markdown: String) = Jsoup.parse(MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup))
+    /** The page of [markdown] as a view shows it, with the app's fence renderers. */
+    private fun render(markdown: String) =
+        Jsoup.parse(MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup, fences = TestFences.sessions()))
 
     @Test
     fun `a fence without a language asks for no highlighter`() {
@@ -207,6 +210,7 @@ class MarkdownRendererTest {
                 "Intro\n\n```mermaid\ngraph TD; A-->B<script>\n```\n",
                 dir,
                 TestHighlighters.lookup,
+                fences = TestFences.sessions(),
             )
         val diagram = Jsoup.parse(withDiagram).selectFirst("pre.mermaid")
 
@@ -215,7 +219,13 @@ class MarkdownRendererTest {
         assertEquals("2", diagram?.attr("data-line"))
         assertTrue(Vendor.mermaidJs in withDiagram && "sluide.renderDiagrams()" in withDiagram)
         assertFalse(
-            Vendor.mermaidJs in MarkdownRenderer.render("```kotlin\nval x = 1\n```\n", dir, TestHighlighters.lookup),
+            Vendor.mermaidJs in
+                MarkdownRenderer.render(
+                    "```kotlin\nval x = 1\n```\n",
+                    dir,
+                    TestHighlighters.lookup,
+                    fences = TestFences.sessions(),
+                ),
         )
     }
 

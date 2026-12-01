@@ -29,8 +29,9 @@ internal object NotebookRenderer {
     private const val ATTACHMENT = ".sluide-attachment/"
 
     /**
-     * The page of the notebook [text], a file in [folder]; the fences of its Markdown cells drawn by the view's [fences]
-     * if given, in the cell's lines, their errors naming the cell and its line.
+     * The page of the notebook [text], a file in [folder]; the fences of its Markdown cells and Markdown outputs drawn
+     * by the view's [fences] if given, in the cell's or output's lines, their errors naming the cell (or its output)
+     * and the line.
      */
     fun render(
         text: String,
@@ -96,7 +97,16 @@ internal object NotebookRenderer {
                 }
 
                 "code" -> {
-                    codeCell(body, cell, highlighter, folder, highlighters)
+                    // Markdown outputs are drawn like Markdown cells, their errors naming the output, in its lines.
+                    codeCell(body, cell, highlighter, folder) { markdown ->
+                        MarkdownRenderer.body(
+                            markdown,
+                            folder,
+                            highlighters,
+                            fences = fences,
+                            label = "Cell ${index + 1} output, line",
+                        )
+                    }
                 }
 
                 else -> {
@@ -140,20 +150,20 @@ internal object NotebookRenderer {
         cell: JsonNode,
         highlighter: SyntaxHighlighter?,
         folder: Path,
-        highlighters: (String) -> SyntaxHighlighter?,
+        markdown: (String) -> Element,
     ) {
         val div = body.appendElement("div").addClass("cell code")
         val count = cell.path("execution_count").takeIf { it.isNumber }?.asInt()
         div.appendElement("div").addClass("prompt").text("In [${count ?: " "}]:")
         highlighted(div.appendElement("pre").appendElement("code"), cell.source(), highlighter)
-        for (output in cell.path("outputs").values()) output(div, output, folder, highlighters)
+        for (output in cell.path("outputs").values()) output(div, output, folder, markdown)
     }
 
     private fun output(
         div: Element,
         output: JsonNode,
         folder: Path,
-        highlighters: (String) -> SyntaxHighlighter?,
+        markdown: (String) -> Element,
     ) {
         val out = div.appendElement("div").addClass("output")
         when (output.path("output_type").asString()) {
@@ -174,7 +184,7 @@ internal object NotebookRenderer {
             }
 
             else -> {
-                rich(out, output.path("data"), folder, highlighters)
+                rich(out, output.path("data"), folder, markdown)
             }
         }
     }
@@ -184,7 +194,7 @@ internal object NotebookRenderer {
         out: Element,
         data: JsonNode,
         folder: Path,
-        highlighters: (String) -> SyntaxHighlighter?,
+        markdown: (String) -> Element,
     ) {
         val image = listOf("image/png", "image/jpeg").firstOrNull { data.has(it) }
         // Plotting libraries often store HTML that is only scripts, which sanitising leaves empty.
@@ -208,7 +218,7 @@ internal object NotebookRenderer {
             }
 
             data.has("text/markdown") -> {
-                appendAll(out, MarkdownRenderer.body(data.path("text/markdown").joined(), folder, highlighters))
+                appendAll(out, markdown(data.path("text/markdown").joined()))
             }
 
             data.has("text/plain") -> {

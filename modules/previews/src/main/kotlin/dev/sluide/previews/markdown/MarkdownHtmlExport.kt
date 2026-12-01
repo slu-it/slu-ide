@@ -26,9 +26,9 @@ internal class ExportedPage(
 
 /**
  * Markdown as a self-contained HTML page `name.html` beside `name.md`: images (local and, via [images], remote) are
- * embedded, math is typeset and diagrams are drawn by [renderer] (each in a light and a dark variant), the fences of
- * [fences] by their sessions' `drawAll` (PlantUML in both variants as `data:` images, which `preview.css` switches with
- * `body.dark`), and a `name.css` beside the file is inlined after the built-in styles. The page follows the reader's colour scheme and has no script
+ * embedded, math is typeset by [renderer], the fences of [fences] are drawn by their sessions' `drawAll` in a light and
+ * a dark variant (Mermaid's SVGs, PlantUML's as `data:` images, which `preview.css` switches with `body.dark`), and a
+ * `name.css` beside the file is inlined after the built-in styles. The page follows the reader's colour scheme and has no script
  * but the one that does so.
  */
 internal class MarkdownHtmlExport(
@@ -59,9 +59,9 @@ internal class MarkdownHtmlExport(
         file: Path,
         text: String,
     ): ExportedPage {
-        // Sessions of its own, which never render a page again.
+        // Sessions of its own: drawAll renders no page again and goes back to no thread.
         val (body, notDrawn) =
-            fences.sessions({}, Runnable::run).use { sessions ->
+            fences.sessions({}, {}).use { sessions ->
                 val body = MarkdownRenderer.body(text, file.parent, highlighters, frontMatter = true, fences = sessions)
                 body to sessions.drawAll(body)
             }
@@ -81,7 +81,7 @@ internal class MarkdownHtmlExport(
                 .map { it.attr("src") }
                 .filterNot { it.startsWith("data:") }
                 .distinct()
-        val failed = rendered(body)
+        val untypeset = typesetMath(body)
         val css = stylesheet(file).takeIf { it.isRegularFile() }?.readText()?.replace(STYLE_END, "<\\\\/$1")
         val html =
             MarkdownRenderer.page(
@@ -91,21 +91,19 @@ internal class MarkdownHtmlExport(
                 title = file.fileName.toString(),
                 extraStyles = listOfNotNull(css),
             )
-        return ExportedPage(html, notEmbedded.map { "Image not embedded: $it" } + notDrawn + failed)
+        return ExportedPage(html, notEmbedded.map { "Image not embedded: $it" } + notDrawn + untypeset)
     }
 
     /**
-     * Replaces the math in [body] by its typeset HTML and the diagrams by their drawings, both as the renderer gave
-     * them (KaTeX's output and Mermaid's sanitised SVG, as the preview inserts them). A formula that was not typeset
-     * keeps its source, a diagram that could not be drawn shows its error. Returns the problems for the user.
+     * Replaces the math in [body] by its typeset HTML, as the renderer gave it (KaTeX's output). A formula that was not
+     * typeset keeps its source. Returns the problems for the user.
      */
-    private fun rendered(body: Element): List<String> {
+    private fun typesetMath(body: Element): List<String> {
         val formulas = body.select(".math")
-        val diagrams = body.select("pre.mermaid")
         val rendering =
             renderer.render(
                 formulas.map { MathSource(it.wholeText(), it.hasClass("display")) },
-                diagrams.map { it.attr("data-source") },
+                emptyList(),
             )
         var untypeset = false
         formulas.zip(rendering.math).forEach { (formula, html) ->
@@ -118,25 +116,7 @@ internal class MarkdownHtmlExport(
             if (formula.hasClass("display")) typeset.addClass("display")
             formula.replaceWith(typeset)
         }
-        val failed =
-            diagrams.zip(rendering.diagrams).mapIndexedNotNull { i, (diagram, drawn) ->
-                val (light, dark) = drawn.light to drawn.dark
-                if (drawn.error == null && light != null && dark != null) {
-                    val replacement = Element("div").addClass("diagram")
-                    replacement.appendElement("div").addClass("diagram-light").appendChild(DataNode(light))
-                    replacement.appendElement("div").addClass("diagram-dark").appendChild(DataNode(dark))
-                    diagram.replaceWith(replacement)
-                    null
-                } else {
-                    val error = drawn.error ?: "Not drawn"
-                    val shown = Element("pre").addClass("mermaid").addClass("error").text(error)
-                    // Not Mermaid's error, so no syntax error.
-                    if (drawn.failed) shown.addClass("failed")
-                    diagram.replaceWith(shown)
-                    "Diagram ${i + 1} could not be drawn: $error"
-                }
-            }
-        return (if (untypeset) listOf("Math could not be typeset") else emptyList()) + failed
+        return if (untypeset) listOf("Math could not be typeset") else emptyList()
     }
 
     private companion object {

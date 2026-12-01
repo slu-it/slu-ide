@@ -48,8 +48,8 @@ import dev.sluide.fileviewers.frontMatter as frontMatterOf
  * - fenced code with a known language is highlighted like the code views (`<span class="keyword">`…);
  * - front matter of a Markdown file (not of a notebook cell) is a highlighted `pre.front-matter` block (ADR 0157);
  * - math ([MarkdownMath]) is typeset by KaTeX, bundled in `vendor/katex` and only added to pages that have math;
- * - ` ```mermaid ` fences are drawn by Mermaid (`vendor/mermaid`, only on pages with diagrams), from the source kept in
- *   `data-source`, so that they can be drawn again in the other colour scheme;
+ * - fences of a language that a [dev.sluide.previews.preview.FenceRenderer] draws (Mermaid, PlantUML) are left to the
+ *   view's sessions ([FenceSessions]); Mermaid (`vendor/mermaid`) is only added to pages with diagrams (`pre.mermaid`);
  * - for the preview of a file, texts and inline code are `<span data-o>` runs carrying their source offsets
  *   ([SourceOffsetRenderer]), so that the page's text marks (`TextMarks`) can highlight source ranges (ADR 0166);
  * - the HTML is sanitised: Markdown files may contain HTML, and scripts or event handlers must not run;
@@ -406,15 +406,6 @@ body.dark .theme-toggle {
             val block = node as FencedCodeBlock
             val language = fenceLanguage(block.info.orEmpty())
             val code = block.literal
-            if (language == "mermaid") {
-                html.line()
-                val attributes = mapOf("class" to "mermaid", "data-source" to code)
-                html.tag("pre", context.extendAttributes(block, "pre", attributes))
-                html.text(code)
-                html.tag("/pre")
-                html.line()
-                return
-            }
             if (fences != null) {
                 // The fence's opening line, 0-based; its first content line is two further on in 1-based numbering.
                 val line = block.sourceSpans.first().lineIndex

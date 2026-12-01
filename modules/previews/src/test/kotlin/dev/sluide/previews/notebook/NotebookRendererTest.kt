@@ -358,6 +358,22 @@ class NotebookRendererTest {
     }
 
     @Test
+    fun `Mermaid fences in Markdown cells and in Markdown outputs are left to the page's script`() {
+        val notebook =
+            """{"cells":[{"cell_type":"markdown","source":"```mermaid\ngraph TD; A-->B\n```\n"},""" +
+                """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
+                """"data":{"text/markdown":"```mermaid\ngraph TD; C-->D\n```\n"}}]}]}"""
+
+        val page =
+            Jsoup.parse(NotebookRenderer.render(notebook, dir, TestHighlighters.lookup, false, TestFences.sessions()))
+
+        assertEquals(
+            listOf("graph TD; A-->B\n", "graph TD; C-->D\n"),
+            page.select("pre.mermaid").map { it.attr("data-source") },
+        )
+    }
+
+    @Test
     fun `fences of Markdown cells reach the renderer's session in the cell's lines, named after the cell`() {
         val fake = FakeFenceRenderer()
         val notebook =
@@ -377,6 +393,29 @@ class NotebookRendererTest {
 
         assertEquals(listOf(FenceBlock("fake", "A\n", 2, 4, "Cell 2, line")), fake.sessions.single().blocks)
         assertEquals(listOf("drawn A"), page.select(".cell.markdown p.drawn").map { it.text() })
+    }
+
+    @Test
+    fun `fences of Markdown outputs reach the session in the output's lines, named after the cell's output`() {
+        val fake = FakeFenceRenderer()
+        val notebook =
+            """{"cells":[{"cell_type":"markdown","source":"Intro"},""" +
+                """{"cell_type":"code","source":"x","outputs":[{"output_type":"display_data",""" +
+                """"data":{"text/markdown":"```fake\nB\n```\n"}}]}]}"""
+
+        val page =
+            Jsoup.parse(
+                NotebookRenderer.render(
+                    notebook,
+                    dir,
+                    TestHighlighters.lookup,
+                    dark = false,
+                    fake.registry().sessions({}, Runnable::run),
+                ),
+            )
+
+        assertEquals(listOf(FenceBlock("fake", "B\n", 0, 2, "Cell 2 output, line")), fake.sessions.single().blocks)
+        assertEquals(listOf("drawn B"), page.select(".cell.code .output p.drawn").map { it.text() })
     }
 
     @Test

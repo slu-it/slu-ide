@@ -85,7 +85,7 @@ class MarkdownHtmlExportTest {
     private fun export(images: Map<String, FetchedImage> = emptyMap()) =
         MarkdownHtmlExport(
             TestHighlighters.lookup,
-            TestFences.with(plantUml),
+            TestFences.with(renderer, plantUml),
             {
                 fetched += it
                 images[it.toString()]
@@ -173,8 +173,9 @@ class MarkdownHtmlExportTest {
     @Test
     fun `math is typeset and diagrams are drawn in both variants`() {
         val page = page("Inline \$x\$.\n\n```math\ny\n```\n\n```mermaid\ngraph TD; A-->B\n```\n")
-        assertEquals(listOf("x" to false, "y" to true), asked.single().first.map { it.tex to it.display })
-        assertEquals(listOf("graph TD; A-->B\n"), asked.single().second)
+        // The diagrams are drawn by the Mermaid fences' session, apart from the math.
+        assertEquals(listOf("x" to false, "y" to true), asked.flatMap { it.first }.map { it.tex to it.display })
+        assertEquals(listOf("graph TD; A-->B\n"), asked.flatMap { it.second })
         val doc = Jsoup.parse(page.html)
         assertEquals(listOf("span", "div"), doc.select(".math-rendered").map { it.tagName() })
         assertEquals(listOf(false, true), doc.select(".math-rendered").map { it.hasClass("display") })

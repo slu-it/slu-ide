@@ -6,8 +6,9 @@ import org.springframework.stereotype.Component
 /**
  * A code fence of a Markdown page: its [language] after `fenceLanguage` (lower case), its [code], its opening [line] as
  * the page's `data-line` gives it (0-based, for scroll sync), the 1-based line of its first content line in the text
- * ([firstContentLine], to shift error lines by), and what an error's line is called ([label]: "Line", in a notebook
- * "Cell 3, line"). In a notebook the lines are the cell's.
+ * ([firstContentLine], to shift error lines by), and what an error's line is called ([label]: "Line"; in a notebook
+ * "Cell 3, line" in a Markdown cell, "Cell 3 output, line" in a Markdown output). In a notebook the lines are the
+ * cell's or the output's.
  */
 data class FenceBlock(
     val language: String,
