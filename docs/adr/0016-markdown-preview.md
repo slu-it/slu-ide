@@ -19,6 +19,9 @@ Options considered:
 - `MarkdownRenderer` renders with commonmark-java (`org.commonmark`) and the GitHub extensions for tables,
   strikethrough, task lists, autolinks and heading anchors. Block elements carry `data-line` (their first source
   line) for scroll sync. Fenced code with a known language is highlighted by the code views' highlighters.
+  *Amended 2026-12-01 ([ADR 0203](0203-editor-modules-per-file-type.md)):* a fence whose language a `FenceRenderer`
+  bean draws (Mermaid, PlantUML) is left to that renderer's session; the others are highlighted through the
+  `SyntaxHighlighters` lookup.
 - The HTML is sanitised with jsoup: `Safelist.relaxed()` plus `del`, `s`, `hr`, `kbd`, `mark`, `details` (with
   `open`)/`summary`, task-list checkboxes (`input` with `type`, `checked`, `disabled`; every `input` that is no
   checkbox is removed after cleaning, so no text field or file picker reaches the page), `class`, `id`, `align` and

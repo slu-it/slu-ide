@@ -1,7 +1,7 @@
 # PlantUML
 
 **Modules:** `previews` (`dev.sluide.previews.plantuml`: `PlantUmlFileViewer`, `PlantUmlPreview`, `PlantUmlPage`,
-`PlantUmlHtml`, `DiagramRenders`, `PlantUmlExports`; `dev.sluide.previews.markdown`: `PlantUmlFences`, `FenceDiagrams`)
+`PlantUmlHtml`, `DiagramRenders`, `PlantUmlExports`, `PlantUmlFenceRenderer`, `PlantUmlFences`)
 and `plantuml` (the engine: `PlantUml`, `GraphvizLocator`); `file-viewers` (`MarkupLanguages.plantuml`,
 `PlantUmlHighlighter`) and `text-editing` (`CommentSyntax.PLANTUML`). Decisions in
 [ADR 0193](../adr/0193-plantuml-engine.md) (the engine), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md) (zoom),
@@ -42,11 +42,14 @@ for later: [plantuml-later.md](../ideas/plantuml-later.md).
 
 ## In Markdown and notebooks
 - ` ```plantuml ` and ` ```puml ` fences (the info string's first word, any case, as for ` ```mermaid `) are drawn in
-  place in the Markdown preview ([markdown-preview.md](markdown-preview.md)) and in a notebook's Markdown cells, by the
+  place in the Markdown preview ([markdown-preview.md](markdown-preview.md)) and in a notebook's Markdown cells and
+  Markdown outputs, by the
   same engine and with the same look as a PlantUML file: both theme variants, so a theme change draws nothing, an error
   box in place of a block PlantUML cannot read. Diagrams in a page do not zoom on their own (the page zooms as a
-  document). `PlantUmlFences` (package `markdown`) inserts them after the page is sanitised; each Markdown and notebook
-  view has its own `DiagramRenders` (`MarkdownPreview`, `NotebookPreview`).
+  document). `PlantUmlFenceRenderer`, a `FenceRenderer` bean ([markdown-preview.md](markdown-preview.md#fences)),
+  draws them: its session (`PlantUmlFences`) writes a placeholder per fence and inserts the diagrams after the page is
+  sanitised; each Markdown and notebook view has its own session with its own `DiagramRenders` (`MarkdownPreview`,
+  `NotebookPreview`), closed with the view.
 - A fence without a line starting with `@start` is wrapped in `@startuml`/`@enduml` (as GitLab does); a fence with one
   is drawn as written, every block of it. An empty fence stays an empty code block. A fence with a `@start…` line
   but no `@end…` line is not wrapped; PlantUML finds no block in it, so it says "No @start…/@end… block in this
@@ -62,13 +65,14 @@ for later: [plantuml-later.md](../ideas/plantuml-later.md).
   more; a fence that was added, removed or moved to another place says "Drawing the diagram…" meanwhile. Fences are
   counted across the whole page, in a notebook across its cells.
 - Error lines are the Markdown file's lines, also for a wrapped fence. In a notebook they are the cell's: "Cell 3,
-  line 2: …", the cell counted among all cells from 1.
-- The HTML export ([markdown-export.md](markdown-export.md)) draws every fence before it writes the page (each
-  drawing within the engine's 20 s), with both variants as images that the page's theme switch shows; an error is
+  line 2: …", the cell counted among all cells from 1; in a Markdown output the output's: "Cell 3 output, line 2: …".
+  A notebook page that turns out invalid after a fence still counts as the previous page (its fences are settled, none
+  is left over), so an edited fence on the next valid page keeps its drawing.
+- The HTML export ([markdown-export.md](markdown-export.md)) draws every fence (the session's `drawAll`) before it
+  writes the page (each drawing within the engine's 20 s), with both variants as images that the page's theme switch shows; an error is
   exported as its error box and listed after the export ("PlantUML diagram (line N) could not be drawn: …", N being
   the error's line in the file, or the line of the opening fence if PlantUML named none, as when a drawing took too long).
-  The page stays self-contained. Without a page renderer's opt-in (other pages that use the
-  Markdown renderer) a PlantUML fence stays highlighted code.
+  The page stays self-contained. Its PlantUML problems come before Mermaid's (the renderers' `@Order`), then math's.
 
 ## Errors
 - A block PlantUML cannot read shows an error box in its place, under "Syntax error": "Line N: " and PlantUML's

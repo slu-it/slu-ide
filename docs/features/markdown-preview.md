@@ -22,7 +22,8 @@
 - Diagrams: ` ```mermaid ` fences are drawn by Mermaid (bundled, works offline, `securityLevel: 'strict'`), in the
   light or dark Mermaid theme, without a code box behind them in either theme; a theme change draws them again.
   Invalid diagrams show Mermaid's error instead. In the source, ` ```mermaid ` and ` ```mmd ` fences are highlighted
-  as Mermaid; Mermaid files of their own: [previews.md](previews.md).
+  as Mermaid; Mermaid files of their own: [previews.md](previews.md). How fences reach their renderer:
+  [Fences](#fences).
 - PlantUML: ` ```plantuml ` and ` ```puml ` fences are drawn by the bundled PlantUML in the background ("Drawing the
   diagram…" until then), in both themes' colours; a fence without `@start…` is wrapped in `@startuml`/`@enduml`, and
   errors name the line in the Markdown file. Details, also for the HTML export:
@@ -77,3 +78,19 @@
   Scroll sync goes from source to preview only.
 
 Markdown content that is not on disk (`ContentFileViewer`, e.g. a decrypted file) is shown by the same preview; its path is virtual and never read. Export is not created for confidential content.
+
+## Fences
+- `MarkdownRenderer` and the notebooks' Markdown cells and Markdown outputs know no diagram language: a fence whose
+  language (`fenceLanguage`) a `FenceRenderer` bean draws goes to that renderer (`FenceRenderers` looks it up, a
+  language two renderers claim fails at start), all others are highlighted through the `SyntaxHighlighters` lookup,
+  plain code without a highlighter. The renderers today, in their `@Order`: `PlantUmlFenceRenderer` (`plantuml`,
+  `puml`; a blank fence stays code), then `MermaidFenceRenderer` (`mermaid`); sessions insert and draw in that order,
+  so an HTML export lists PlantUML's problems before Mermaid's (math's come last). ` ```markdown ` fences stay source.
+- Each Markdown and notebook view gets one `FenceSession` per renderer (`FenceSessions`) with its preview, which
+  renders the view again when a drawing it asked for arrives; the sessions are closed when the view is disposed. A
+  session writes a placeholder per fence (`FenceBlock`: language, code, the fence's `data-line`, the first content
+  line, the label of error lines: "Cell N, line" in a notebook's Markdown cell, "Cell N output, line" in a Markdown
+  output, whose lines are the output's), which passes the sanitiser; after sanitising, the
+  preview calls `insert`, the HTML export `drawAll` (both themes, waiting for every drawing). The placeholders carry
+  no text runs (`data-o`), so Read Aloud and text marks skip them. A session names its page assets (`PageAsset`);
+  until the page frame uses them, `MarkdownRenderer.page` still adds Mermaid to pages with `pre.mermaid`.

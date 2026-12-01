@@ -179,8 +179,9 @@ as in a browser (see
 - Markdown cells render like Markdown files (math, diagrams, attached images); PlantUML fences in them are drawn, their
   errors naming the cell and its line ([plantuml.md](plantuml.md#in-markdown-and-notebooks)). Code cells are
   highlighted in the notebook's language (`language_info`, else the kernel's, else Python) with `In [n]:`.
-- Outputs, the richest form first: PNG/JPEG/SVG images, HTML (sanitised like Markdown, e.g. pandas tables), Markdown,
-  plain text; streams (stderr tinted), and errors with their traceback (ANSI colours removed).
+- Outputs, the richest form first: PNG/JPEG/SVG images, HTML (sanitised like Markdown, e.g. pandas tables), Markdown
+  (rendered like a Markdown cell, Mermaid and PlantUML fences drawn, errors naming "Cell N output" and the line in the
+  output), plain text; streams (stderr tinted), and errors with their traceback (ANSI colours removed).
 - HTML outputs that sanitise to nothing (plotting libraries store mostly scripts) fall back to their plain text.
 - A file that is no valid JSON, or not shaped like a notebook, shows "Not a valid notebook: …".
 
