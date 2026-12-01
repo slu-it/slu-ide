@@ -3,12 +3,14 @@ package dev.sluide.fileviewers
 import dev.sluide.textediting.IndentStyle
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
+import javafx.scene.control.IndexRange
 import javafx.scene.control.MenuItem
 import javafx.scene.layout.Region
 import javafx.util.Subscription
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** What an editor that implements only the required members of [ExtensibleCodeEditor] answers by default. */
 class ExtensibleCodeEditorDefaultsTest {
@@ -43,6 +45,13 @@ class ExtensibleCodeEditorDefaultsTest {
     @Test
     fun `the indent style is the default one`() {
         assertEquals(IndentStyle.DEFAULT, editor.indentStyle)
+    }
+
+    @Test
+    fun `the selection is empty at the start, the text does not own the focus and nothing is a find match`() {
+        assertEquals(IndexRange(0, 0), editor.selectionProperty.value)
+        assertFalse(editor.textFocusOwnerProperty.value)
+        assertFalse(editor.isFindMatch(IndexRange(0, 0)))
     }
 
     @Test

@@ -10,6 +10,7 @@ import javafx.event.EventTarget
 import javafx.geometry.Bounds
 import javafx.scene.Cursor
 import javafx.scene.Scene
+import javafx.scene.control.IndexRange
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
@@ -421,6 +422,37 @@ class ExtensibleCodeEditorApiUiTest {
     ) = WaitForAsyncUtils
         .asyncFx<List<Int>> { (0 until view.area.length).filter { styleClass in view.area.getStyleOfChar(it) } }
         .get()
+
+    @Test
+    fun `an extension follows the selection, the find bar's matches and whether the text owns the focus`(
+        robot: FxRobot,
+    ) {
+        val (view, editor) = plain(robot, "abc abc\n")
+        val selections = mutableListOf<IndexRange>()
+        val focus = mutableListOf<Boolean>()
+        robot.interact {
+            editor.selectionProperty.addListener { _, _, selection -> selections += selection }
+            editor.textFocusOwnerProperty.addListener { _, _, owner -> focus += owner }
+        }
+
+        robot.interact { view.area.selectRange(4, 7) }
+        assertEquals(listOf(IndexRange(4, 7)), selections)
+        robot.interact { assertFalse(editor.isFindMatch(IndexRange(4, 7)), "the find bar is closed") }
+        robot.interact { view.focusText() }
+        assertTrue(editor.textFocusOwnerProperty.value)
+
+        robot.interact {
+            view.findBar.open()
+            view.findBar.query.text = "abc"
+        }
+        robot.interact {
+            assertTrue(editor.isFindMatch(IndexRange(4, 7)))
+            assertFalse(editor.isFindMatch(IndexRange(4, 6)), "a part of a match")
+        }
+        assertEquals(listOf(false), focus, "the find bar's query has the focus")
+        robot.interact { view.focusText() }
+        assertEquals(listOf(false, true), focus)
+    }
 
     @Test
     fun `an extension sees the editor dirty and is told after each save`(robot: FxRobot) {

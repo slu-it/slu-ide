@@ -106,6 +106,22 @@ interface ExtensibleCodeEditor : GutterColumns {
     /** The selected range [start, end) of [text]; empty at the caret when nothing is selected. */
     val selection: IndexRange get() = IndexRange(0, 0)
 
+    /** [selection] as it changes. */
+    val selectionProperty: ObservableValue<IndexRange> get() = ConstantValue(selection)
+
+    /**
+     * Whether [range] is one of the matches the find bar marks while it is open, e.g. the [selection] after the find
+     * bar went to a match; `false` while it is closed, and by default.
+     */
+    fun isFindMatch(range: IndexRange): Boolean = false
+
+    /**
+     * Whether the text area is the focus owner of its scene: the text has the focus within its window, also while
+     * another window or app has the keyboard (unlike `Node.focused`); `false` while the area is not in a scene, and by
+     * default.
+     */
+    val textFocusOwnerProperty: ObservableValue<Boolean> get() = ConstantValue(false)
+
     /** Calls [action] on every change of the text (an edit, a reload), without building it. Unsubscribing stops it. */
     fun onTextChanged(action: () -> Unit): Subscription = Subscription.EMPTY
 

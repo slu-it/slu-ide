@@ -141,6 +141,17 @@ internal class ExtensibleCodeView(
 
     override val selection: IndexRange get() = area.selection
 
+    override val selectionProperty: ObservableValue<IndexRange> = area.selectionProperty()
+
+    override fun isFindMatch(range: IndexRange): Boolean = view.findBar.isMatch(range)
+
+    override val textFocusOwnerProperty: ObservableValue<Boolean> =
+        area
+            .sceneProperty()
+            .flatMap { it.focusOwnerProperty() }
+            .map { it === area }
+            .orElse(false)
+
     override fun onTextChanged(action: () -> Unit): Subscription {
         val changes = area.plainTextChanges().subscribe { action() }
         return Subscription { changes.unsubscribe() }
