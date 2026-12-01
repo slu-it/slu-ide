@@ -1,7 +1,7 @@
 # Markdown export
 
-**Modules:** `previews`: `MarkdownHtmlExport`, `HttpImageFetcher`, `WebViewExportRenderer`; `editor-preview`:
-`ExportControls` (toolbar of `PreviewFileView`).
+**Modules:** `previews`: `MarkdownHtmlExport`, `HttpImageFetcher`, `WebViewMathTypesetter` (KaTeX), `WebViewDiagramDrawer` (Mermaid); `editor-preview`:
+`ExportControls` (toolbar of `PreviewFileView`), `runOffscreen` (the offscreen page both use).
 Decision in [ADR 0058](../adr/0058-markdown-html-export.md).
 
 - **Export → HTML** in the toolbar of the Markdown preview (on the right, before the zoom and mode
@@ -20,7 +20,8 @@ Decision in [ADR 0058](../adr/0058-markdown-html-export.md).
   If an image cannot be embedded, it keeps its `src`, and a dialog lists it after the export. Relative images still
   show while the HTML stays in the Markdown file's folder.
 - **Math and diagrams are drawn during the export:** formulas are typeset by KaTeX and diagrams drawn by Mermaid in an
-  offscreen web engine, and the page holds the result (HTML and SVG), not the libraries. Each diagram is drawn in the
+  offscreen web engine (math and diagrams each in a page of their own, through `runOffscreen`, loading only the library
+  it needs), and the page holds the result (HTML and SVG), not the libraries. Each diagram is drawn in the
   light and the dark Mermaid theme; the page shows the one of the reader's scheme. A diagram is some tens of KB; a page
   with math carries KaTeX's stylesheet and fonts (about 430 KB). A diagram that cannot be drawn shows Mermaid's error in
   the page and is listed in the dialog after the export; math that cannot be typeset keeps its TeX source and is

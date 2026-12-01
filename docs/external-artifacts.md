@@ -79,16 +79,16 @@ record.
   sha256 `856267e8...` in its README. `npm ci` checks each tarball against `package-lock.json`.
   Procedure: `modules/previews/src/main/js/workflow-parser/README.md`, "Updating versions".
 
-- Tests: `MermaidPreviewTest`, `MermaidPreviewUiTest` (Mermaid); `PreviewFileViewUiTest`, `ExportRendererUiTest` (KaTeX,
-  fonts; `MarkdownMathTest` is unit-only); `WorkflowPreviewTest`,
+- Tests: `MermaidPreviewTest`, `MermaidPreviewUiTest` (Mermaid); `PreviewFileViewUiTest`, `MathTypesetterUiTest`, `MermaidDiagramDrawerUiTest` (KaTeX,
+  fonts, the export's diagrams; `MarkdownMathTest` is unit-only); `WorkflowPreviewTest`,
   `WebViewWorkflowParserUiTest`, `WorkflowPreviewUiTest`.
 
 **Update (KaTeX and Mermaid).** `curl -s https://registry.npmjs.org/<pkg>/latest` gives `version` and `dist.integrity`;
 download `dist.tarball`, compare its sha512 (`openssl dgst -sha512 -binary f.tgz | base64`) with `dist.integrity`, copy
 exactly the files listed in `markdown/vendor/README.md`, copy the tarball's `LICENSE` into `vendor/katex` or `vendor/mermaid`,
 confirm it is still permissive (MIT, ISC, Apache-2.0, BSD), update the README table including the licence column. Tests:
-`verify.sh :modules:previews MermaidPreviewUiTest PreviewFileViewUiTest ExportRendererUiTest` (the last two typeset with
-KaTeX). Real-app check: a Markdown file with a formula and a Mermaid diagram in the preview.
+`verify.sh :modules:previews MermaidPreviewUiTest PreviewFileViewUiTest MathTypesetterUiTest MermaidDiagramDrawerUiTest` (the last three typeset with
+KaTeX or draw with Mermaid). Real-app check: a Markdown file with a formula and a Mermaid diagram in the preview.
 
 **Update (Workflow parser bundle).** Follow `modules/previews/src/main/js/workflow-parser/README.md`, "Updating
 versions" (`npm view`, exact versions, `./build.sh`, `node check.mjs --compare`, licence check, vendor README versions

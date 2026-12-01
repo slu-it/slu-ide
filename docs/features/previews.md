@@ -338,7 +338,10 @@ Since P8 (ADR 0203) the base is the module `editor-preview`, package `dev.sluide
 type packages of `previews` use of it is public, not `internal`. It holds: `Preview`, `PreviewMode`, `PreviewAction`,
 `PreviewChoice`, `PreviewToggle`, `Formatted`, `ZoomControls` with `ZoomTarget` and `PageZoom`, `HtmlPage`,
 `PreviewPage` with `PageAsset.text()`, `PreviewHtml`, `FoldState` and `appendFoldState`, `Heading`, `LinkTarget` and
-`resolveLink`, `FileExport` and `writeReplacing`, `containsEmoji`, and the image export helpers `PngSize`,
+`resolveLink`, `FileExport` and `writeReplacing`, `containsEmoji`, `runOffscreen` (an offscreen `WebEngine` page with given `PageAsset` libraries and a driver script defining
+`sluideOffscreenRun()`, which reads `sluideOffscreen.input()` and reports with `sluideOffscreen.emit(text)`; blocking, with
+a timeout, answers an `OffscreenRun` of the messages and a failure; used by the Markdown export's KaTeX and Mermaid
+drawing), and the image export helpers `PngSize`,
 `PngSizeDialog`, `SvgRasterizer`, `SvgMeasurer`, `WebViewSvgRasterizer`, `pngSuffix` and `imageTypes`.
 `PreviewFileView` is public too, with the `TableOfContents`, `ExportControls`, `FoldControls` and `CopyFormattedControls` it exposes. `PreviewFileViewer` has a protected constructor, a public `sourceHighlighter` (as `CodeFileViewer`), a public
 `comment`, a protected `matchesExtension` and a public open `newPreview`. `MermaidPreview` and `MermaidAssets` are public for the

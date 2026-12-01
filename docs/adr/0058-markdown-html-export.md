@@ -25,8 +25,8 @@ its script, KaTeX (with its fonts as `data:` URIs) and Mermaid, and embeds local
     server sends no type, at most 10 MB, 30 s) and embedded. This is the first network access of `file-viewers`.
   - Images that cannot be embedded keep their `src`, and the user is told which. Relative ones still resolve, since
     the HTML sits in the Markdown file's folder.
-- **Math and diagrams are drawn during the export, not in the reader's browser.** `WebViewExportRenderer` loads the
-  bundled KaTeX and Mermaid into an offscreen `WebEngine` (no `WebView` needed; it lays out SVG text without being
+- **Math and diagrams are drawn during the export, not in the reader's browser.** `WebViewMathTypesetter` and
+  `WebViewDiagramDrawer` load the bundled KaTeX and Mermaid, each into an offscreen `WebEngine` (no `WebView` needed; it lays out SVG text without being
   shown), typesets each formula (`katex.renderToString`, `trust: false`) and draws each diagram twice, in Mermaid's
   `default` and `dark` theme (`securityLevel: 'strict'`, so Mermaid sanitises the SVG as it does in the preview). The
   page inlines the SVGs and KaTeX's HTML verbatim (not parsed and written again, which could change sanitised markup),
@@ -67,3 +67,13 @@ its script, KaTeX (with its fonts as `data:` URIs) and Mermaid, and embeds local
 - Exporting a document with remote images needs the network and can take up to 30 s per image that does not answer.
 - The exported page carries `data-line` attributes, harmless outside the IDE.
 - Added to [../index.md](../index.md).
+
+**Note (2026-12-01, editor-modules refactoring P13b).** The renderer is split along its two uses so that Mermaid and
+KaTeX can live in different modules (ADR 0203): the generic part (a page with libraries and a driver in an offscreen
+`WebEngine`, the bridge, the timeout, the FX-thread hop) is `runOffscreen` in `editor-preview`; `WebViewDiagramDrawer`
+(Mermaid, next to `MermaidPreview`) and `WebViewMathTypesetter` (KaTeX) each give it their library and driver.
+The export already asked for math and diagrams in separate calls (`typesetMath`, the Mermaid fence's `drawAll`), so
+each was one engine page before as well; all diagrams of an export still draw in one page, so the actor-id counter above
+runs on as before. Output, problem messages and their order, and timeouts are unchanged; two things differ: the log texts
+name the run ("Running 3 formulas for an export offscreen ended early: ...") and a call with nothing to draw or typeset
+returns an empty list before the FX-thread check.
