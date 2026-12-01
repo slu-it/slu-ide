@@ -188,9 +188,14 @@ class IntelligenceWindow(
 
 // editor-core (P5)
 abstract class CodeFileViewer protected constructor(/* same params */) : ShebangViewer, SourceFileViewer {
-    override val sourceHighlighter: SyntaxHighlighter   // replaces internal `highlighter`
-    protected open val comment: CommentSyntax; protected open val defaultIndent: IndentStyle
-    protected open fun extend(editor: ExtensibleCodeEditor): AutoCloseable = AutoCloseable {} // after open, closed on dispose
+    final override val sourceHighlighter: SyntaxHighlighter   // replaces internal `highlighter`
+    open val comment: CommentSyntax; open val defaultIndent: IndentStyle   // public read (built in P5a): the
+        // all-viewer tests (comment syntax, tab indentation) read them and move to `ide`
+    fun nameMatch(file: Path): NameMatch?
+    protected open fun extend(editor: ExtensibleCodeEditor): AutoCloseable = AutoCloseable {}
+        // built in P5a: called inside open(), before the tab sets the host (editor.host is still NoHost), also for
+        // views without a host and confidential content; runs before the window's extensions, its handle closes once on
+        // dispose before theirs. A subclass that overrides open() to build another view loses the hook.
 }
 // FileMatch, NameMatch public; FileViewers reads only public API.
 ```
