@@ -7,37 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 internal class ClaudeStateTest {
-    private class Block(
-        val label: String,
-        val title: String,
-        val bracketedPaste: Boolean,
-        val lines: List<String>,
-    )
-
-    private fun readBlocks(file: String): List<Block> {
-        val text = checkNotNull(javaClass.getResource("/claude-code/$file.screens.txt")).readText()
-        val header = Regex("""^=== (.*?)  \[title='(.*)' bp=(True|False)] @[\d.]+s ===$""")
-        val blocks = mutableListOf<Block>()
-        var head: MatchResult? = null
-        var lines = mutableListOf<String>()
-
-        fun close() {
-            head?.let { blocks += Block(it.groupValues[1], it.groupValues[2], it.groupValues[3] == "True", lines) }
-        }
-        for (line in text.split("\n")) {
-            val m = header.matchEntire(line)
-            if (m != null) {
-                close()
-                head = m
-                lines = mutableListOf()
-            } else {
-                lines.add(line)
-            }
-        }
-        close()
-        return blocks
-    }
-
     @ParameterizedTest(name = "{0} / {1} -> {2}")
     @MethodSource("recordedDumps")
     fun `a recorded dump gives the state the spike measured`(
@@ -45,14 +14,14 @@ internal class ClaudeStateTest {
         label: String,
         expected: ClaudeState,
     ) {
-        val block = readBlocks(file).single { it.label == label }
+        val block = recordedScreen(file, label)
         assertEquals(expected, claudeState(block.title, block.bracketedPaste, false, block.lines))
     }
 
     @Test
     fun `every dump of a fixture file is in the expected table`() {
         for ((file, expected) in RECORDED) {
-            assertEquals(expected.map { it.first }, readBlocks(file).map { it.label }, file)
+            assertEquals(expected.map { it.first }, recordedScreens(file).map { it.label }, file)
         }
     }
 
