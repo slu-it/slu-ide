@@ -28,15 +28,12 @@ dependencies {
 
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
-    // The tests open Markdown inside an encrypted file: the Markdown preview's ContentFileViewer.
-    // FenceRenderers (the fence registry the preview viewers are built with) come from the preview base.
+    // The tests open a preview inside an encrypted file: SplitPreviewViewer, a content viewer, from the preview base.
     testImplementation(project(":modules:editors:editor-preview"))
-    testImplementation(project(":modules:previews"))
+    testImplementation(testFixtures(project(":modules:editors:editor-preview")))
     // The tests read the inner views' RichTextFX areas.
     testImplementation(libs.richtextfx)
 
-    // Test-only dependency: the tests build the registry of all languages, with the highlighters the viewers add.
-    testImplementation(project(":modules:file-viewers"))
     // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

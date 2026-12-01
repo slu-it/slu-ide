@@ -7,6 +7,7 @@ import dev.sluide.editors.java.JavaFileViewer
 import dev.sluide.editors.jsonyaml.json.Json5FileViewer
 import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
 import dev.sluide.editors.kql.KqlFileViewer
+import dev.sluide.editors.markdown.MdxFileViewer
 import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.toml.TomlFileViewer
 import dev.sluide.editors.typescript.JavaScriptFileViewer
@@ -44,7 +45,6 @@ import dev.sluide.fileviewers.languages.LispFileViewer
 import dev.sluide.fileviewers.languages.LuaFileViewer
 import dev.sluide.fileviewers.languages.MailmapFileViewer
 import dev.sluide.fileviewers.languages.MakefileFileViewer
-import dev.sluide.fileviewers.languages.MdxFileViewer
 import dev.sluide.fileviewers.languages.PascalFileViewer
 import dev.sluide.fileviewers.languages.PerlFileViewer
 import dev.sluide.fileviewers.languages.PhpFileViewer

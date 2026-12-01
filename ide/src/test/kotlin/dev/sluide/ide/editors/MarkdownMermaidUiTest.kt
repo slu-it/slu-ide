@@ -1,8 +1,8 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.ide.TestHighlighters
-import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.scene.Scene

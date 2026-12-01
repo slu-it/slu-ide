@@ -11,9 +11,6 @@ import dev.sluide.editors.preview.keyPress
 import dev.sluide.editors.preview.press
 import dev.sluide.editors.preview.scrollEvent
 import dev.sluide.editors.preview.sourceArea
-import dev.sluide.previews.TestFences
-import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.event.Event
@@ -46,9 +43,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Zoom of the previews that zoom as documents with `WebView.zoom` (ADR 0083), over a JSON, a Markdown and an HTML
- * preview (scripts off): toolbar, keys, wheel, range, and what keeps the zoom. Needs a display, see the `uiTest`
- * Gradle task.
+ * Zoom of the previews that zoom as documents with `WebView.zoom` (ADR 0083), over a JSON and an HTML
+ * preview (scripts off; Markdown's: `MarkdownZoomUiTest`): toolbar, keys, wheel, range, and what keeps the zoom. Needs
+ * a display, see the `uiTest` Gradle task.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -85,9 +82,6 @@ class DocumentZoomUiTest {
     private val kinds =
         listOf(
             Kind("data.json", """{"$INITIAL": 1}""", """{"$REPLACED": 1}""") { JsonFileViewer().open(it) },
-            Kind("README.md", "# $INITIAL\n\nText\n", "# $REPLACED\n\nText\n") {
-                MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).open(it)
-            },
             Kind(
                 "index.html",
                 "<html><body><h1>$INITIAL</h1></body></html>",
@@ -131,7 +125,7 @@ class DocumentZoomUiTest {
         return view
     }
 
-    /** Runs [check] for a JSON, a Markdown and an HTML preview, each shown in [mode]. */
+    /** Runs [check] for a JSON and an HTML preview, each shown in [mode]. */
     private fun forEachKind(
         robot: FxRobot,
         mode: PreviewMode = PreviewMode.SPLIT,
@@ -278,13 +272,7 @@ class DocumentZoomUiTest {
         assertSame(json.folds!!.node, jsonChildren[1], "then Collapse and Expand")
         assertSame(json.copyFormatted!!.node, jsonChildren[2], "then Copy Formatted")
 
-        val markdown = showAtOnce(robot, kinds[1])
-        val markdownLeading = fx { markdown.toolbar().leading.toList() }
-        assertEquals(3, markdownLeading.size, "Soft Wrap, the table of contents and the contributed items")
-        assertSame(markdown.source.softWrapButton, markdownLeading[0], "Soft Wrap first")
-        assertSame(markdown.toc!!.button, markdownLeading[1], "the table of contents after Soft Wrap")
-
-        val html = showAtOnce(robot, kinds[2])
+        val html = showAtOnce(robot, kinds[1])
         val first = fx { html.toolbar().leading[1] }
         assertTrue(first is ToggleButton && first.text == "Scripts", "Scripts after Soft Wrap")
         assertEquals(
@@ -324,14 +312,6 @@ class DocumentZoomUiTest {
     }
 
     @Test
-    fun `a Markdown preview lines up with the top line of the source again after a zoom`(robot: FxRobot) {
-        val text = (1..400).joinToString("\n\n", postfix = "\n") { "Paragraph $it with a few words in it." }
-        assertAlignsAfterZoom(robot, "long.md", text, "Paragraph 400") {
-            MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).open(it)
-        }
-    }
-
-    @Test
     fun `a JSON preview lines up with the top line of the source again after a zoom`(robot: FxRobot) {
         val text = (1..400).joinToString(",\n", prefix = "{\n", postfix = "\n}\n") { "  \"key$it\": $it" }
         assertAlignsAfterZoom(robot, "long.json", text, "key400") { JsonFileViewer().open(it) }
@@ -339,7 +319,7 @@ class DocumentZoomUiTest {
 
     @Test
     fun `the zoom of an HTML page survives turning its scripts on and off`(robot: FxRobot) {
-        val view = show(robot, kinds[2])
+        val view = show(robot, kinds[1])
         view.confirmScripts = { true }
         view.key(KeyCode.EQUALS)
         assertZoom(view, 1.25, "125%")

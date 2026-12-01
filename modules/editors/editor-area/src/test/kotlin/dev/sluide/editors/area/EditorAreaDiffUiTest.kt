@@ -2,8 +2,7 @@ package dev.sluide.editors.area
 
 import dev.sluide.editors.core.LineChange
 import dev.sluide.editors.core.TextDiff
-import dev.sluide.editors.preview.FenceRenderers
-import dev.sluide.previews.markdown.MarkdownFileViewer
+import dev.sluide.editors.preview.SplitPreviewViewer
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.Button
@@ -166,9 +165,9 @@ class EditorAreaDiffUiTest : EditorAreaUiFixture() {
     @Test
     fun `changes shown right after a preview file opened keep the focus in the diff`(robot: FxRobot) {
         val field =
-            fieldAbove(robot, listOf(MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList()))))
-        val plain = textFile("README.md", "# New\n")
-        val changed = textFile("CHANGES.md", "# New\n")
+            fieldAbove(robot, listOf(SplitPreviewViewer()))
+        val plain = textFile("README.prv", "# New\n")
+        val changed = textFile("CHANGES.prv", "# New\n")
         editor.diffOf = immediately { if (it == changed) TextDiff("# Old\n", listOf(LineChange(0..0, 0..0))) else null }
         // The source is in a split pane, which adds it to the scene only once skinned: it is focused later.
         robot.interact { field.requestFocus() }

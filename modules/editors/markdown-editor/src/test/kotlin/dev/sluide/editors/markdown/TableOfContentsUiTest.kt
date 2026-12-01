@@ -1,0 +1,408 @@
+package dev.sluide.editors.markdown
+
+import dev.sluide.editors.preview.Heading
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.TableOfContents
+import dev.sluide.editors.preview.press
+import dev.sluide.editors.preview.primaryMouseEvent
+import dev.sluide.editors.preview.sourceArea
+import javafx.concurrent.Worker
+import javafx.event.Event
+import javafx.scene.Scene
+import javafx.scene.control.ListCell
+import javafx.scene.control.ToggleButton
+import javafx.scene.input.KeyCode
+import javafx.scene.input.MouseEvent
+import javafx.scene.layout.StackPane
+import javafx.stage.Stage
+import org.fxmisc.richtext.CodeArea
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.io.TempDir
+import org.testfx.api.FxRobot
+import org.testfx.framework.junit5.ApplicationExtension
+import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+import kotlin.io.path.writeText
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** The table of contents of a Markdown view, with real editor and web view. Needs a display, see `uiTest`. */
+@Tag("ui")
+@ExtendWith(ApplicationExtension::class)
+class TableOfContentsUiTest {
+    @TempDir
+    lateinit var dir: Path
+
+    private val container = StackPane()
+
+    @Start
+    fun start(stage: Stage) {
+        stage.scene = Scene(container, 1000.0, 600.0)
+        stage.show()
+    }
+
+    private val titles =
+        listOf("Alpha" to 1, "Beta" to 2, "Gamma" to 3, "Delta" to 1, "Epsilon" to 2, "Zeta" to 3)
+
+    /** Six sections of mixed levels, each with 40 lines of paragraphs. Returns the text and each heading's line. */
+    private fun document(lastBody: Int = 40): Pair<String, List<Int>> {
+        val lines = mutableListOf<String>()
+        val headingLines = mutableListOf<Int>()
+        for ((title, level) in titles) {
+            headingLines += lines.size
+            lines += "#".repeat(level) + " " + title
+            lines += ""
+            for (i in 1..(
+                if (title ==
+                    "Zeta"
+                ) {
+                    lastBody
+                } else {
+                    40
+                }
+            )) {
+                lines +=
+                    if (i % 2 == 0) "" else "Paragraph $i of section $title with some words in it."
+            }
+        }
+        return lines.joinToString("\n", postfix = "\n") to headingLines
+    }
+
+    private fun show(
+        robot: FxRobot,
+        markdown: String = document().first,
+    ): PreviewFileView {
+        val file = dir.resolve("README.md").apply { writeText(markdown) }
+        return open(robot, file)
+    }
+
+    private fun open(
+        robot: FxRobot,
+        file: Path,
+    ): PreviewFileView {
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView
+                }.get()
+        robot.interact { container.children.setAll(view.node) }
+        awaitLoaded(view)
+        return view
+    }
+
+    private fun awaitLoaded(view: PreviewFileView) {
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            WaitForAsyncUtils.asyncFx<Boolean> { view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }.get()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    private fun PreviewFileView.script(code: String): Any? =
+        WaitForAsyncUtils.asyncFx<Any?> { webView.engine.executeScript(code) }.get()
+
+    private fun PreviewFileView.scrollY(): Double = (script("window.scrollY") as Number).toDouble()
+
+    private fun PreviewFileView.maxScrollY(): Double =
+        (script("document.documentElement.scrollHeight - window.innerHeight") as Number).toDouble()
+
+    private fun PreviewFileView.headingTop(line: Int): Double =
+        (
+            script(
+                "document.querySelector('[data-line=\"$line\"]').getBoundingClientRect().top + window.scrollY",
+            ) as Number
+        ).toDouble()
+
+    /** Waits until the preview is scrolled to the heading at [line], or as far as the page goes. */
+    private fun awaitPreviewAt(
+        view: PreviewFileView,
+        line: Int,
+    ) {
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            val y = view.scrollY()
+            val top = view.headingTop(line)
+            val max = view.maxScrollY()
+            // At the end of the page only if the heading cannot reach the top.
+            abs(y - top) <= 3.0 || (top > max && abs(y - max) <= 1.0)
+        }
+    }
+
+    private fun PreviewFileView.setMode(
+        robot: FxRobot,
+        mode: PreviewMode,
+    ) {
+        robot.interact { this.mode.set(mode) }
+    }
+
+    private fun FxRobot.modeButton(mode: PreviewMode) =
+        lookup(".preview-mode").queryAllAs(ToggleButton::class.java).single { it.text == mode.label }
+
+    private fun cell(
+        view: PreviewFileView,
+        text: String,
+    ): ListCell<*> =
+        view.toc!!
+            .list
+            .lookupAll(".list-cell")
+            .filterIsInstance<ListCell<*>>()
+            .single { (it.item as? Heading)?.text == text }
+
+    private fun area(robot: FxRobot) = robot.lookup(".code-area").queryAs(CodeArea::class.java)
+
+    private fun selectedTexts(view: PreviewFileView) =
+        view.toc!!
+            .list.selectionModel.selectedItem
+            ?.text
+
+    @Test
+    fun `opening selects the section of the caret and focuses the list`(robot: FxRobot) {
+        val view = show(robot)
+        val toc = view.toc!!
+        val (_, lines) = document()
+        val area = area(robot)
+
+        robot.interact { area.moveTo(lines[2] + 10, 0) }
+        robot.interact { toc.open() }
+
+        assertTrue(toc.isOpen)
+        assertTrue(toc.overlay.isVisible)
+        assertTrue(toc.button.isSelected)
+        assertEquals(2, toc.list.selectionModel.selectedIndex)
+        assertSame(toc.list, toc.list.scene.focusOwner)
+        assertEquals(titles.map { it.first }, toc.list.items.map { it.text })
+        assertEquals(titles.map { it.second }, toc.list.items.map { it.level })
+        assertEquals(lines, toc.list.items.map { it.line })
+    }
+
+    @Test
+    fun `clicking an entry moves both sides to the heading and closes the overlay`(robot: FxRobot) {
+        val view = show(robot)
+        val toc = view.toc!!
+        val (_, lines) = document()
+        val area = area(robot)
+        val target = lines[4]
+
+        robot.interact { toc.open() }
+        robot.interact { Event.fireEvent(cell(view, "Epsilon"), primaryMouseEvent(MouseEvent.MOUSE_CLICKED)) }
+
+        assertEquals(target, area.currentParagraph)
+        assertEquals(0, area.caretColumn)
+        WaitForAsyncUtils.waitFor(5, TimeUnit.SECONDS) {
+            val first = WaitForAsyncUtils.asyncFx<Int> { area.firstVisibleParToAllParIndex() }.get()
+            val last = WaitForAsyncUtils.asyncFx<Int> { area.lastVisibleParToAllParIndex() }.get()
+            // Or the editor's end, if the heading is within its last screen of text.
+            first == target || (last == area.paragraphs.size - 1 && target >= first)
+        }
+        awaitPreviewAt(view, target)
+        assertFalse(toc.overlay.isVisible)
+        assertFalse(toc.button.isSelected)
+    }
+
+    @Test
+    fun `in preview mode the top line selects, and Enter scrolls the preview to the entry`(robot: FxRobot) {
+        val view = show(robot)
+        val toc = view.toc!!
+        val (_, lines) = document()
+        view.setMode(robot, PreviewMode.PREVIEW)
+
+        view.script("sluide.scrollToLine(${lines[3] + 2})")
+        WaitForAsyncUtils.waitForFxEvents()
+        robot.interact { toc.open() }
+        assertEquals(3, toc.list.selectionModel.selectedIndex)
+
+        robot.interact { toc.list.selectionModel.select(1) }
+        robot.press(toc.list, KeyCode.ENTER)
+        WaitForAsyncUtils.waitForFxEvents()
+
+        awaitPreviewAt(view, lines[1])
+        assertFalse(toc.isOpen)
+        assertEquals(lines[1], view.sourceArea.currentParagraph)
+        assertEquals(0, view.sourceArea.caretColumn)
+    }
+
+    @Test
+    fun `Escape, a press outside and the button close the overlay`(robot: FxRobot) {
+        val view = show(robot)
+        val toc = view.toc!!
+        val area = area(robot)
+
+        robot.interact { toc.open() }
+        robot.press(toc.list, KeyCode.ESCAPE)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertFalse(toc.isOpen)
+        assertFalse(toc.button.isSelected)
+        assertTrue(view.sourceArea.isFocused, "Escape gives the focus back to the source")
+
+        robot.interact { toc.open() }
+        robot.interact { Event.fireEvent(area, primaryMouseEvent(MouseEvent.MOUSE_PRESSED)) }
+        assertFalse(toc.isOpen)
+        assertFalse(toc.button.isSelected)
+
+        robot.interact { toc.open() }
+        robot.interact { toc.button.isSelected = false }
+        assertFalse(toc.isOpen)
+
+        // The button itself opens it again and closes it: a press on it is not outside.
+        robot.interact {
+            Event.fireEvent(toc.button, primaryMouseEvent(MouseEvent.MOUSE_PRESSED))
+            toc.button.fire()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+        assertTrue(toc.isOpen)
+        robot.interact {
+            Event.fireEvent(toc.button, primaryMouseEvent(MouseEvent.MOUSE_PRESSED))
+            toc.button.fire()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+        assertFalse(toc.isOpen)
+    }
+
+    @Test
+    fun `an open overlay follows the caret and edits`(robot: FxRobot) {
+        val view = show(robot)
+        val toc = view.toc!!
+        val (_, lines) = document()
+        val area = area(robot)
+
+        robot.interact { area.moveTo(lines[0] + 5, 0) }
+        robot.interact { toc.open() }
+        assertEquals(0, toc.list.selectionModel.selectedIndex)
+
+        robot.interact { area.moveTo(lines[4] + 5, 0) }
+        assertTrue(toc.isOpen)
+        assertEquals(4, toc.list.selectionModel.selectedIndex)
+
+        robot.interact { area.insertText(0, 0, "# Intro\n\n") }
+        assertEquals(listOf("Intro") + titles.map { it.first }, toc.list.items.map { it.text })
+        // The editor puts the caret at the end of the inserted text, in the section of Alpha, now at line 2.
+        assertEquals(2, area.currentParagraph)
+        assertEquals("Alpha", selectedTexts(view))
+        assertEquals(2, toc.list.items[1].line)
+
+        robot.interact { area.moveTo(lines[4] + 2 + 5, 0) }
+        assertEquals("Epsilon", selectedTexts(view))
+    }
+
+    private fun reopen(
+        robot: FxRobot,
+        toc: TableOfContents,
+    ) {
+        robot.interact {
+            toc.close()
+            toc.open()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    /** Opens the table in preview mode, selects [index] and jumps there with Enter. */
+    private fun jump(
+        robot: FxRobot,
+        toc: TableOfContents,
+        index: Int,
+    ) {
+        robot.interact { toc.open() }
+        robot.interact { toc.list.selectionModel.select(index) }
+        robot.press(toc.list, KeyCode.ENTER)
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    @Test
+    fun `in preview mode the last heading stays selected though it cannot reach the top`(robot: FxRobot) {
+        val (text, lines) = document(lastBody = 2)
+        val view = show(robot, text)
+        val toc = view.toc!!
+        view.setMode(robot, PreviewMode.PREVIEW)
+
+        jump(robot, toc, 5)
+        awaitPreviewAt(view, lines[5])
+        assertTrue(view.headingTop(lines[5]) > view.maxScrollY(), "Zeta cannot reach the top")
+        reopen(robot, toc)
+        assertEquals("Zeta", selectedTexts(view))
+
+        view.script("sluide.scrollToLine(${lines[1] + 2})")
+        WaitForAsyncUtils.waitForFxEvents()
+        reopen(robot, toc)
+        assertEquals("Beta", selectedTexts(view))
+    }
+
+    @Test
+    fun `a jump is forgotten when the file changes on disk`(robot: FxRobot) {
+        val (text, lines) = document(lastBody = 2)
+        val view = show(robot, text)
+        val toc = view.toc!!
+        view.setMode(robot, PreviewMode.PREVIEW)
+        jump(robot, toc, 5)
+        awaitPreviewAt(view, lines[5])
+
+        val intro = "# Intro\n\n" + (1..40).joinToString("\n\n") { "Introductory paragraph $it." } + "\n\n"
+        dir.resolve("README.md").writeText(intro + text)
+        robot.interact { view.reload() }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            WaitForAsyncUtils
+                .asyncFx<Boolean> {
+                    view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED &&
+                        view.webView.engine.executeScript("document.querySelectorAll('h1').length") == 3
+                }.get()
+        }
+        // The scroll position is restored in the pulse the load succeeds in.
+        WaitForAsyncUtils.waitForFxEvents()
+        WaitForAsyncUtils.waitForFxEvents()
+
+        robot.interact { toc.open() }
+        val headings = toc.list.items
+        val top = (view.script("sluide.topLine()") as Number).toInt()
+        assertEquals(7, headings.size)
+        assertEquals(3, toc.list.selectionModel.selectedIndex, "section of the page top, line $top")
+    }
+
+    @Test
+    fun `a heading in a closed details block does not count in preview mode`(robot: FxRobot) {
+        val (text, lines) = document()
+        val total = text.lines().size
+        val view = show(robot, text + "\n<details>\n<summary>More</summary>\n\n## Hidden\n\nSecret.\n\n</details>\n")
+        val toc = view.toc!!
+        view.setMode(robot, PreviewMode.PREVIEW)
+
+        view.script("sluide.scrollToLine(${lines[2] + 2})")
+        WaitForAsyncUtils.waitForFxEvents()
+        robot.interact { toc.open() }
+
+        assertEquals(
+            "Hidden",
+            toc.list.items
+                .last()
+                .text,
+        )
+        assertTrue(
+            toc.list.items
+                .last()
+                .line >= total,
+        )
+        assertEquals("Gamma", selectedTexts(view))
+    }
+
+    @Test
+    fun `choosing a mode button with the overlay open closes it and the list loses the focus`(robot: FxRobot) {
+        val view = show(robot)
+        val toc = view.toc!!
+
+        robot.interact { toc.open() }
+        val source = robot.modeButton(PreviewMode.SOURCE)
+        robot.interact {
+            Event.fireEvent(source, primaryMouseEvent(MouseEvent.MOUSE_PRESSED))
+            source.fire()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertFalse(toc.isOpen)
+        assertTrue(toc.list.scene.focusOwner !== toc.list, "the focus is still on the list")
+        assertEquals(PreviewMode.SOURCE, view.mode.get())
+    }
+}

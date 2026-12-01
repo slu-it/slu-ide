@@ -1,9 +1,9 @@
 package dev.sluide.ide
 
 import dev.sluide.editors.core.SyntaxHighlighters
-import dev.sluide.editors.core.syntaxHighlighters
+import dev.sluide.ide.editors.AllHighlighters
 
-/** The registry of all languages, built the way Spring builds it, for the windows under test. */
+/** The registry of every module's languages, for the windows under test (see [AllHighlighters]). */
 internal object TestHighlighters {
-    val registry: SyntaxHighlighters by lazy { syntaxHighlighters("dev.sluide.fileviewers.highlight") }
+    val registry: SyntaxHighlighters get() = AllHighlighters.registry
 }

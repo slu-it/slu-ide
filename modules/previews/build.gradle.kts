@@ -25,8 +25,6 @@ dependencies {
     // Deliberate module dependency: the source side of a preview knows the comment syntax of a file (CommentSyntax).
     implementation(project(":modules:text-editing"))
     implementation(libs.spring.context)
-    // Markdown preview: commonmark renders HTML, jsoup sanitises it (ADR 0016).
-    implementation(libs.bundles.commonmark)
     implementation(libs.jsoup)
     // Jupyter notebooks are JSON (ADR 0017).
     implementation(libs.jackson.databind)

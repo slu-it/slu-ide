@@ -6,6 +6,7 @@ import dev.sluide.editors.html.HtmlFileViewer
 import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
+import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.mermaid.MermaidFileViewer
 import dev.sluide.editors.notebook.NotebookFileViewer
 import dev.sluide.editors.plantuml.preview.PlantUmlFileViewer
@@ -13,7 +14,6 @@ import dev.sluide.editors.table.CookiesFileViewer
 import dev.sluide.editors.table.CsvFileViewer
 import dev.sluide.editors.xml.XmlFileViewer
 import dev.sluide.ide.TestHighlighters
-import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.textediting.CommentSyntax
 import kotlin.test.Test
 import kotlin.test.assertEquals

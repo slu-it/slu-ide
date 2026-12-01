@@ -2,7 +2,8 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.javafx)
     `java-library`
-    // SourceArea, KeyPresses, MouseEvents and ZoomEvents: tests of the type modules' previews and of other modules.
+    // SourceArea, KeyPresses, MouseEvents, ZoomEvents and the fixture viewers (PreviewOnlyViewer, ZoomingPreviewViewer,
+    // SourceFirstZoomingViewer, SplitPreviewViewer): tests of the type modules' previews and of other modules.
     `java-test-fixtures`
 }
 

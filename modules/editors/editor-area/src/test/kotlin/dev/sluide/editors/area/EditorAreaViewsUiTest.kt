@@ -4,12 +4,11 @@ import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewer
-import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewOnlyViewer
 import dev.sluide.editors.preview.SourceFirstZoomingViewer
+import dev.sluide.editors.preview.SplitPreviewViewer
 import dev.sluide.editors.preview.ZoomingPreviewViewer
 import dev.sluide.fileviewers.env.EnvFileViewer
-import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSpec
 import dev.sluide.settings.FontStyle
@@ -183,7 +182,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
         robot: FxRobot,
     ) {
         val viewer = HostRecordingViewer()
-        val area = areaWith(robot, viewer, MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())))
+        val area = areaWith(robot, viewer, SplitPreviewViewer())
         val text = textFile("lines.txt", (1..100).joinToString("\n") { "line $it" })
         robot.interact { area.open(textFile("readme.link")) }
         val host = assertNotNull(viewer.views.single().host)
@@ -203,7 +202,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
         assertEquals(7 to 2, code.currentParagraph to code.caretColumn)
         robot.interact { assertFalse(area.open(dir.resolve("missing.txt"), 1, 1)) }
 
-        val markdown = textFile("notes.md", (1..200).joinToString("\n\n") { "Paragraph $it" })
+        val markdown = textFile("notes.prv", (1..200).joinToString("\n\n") { "Paragraph $it" })
         robot.interact { host.openFile(markdown) }
         val tab = checkNotNull(area.selectedTab).content
 
@@ -262,7 +261,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
             fieldAbove(
                 robot,
                 listOf(
-                    MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())),
+                    SplitPreviewViewer(),
                     PreviewOnlyViewer(),
                     ZoomingPreviewViewer(),
                     SourceFirstZoomingViewer(),
@@ -273,7 +272,7 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
             mapOf(
                 textFile("notes.txt") to "CodeArea",
                 textFile(".env", "KEY=value\n") to "CodeArea",
-                textFile("README.md", "# Title\n") to "CodeArea",
+                textFile("README.prv", "# Title\n") to "CodeArea",
                 textFile("graph.dgm", "a -> b\n") to "CodeArea",
                 textFile("flow.mmd", "flowchart LR\n  A --> B\n") to WEB_VIEW,
                 textFile("book.ipynb", """{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}""") to

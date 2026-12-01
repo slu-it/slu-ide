@@ -6,21 +6,14 @@ import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.image.SvgFileViewer
 import dev.sluide.editors.preview.ExportControls
-import dev.sluide.editors.preview.FakeFenceRenderer
-import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.FileExport
 import dev.sluide.editors.preview.PreviewFileView
-import dev.sluide.editors.preview.PreviewMode
-import dev.sluide.previews.TestFences
-import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.MenuButton
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import javafx.stage.Window
-import org.jsoup.Jsoup
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -45,7 +38,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The Export menus of the Markdown and SVG previews. Needs a display, see the `uiTest` Gradle task. */
+/** The Export menus of the SVG preview and of exports in general (Markdown's: `MarkdownExportUiTest`). Needs a display, see the `uiTest` Gradle task. */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
 class ExportUiTest {
@@ -64,12 +57,10 @@ class ExportUiTest {
         robot: FxRobot,
         name: String,
         text: String,
-        fences: FenceRenderers = TestFences.registry,
     ): PreviewFileView {
         val file = dir.resolve(name).apply { writeText(text) }
         val viewer =
             when (name.substringAfterLast('.')) {
-                "md" -> MarkdownFileViewer(TestHighlighters.registry, fences)
                 "svg" -> SvgFileViewer()
                 else -> error("no viewer for $name")
             }
@@ -105,18 +96,6 @@ class ExportUiTest {
         }
 
     @Test
-    fun `Export is right of the TOC button and goes in Source`(robot: FxRobot) {
-        val view = open(robot, "notes.md", "# Hi")
-        val children = toolbarChildren(robot)
-        val export = robot.lookup(".preview-export").query<MenuButton>()
-        assertTrue(children.indexOf(robot.lookup(".toc-button").query<Node>()) < children.indexOf(export))
-        robot.interact { view.mode.value = PreviewMode.SOURCE }
-        assertTrue(fx { !export.isVisible && !export.isManaged }, "hidden in Source")
-        robot.interact { view.mode.value = PreviewMode.PREVIEW }
-        assertTrue(fx { export.isVisible && export.isManaged })
-    }
-
-    @Test
     fun `an SVG's Export follows its zoom controls, directly before the mode toggles`(robot: FxRobot) {
         open(robot, "logo.svg", LOGO)
         val children = toolbarChildren(robot)
@@ -126,9 +105,7 @@ class ExportUiTest {
     }
 
     @Test
-    fun `the Export button is as high as its neighbours, with a gap to the control after it`(robot: FxRobot) {
-        open(robot, "notes.md", "# Hi")
-        assertFits(robot, robot.lookup(".toc-button").query(), robot.lookup(".zoom-controls").query())
+    fun `an SVG's Export button is as high as its neighbours, with a gap to the control after it`(robot: FxRobot) {
         open(robot, "logo.svg", LOGO)
         assertFits(robot, robot.lookup(".zoom-button").query(), robot.lookup(".preview-mode").query())
     }
@@ -145,59 +122,6 @@ class ExportUiTest {
             assertEquals(sameHeight.boundsInParent.height, export.boundsInParent.height, 0.5)
             assertTrue(after.boundsInParent.minX - export.boundsInParent.maxX >= 6.0, "a gap after Export")
         }
-    }
-
-    @Test
-    fun `exporting writes the page beside the file`(robot: FxRobot) {
-        val view = open(robot, "notes.md", "# Hello export\n")
-        assertTrue(exported(view).isEmpty())
-        assertTrue(dir.resolve("notes.html").readText().contains("Hello export"))
-    }
-
-    @Test
-    fun `an existing page is only replaced if the user agrees`(robot: FxRobot) {
-        val view = open(robot, "notes.md", "# New\n")
-        val target = dir.resolve("notes.html").apply { writeText("old") }
-        val asked = mutableListOf<Path>()
-        val export = checkNotNull(view.export)
-
-        export.confirmOverwrite = {
-            asked.addAll(it)
-            false
-        }
-        exported(view)
-        assertEquals(listOf(target), asked)
-        assertEquals("old", target.readText())
-
-        export.confirmOverwrite = {
-            asked.addAll(it)
-            true
-        }
-        exported(view)
-        assertEquals(2, asked.size)
-        assertTrue(target.readText().contains("New"))
-    }
-
-    @Test
-    fun `images that cannot be embedded and fences that cannot be drawn are reported`(robot: FxRobot) {
-        val view =
-            open(robot, "notes.md", "![x](missing.png)\n\n```fake\nA\n```\n", FakeFenceRenderer().registry())
-        val report = exported(view).single()
-        assertTrue(report.startsWith("Exported notes.html, with problems:\n"), report)
-        assertTrue("Image not embedded: missing.png" in report, report)
-        assertTrue("fake problem" in report, report)
-        // Each problem starts its own line, once.
-        assertEquals(1, Regex("Image not embedded").findAll(report).count(), report)
-        assertEquals(1, Regex("fake problem").findAll(report).count(), report)
-        assertEquals(
-            listOf("Exported notes.html, with problems:", "Image not embedded: missing.png", "fake problem"),
-            report.lines().take(3),
-        )
-        assertTrue(dir.resolve("notes.html").exists())
-        assertEquals(
-            listOf("drawn A"),
-            Jsoup.parse(dir.resolve("notes.html").readText()).select("p.drawn").map { it.text() },
-        )
     }
 
     @Test

@@ -49,6 +49,7 @@ import dev.sluide.editors.jsonyaml.JsonYamlContribution
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
+import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.mermaid.MermaidFenceRenderer
 import dev.sluide.editors.plantuml.preview.PlantUmlFenceRenderer
 import dev.sluide.editors.preview.FenceRenderer
@@ -125,7 +126,6 @@ import dev.sluide.media.MediaFileViewer
 import dev.sluide.media.MediaPreferences
 import dev.sluide.media.PlaybackCoordinator
 import dev.sluide.pdf.PdfFileViewer
-import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.LegacyRecentProjects
 import dev.sluide.projects.ProjectPicker

@@ -2,7 +2,7 @@ package dev.sluide.encryptedfiles.ui
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
-import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.SplitPreviewViewer
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.KdfParams
 import dev.sluide.encryptedfiles.LockChoice
@@ -11,7 +11,6 @@ import dev.sluide.encryptedfiles.SluencException
 import dev.sluide.encryptedfiles.SluencFailure
 import dev.sluide.encryptedfiles.SluencFormat
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
-import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.settings.SettingsStore
 import javafx.application.Platform
 import javafx.event.ActionEvent
@@ -85,7 +84,7 @@ class EncryptedFileViewUiTest {
     init {
         fileViewers =
             FileViewers(
-                listOf(fallback, MarkdownFileViewer(TestHighlighters.registry, FenceRenderers(emptyList())), viewer),
+                listOf(fallback, SplitPreviewViewer(), viewer),
                 fallback,
             )
     }
@@ -249,8 +248,8 @@ class EncryptedFileViewUiTest {
     }
 
     @Test
-    fun `a wrong password shows why and keeps the field, the right one shows the Markdown view`(robot: FxRobot) {
-        val file = create("notes.md.sluenc", "# MARKER-1\n")
+    fun `a wrong password shows why and keeps the field, the right one shows the preview view`(robot: FxRobot) {
+        val file = create("notes.prv.sluenc", "# MARKER-1\n")
         // The unlocks wait until the test lets them run.
         val unlocks = LinkedBlockingQueue<Runnable>()
         val session = EncryptedSession(file, background = unlocks::add)
@@ -258,7 +257,7 @@ class EncryptedFileViewUiTest {
         robot.interact { container.children += view.node }
         val parts = locked(view)
 
-        assertEquals("notes.md.sluenc is encrypted.", fx { parts.title.text })
+        assertEquals("notes.prv.sluenc is encrypted.", fx { parts.title.text })
         assertTrue(fx { view.readOnlyMarked.get() })
         assertEquals("Encrypted, locked", view.lockMarkerText)
         assertTrue(fx { view.tabMenuItems.single { it.text == "Lock" }.isDisable })
@@ -372,8 +371,8 @@ class EncryptedFileViewUiTest {
     }
 
     @Test
-    fun `the strip's Lock leaves no node of the Markdown view holding its text`(robot: FxRobot) {
-        val view = open(create("notes.md.sluenc", "# MARKER-4\n\nbody MARKER-4\n"), robot)
+    fun `the strip's Lock leaves no node of the preview view holding its text`(robot: FxRobot) {
+        val view = open(create("notes.prv.sluenc", "# MARKER-4\n\nbody MARKER-4\n"), robot)
         unlock(view, robot)
         assertTrue(texts().any { "MARKER-4" in it })
         val source = fx { area(view) }
@@ -423,7 +422,7 @@ class EncryptedFileViewUiTest {
 
     @Test
     fun `a renamed file keeps its view, and the next unlock shows the new type`(robot: FxRobot) {
-        val file = create("notes.md.sluenc", "# MARKER-5\n")
+        val file = create("notes.prv.sluenc", "# MARKER-5\n")
         val view = open(file, robot)
         unlock(view, robot)
         val renamed = Files.move(file, dir.resolve("notes.txt.sluenc"))

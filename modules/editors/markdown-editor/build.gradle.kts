@@ -1,0 +1,47 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.javafx)
+    `java-library`
+}
+
+javafx {
+    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars.
+    version = libs.versions.javafx.get()
+    // javafx.web: the Markdown preview is a WebView (ADR 0016).
+    modules("javafx.controls", "javafx.web")
+}
+
+dependencies {
+    // Deliberate module API dependency: MarkdownFileViewer and MdxFileViewer are viewers on the editor base, the source
+    // side of the preview is the public CodeEditors, and fenced code is highlighted through the SyntaxHighlighters
+    // (ADR 0203).
+    api(project(":modules:editors:editor-core"))
+    // Deliberate module API dependency: the Markdown preview is a Preview on the preview base (page frame, fences,
+    // zoom, folds, exports), and CommonMarkRendering implements its MarkdownRendering SPI (ADR 0016, ADR 0203).
+    api(project(":modules:editors:editor-preview"))
+    // Deliberate module dependency: image downloads of the preview and the export run on logged threads (ADRs 0060,
+    // 0061).
+    implementation(project(":modules:background-tasks"))
+    // Deliberate module dependency: the viewers state their comment syntax (text-editing).
+    implementation(project(":modules:text-editing"))
+    implementation(libs.spring.context)
+    // Markdown preview: commonmark renders HTML, jsoup sanitises it (ADR 0016).
+    implementation(libs.bundles.commonmark)
+    implementation(libs.jsoup)
+    // The math typesetter's messages are JSON (ADR 0017).
+    implementation(libs.jackson.databind)
+    // The highlighter's line rules run on RSyntaxTextArea's token types.
+    implementation(libs.rsyntaxtextarea)
+
+    testImplementation(libs.testfx.core)
+    testImplementation(libs.testfx.junit5)
+    // The tests read the source's RichTextFX area (SourceArea).
+    testImplementation(libs.richtextfx)
+    // Highlighted, for the highlighting tests.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
+    // SourceArea, FakeFenceRenderer and the rest of the preview base's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-preview")))
+    // Test-only dependency: AssetFences hands a page Mermaid's assets, which are real and handy for the tests of how a
+    // page loads what its fences need (a drawing library, not a type module).
+    testImplementation(project(":modules:editors:mermaid-rendering"))
+}
