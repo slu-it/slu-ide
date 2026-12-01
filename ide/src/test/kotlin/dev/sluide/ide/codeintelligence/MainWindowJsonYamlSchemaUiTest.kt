@@ -1,5 +1,10 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
+import dev.sluide.editors.jsonyaml.schema.testDownloadListeners
+import dev.sluide.editors.jsonyaml.schema.testInMemorySchemaChoices
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.ide.MainWindowUiFixture
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
@@ -47,7 +52,7 @@ class MainWindowJsonYamlSchemaUiTest : MainWindowUiFixture() {
 
     override val jsonSchemas: JsonSchemas by lazy {
         val store = SchemaStore(settingsDir.resolve("schemas"))
-        JsonSchemas(store, SchemaCatalog(), InMemorySchemaChoices(), SchemaTestRefs.copies()) { _, _ ->
+        testJsonSchemas(store, SchemaCatalog(), testInMemorySchemaChoices(), SchemaTestRefs.copies()) { _, _ ->
             downloads.incrementAndGet()
             DownloadResult(false, "Could not reach example.invalid.")
         }
@@ -265,11 +270,11 @@ class MainWindowJsonYamlSchemaUiTest : MainWindowUiFixture() {
     @Test
     fun `closing the window's code intelligence stops it listening for ended downloads`(robot: FxRobot) {
         open(robot, "package.json", "{}")
-        assertEquals(1, jsonSchemas.downloadListeners)
+        assertEquals(1, jsonSchemas.testDownloadListeners)
 
         WaitForAsyncUtils.asyncFx { codeIntelligences.single().close() }.get()
 
-        assertEquals(0, jsonSchemas.downloadListeners)
+        assertEquals(0, jsonSchemas.testDownloadListeners)
     }
 
     @Test

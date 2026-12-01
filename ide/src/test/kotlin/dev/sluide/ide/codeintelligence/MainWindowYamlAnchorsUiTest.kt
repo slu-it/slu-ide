@@ -1,5 +1,9 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
+import dev.sluide.editors.jsonyaml.schema.testInMemorySchemaChoices
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.ide.MainWindowUiFixture
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
@@ -41,7 +45,7 @@ class MainWindowYamlAnchorsUiTest : MainWindowUiFixture() {
     // Faked download, so a workflow's banner touches no network.
     override val jsonSchemas: JsonSchemas by lazy {
         val store = SchemaStore(settingsDir.resolve("schemas"))
-        JsonSchemas(store, SchemaCatalog(), InMemorySchemaChoices(), SchemaTestRefs.copies()) { _, _ ->
+        testJsonSchemas(store, SchemaCatalog(), testInMemorySchemaChoices(), SchemaTestRefs.copies()) { _, _ ->
             DownloadResult(false, "Could not reach example.invalid.")
         }
     }

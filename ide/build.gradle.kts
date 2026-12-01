@@ -28,6 +28,8 @@ dependencies {
     // The JSON and YAML editors, previews and code intelligence: viewers found by component scan, the window's
     // JsonYamlContribution and the schema actions of the Code menu (ADR 0203).
     implementation(project(":modules:editors:json-yaml-editor"))
+    // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
+    testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
     // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.
     testImplementation(project(":modules:editors:editor-preview"))
     implementation(project(":modules:editors:editor-area"))
@@ -112,10 +114,6 @@ dependencies {
     // The editors' code intelligence: CodeIntelligence is a code editor extension, InstallPrompts a singleton found by
     // component scan (ADR 0145).
     implementation(project(":modules:editors:editor-intelligence"))
-    // The live checks of JSON and YAML editors: CodeIntelligenceWiring registers them as diagnostics sources (ADR 0196).
-    implementation(project(":modules:json-yaml"))
-    // The bundled JSON Schemas, their catalog, matching and the download cache of the schema checks (ADR 0200).
-    implementation(project(":modules:json-schema"))
     // Saved secrets: values encrypted with one key in the OS secret store; Secrets is a singleton (ADR 0122).
     implementation(project(":modules:secrets"))
     // Encrypted files: EncryptedFileViewer is a FileViewer and EncryptedFiles a singleton, both found by component scan

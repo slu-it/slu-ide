@@ -17,6 +17,10 @@ import java.util.UUID
  * replaced, a symbolic link at [path] is replaced and not written through, and a failure leaves [path] as it was. A new
  * file gets the usual mode (the umask's); a replaced regular file keeps its permissions where the file system has POSIX
  * ones. Throws IOException.
+ *
+ * Copied in `local-models` (`AtomicWrite`), `encrypted-files` (`AtomicFileWrite`), `barcodes` (`writeReplacing`),
+ * `editor-intelligence` (`ClosedFiles`) and `json-yaml-editor` (`schema/AtomicWrite`), because modules never depend on
+ * `ide`: to be extracted into a foundation module (ADR 0203, "Module API"); change all of them together until then.
  */
 internal fun writeAtomically(
     path: Path,

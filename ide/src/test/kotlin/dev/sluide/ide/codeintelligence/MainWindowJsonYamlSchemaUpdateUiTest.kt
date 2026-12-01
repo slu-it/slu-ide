@@ -1,5 +1,9 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.jsonyaml.schema.SchemaCopies
+import dev.sluide.editors.jsonyaml.schema.testInMemorySchemaChoices
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.ide.MainWindowUiFixture
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
@@ -39,10 +43,10 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
     private val schemaFile get() = project.resolve("s.json")
 
     override val jsonSchemas: JsonSchemas by lazy {
-        JsonSchemas(
+        testJsonSchemas(
             SchemaStore(settingsDir.resolve("schemas")),
             SchemaCatalog(),
-            InMemorySchemaChoices(),
+            testInMemorySchemaChoices(),
             SchemaCopies(settingsDir.resolve("schema-copies")),
             update = {
                 inUpdate.countDown()

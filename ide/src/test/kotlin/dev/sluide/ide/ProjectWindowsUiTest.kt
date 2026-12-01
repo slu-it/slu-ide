@@ -28,6 +28,10 @@ import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.jsonyaml.JsonYamlContribution
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
@@ -77,9 +81,6 @@ import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogContribution
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
-import dev.sluide.ide.codeintelligence.JsonSchemas
-import dev.sluide.ide.codeintelligence.JsonYamlContribution
-import dev.sluide.ide.codeintelligence.SchemaTestRefs
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring
@@ -260,7 +261,7 @@ class ProjectWindowsUiTest {
                 registerBean(
                     JsonSchemas::class.java,
                     Supplier {
-                        JsonSchemas(SchemaStore(dir.resolve("schemas")), SchemaTestRefs.copies())
+                        testJsonSchemas(SchemaStore(dir.resolve("schemas")), SchemaTestRefs.copies())
                     },
                 )
                 registerBean(

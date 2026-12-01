@@ -8,6 +8,11 @@ import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.editors.intelligence.InstallPrompts
 import dev.sluide.editors.intelligence.REFORMAT_KEYS
+import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
+import dev.sluide.editors.jsonyaml.schema.SchemaUpdates
+import dev.sluide.editors.jsonyaml.schema.testJsonFormatSource
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
+import dev.sluide.editors.jsonyaml.schema.testYamlFormatSource
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.languageservers.FakeLanguageServers
@@ -83,8 +88,8 @@ internal class CodeMenuUiTest {
         val prompts = InstallPrompts(ProjectDataStore(dir.resolve("p"), dir.resolve("shared.json"), emptyList()))
         intelligence = fx { CodeIntelligence(servers.servers, prompts) { false } }
         fx {
-            intelligence.addFormatSource({ it.toString().endsWith(".json") }, jsonFormatSource)
-            intelligence.addFormatSource({ it.toString().endsWith(".yaml") }, yamlFormatSource)
+            intelligence.addFormatSource({ it.toString().endsWith(".json") }, testJsonFormatSource)
+            intelligence.addFormatSource({ it.toString().endsWith(".yaml") }, testYamlFormatSource)
         }
         val file = dir.resolve(name).apply { writeText(text) }
         val services =
@@ -116,7 +121,7 @@ internal class CodeMenuUiTest {
 
     private fun updates() =
         SchemaUpdates(
-            JsonSchemas(SchemaStore(dir.resolve("schemas")), SchemaTestRefs.copies()),
+            testJsonSchemas(SchemaStore(dir.resolve("schemas")), SchemaTestRefs.copies()),
             BackgroundTasks.forTests(),
         )
 

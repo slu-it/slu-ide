@@ -37,7 +37,9 @@ import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.core.settings.EditorSettingsPage
 import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.jsonyaml.JsonYamlContribution
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
@@ -99,8 +101,6 @@ import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogContribution
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
-import dev.sluide.ide.codeintelligence.JsonSchemas
-import dev.sluide.ide.codeintelligence.JsonYamlContribution
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.GitReviewSource
 import dev.sluide.ide.jshell.JShellWiring

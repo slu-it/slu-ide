@@ -20,6 +20,7 @@ import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
+import dev.sluide.editors.jsonyaml.JsonYamlContribution
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.FileExplorerView
@@ -45,7 +46,6 @@ import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.HttpClientSetup
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
-import dev.sluide.ide.codeintelligence.JsonYamlContribution
 import dev.sluide.ide.compare.WindowFileComparison
 import dev.sluide.ide.conversions.WindowConversions
 import dev.sluide.ide.encryptedfiles.WindowEncryptedFiles

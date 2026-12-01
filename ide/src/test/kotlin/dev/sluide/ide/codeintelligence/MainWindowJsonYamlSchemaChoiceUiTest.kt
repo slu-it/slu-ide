@@ -1,5 +1,11 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.jsonyaml.schema.SchemaCopies
+import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
+import dev.sluide.editors.jsonyaml.schema.testChoiceListeners
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
+import dev.sluide.editors.jsonyaml.schema.testProjectSchemaChoices
 import dev.sluide.ide.MainWindowUiFixture
 import dev.sluide.jsonschema.DownloadResult
 import dev.sluide.jsonschema.SchemaCatalog
@@ -52,10 +58,10 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
 
     override val jsonSchemas: JsonSchemas by lazy {
         SchemaTestRefs.installDownloaded(settingsDir.resolve("schemas"), downloaded, "{}")
-        JsonSchemas(
+        testJsonSchemas(
             SchemaStore(settingsDir.resolve("schemas")),
             catalog,
-            ProjectSchemaChoices(projectData, catalog),
+            testProjectSchemaChoices(projectData, catalog),
             SchemaCopies(copiesFolder),
         ) { _, _ -> DownloadResult(false, "Could not reach example.invalid.") }
     }
@@ -226,7 +232,7 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
         eventually(robot) { assertEquals("Schema: GitHub Workflow", statusLabel(robot)) }
 
         val later = ProjectDataStore(settingsDir.resolve("projects"), settingsDir.resolve("shared.json"), emptyList())
-        val read = ProjectSchemaChoices(later, catalog).also { it.addProjectFolder { project } }
+        val read = testProjectSchemaChoices(later, catalog).also { it.addProjectFolder { project } }
         val file = project.resolve("package.json")
         assertEquals("GitHub Workflow", read[file]?.ref?.name)
     }
@@ -315,11 +321,11 @@ class MainWindowJsonYamlSchemaChoiceUiTest : MainWindowUiFixture() {
     @Test
     fun `closing the window's code intelligence stops it listening for choices`(robot: FxRobot) {
         open(robot, "package.json", "{\"name\": \"a\"}")
-        assertEquals(1, jsonSchemas.choiceListeners)
+        assertEquals(1, jsonSchemas.testChoiceListeners)
 
         WaitForAsyncUtils.asyncFx { codeIntelligences.single().close() }.get()
 
-        assertEquals(0, jsonSchemas.choiceListeners)
+        assertEquals(0, jsonSchemas.testChoiceListeners)
     }
 
     @Test

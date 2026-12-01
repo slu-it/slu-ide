@@ -30,6 +30,10 @@ import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.jsonyaml.JsonYamlContribution
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.jsonyaml.schema.SchemaCopies
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.ui.EncryptedFileViewer
@@ -80,9 +84,6 @@ import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
 import dev.sluide.ide.codeintelligence.JdtlsLogContribution
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
-import dev.sluide.ide.codeintelligence.JsonSchemas
-import dev.sluide.ide.codeintelligence.JsonYamlContribution
-import dev.sluide.ide.codeintelligence.SchemaCopies
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.jshell.JShellWiring
 import dev.sluide.ide.speech.NoSpeechEngine
@@ -290,7 +291,7 @@ abstract class MainWindowUiFixture {
 
     /** The JSON schemas of the window, in a temp cache; a test overrides it to fake the download. */
     internal open val jsonSchemas: JsonSchemas by lazy {
-        JsonSchemas(SchemaStore(settingsDir.resolve("schemas")), SchemaCopies(settingsDir.resolve("schema-copies")))
+        testJsonSchemas(SchemaStore(settingsDir.resolve("schemas")), SchemaCopies(settingsDir.resolve("schema-copies")))
     }
 
     /** The project's JDK setting the windows' JShell wirings listen to; it writes into the test's project data. */

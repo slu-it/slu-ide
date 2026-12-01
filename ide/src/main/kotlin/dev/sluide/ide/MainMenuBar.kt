@@ -2,7 +2,7 @@ package dev.sluide.ide
 
 import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.intelligence.CodeIntelligence
-import dev.sluide.ide.codeintelligence.SchemaUpdates
+import dev.sluide.editors.jsonyaml.schema.SchemaUpdates
 import dev.sluide.ide.codeintelligence.codeMenu
 import dev.sluide.ide.codeintelligence.navigateMenu
 import dev.sluide.ide.files.fileMenu

@@ -7,6 +7,10 @@ import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.SoftWrap
+import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.jsonyaml.schema.SchemaCopies
+import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
+import dev.sluide.editors.jsonyaml.schema.testProjectSchemaChoices
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.FileExplorerView
@@ -15,9 +19,6 @@ import dev.sluide.githubactions.RemoteSources
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.ide.codeintelligence.JdtlsLogExtension
-import dev.sluide.ide.codeintelligence.JsonSchemas
-import dev.sluide.ide.codeintelligence.ProjectSchemaChoices
-import dev.sluide.ide.codeintelligence.SchemaCopies
 import dev.sluide.ide.github.WindowWorkflowSources
 import dev.sluide.java.JdkSource
 import dev.sluide.jshell.JShellWindow
@@ -81,10 +82,10 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
     /** Its schema choices live in the project data, which the explorer's moves and deletes re-key. */
     override val jsonSchemas: JsonSchemas by lazy {
         val catalog = SchemaCatalog()
-        JsonSchemas(
+        testJsonSchemas(
             SchemaStore(settingsDir.resolve("schemas")),
             catalog,
-            ProjectSchemaChoices(projectData, catalog),
+            testProjectSchemaChoices(projectData, catalog),
             SchemaCopies(settingsDir.resolve("schema-copies")),
         ) { _, _ -> DownloadResult(false, "no") }
     }

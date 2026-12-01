@@ -12,7 +12,7 @@ import javafx.scene.layout.Region
  * A bar at the top of a view with [message] and [actions]. In a narrow view the message wraps and the buttons keep
  * their full size.
  */
-internal fun banner(
+fun banner(
     message: ObservableValue<String>,
     vararg actions: Button,
 ): HBox =
