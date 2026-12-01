@@ -5,7 +5,9 @@ base: `PreviewFileViewer` / `PreviewFileView` (shared with the [Markdown preview
 zoom, folds, exports; `previews` — one viewer per format on top of it (the JSON and YAML previews are in
 `json-yaml-editor`, `modules/editors/json-yaml-editor`, package `dev.sluide.editors.jsonyaml`; the XML preview in
 `xml-editor`, package `dev.sluide.editors.xml`; PEM in `pem-editor`, `dev.sluide.editors.pem`; the CSV and cookie-jar
-tables in `table-editor`, `dev.sluide.editors.table`, all in `modules/editors/`); decisions in
+tables in `table-editor`, `dev.sluide.editors.table`; the HTML preview in `html-editor`, package
+`dev.sluide.editors.html`; the SVG preview and the image viewer in `image-editor`, package `dev.sluide.editors.image`,
+all in `modules/editors/`); decisions in
 [ADR 0016](../adr/0016-markdown-preview.md), [ADR 0017](../adr/0017-webview-previews.md),
 [ADR 0018](../adr/0018-html-preview-server.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md),
 [ADR 0083](../adr/0083-zooming-document-previews.md) and
@@ -100,6 +102,7 @@ as in a browser (see
   source (Markdown, JSON, XML, YAML, CSV/TSV, cookie jars) lines up with the source's top line again after a zoom.
 
 ## HTML (`.html`, `.htm`, `.xhtml`) — `HtmlFileViewer`
+- Module `html-editor` (`dev.sluide.editors.html`).
 - The page is served by a local server (`PreviewServer`, on `127.0.0.1`) with the files of its project, so its
   relative styles, images and scripts work, also those above its folder (`../css`, as on Javadoc pages). It keeps the
   author's styles in every theme. Source is highlighted as HTML.
@@ -133,6 +136,7 @@ as in a browser (see
   next reload.
 
 ## SVG (`.svg`) — `SvgFileViewer`
+- Module `image-editor` (`dev.sluide.editors.image`).
 - Opens in **Preview**: the image on a checkered background (transparency shows; light or dark with the theme),
   fitted to the view and zoomable (see above). Source is highlighted as XML.
 - The SVG is shown as an `<img>` (`data:` URI), so its scripts never run.
@@ -140,6 +144,7 @@ as in a browser (see
   [svg-png-export.md](svg-png-export.md).
 
 ## Images (png, jpg/jpeg, gif, webp, bmp, ico) — `ImageFileViewer`
+- Module `image-editor` (`dev.sluide.editors.image`).
 - Image files up to 50 MB open although they are binary: the image on the same checkered page as SVG, with the zoom
   controls above (see above) and its pixel size and file size below. No source side; a changed file is shown again,
   at the same zoom.
@@ -279,7 +284,7 @@ needs:
 - PlantUML (`PlantUmlAssets`, `plantuml/`): `plantuml.css`; pages with a PlantUML fence and PlantUML file pages.
 - Tables (`table/csv-table.css`, `table/csv-table.js`, in `table-editor`), notebooks (`notebook/notebook.css`), PEM
   (`pem/pem.css`, in `pem-editor`),
-  images (`image/image-page.css`); the workflow parser's page loads `workflow/vendor/workflow-parser/`.
+  images (`image-page.css`, in `image-editor`); the workflow parser's page loads `workflow/vendor/workflow-parser/`.
 
 A page's fences decide what it loads: a view's `FenceSessions` remember which sessions wrote a placeholder for the
 page last built, and only their assets load; an HTML export takes their stylesheets only. A `<pre class="mermaid">`

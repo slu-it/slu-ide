@@ -1,6 +1,6 @@
 # SVG export as PNG
 
-**Modules:** `previews`: `SvgPngExport`, `CustomSvgPngExport`; `editor-preview`: `PngSizeDialog`,
+**Modules:** `image-editor`: `SvgPngExport`, `CustomSvgPngExport`; `editor-preview`: `PngSizeDialog`,
 `WebViewSvgRasterizer`, `ExportControls` (toolbar of the SVG preview).
 Decision in [ADR 0059](../adr/0059-svg-export-as-png.md).
 
