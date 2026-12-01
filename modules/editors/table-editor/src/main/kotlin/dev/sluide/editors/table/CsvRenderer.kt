@@ -1,4 +1,4 @@
-package dev.sluide.previews.table
+package dev.sluide.editors.table
 
 import dev.sluide.editors.preview.HtmlPage
 import org.jsoup.nodes.Entities
@@ -106,8 +106,8 @@ internal object CsvRenderer {
 
     private val stylesheet = HtmlPage.resource("/dev/sluide/editors/preview/preview.css")
     private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
-    private val tableStylesheet = HtmlPage.resource("/dev/sluide/previews/table/csv-table.css")
-    private val tableScript = HtmlPage.resource("/dev/sluide/previews/table/csv-table.js")
+    private val tableStylesheet = HtmlPage.resource("/dev/sluide/editors/table/csv-table.css")
+    private val tableScript = HtmlPage.resource("/dev/sluide/editors/table/csv-table.js")
 
     /**
      * The table page of [text], parsed with [delimiter] and [quotes] as [parse] does. The first record is the header

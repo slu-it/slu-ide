@@ -1,4 +1,4 @@
-package dev.sluide.previews.table
+package dev.sluide.editors.table
 
 import org.jsoup.Jsoup
 import kotlin.test.Test

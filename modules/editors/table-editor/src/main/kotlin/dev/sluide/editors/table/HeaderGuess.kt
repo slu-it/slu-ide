@@ -1,4 +1,4 @@
-package dev.sluide.previews.table
+package dev.sluide.editors.table
 
 /** The rows below the first that [hasHeader] looks at. */
 private const val SAMPLE_ROWS = 200

@@ -1,4 +1,4 @@
-package dev.sluide.previews.table
+package dev.sluide.editors.table
 
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.preview.Preview

@@ -1,4 +1,4 @@
-package dev.sluide.previews.table
+package dev.sluide.editors.table
 
 import javafx.scene.web.WebEngine
 import netscape.javascript.JSException

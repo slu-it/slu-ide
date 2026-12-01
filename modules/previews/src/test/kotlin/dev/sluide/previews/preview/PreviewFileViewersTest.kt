@@ -10,10 +10,7 @@ import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFileViewer
 import dev.sluide.previews.notebook.NotebookFileViewer
 import dev.sluide.previews.plantuml.PlantUmlFileViewer
-import dev.sluide.previews.table.CookiesFileViewer
-import dev.sluide.previews.table.CsvFileViewer
 import dev.sluide.previews.workflow.WorkflowFileViewer
-import dev.sluide.textediting.CommentSyntax
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -100,20 +97,11 @@ class PreviewFileViewersTest {
     }
 
     @Test
-    fun `cookie jars open as tables`() {
-        val names = listOf("http-client.cookies", "saved.COOKIES", "cookies", "cookies.txt")
-        assertEquals(names.take(2), names.filter { CookiesFileViewer().canOpen(text(it)) })
-        assertFalse(CookiesFileViewer().canOpen(binary("broken.cookies")))
-    }
-
-    @Test
     fun `which previews zoom as pages, have an outline or export`() {
         assertFalse(
             NotebookFileViewer(TestHighlighters.registry, TestFences.rendering()).newPreview().zooms,
             "notebooks zoom as documents, without Fit",
         )
-        assertFalse(CsvFileViewer().newPreview().hasOutline)
-        assertTrue(CsvFileViewer().newPreview().exports.isEmpty())
         assertEquals(
             listOf("HTML"),
             MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).newPreview().exports.map { it.label },

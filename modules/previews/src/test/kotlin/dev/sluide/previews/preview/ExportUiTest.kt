@@ -16,7 +16,6 @@ import dev.sluide.previews.image.CustomSvgPngExport
 import dev.sluide.previews.image.SvgFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.plantuml.PlantUmlFileViewer
-import dev.sluide.previews.table.CsvFileViewer
 import javafx.application.Platform
 import javafx.scene.Node
 import javafx.scene.Scene
@@ -77,7 +76,7 @@ class ExportUiTest {
                 "md" -> MarkdownFileViewer(TestHighlighters.registry, TestFences.registry)
                 "svg" -> SvgFileViewer()
                 "puml" -> pumlViewer
-                else -> CsvFileViewer()
+                else -> error("no viewer for $name")
             }
         val view = WaitForAsyncUtils.asyncFx<PreviewFileView> { viewer.open(file) as PreviewFileView }.get()
         robot.interact { container.children.setAll(view.node) }
