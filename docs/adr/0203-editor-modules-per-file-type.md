@@ -208,6 +208,12 @@ abstract class CodeFileViewer protected constructor(/* same params */) : Shebang
         // dispose before theirs. A subclass that overrides open() to build another view loses the hook.
 }
 // FileMatch, NameMatch public; FileViewers reads only public API.
+// Built in P6 on ExtensibleCodeEditor (defaults for fakes): addToolbarItems(nodes, trailing), selectionProperty,
+// isFindMatch(range), textFocusOwnerProperty, hostProperty (follows the view's host until the window's extensions
+// extend the editor), savedTextProperty, MASKED overlay class; onTextChanged fires once per change or once per batch
+// of changes made together (Replace All), after all are applied. LineEdit is public (`between`). The .env masks and the
+// .gitignore dots are built on these through `extend`; .env now shows window toolbar items, opens at a line, and is a
+// TextEditableView (other tabs read its unsaved text, as they read the file).
 ```
 
 ## Consequences
