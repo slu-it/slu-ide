@@ -19,6 +19,12 @@ private val VIEWER_PACKAGES = arrayOf("dev.sluide.editors", "dev.sluide.fileview
 private val LIBRARY_AND_SETTINGS = Regex("dev\\.sluide\\.editors\\.core\\.(library|settings)\\..*").toPattern()
 
 /**
+ * The editors base modules that hold no viewers, only window parts whose beans need the window (`InstallPrompts`, the
+ * tabs): the scan leaves them out.
+ */
+private val NO_VIEWERS = Regex("dev\\.sluide\\.editors\\.(intelligence|area)\\..*").toPattern()
+
+/**
  * Every viewer bean of those packages, found by a component scan as in the application, so that no viewer needs an
  * import here. In the order Spring lists them, which may differ between builds.
  */
@@ -30,6 +36,7 @@ internal val allViewers: List<FileViewer> by lazy {
             addExcludeFilter(AssignableTypeFilter(SoftWrap::class.java))
             // The library-code extension and the Editor settings page need the settings store, and are no viewers.
             addExcludeFilter(RegexPatternTypeFilter(LIBRARY_AND_SETTINGS))
+            addExcludeFilter(RegexPatternTypeFilter(NO_VIEWERS))
             scan(*VIEWER_PACKAGES)
         }
         context.refresh()
