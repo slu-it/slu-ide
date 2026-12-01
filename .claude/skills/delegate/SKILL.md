@@ -120,7 +120,10 @@ The reviewer labels each finding Blocker, Should or Nit (definitions in `.claude
 - A re-review only when a Blocker was fixed; for fixed Shoulds the main session reads the fix diff itself.
 - Nits: the main session fixes the ones worth a line itself, or drops them; the final report names what was dropped.
   Nits never start another implementer round.
-- Squash review fixes non-interactively: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>`.
+- Squash review fixes non-interactively: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash <base>` (implementers'
+  sandbox may refuse `-i`; `git rebase --autosquash <base>` works there). After a squash or a rebuilt history, compile
+  each commit (`git rev-list --reverse master..HEAD`, `./gradlew --no-daemon -q compileTestKotlin spotlessCheck`):
+  agents often verify only the tip.
 - Once no Blocker or Should is left, ask the implementer for the full mutation run (`--displays` with its four displays,
   `--ui-tests` with the UI test classes of its verify list; ADR 0189), one package at a time: two UI stages at once
   share the cores and make UI tests time out. A package without UI test classes skips it: its fix rounds' unit runs
@@ -154,8 +157,9 @@ when master moved and then compiles the touched modules, and fast-forwards maste
   compile every commit of the branch, not only the tip, since each commit must compile on its own: check out each
   commit of `git rev-list --reverse master..HEAD`, compile, and read `$?` right after Gradle. Files no compiler checks
   (CSS, Markdown) get `git diff master` read after the resolution: a conflict region that ends inside a block loses
-  its closing brace when both sides are kept. Then run the module's whole `uiTest` task once, since a merged
-  stylesheet or fixture can break another package's test.
+  its closing brace when both sides are kept. Keeping both sides of `docs/architecture.md` also duplicates a module
+  row that both branches edited (e.g. the source module of two parallel moves): grep its rows afterwards. Then run
+  the module's whole `uiTest` task once, since a merged stylesheet or fixture can break another package's test.
 
 ## Real-app check (done criteria for UI work)
 A round that changes what the user sees is done only after the main session ran the real app, after each merged
@@ -184,7 +188,9 @@ the gate again. Hand back to the implementer only when the failure turns out to 
   same way again, investigate (`pgrep -a Xvfb`, `xdpyinfo -display :99`).
 - A uiTest that dies within a second with a `Build_gradle$DisplayService` cast error: `./gradlew --stop` once no
   other Gradle build runs, then rerun.
-- To measure build or test times, pass `--rerun-tasks` (the build cache reuses results of worktree runs);
+- To measure build or test times, delete the `build/test-results` folders and pass `--no-build-cache` (the build
+  cache reuses results of worktree runs; `--rerun-tasks` recompiles every module at once and ran the Kotlin daemon
+  out of memory);
   `.claude/scripts/test-times.sh` reads the times afterwards.
 
 When the main session fixes something itself:
