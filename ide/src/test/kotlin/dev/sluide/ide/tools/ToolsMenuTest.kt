@@ -1,6 +1,6 @@
 package dev.sluide.ide.tools
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node

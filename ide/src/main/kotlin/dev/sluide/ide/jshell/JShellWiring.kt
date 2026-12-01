@@ -1,6 +1,6 @@
 package dev.sluide.ide.jshell
 
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.ide.ProjectService
 import dev.sluide.ide.WINDOW_SCOPE

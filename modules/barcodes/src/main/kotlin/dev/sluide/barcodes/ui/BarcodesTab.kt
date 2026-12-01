@@ -1,7 +1,7 @@
 package dev.sluide.barcodes.ui
 
 import dev.sluide.barcodes.model.BarcodeModel
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase
 import javafx.scene.Node

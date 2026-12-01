@@ -19,7 +19,7 @@ import dev.sluide.docker.tab.ResourceActions
 import dev.sluide.docker.tab.RowActions
 import dev.sluide.docker.tab.details.StreamViews
 import dev.sluide.docker.tab.shellCommand
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.terminal.TerminalStartException
 import dev.sluide.terminal.Terminals
 import javafx.application.Platform

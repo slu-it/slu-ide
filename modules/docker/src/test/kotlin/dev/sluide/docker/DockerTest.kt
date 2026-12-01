@@ -9,7 +9,7 @@ import dev.sluide.docker.tab.awaitTrue
 import dev.sluide.docker.tab.fakeSession
 import dev.sluide.docker.tab.network
 import dev.sluide.docker.tab.volume
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.terminal.TerminalStartException
 import javafx.beans.property.SimpleStringProperty

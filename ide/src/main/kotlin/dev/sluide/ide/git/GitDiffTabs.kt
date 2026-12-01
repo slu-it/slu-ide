@@ -1,6 +1,6 @@
 package dev.sluide.ide.git
 
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.git.GitChange
 import dev.sluide.gitlog.CommitFileDiff

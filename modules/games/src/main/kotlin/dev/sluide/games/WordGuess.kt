@@ -1,6 +1,6 @@
 package dev.sluide.games
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.wordguess.WordGuessModel
 import dev.sluide.games.wordguess.WordGuessPreferences

@@ -25,7 +25,7 @@ import dev.sluide.databases.ui.cards.ConnectionCardList
 import dev.sluide.databases.ui.console.ConnectionWorkspace
 import dev.sluide.databases.ui.dialog.ConnectionTester
 import dev.sluide.databases.ui.tree.ObjectTreeView
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.secrets.Secrets

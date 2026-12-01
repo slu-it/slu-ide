@@ -1,6 +1,6 @@
 package dev.sluide.translation
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.translation.session.FakeDetector
 import dev.sluide.translation.session.FakeEngine

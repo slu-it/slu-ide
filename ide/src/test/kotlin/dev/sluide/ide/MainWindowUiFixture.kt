@@ -22,7 +22,7 @@ import dev.sluide.docker.DockerSession
 import dev.sluide.docker.run.DockerRunStore
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.dockersandbox.DockerSandbox
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView

@@ -1,6 +1,6 @@
 package dev.sluide.ide
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.fileviewers.IgnoreFileEffects
 import dev.sluide.fileviewers.IgnoreRuleEffects
 import dev.sluide.git.GitChange

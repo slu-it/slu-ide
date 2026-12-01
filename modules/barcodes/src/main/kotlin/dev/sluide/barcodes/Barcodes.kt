@@ -4,7 +4,7 @@ import dev.sluide.barcodes.editor.ShowSelectionExtension
 import dev.sluide.barcodes.model.BarcodeModel
 import dev.sluide.barcodes.ui.BarcodesTab
 import dev.sluide.barcodes.ui.BarcodesView
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.editors.core.CodeEditorExtension
 import javafx.stage.FileChooser
 import javafx.stage.Window

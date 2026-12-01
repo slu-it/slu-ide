@@ -16,7 +16,7 @@ import dev.sluide.docker.tab.details.StreamView
 import dev.sluide.docker.tab.details.StreamViews
 import dev.sluide.docker.tab.tree.ResourceKey
 import dev.sluide.docker.tab.tree.TreeRow
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.event.Event
 import javafx.scene.Node

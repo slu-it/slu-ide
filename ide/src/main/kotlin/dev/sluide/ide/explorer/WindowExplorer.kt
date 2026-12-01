@@ -1,7 +1,7 @@
 package dev.sluide.ide.explorer
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.ide.isMac

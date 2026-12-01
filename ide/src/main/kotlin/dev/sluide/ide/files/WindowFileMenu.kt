@@ -1,6 +1,6 @@
 package dev.sluide.ide.files
 
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.projects.RecentProjects
 import javafx.beans.value.ObservableValue
 import javafx.scene.control.Menu

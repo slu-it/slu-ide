@@ -1,6 +1,6 @@
 package dev.sluide.ide.find
 
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileViewers

@@ -12,7 +12,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: a game is shown as an EditorTab (ADR 0110).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module dependency: the game views use the editors' shared pieces FocusWhenShown (focus once shown) and
     // WrappingToolbar (their toolbars); no public signature has its types.
     implementation(project(":modules:editors:editor-core"))

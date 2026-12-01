@@ -2,7 +2,7 @@ package dev.sluide.ide.help
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.diagnostics.Diagnostics
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.fileexplorer.fileManagerName
 import dev.sluide.fileexplorer.openInFileManager
 import dev.sluide.ide.logging.currentLogFile

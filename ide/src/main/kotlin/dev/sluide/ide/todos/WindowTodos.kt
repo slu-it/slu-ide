@@ -1,6 +1,6 @@
 package dev.sluide.ide.todos
 
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.CodeEditors
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.ide.isMac

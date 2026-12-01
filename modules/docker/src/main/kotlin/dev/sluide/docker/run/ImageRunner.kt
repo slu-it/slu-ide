@@ -3,7 +3,7 @@ package dev.sluide.docker.run
 import dev.sluide.backgroundtasks.BackgroundTask
 import dev.sluide.docker.cli.DockerCli
 import dev.sluide.docker.cli.ResolvedDocker
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.terminal.TerminalStartException
 import java.nio.file.Path
 import java.util.concurrent.CancellationException

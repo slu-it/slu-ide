@@ -1,6 +1,6 @@
 package dev.sluide.ide.tools
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import javafx.scene.Node
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem

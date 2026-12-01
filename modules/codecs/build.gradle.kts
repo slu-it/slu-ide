@@ -12,7 +12,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the Codecs tool is shown as an EditorTab (ADR 0110, ADR 0112).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module API dependency: it adds "Open Selection in Codecs" to the code editors (ADR 0108).
     api(project(":modules:editors:editor-core"))
     implementation(libs.spring.context)

@@ -12,8 +12,8 @@ import dev.sluide.diagnostics.Diagnostics
 import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
 import dev.sluide.dockersandbox.DockerSandbox
-import dev.sluide.editorarea.EditorArea
-import dev.sluide.editorarea.askToClose
+import dev.sluide.editors.area.EditorArea
+import dev.sluide.editors.area.askToClose
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileViewers

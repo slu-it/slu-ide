@@ -12,7 +12,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the Converting tool is shown as an EditorTab (ADR 0110, ADR 0115).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module API dependency: the sides are in-memory code editors highlighted per format, and a
     // TextFormat names its SyntaxHighlighter (ADR 0115).
     api(project(":modules:editors:editor-core"))

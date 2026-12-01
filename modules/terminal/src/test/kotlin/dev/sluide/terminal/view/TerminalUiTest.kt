@@ -2,7 +2,7 @@ package dev.sluide.terminal.view
 
 import dev.sluide.childprocesses.ChildProcessLabel
 import dev.sluide.childprocesses.ChildProcessLabels
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec

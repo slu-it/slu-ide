@@ -9,8 +9,8 @@ import dev.sluide.docker.Docker
 import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.dockersandbox.SandboxAction
 import dev.sluide.dockersandbox.SandboxNotAllowedException
-import dev.sluide.editorarea.EditorArea
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorArea
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.BlockBreaker
 import dev.sluide.games.Doubles
 import dev.sluide.games.Minesweeper

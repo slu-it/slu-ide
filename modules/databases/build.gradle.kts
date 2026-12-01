@@ -13,7 +13,7 @@ javafx {
 dependencies {
     // Deliberate module API dependency: the Databases tab is shown as an EditorTab, opened from the Services menu
     // (ADR 0118, ADR 0121).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module API dependency: the consoles are embedded SQL code editors (CodeEditors.text, Highlighters)
     // and the value viewer highlights JSON and XML (ADR 0121).
     api(project(":modules:editors:editor-core"))

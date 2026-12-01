@@ -1,6 +1,6 @@
 package dev.sluide.games
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.pipepuzzle.PipePuzzleModel
 import dev.sluide.games.pipepuzzle.PipePuzzlePreferences
 import dev.sluide.projectdata.ProjectDataStore

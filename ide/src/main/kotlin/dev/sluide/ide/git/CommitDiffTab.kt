@@ -1,6 +1,6 @@
 package dev.sluide.ide.git
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.editors.core.DiffFileView
 import dev.sluide.editors.core.LineChange
 import dev.sluide.editors.core.TextDiff

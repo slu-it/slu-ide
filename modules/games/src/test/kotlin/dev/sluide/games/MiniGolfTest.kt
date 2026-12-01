@@ -1,6 +1,6 @@
 package dev.sluide.games
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.minigolf.MiniGolfModel
 import dev.sluide.games.minigolf.MiniGolfPreferences
 import dev.sluide.projectdata.ProjectDataStore

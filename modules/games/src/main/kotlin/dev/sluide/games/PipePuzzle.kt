@@ -1,7 +1,7 @@
 package dev.sluide.games
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.pipepuzzle.Generator
 import dev.sluide.games.pipepuzzle.PipePuzzleModel

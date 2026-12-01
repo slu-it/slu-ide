@@ -1,6 +1,6 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.WindowServices

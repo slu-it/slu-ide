@@ -12,7 +12,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the Barcodes tool is shown as an EditorTab (ADR 0110, ADR 0174).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module API dependency: it adds "Show Selection as Barcode" to the code editors (ADR 0174).
     api(project(":modules:editors:editor-core"))
     // Deliberate module API dependency: the last format and options live in the shared data file (ADR 0101, ADR 0174).

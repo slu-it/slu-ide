@@ -1,7 +1,7 @@
 package dev.sluide.ide.git
 
 import dev.sluide.codereview.Reviews
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.git.GitStatusService

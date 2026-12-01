@@ -2,7 +2,7 @@ package dev.sluide.codecs.ui
 
 import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Side
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase
 import javafx.scene.Node

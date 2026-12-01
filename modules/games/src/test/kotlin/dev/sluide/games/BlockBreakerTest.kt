@@ -1,6 +1,6 @@
 package dev.sluide.games
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.blockbreaker.BlockBreakerModel
 import dev.sluide.games.blockbreaker.BlockBreakerPreferences
 import dev.sluide.projectdata.ProjectDataStore

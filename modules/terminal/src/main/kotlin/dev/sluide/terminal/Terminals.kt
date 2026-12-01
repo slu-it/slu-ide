@@ -1,6 +1,6 @@
 package dev.sluide.terminal
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.terminal.settings.TerminalScrollSettings

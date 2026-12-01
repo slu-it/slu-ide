@@ -6,7 +6,7 @@ import dev.sluide.converting.model.ConvertingScheduler
 import dev.sluide.converting.model.FileConverter
 import dev.sluide.converting.ui.ConvertingTab
 import dev.sluide.converting.ui.ConvertingView
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.settings.FontArea

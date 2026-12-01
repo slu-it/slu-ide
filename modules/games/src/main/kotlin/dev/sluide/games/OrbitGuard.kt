@@ -1,6 +1,6 @@
 package dev.sluide.games
 
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.orbitguard.OrbitGuardModel
 import dev.sluide.games.orbitguard.OrbitGuardPreferences

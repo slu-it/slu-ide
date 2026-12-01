@@ -1,6 +1,6 @@
 package dev.sluide.ide.scratches
 
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.Sluenc
 import dev.sluide.encryptedfiles.newPasswordDialog

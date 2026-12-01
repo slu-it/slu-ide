@@ -12,7 +12,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the Translate tool is shown as an EditorTab (ADR 0110, ADR 0126).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module API dependency: both sides are TextEditors, and "Translate" joins the code editors' context
     // menu as a CodeEditorExtension (ADR 0108, ADR 0126).
     api(project(":modules:editors:editor-core"))

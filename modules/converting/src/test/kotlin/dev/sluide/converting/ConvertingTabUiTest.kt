@@ -29,7 +29,7 @@ class ConvertingTabUiTest {
     @TempDir
     lateinit var dir: Path
 
-    private lateinit var tab: dev.sluide.editorarea.EditorTab
+    private lateinit var tab: dev.sluide.editors.area.EditorTab
 
     private val immediate =
         object : ConvertingScheduler {

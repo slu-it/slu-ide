@@ -1,7 +1,7 @@
 package dev.sluide.ide.compare
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.DiffFileView
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.git.GitFileComparison

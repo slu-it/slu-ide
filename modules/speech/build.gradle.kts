@@ -12,7 +12,7 @@ javafx {
 
 dependencies {
     // Deliberate module API dependency: the Read Aloud tool is shown as an EditorTab (ADR 0110, ADR 0124).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module API dependency: the tab's text is a TextEditor, and "Read Aloud" joins the code editors'
     // context menu as a CodeEditorExtension (ADR 0108, ADR 0124).
     api(project(":modules:editors:editor-core"))

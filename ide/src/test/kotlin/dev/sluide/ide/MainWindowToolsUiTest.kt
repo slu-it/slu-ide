@@ -1,7 +1,7 @@
 package dev.sluide.ide
 
 import dev.sluide.coloring.color.CssColor
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.ide.compare.FileComparisonTab
 import dev.sluide.ide.files.UnsavedChoice
 import javafx.beans.property.SimpleStringProperty

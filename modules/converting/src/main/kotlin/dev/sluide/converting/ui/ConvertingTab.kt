@@ -1,7 +1,7 @@
 package dev.sluide.converting.ui
 
 import dev.sluide.converting.model.ConvertingModel
-import dev.sluide.editorarea.EditorTab
+import dev.sluide.editors.area.EditorTab
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase
 import javafx.scene.Node

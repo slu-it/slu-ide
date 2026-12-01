@@ -2,7 +2,7 @@ package dev.sluide.ide.git
 
 import dev.sluide.codereview.ReviewScope
 import dev.sluide.codereview.Reviews
-import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.area.EditorArea
 import dev.sluide.gitlog.GitLogView
 import dev.sluide.gitlog.REVIEW_BRANCH_KEYS
 import dev.sluide.gitlog.ReviewRequest

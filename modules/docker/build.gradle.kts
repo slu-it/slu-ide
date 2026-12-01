@@ -17,7 +17,7 @@ dependencies {
     api(project(":modules:terminal"))
     // Deliberate module API dependency: the Docker tab is shown as an EditorTab, opened from the Services menu
     // (ADR 0110, ADR 0118).
-    api(project(":modules:editor-area"))
+    api(project(":modules:editors:editor-area"))
     // Deliberate module API dependency: the Inspect tabs show the JSON in a read-only, highlighted CodeDisplay
     // (CodeEditors, Highlighters), and ComposeFileViewer is a public SourceFileViewer, NamedFileViewer and
     // RunnableFileViewer showing a CodeEditor with a gutter column (ADR 0119).
