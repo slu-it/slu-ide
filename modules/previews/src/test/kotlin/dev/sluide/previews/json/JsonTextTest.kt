@@ -1,6 +1,6 @@
 package dev.sluide.previews.json
 
-import dev.sluide.previews.preview.Formatted
+import dev.sluide.editors.preview.Formatted
 import org.jsoup.Jsoup
 import tools.jackson.databind.json.JsonMapper
 import kotlin.test.Test

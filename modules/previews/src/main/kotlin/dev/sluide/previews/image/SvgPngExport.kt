@@ -1,11 +1,11 @@
 package dev.sluide.previews.image
 
-import dev.sluide.previews.preview.FileExport
-import dev.sluide.previews.preview.PngSize
-import dev.sluide.previews.preview.SvgRasterizer
-import dev.sluide.previews.preview.WebViewSvgRasterizer
-import dev.sluide.previews.preview.pngSuffix
-import dev.sluide.previews.preview.writeReplacing
+import dev.sluide.editors.preview.FileExport
+import dev.sluide.editors.preview.PngSize
+import dev.sluide.editors.preview.SvgRasterizer
+import dev.sluide.editors.preview.WebViewSvgRasterizer
+import dev.sluide.editors.preview.pngSuffix
+import dev.sluide.editors.preview.writeReplacing
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path

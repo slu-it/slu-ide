@@ -1,14 +1,14 @@
 package dev.sluide.previews.plantuml
 
+import dev.sluide.editors.preview.FenceSessions
+import dev.sluide.editors.preview.PageAsset
+import dev.sluide.editors.preview.text
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownRenderer
-import dev.sluide.previews.preview.FenceSessions
-import dev.sluide.previews.preview.PageAsset
-import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.junit.jupiter.api.io.TempDir

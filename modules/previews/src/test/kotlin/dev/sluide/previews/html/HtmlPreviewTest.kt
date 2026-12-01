@@ -1,6 +1,6 @@
 package dev.sluide.previews.html
 
-import dev.sluide.previews.preview.LinkTarget
+import dev.sluide.editors.preview.LinkTarget
 import org.junit.jupiter.api.io.TempDir
 import java.net.URI
 import java.nio.file.Path

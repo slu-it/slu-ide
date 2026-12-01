@@ -37,6 +37,8 @@ import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.core.settings.EditorSettingsPage
 import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.preview.FenceRenderer
+import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettingsPage
@@ -117,8 +119,6 @@ import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.markdown.MermaidFenceRenderer
 import dev.sluide.previews.plantuml.PlantUmlFenceRenderer
-import dev.sluide.previews.preview.FenceRenderer
-import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.previews.yaml.YamlFileViewer
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.LegacyRecentProjects

@@ -1,9 +1,9 @@
 package dev.sluide.previews.notebook
 
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.preview.PreviewFileView
-import dev.sluide.previews.preview.PreviewMode
 import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.image.WritableImage

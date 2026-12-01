@@ -4,13 +4,13 @@ import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.preview.PageZoom
+import dev.sluide.editors.preview.ZoomControls
+import dev.sluide.editors.preview.imageTypes
+import dev.sluide.editors.preview.isPageFromString
+import dev.sluide.editors.preview.loadPage
 import dev.sluide.imagelimits.ImageCheck
 import dev.sluide.imagelimits.ImageLimits
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.PageZoom
-import dev.sluide.previews.preview.ZoomControls
-import dev.sluide.previews.preview.imageTypes
-import dev.sluide.previews.preview.isPageFromString
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.geometry.Pos
@@ -93,7 +93,7 @@ internal class ImageFileView(
             styleClass += "image-view"
             stylesheets +=
                 checkNotNull(
-                    ImageFileView::class.java.getResource("/dev/sluide/previews/preview-view.css"),
+                    ImageFileView::class.java.getResource("/dev/sluide/editors/preview/preview-view.css"),
                 ).toExternalForm()
         }
     private var bytes = file.readBytes()

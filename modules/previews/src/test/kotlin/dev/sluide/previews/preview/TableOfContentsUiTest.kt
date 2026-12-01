@@ -1,10 +1,15 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.editors.preview.Heading
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.TableOfContents
+import dev.sluide.editors.preview.press
+import dev.sluide.editors.preview.primaryMouseEvent
+import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.press
-import dev.sluide.previews.primaryMouseEvent
 import javafx.concurrent.Worker
 import javafx.event.Event
 import javafx.scene.Scene
@@ -357,7 +362,7 @@ class TableOfContentsUiTest {
         val headings = toc.list.items
         val top = (view.script("sluide.topLine()") as Number).toInt()
         assertEquals(7, headings.size)
-        assertEquals(HeadingOutline.sectionAt(headings, top), toc.list.selectionModel.selectedIndex)
+        assertEquals(3, toc.list.selectionModel.selectedIndex, "section of the page top, line $top")
     }
 
     @Test

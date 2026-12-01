@@ -29,6 +29,8 @@ dependencies {
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
     // The tests open Markdown inside an encrypted file: the Markdown preview's ContentFileViewer.
+    // FenceRenderers (the fence registry the preview viewers are built with) come from the preview base.
+    testImplementation(project(":modules:editors:editor-preview"))
     testImplementation(project(":modules:previews"))
     // The tests read the inner views' RichTextFX areas.
     testImplementation(libs.richtextfx)

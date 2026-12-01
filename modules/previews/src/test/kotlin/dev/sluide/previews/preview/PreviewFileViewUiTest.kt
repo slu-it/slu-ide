@@ -6,10 +6,16 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewFileViewer
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.isPageFromString
+import dev.sluide.editors.preview.loadPage
+import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer
-import dev.sluide.previews.loadPage
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import javafx.application.ColorScheme
 import javafx.beans.property.SimpleObjectProperty
@@ -609,19 +615,6 @@ class PreviewFileViewUiTest {
                 .asyncFx<Pair<Int, Int>> { view.sourceArea.currentParagraph to view.sourceArea.caretColumn }
                 .get(),
         )
-    }
-
-    /** A zooming preview whose page cannot be loaded, so that its view is stopped. */
-    private object StoppedZoomingPreview : Preview {
-        override fun load(
-            engine: WebEngine,
-            file: Path,
-            text: String,
-            dark: Boolean,
-            root: Path,
-        ): Unit = throw IOException("no server")
-
-        override val zooms get() = true
     }
 
     @Test

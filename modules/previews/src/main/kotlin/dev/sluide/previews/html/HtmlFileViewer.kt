@@ -1,11 +1,11 @@
 package dev.sluide.previews.html
 
 import dev.sluide.editors.core.CoreHighlighters
-import dev.sluide.previews.containsEmoji
-import dev.sluide.previews.preview.LinkTarget
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewFileViewer
-import dev.sluide.previews.preview.resolveLink
+import dev.sluide.editors.preview.LinkTarget
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileViewer
+import dev.sluide.editors.preview.containsEmoji
+import dev.sluide.editors.preview.resolveLink
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
 import org.springframework.stereotype.Component

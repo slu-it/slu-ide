@@ -1,7 +1,7 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.editors.core.SyntaxHighlighters
-import dev.sluide.previews.preview.PreviewFileViewer
+import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
 

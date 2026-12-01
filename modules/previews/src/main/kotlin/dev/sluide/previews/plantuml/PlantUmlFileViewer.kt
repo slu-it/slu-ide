@@ -1,10 +1,10 @@
 package dev.sluide.previews.plantuml
 
 import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewFileViewer
 import dev.sluide.textediting.CommentSyntax
 import javafx.stage.Window
 import org.springframework.beans.factory.annotation.Autowired

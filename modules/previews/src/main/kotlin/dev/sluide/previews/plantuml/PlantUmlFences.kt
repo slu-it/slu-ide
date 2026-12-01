@@ -1,13 +1,13 @@
 package dev.sluide.previews.plantuml
 
+import dev.sluide.editors.preview.FenceBlock
+import dev.sluide.editors.preview.FenceRenderer
+import dev.sluide.editors.preview.FenceSession
+import dev.sluide.editors.preview.PageAsset
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
 import dev.sluide.plantuml.plantUmlBlocks
-import dev.sluide.previews.preview.FenceBlock
-import dev.sluide.previews.preview.FenceRenderer
-import dev.sluide.previews.preview.FenceSession
-import dev.sluide.previews.preview.PageAsset
 import org.jsoup.nodes.Element
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.annotation.Order

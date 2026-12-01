@@ -3,6 +3,7 @@ package dev.sluide.previews.preview
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.previews.json.JsonFileViewer
 import dev.sluide.previews.yaml.YamlFileViewer
 import javafx.concurrent.Worker

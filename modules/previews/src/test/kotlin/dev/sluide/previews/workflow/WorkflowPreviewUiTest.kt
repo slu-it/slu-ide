@@ -2,6 +2,9 @@ package dev.sluide.previews.workflow
 
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.sourceArea
 import dev.sluide.githubactions.RemoteFile
 import dev.sluide.githubactions.RemoteReader
 import dev.sluide.githubactions.RemoteSources
@@ -11,9 +14,6 @@ import dev.sluide.githubactions.WorkflowGraphs
 import dev.sluide.githubactions.WorkflowParser
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MermaidFileViewer
-import dev.sluide.previews.preview.PreviewFileView
-import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.sourceArea
 import dev.sluide.textediting.CommentSyntax
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker

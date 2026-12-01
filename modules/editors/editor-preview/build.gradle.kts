@@ -26,8 +26,9 @@ dependencies {
     // Deliberate module dependency: the source side of a preview knows the comment syntax of a file (CommentSyntax).
     implementation(project(":modules:text-editing"))
     implementation(libs.spring.context)
-    // The page frame and the sanitising of preview HTML are built with jsoup (ADR 0016).
-    implementation(libs.jsoup)
+    // Deliberate API dependency: the page frame and the sanitising of preview HTML are built with jsoup (ADR 0016), and
+    // FenceSession and the Preview API take its Elements.
+    api(libs.jsoup)
     // The fold state of a preview is kept as JSON.
     implementation(libs.jackson.databind)
     // Toolbar icons: Material Design Icons, like the file explorer's (ADR 0012).

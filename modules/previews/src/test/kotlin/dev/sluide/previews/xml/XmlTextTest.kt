@@ -1,6 +1,6 @@
 package dev.sluide.previews.xml
 
-import dev.sluide.previews.preview.Formatted
+import dev.sluide.editors.preview.Formatted
 import org.jsoup.Jsoup
 import java.nio.file.Files
 import kotlin.test.Test

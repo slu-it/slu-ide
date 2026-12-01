@@ -1,6 +1,6 @@
 package dev.sluide.previews.table
 
-import dev.sluide.previews.preview.HtmlPage
+import dev.sluide.editors.preview.HtmlPage
 import org.jsoup.nodes.Entities
 import java.util.Locale
 
@@ -104,8 +104,8 @@ internal object CsvRenderer {
         return if (first.count { it == ';' } > first.count { it == ',' }) ';' else ','
     }
 
-    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/preview.css")
-    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/editors/preview/preview.css")
+    private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
     private val tableStylesheet = HtmlPage.resource("/dev/sluide/previews/table/csv-table.css")
     private val tableScript = HtmlPage.resource("/dev/sluide/previews/table/csv-table.js")
 

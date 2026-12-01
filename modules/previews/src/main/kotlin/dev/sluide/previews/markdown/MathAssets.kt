@@ -1,6 +1,6 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.preview.PageAsset
+import dev.sluide.editors.preview.PageAsset
 
 /**
  * What a Markdown page with math ([MarkdownMath], `.math`) loads: the math stylesheet, KaTeX (bundled in

@@ -24,6 +24,8 @@ dependencies {
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
     // The UI tests open files in real previews.
+    // FenceRenderers (the fence registry the preview viewers are built with) come from the preview base.
+    testImplementation(project(":modules:editors:editor-preview"))
     testImplementation(project(":modules:previews"))
     // Diff views are RichTextFX code areas; the tests read their text.
     testImplementation(libs.richtextfx)

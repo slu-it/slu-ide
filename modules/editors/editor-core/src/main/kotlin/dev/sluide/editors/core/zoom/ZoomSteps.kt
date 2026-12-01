@@ -20,7 +20,7 @@ object ZoomSteps {
 
     /**
      * [scale] as a fixed scale: within [MIN] and [MAX], but not above [current] when that is below [MIN] (a fit of huge
-     * content), so that zooming out never enlarges. As `sluide.zoomBy` in previews' `preview.js` does.
+     * content), so that zooming out never enlarges. As `sluide.zoomBy` in editor-preview's `preview.js` does.
      */
     fun clamp(
         scale: Double,

@@ -1,9 +1,9 @@
 package dev.sluide.previews.table
 
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewFileView
-import dev.sluide.previews.preview.PreviewFileViewer
-import dev.sluide.previews.preview.sourceArea
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewFileViewer
+import dev.sluide.editors.preview.sourceArea
 import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane

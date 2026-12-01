@@ -1,6 +1,6 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.preview.Heading
+import dev.sluide.editors.preview.Heading
 import org.commonmark.node.AbstractVisitor
 import org.commonmark.node.Code
 import org.commonmark.node.CustomNode
@@ -9,7 +9,7 @@ import org.commonmark.node.SoftLineBreak
 import org.commonmark.node.Text
 
 /**
- * The headings of Markdown text for the table of contents ([dev.sluide.previews.preview.TableOfContents]). They come
+ * The headings of Markdown text for the table of contents ([dev.sluide.editors.preview.TableOfContents]). They come
  * from the same parser as the preview ([MarkdownRenderer.parse]), so a `#` line in fenced code or in a math block is
  * not a heading.
  */

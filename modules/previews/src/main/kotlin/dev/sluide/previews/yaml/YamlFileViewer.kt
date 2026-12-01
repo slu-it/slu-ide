@@ -1,8 +1,8 @@
 package dev.sluide.previews.yaml
 
 import dev.sluide.editors.core.CoreHighlighters
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewFileViewer
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
 

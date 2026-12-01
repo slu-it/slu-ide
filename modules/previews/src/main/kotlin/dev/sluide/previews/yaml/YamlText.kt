@@ -1,6 +1,6 @@
 package dev.sluide.previews.yaml
 
-import dev.sluide.previews.preview.Formatted
+import dev.sluide.editors.preview.Formatted
 
 /**
  * Formats YAML as plain text, the way [YamlRenderer] shows it ([YamlLayout]): block style with a 2-space indent, flow

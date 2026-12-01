@@ -16,6 +16,9 @@ dependencies {
     // whose highlighting comes from Highlighters (ADR 0069); the zoom steps, keys and stylesheet are shared
     // from its zoom package (ADR 0083).
     api(project(":modules:editors:editor-core"))
+    // Deliberate module API dependency: every preview is a PreviewFileViewer on the preview base (page frame, fences,
+    // zoom, folds, exports; ADR 0203).
+    api(project(":modules:editors:editor-preview"))
     // Deliberate module dependency: the Bicep preview draws the resource graph that file-viewers builds
     // (BicepResourceGraph).
     implementation(project(":modules:file-viewers"))
@@ -55,4 +58,6 @@ dependencies {
 
     // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
+    // SourceArea, KeyPresses, MouseEvents, ZoomEvents and FakeFenceRenderer from the preview base's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }

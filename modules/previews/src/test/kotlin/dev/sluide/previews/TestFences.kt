@@ -1,5 +1,10 @@
 package dev.sluide.previews
 
+import dev.sluide.editors.preview.FenceRenderer
+import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.FenceSessions
+import dev.sluide.editors.preview.MarkdownRendering
+import dev.sluide.editors.preview.MarkdownSession
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.markdown.CommonMarkRendering
 import dev.sluide.previews.markdown.CommonMarkSession
@@ -8,11 +13,6 @@ import dev.sluide.previews.markdown.MermaidFenceRenderer
 import dev.sluide.previews.markdown.WebViewExportRenderer
 import dev.sluide.previews.plantuml.PlantUmlFenceRenderer
 import dev.sluide.previews.plantuml.PlantUmlFences
-import dev.sluide.previews.preview.FenceRenderer
-import dev.sluide.previews.preview.FenceRenderers
-import dev.sluide.previews.preview.FenceSessions
-import dev.sluide.previews.preview.MarkdownRendering
-import dev.sluide.previews.preview.MarkdownSession
 import java.util.concurrent.CompletableFuture
 
 /** The fence renderers of the app, for viewers and renderers under test. */

@@ -1,11 +1,11 @@
 package dev.sluide.previews.notebook
 
 import dev.sluide.editors.core.SyntaxHighlighter
-import dev.sluide.previews.preview.MarkdownSession
-import dev.sluide.previews.preview.PageAsset
-import dev.sluide.previews.preview.PreviewHtml
-import dev.sluide.previews.preview.PreviewPage
-import dev.sluide.previews.preview.writeHighlighted
+import dev.sluide.editors.preview.MarkdownSession
+import dev.sluide.editors.preview.PageAsset
+import dev.sluide.editors.preview.PreviewHtml
+import dev.sluide.editors.preview.PreviewPage
+import dev.sluide.editors.preview.writeHighlighted
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import tools.jackson.core.JacksonException
@@ -18,7 +18,7 @@ import java.util.Base64
 /**
  * Renders a Jupyter notebook (nbformat 4) as a preview page (ADR 0017):
  * - Markdown cells through the view's [MarkdownSession] (math and diagrams included), with their `attachment:`
- *   images; without one (no [dev.sluide.previews.preview.MarkdownRendering] bean) as their text;
+ *   images; without one (no [dev.sluide.editors.preview.MarkdownRendering] bean) as their text;
  * - code cells highlighted in the notebook's language, with their execution count;
  * - stored outputs: PNG, JPEG and SVG images (as `<img>`), HTML (sanitised like Markdown by [PreviewHtml], e.g. pandas tables), plain
  *   text and streams, and errors with their traceback (ANSI colours removed). Outputs are shown, never run.

@@ -1,7 +1,7 @@
 package dev.sluide.ebooks.view
 
 import dev.sluide.ebooks.BookPage
-import dev.sluide.previews.TextMarks
+import dev.sluide.editors.preview.TextMarks
 
 /**
  * The named marks of the reader (the start of Read Aloud, the sentence, the word, the search hit): whole-book offsets,

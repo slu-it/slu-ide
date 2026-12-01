@@ -1,10 +1,8 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.preview.Heading
-import dev.sluide.previews.preview.HeadingOutline
+import dev.sluide.editors.preview.Heading
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class MarkdownOutlineTest {
     private fun headings(vararg lines: String) = MarkdownOutline.headings(lines.joinToString("\n"))
@@ -42,26 +40,8 @@ class MarkdownOutlineTest {
     }
 
     @Test
-    fun `depth is the rank among the levels in use`() {
-        assertEquals(listOf(0, 1, 0), HeadingOutline.depths(headings("## a", "#### b", "## c")))
-        assertEquals(listOf(0, 1, 2), HeadingOutline.depths(headings("# a", "## b", "### c")))
-    }
-
-    @Test
-    fun `section at a line`() {
-        val result = headings("text", "# a", "x", "## b", "y")
-        assertNull(HeadingOutline.sectionAt(result, 0))
-        assertEquals(0, HeadingOutline.sectionAt(result, 1))
-        assertEquals(0, HeadingOutline.sectionAt(result, 2))
-        assertEquals(1, HeadingOutline.sectionAt(result, 3))
-        assertEquals(1, HeadingOutline.sectionAt(result, 99))
-    }
-
-    @Test
     fun `an empty document has no headings and no section`() {
         assertEquals(emptyList(), MarkdownOutline.headings(""))
-        assertNull(HeadingOutline.sectionAt(emptyList(), 0))
-        assertEquals(emptyList(), HeadingOutline.depths(emptyList()))
     }
 
     @Test

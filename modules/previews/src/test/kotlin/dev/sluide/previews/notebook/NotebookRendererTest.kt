@@ -1,5 +1,8 @@
 package dev.sluide.previews.notebook
 
+import dev.sluide.editors.preview.FakeFenceRenderer
+import dev.sluide.editors.preview.FenceBlock
+import dev.sluide.editors.preview.text
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences
@@ -7,9 +10,6 @@ import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MathAssets
 import dev.sluide.previews.markdown.MermaidAssets
 import dev.sluide.previews.plantuml.PlantUmlHtml
-import dev.sluide.previews.preview.FakeFenceRenderer
-import dev.sluide.previews.preview.FenceBlock
-import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

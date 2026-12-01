@@ -1,7 +1,7 @@
 package dev.sluide.previews.yaml
 
-import dev.sluide.previews.preview.HtmlPage
-import dev.sluide.previews.preview.appendFoldState
+import dev.sluide.editors.preview.HtmlPage
+import dev.sluide.editors.preview.appendFoldState
 import java.util.Locale
 
 /**
@@ -20,10 +20,10 @@ internal object YamlRenderer {
     /** The most characters of its tree a page holds (rows, attributes and paths); the rest is left out with a note. */
     const val MAX_PAGE_CHARS = 20_000_000
 
-    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/preview.css")
-    private val treeStylesheet = HtmlPage.resource("/dev/sluide/previews/fold-tree.css")
-    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
-    private val treeScript = HtmlPage.resource("/dev/sluide/previews/fold-tree.js")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/editors/preview/preview.css")
+    private val treeStylesheet = HtmlPage.resource("/dev/sluide/editors/preview/fold-tree.css")
+    private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
+    private val treeScript = HtmlPage.resource("/dev/sluide/editors/preview/fold-tree.js")
 
     /** The formatted page of [text]; collections whose path is in [collapsed] start closed. */
     fun render(

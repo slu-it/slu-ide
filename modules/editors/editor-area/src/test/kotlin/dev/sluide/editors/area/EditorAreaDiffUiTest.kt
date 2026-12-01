@@ -2,8 +2,8 @@ package dev.sluide.editors.area
 
 import dev.sluide.editors.core.LineChange
 import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.preview.FenceRenderers
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.Button

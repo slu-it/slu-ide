@@ -1,7 +1,7 @@
 package dev.sluide.previews.image
 
-import dev.sluide.previews.preview.PngSize
-import dev.sluide.previews.preview.SvgRasterizer
+import dev.sluide.editors.preview.PngSize
+import dev.sluide.editors.preview.SvgRasterizer
 import org.junit.jupiter.api.io.TempDir
 import java.awt.image.BufferedImage
 import java.nio.file.Path

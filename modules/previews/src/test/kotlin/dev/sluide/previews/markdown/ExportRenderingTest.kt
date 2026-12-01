@@ -1,7 +1,7 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.preview.PreviewPage
-import dev.sluide.previews.preview.text
+import dev.sluide.editors.preview.PreviewPage
+import dev.sluide.editors.preview.text
 import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,8 +1,8 @@
 package dev.sluide.previews.json
 
-import dev.sluide.previews.preview.PreviewFileView
-import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.sourceArea
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.sourceArea
 import javafx.concurrent.Worker
 import javafx.event.ActionEvent
 import javafx.scene.Scene

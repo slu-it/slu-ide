@@ -2,9 +2,9 @@ package dev.sluide.previews.html
 
 import com.sun.net.httpserver.HttpServer
 import dev.sluide.editors.core.FileViewHost
-import dev.sluide.previews.preview.PreviewFileView
-import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.sourceArea
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.sourceArea
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.event.Event

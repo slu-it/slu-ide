@@ -1,6 +1,6 @@
 package dev.sluide.previews.json
 
-import dev.sluide.previews.preview.Formatted
+import dev.sluide.editors.preview.Formatted
 
 /**
  * Formats JSON as plain text, the way [JsonRenderer] shows it: 2-space indent, `": "` after keys, one member or element

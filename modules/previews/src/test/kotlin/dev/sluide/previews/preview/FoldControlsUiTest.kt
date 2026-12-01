@@ -1,5 +1,10 @@
 package dev.sluide.previews.preview
 
+import dev.sluide.editors.preview.FoldControls
+import dev.sluide.editors.preview.HtmlPage
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
@@ -53,7 +58,7 @@ class FoldControlsUiTest {
             dark: Boolean,
             root: Path,
         ) = engine.loadContent(
-            HtmlPage.render(dark, emptyList(), listOf(HtmlPage.resource("/dev/sluide/previews/preview.js"))) {
+            HtmlPage.render(dark, emptyList(), listOf(HtmlPage.resource("/dev/sluide/editors/preview/preview.js"))) {
                 append("<details open><summary>a</summary><details open><summary>b</summary>x</details></details>")
                 append("<details open><summary>c</summary>y</details>")
             },

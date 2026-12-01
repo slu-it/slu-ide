@@ -25,6 +25,8 @@ dependencies {
     implementation(project(":modules:file-viewers"))
     // Needed only for the Spring beans: the previews are FileViewers found by component scan (ADR 0069).
     implementation(project(":modules:previews"))
+    // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.
+    testImplementation(project(":modules:editors:editor-preview"))
     implementation(project(":modules:editors:editor-area"))
     implementation(project(":modules:file-watcher"))
     implementation(project(":modules:terminal"))

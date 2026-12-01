@@ -1,8 +1,8 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.editors.preview.text
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import kotlin.io.path.Path
 import kotlin.test.Test

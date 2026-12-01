@@ -1,9 +1,9 @@
 package dev.sluide.previews.markdown
 
+import dev.sluide.editors.preview.FakeFenceRenderer
+import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.preview.FakeFenceRenderer
-import dev.sluide.previews.preview.FenceBlock
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

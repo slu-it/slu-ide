@@ -2,13 +2,18 @@ package dev.sluide.previews.preview
 
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.keyPress
+import dev.sluide.editors.preview.press
+import dev.sluide.editors.preview.scrollEvent
+import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.html.HtmlFileViewer
 import dev.sluide.previews.json.JsonFileViewer
-import dev.sluide.previews.keyPress
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.scrollEvent
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.event.Event

@@ -1,6 +1,6 @@
 package dev.sluide.previews.pem
 
-import dev.sluide.previews.preview.HtmlPage
+import dev.sluide.editors.preview.HtmlPage
 import org.jsoup.nodes.Entities
 import java.io.ByteArrayInputStream
 import java.security.Key
@@ -63,9 +63,9 @@ internal object PemRenderer {
         val content: String,
     )
 
-    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/preview.css")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/editors/preview/preview.css")
     private val pemStylesheet = HtmlPage.resource("/dev/sluide/previews/pem/pem.css")
-    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
+    private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
 
     /** The page for [text], with certificates' validity at [now]. */
     fun render(

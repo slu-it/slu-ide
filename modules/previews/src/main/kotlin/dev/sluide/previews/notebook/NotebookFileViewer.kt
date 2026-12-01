@@ -4,11 +4,11 @@ import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.SyntaxHighlighters
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.MarkdownRendering
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewFileViewer
-import dev.sluide.previews.preview.PreviewMode
+import dev.sluide.editors.preview.MarkdownRendering
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileViewer
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.loadPage
 import dev.sluide.textediting.CommentSyntax
 import javafx.application.Platform
 import javafx.scene.web.WebEngine

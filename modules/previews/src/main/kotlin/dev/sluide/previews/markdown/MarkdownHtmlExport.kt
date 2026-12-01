@@ -1,9 +1,9 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.editors.core.SyntaxHighlighter
-import dev.sluide.previews.preview.FenceRenderers
-import dev.sluide.previews.preview.FileExport
-import dev.sluide.previews.preview.writeReplacing
+import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.FileExport
+import dev.sluide.editors.preview.writeReplacing
 import org.jsoup.nodes.DataNode
 import org.jsoup.nodes.Element
 import java.net.URI

@@ -6,6 +6,8 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
@@ -31,7 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The wiring of [PreviewHighlightMirror] in a Markdown preview (ADR 0166): the source's overlay layers marked in the
+ * The wiring of `PreviewHighlightMirror` in a Markdown preview (ADR 0166): the source's overlay layers marked in the
  * page. Its decisions are `PreviewHighlightMirrorTest`'s. Needs a display: the marks exist only in WebKit.
  */
 @Tag("ui")

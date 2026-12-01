@@ -4,6 +4,12 @@ import dev.sluide.backgroundtasks.BackgroundTask
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.preview.PageAsset
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewAction
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.PreviewPage
+import dev.sluide.editors.preview.loadPage
 import dev.sluide.githubactions.RemoteReader
 import dev.sluide.githubactions.RemoteSources
 import dev.sluide.githubactions.RemoteText
@@ -13,13 +19,7 @@ import dev.sluide.githubactions.WorkflowGraph
 import dev.sluide.githubactions.WorkflowGraphs
 import dev.sluide.githubactions.WorkflowParser
 import dev.sluide.githubactions.WorkflowSources
-import dev.sluide.previews.loadPage
 import dev.sluide.previews.markdown.MermaidPreview
-import dev.sluide.previews.preview.PageAsset
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewAction
-import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.PreviewPage
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.scene.web.WebEngine

@@ -2,13 +2,13 @@ package dev.sluide.previews.plantuml
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.preview.PngSizeDialog
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewChoice
+import dev.sluide.editors.preview.WebViewSvgRasterizer
+import dev.sluide.editors.preview.loadPage
 import dev.sluide.plantuml.Rendering
 import dev.sluide.plantuml.plantUmlBlocks
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.PngSizeDialog
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewChoice
-import dev.sluide.previews.preview.WebViewSvgRasterizer
 import javafx.application.Platform
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.web.WebEngine

@@ -2,12 +2,12 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.fenceLanguage
-import dev.sluide.previews.preview.FenceBlock
-import dev.sluide.previews.preview.FenceSessions
-import dev.sluide.previews.preview.PageAsset
-import dev.sluide.previews.preview.PreviewHtml
-import dev.sluide.previews.preview.PreviewPage
-import dev.sluide.previews.preview.writeHighlighted
+import dev.sluide.editors.preview.FenceBlock
+import dev.sluide.editors.preview.FenceSessions
+import dev.sluide.editors.preview.PageAsset
+import dev.sluide.editors.preview.PreviewHtml
+import dev.sluide.editors.preview.PreviewPage
+import dev.sluide.editors.preview.writeHighlighted
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
@@ -35,7 +35,7 @@ import dev.sluide.editors.core.frontMatter as frontMatterOf
  * - fenced code with a known language is highlighted like the code views (`<span class="keyword">`…);
  * - front matter of a Markdown file (not of a notebook cell) is a highlighted `pre.front-matter` block (ADR 0157);
  * - math ([MarkdownMath]) is typeset by KaTeX, bundled in `vendor/katex` and only added to pages that have math;
- * - fences of a language that a [dev.sluide.previews.preview.FenceRenderer] draws (Mermaid, PlantUML) are left to the
+ * - fences of a language that a [dev.sluide.editors.preview.FenceRenderer] draws (Mermaid, PlantUML) are left to the
  *   view's sessions ([FenceSessions]), whose page assets (Mermaid) a page loads only if it has such a fence;
  * - for the preview of a file, texts and inline code are `<span data-o>` runs carrying their source offsets
  *   ([SourceOffsetRenderer]), so that the page's text marks (`TextMarks`) can highlight source ranges (ADR 0166);

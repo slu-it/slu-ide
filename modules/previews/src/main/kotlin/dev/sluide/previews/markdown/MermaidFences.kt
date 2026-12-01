@@ -1,9 +1,9 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.preview.FenceBlock
-import dev.sluide.previews.preview.FenceRenderer
-import dev.sluide.previews.preview.FenceSession
-import dev.sluide.previews.preview.PageAsset
+import dev.sluide.editors.preview.FenceBlock
+import dev.sluide.editors.preview.FenceRenderer
+import dev.sluide.editors.preview.FenceSession
+import dev.sluide.editors.preview.PageAsset
 import org.jsoup.nodes.DataNode
 import org.jsoup.nodes.Element
 import org.springframework.beans.factory.annotation.Autowired

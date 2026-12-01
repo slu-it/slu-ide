@@ -1,8 +1,8 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.HtmlPage
-import dev.sluide.previews.preview.text
+import dev.sluide.editors.preview.HtmlPage
+import dev.sluide.editors.preview.loadPage
+import dev.sluide.editors.preview.text
 import javafx.application.Platform
 import javafx.beans.value.ChangeListener
 import javafx.concurrent.Worker
@@ -225,7 +225,7 @@ internal class WebViewExportRenderer(
             dark = false,
             // Mermaid measures some text (a sequence diagram's messages) in the page's font: the preview's, so that
             // the export draws the diagram as the preview does.
-            styles = listOf(HtmlPage.resource("/dev/sluide/previews/preview.css")),
+            styles = listOf(HtmlPage.resource("/dev/sluide/editors/preview/preview.css")),
             scripts = exportLibraries(math, diagrams) + DRIVER,
         ) {}
 

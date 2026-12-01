@@ -1,17 +1,17 @@
 package dev.sluide.previews.image
 
-import dev.sluide.previews.preview.HtmlPage
+import dev.sluide.editors.preview.HtmlPage
 import java.util.Base64
 
 /**
  * A page showing one image on a checkered background, so that transparency shows. The image is an `<img>` with a
  * `data:` URI, so an SVG cannot run scripts. The page brings the previews' script: `sluide.setDark`, and as a
- * `zoomable` page the zoom (`sluide.setZoom`, [dev.sluide.previews.preview.ZoomControls]): fitted to the view or
+ * `zoomable` page the zoom (`sluide.setZoom`, [dev.sluide.editors.preview.ZoomControls]): fitted to the view or
  * at a fixed scale, a click switching between fitted and 100%.
  */
 internal object ImagePage {
     private val stylesheet = HtmlPage.resource("/dev/sluide/previews/image/image-page.css")
-    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
+    private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
 
     fun render(
         bytes: ByteArray,

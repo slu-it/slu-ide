@@ -1,10 +1,10 @@
 package dev.sluide.previews.workflow
 
+import dev.sluide.editors.preview.HtmlPage
+import dev.sluide.editors.preview.PageAsset
+import dev.sluide.editors.preview.loadPage
+import dev.sluide.editors.preview.text
 import dev.sluide.githubactions.WorkflowParser
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.HtmlPage
-import dev.sluide.previews.preview.PageAsset
-import dev.sluide.previews.preview.text
 import javafx.application.Platform
 import javafx.beans.value.ChangeListener
 import javafx.concurrent.Worker

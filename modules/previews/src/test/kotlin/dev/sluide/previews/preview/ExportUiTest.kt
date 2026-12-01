@@ -4,6 +4,11 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.preview.ExportControls
+import dev.sluide.editors.preview.FileExport
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.SvgMeasurer
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
@@ -11,7 +16,6 @@ import dev.sluide.previews.image.CustomSvgPngExport
 import dev.sluide.previews.image.SvgFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
 import dev.sluide.previews.plantuml.PlantUmlFileViewer
-import dev.sluide.previews.preview.SvgMeasurer
 import dev.sluide.previews.table.CsvFileViewer
 import javafx.application.Platform
 import javafx.scene.Node

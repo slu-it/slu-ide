@@ -1,6 +1,9 @@
 package dev.sluide.previews.preview
 
 import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.parserCacheContents
+import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer

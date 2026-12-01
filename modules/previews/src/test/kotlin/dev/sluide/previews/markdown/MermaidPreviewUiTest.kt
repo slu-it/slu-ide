@@ -1,10 +1,10 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.editors.core.zoom.ZoomSteps
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.preview.PreviewFileView
-import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.sourceArea
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.scene.Scene

@@ -2,11 +2,11 @@ package dev.sluide.previews.markdown
 
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.SyntaxHighlighters
-import dev.sluide.previews.preview.FenceRenderers
-import dev.sluide.previews.preview.FenceSessions
-import dev.sluide.previews.preview.MarkdownRendering
-import dev.sluide.previews.preview.MarkdownSession
-import dev.sluide.previews.preview.PageAsset
+import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.FenceSessions
+import dev.sluide.editors.preview.MarkdownRendering
+import dev.sluide.editors.preview.MarkdownSession
+import dev.sluide.editors.preview.PageAsset
 import org.jsoup.nodes.Element
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component

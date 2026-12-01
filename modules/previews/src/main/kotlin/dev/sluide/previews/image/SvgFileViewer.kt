@@ -1,11 +1,11 @@
 package dev.sluide.previews.image
 
 import dev.sluide.editors.core.CoreHighlighters
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.PngSize
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewFileViewer
-import dev.sluide.previews.preview.PreviewMode
+import dev.sluide.editors.preview.PngSize
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileViewer
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.loadPage
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
 import org.springframework.stereotype.Component

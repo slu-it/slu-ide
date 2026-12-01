@@ -1,7 +1,7 @@
 package dev.sluide.previews.xml
 
-import dev.sluide.previews.preview.HtmlPage
-import dev.sluide.previews.preview.appendFoldState
+import dev.sluide.editors.preview.HtmlPage
+import dev.sluide.editors.preview.appendFoldState
 import java.util.Locale
 
 /**
@@ -18,10 +18,10 @@ internal object XmlRenderer {
     /** The most nodes (elements, text, comments, …) a page shows; the rest of a larger file is left out with a note. */
     const val MAX_NODES = 100_000
 
-    private val stylesheet = HtmlPage.resource("/dev/sluide/previews/preview.css")
-    private val treeStylesheet = HtmlPage.resource("/dev/sluide/previews/fold-tree.css")
-    private val script = HtmlPage.resource("/dev/sluide/previews/preview.js")
-    private val treeScript = HtmlPage.resource("/dev/sluide/previews/fold-tree.js")
+    private val stylesheet = HtmlPage.resource("/dev/sluide/editors/preview/preview.css")
+    private val treeStylesheet = HtmlPage.resource("/dev/sluide/editors/preview/fold-tree.css")
+    private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
+    private val treeScript = HtmlPage.resource("/dev/sluide/editors/preview/fold-tree.js")
 
     /** The formatted page of [text]; elements whose path is in [collapsed] start closed. */
     fun render(

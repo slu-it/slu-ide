@@ -1,9 +1,9 @@
 package dev.sluide.previews.bicep
 
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.text
 import dev.sluide.fileviewers.BicepResourceGraph
 import dev.sluide.previews.markdown.MermaidAssets
-import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import kotlin.test.Test
 import kotlin.test.assertEquals

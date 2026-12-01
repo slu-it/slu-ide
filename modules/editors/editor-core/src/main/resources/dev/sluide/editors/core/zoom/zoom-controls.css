@@ -2,7 +2,7 @@
  * The zoom controls: zoom out, level, zoom in, 100% and Fit. They live in editor-core and are used by the previews'
  * ZoomControls (and, through DocumentZoom, the ebook reader's toolbar) and by non-WebView views, which place them in
  * their own toolbars, so they carry their look: that of the previews' toolbar buttons. No colours of their own: the
- * icons take the text colour of the theme. Keep in sync with preview-view.css (previews) and ebook-view.css (ebooks).
+ * icons take the text colour of the theme. Keep in sync with preview-view.css (editor-preview) and ebook-view.css (ebooks).
  */
 
 .zoom-button {

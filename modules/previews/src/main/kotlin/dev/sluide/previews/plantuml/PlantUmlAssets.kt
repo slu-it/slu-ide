@@ -1,6 +1,6 @@
 package dev.sluide.previews.plantuml
 
-import dev.sluide.previews.preview.PageAsset
+import dev.sluide.editors.preview.PageAsset
 
 /**
  * What a page with PlantUML diagrams loads ([PlantUmlFences], [PlantUmlPage]): the stylesheet that shows each diagram in

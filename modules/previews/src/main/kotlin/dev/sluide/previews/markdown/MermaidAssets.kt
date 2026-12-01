@@ -1,6 +1,6 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.preview.PageAsset
+import dev.sluide.editors.preview.PageAsset
 
 /**
  * What a page that draws Mermaid diagrams loads: its stylesheet, Mermaid (bundled in `markdown/vendor/mermaid`,

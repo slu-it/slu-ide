@@ -1,6 +1,6 @@
 package dev.sluide.previews.yaml
 
-import dev.sluide.previews.preview.Formatted
+import dev.sluide.editors.preview.Formatted
 import org.jsoup.Jsoup
 import org.yaml.snakeyaml.LoaderOptions
 import org.yaml.snakeyaml.Yaml

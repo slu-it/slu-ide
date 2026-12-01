@@ -6,9 +6,9 @@ import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.ViewActivity
-import dev.sluide.previews.DocumentZoom
-import dev.sluide.previews.TextMarks
-import dev.sluide.previews.loadPage
+import dev.sluide.editors.preview.DocumentZoom
+import dev.sluide.editors.preview.TextMarks
+import dev.sluide.editors.preview.loadPage
 import javafx.animation.Animation
 import javafx.animation.PauseTransition
 import javafx.application.ColorScheme

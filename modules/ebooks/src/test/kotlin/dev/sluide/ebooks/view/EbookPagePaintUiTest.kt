@@ -6,7 +6,7 @@ import dev.sluide.ebooks.EpubReader
 import dev.sluide.ebooks.EpubResult
 import dev.sluide.ebooks.TestChapter
 import dev.sluide.ebooks.TestEpub
-import dev.sluide.previews.TextMarks
+import dev.sluide.editors.preview.TextMarks
 import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.paint.Color

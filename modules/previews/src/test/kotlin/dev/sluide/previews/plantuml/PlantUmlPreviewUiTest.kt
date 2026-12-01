@@ -1,13 +1,13 @@
 package dev.sluide.previews.plantuml
 
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.preview.PreviewFileView
-import dev.sluide.previews.preview.PreviewMode
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.scene.Node

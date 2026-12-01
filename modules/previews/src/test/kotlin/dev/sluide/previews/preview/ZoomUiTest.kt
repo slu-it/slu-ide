@@ -2,15 +2,18 @@ package dev.sluide.previews.preview
 
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.zoom.ZoomSteps
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.keyPress
+import dev.sluide.editors.preview.pinchEvent
+import dev.sluide.editors.preview.press
+import dev.sluide.editors.preview.scrollEvent
+import dev.sluide.editors.preview.sourceArea
 import dev.sluide.previews.TestHighlighters
 import dev.sluide.previews.image.ImageFileView
 import dev.sluide.previews.image.ImageFileViewer
 import dev.sluide.previews.image.SvgFileViewer
-import dev.sluide.previews.keyPress
 import dev.sluide.previews.markdown.MermaidFileViewer
-import dev.sluide.previews.pinchEvent
-import dev.sluide.previews.press
-import dev.sluide.previews.scrollEvent
 import javafx.concurrent.Worker
 import javafx.event.Event
 import javafx.event.EventHandler

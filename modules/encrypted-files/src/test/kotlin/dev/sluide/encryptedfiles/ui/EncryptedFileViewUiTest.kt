@@ -2,6 +2,7 @@ package dev.sluide.encryptedfiles.ui
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.KdfParams
 import dev.sluide.encryptedfiles.LockChoice
@@ -11,7 +12,6 @@ import dev.sluide.encryptedfiles.SluencFailure
 import dev.sluide.encryptedfiles.SluencFormat
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.preview.FenceRenderers
 import dev.sluide.settings.SettingsStore
 import javafx.application.Platform
 import javafx.event.ActionEvent
@@ -292,7 +292,7 @@ class EncryptedFileViewUiTest {
         assertFalse(fx { view.readOnlyMarked.get() })
         assertFalse(fx { view.tabMenuItems.single { it.text == "Lock" }.isDisable })
         assertTrue(fx { view.node.lookup(".encrypted-strip") != null })
-        assertEquals("dev.sluide.previews.preview.PreviewFileView", innerClass(view))
+        assertEquals("dev.sluide.editors.preview.PreviewFileView", innerClass(view))
         assertEquals("# MARKER-1\n", textOf(view))
         assertTrue(fx { registry.anyUnlocked.get() && registry.isUnlockedEncrypted(view) })
         robot.interact { view.dispose() }
@@ -430,7 +430,7 @@ class EncryptedFileViewUiTest {
 
         assertTrue(fx { view.moved(renamed) })
 
-        assertEquals("dev.sluide.previews.preview.PreviewFileView", innerClass(view))
+        assertEquals("dev.sluide.editors.preview.PreviewFileView", innerClass(view))
         robot.interact { view.lock() }
         unlock(view, robot)
         assertEquals("dev.sluide.editors.core.code.CodeView", innerClass(view))

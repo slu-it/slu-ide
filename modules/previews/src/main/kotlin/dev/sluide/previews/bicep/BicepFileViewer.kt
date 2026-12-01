@@ -1,13 +1,13 @@
 package dev.sluide.previews.bicep
 
 import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewFileViewer
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.PreviewPage
+import dev.sluide.editors.preview.loadPage
 import dev.sluide.fileviewers.BicepResourceGraph
-import dev.sluide.previews.loadPage
 import dev.sluide.previews.markdown.MermaidPreview
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewFileViewer
-import dev.sluide.previews.preview.PreviewMode
-import dev.sluide.previews.preview.PreviewPage
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
 import org.jsoup.nodes.Element

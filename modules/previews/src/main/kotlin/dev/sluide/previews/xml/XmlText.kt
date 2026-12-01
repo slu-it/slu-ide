@@ -1,6 +1,6 @@
 package dev.sluide.previews.xml
 
-import dev.sluide.previews.preview.Formatted
+import dev.sluide.editors.preview.Formatted
 
 /**
  * Formats XML as plain text, the way [XmlRenderer] shows it: 2-space indent, start tags with attributes as written,

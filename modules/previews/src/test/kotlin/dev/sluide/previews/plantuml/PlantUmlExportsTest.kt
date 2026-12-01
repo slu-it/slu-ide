@@ -1,13 +1,13 @@
 package dev.sluide.previews.plantuml
 
 import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.editors.preview.FileExport
+import dev.sluide.editors.preview.PngSize
+import dev.sluide.editors.preview.SvgMeasurer
+import dev.sluide.editors.preview.SvgRasterizer
 import dev.sluide.plantuml.Diagram
 import dev.sluide.plantuml.PlantUml
 import dev.sluide.plantuml.Rendering
-import dev.sluide.previews.preview.FileExport
-import dev.sluide.previews.preview.PngSize
-import dev.sluide.previews.preview.SvgMeasurer
-import dev.sluide.previews.preview.SvgRasterizer
 import org.junit.jupiter.api.io.TempDir
 import java.awt.image.BufferedImage
 import java.io.IOException

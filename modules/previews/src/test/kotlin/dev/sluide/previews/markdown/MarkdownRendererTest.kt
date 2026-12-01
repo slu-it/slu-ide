@@ -1,10 +1,10 @@
 package dev.sluide.previews.markdown
 
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.preview.TextMarks
+import dev.sluide.editors.preview.text
 import dev.sluide.previews.TestFences
 import dev.sluide.previews.TestHighlighters
-import dev.sluide.previews.TextMarks
-import dev.sluide.previews.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest

@@ -1,11 +1,11 @@
 package dev.sluide.previews.yaml
 
 import dev.sluide.editors.core.FileViewHost
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.FoldState
-import dev.sluide.previews.preview.Formatted
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewToggle
+import dev.sluide.editors.preview.FoldState
+import dev.sluide.editors.preview.Formatted
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewToggle
+import dev.sluide.editors.preview.loadPage
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.value.ChangeListener
 import javafx.scene.web.WebEngine

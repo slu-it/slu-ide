@@ -1,9 +1,9 @@
 package dev.sluide.previews.markdown
 
-import dev.sluide.previews.loadPage
-import dev.sluide.previews.preview.PageAsset
-import dev.sluide.previews.preview.Preview
-import dev.sluide.previews.preview.PreviewPage
+import dev.sluide.editors.preview.PageAsset
+import dev.sluide.editors.preview.Preview
+import dev.sluide.editors.preview.PreviewPage
+import dev.sluide.editors.preview.loadPage
 import javafx.scene.web.WebEngine
 import org.jsoup.nodes.Element
 import java.nio.file.Path
@@ -12,7 +12,7 @@ import java.nio.file.Path
  * The file as one diagram, drawn like ` ```mermaid ` fences in Markdown ([MermaidAssets], `mermaid.js`), but
  * with `data-errors`: a diagram that does not parse shows Mermaid's error message instead of nothing. On the body,
  * `mermaid-file` and `zoomable` make the page scroll instead of the diagram and give the diagram the zoom
- * (`sluide.setZoom`, [dev.sluide.previews.preview.ZoomControls]), which its `data-zoom-…` attributes describe for
+ * (`sluide.setZoom`, [dev.sluide.editors.preview.ZoomControls]), which its `data-zoom-…` attributes describe for
  * `preview.js`: fitted into the room below the note or at a fixed scale, a click on the diagram switching between
  * fitted and 100%.
  */
