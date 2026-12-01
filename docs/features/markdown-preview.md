@@ -1,6 +1,8 @@
 # Markdown preview
 
-**Modules:** `previews` — `MarkdownFileViewer` (a `PreviewFileViewer`), `MarkdownRenderer`, `MarkdownOutline`;
+**Modules:** `markdown-editor` (`modules/editors/markdown-editor`, package `dev.sluide.editors.markdown`) —
+`MarkdownFileViewer` (a `PreviewFileViewer`), `MarkdownRenderer`, `MarkdownOutline`, `MdxFileViewer` and the Markdown
+and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
 `editor-preview` — `PreviewFileView`, `TableOfContents`, `PreviewHighlightMirror`; decision in
 [ADR 0016](../adr/0016-markdown-preview.md)
 

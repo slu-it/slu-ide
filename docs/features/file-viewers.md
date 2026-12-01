@@ -14,9 +14,10 @@ languages. The XML, PEM, CSV and cookie-jar viewers are in `xml-editor`, `pem-ed
 (`modules/editors/`, packages `dev.sluide.editors.xml`, `.pem`, `.table`). The HTML preview is in `html-editor`
 (`modules/editors/html-editor`, package `dev.sluide.editors.html`), the SVG preview and the image viewer in
 `image-editor` (`modules/editors/image-editor`, package `dev.sluide.editors.image`). The other WebView previews
-(Markdown and notebooks) are not in this module: they live in `modules/previews` (package
-`dev.sluide.previews`, on the
-preview base `editor-preview`, [previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only
+(Markdown and notebooks) are not in this module: Markdown and MDX are in `markdown-editor`
+(`modules/editors/markdown-editor`, package `dev.sluide.editors.markdown`), notebooks in `notebook-editor`; they sit
+on the
+preview base `editor-preview` ([previews.md](previews.md), [ADR 0069](../adr/0069-previews-module.md)) and use only
 the root package of editor-core as API, listed at the end. editor-core keeps the code views, the lexer-based
 highlighters and diffs; file-viewers the language viewers, .env and the ignore files.
 
@@ -456,12 +457,13 @@ viewers do.
 - `CoreHighlighters` holds the shared highlighters of the one-line RSyntaxTextArea languages (`json`, `yaml`, `xml`,
   `html`, `kotlin`, `groovy`, `shell`, `dockerfile`, `sql`, `cookies`, `pem`, …), for code that always highlights the
   same language; `CoreLanguageHighlighters` contributes them under their fence names. Bicep, KQL, HCL, GraphQL, TOML,
-  Mermaid and Markdown/MDX are contributed by beans of their own (PlantUML's is in `plantuml-editor`) (`BicepHighlighters`, …,
-  `MarkdownHighlighters`), each in its own file so that it can move to its type's module.
-- Markdown and MDX highlight fenced code and front matter through the registry, looked up on the first fence or front matter (the
+  Mermaid and Markdown/MDX are contributed by beans of their own, in their editor modules (`BicepHighlighters`, …,
+  `MarkdownHighlighters` in `markdown-editor`).
+- Markdown and MDX (`markdown-editor`) highlight fenced code and front matter through the registry, looked up on the first fence or front matter (the
   registry is built from `MarkdownHighlighters` too), so a fence may be in any module's language, Markdown included.
 - The ide's `AllHighlightersTest` pins the registry's full id set over all modules' beans (a sorted literal list: a new
-  language is added there); `LanguageHighlightersTest` pins a sample id per bean with its highlighter, that Markdown
-  and MDX highlight their fences, and that their fences reach a language only another bean contributes. The static `Highlighters` object, `RSyntaxHighlighter.forLanguage` and
+  language is added there); `LanguageHighlightersTest` pins a sample id per bean with its highlighter (Markdown's `MarkdownHighlightersTest`
+  in `markdown-editor` pins the alias, that Markdown and MDX highlight their fences, and that their fences reach a
+  language only another bean contributes). The static `Highlighters` object, `RSyntaxHighlighter.forLanguage` and
   `MarkupLanguages.forLanguage` are gone; outside this module, Markdown, MDX, Mermaid, PlantUML and Bicep are reached
   through the registry only.

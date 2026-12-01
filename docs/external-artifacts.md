@@ -13,7 +13,7 @@ Facts were checked against the repository on 2026-11-07; items marked "unverifie
 | Kokoro models fp32/fp16/int8, voices file | release `model-files-v1.1` (model `v1.0`) | download on click | `modules/speech/src/main/kotlin/dev/sluide/speech/install/KokoroVariant.kt` | bytes + sha256 per file, same file |
 | Kokoro vocab | kokoro-onnx commit `46417b4` | bundled resource | `modules/speech/src/main/resources/dev/sluide/speech/kokoro/NOTICE-kokoro-onnx.txt` | commit id only |
 | Opus-MT models (Xenova) | per pair, commit per repo | download on click | `modules/translation/src/main/resources/dev/sluide/translation/opus-mt-catalog.tsv` | bytes + sha256 per file, same file |
-| KaTeX (+ woff fonts) | 0.18.9 | vendored | `modules/previews/src/main/resources/dev/sluide/previews/markdown/vendor/README.md` | npm sha512 in README |
+| KaTeX (+ woff fonts) | 0.18.9 | vendored | `modules/editors/markdown-editor/src/main/resources/dev/sluide/editors/markdown/vendor/README.md` | npm sha512 in README |
 | Mermaid | 11.17.2 | vendored | `modules/editors/mermaid-rendering/src/main/resources/dev/sluide/editors/mermaidrendering/vendor/README.md` | npm sha512 in README |
 | Workflow parser bundle | @actions/workflow-parser 0.3.61, esbuild 0.28.2 | built, vendored | `modules/editors/github-actions-editor/src/main/js/workflow-parser/package.json` + `package-lock.json` | lockfile `integrity`; bundle sha256 in `.../editors/githubactions/vendor/README.md` |
 | Simple Icons path data (postgresql, mariadb) | 14.0.0 | vendored | comment of `modules/databases/src/main/kotlin/dev/sluide/databases/ui/cards/DbIcons.kt` | sha256 of both SVGs in that comment |
@@ -69,7 +69,7 @@ with a downloaded pair.
 ## Preview libraries (vendored JavaScript)
 Each library lies in the resource folder of the package that loads it, as a page asset (ADR 0203): Mermaid in
 `modules/editors/mermaid-rendering/src/main/resources/dev/sluide/editors/mermaidrendering/vendor/` (`MermaidAssets.kt`),
-KaTeX in `modules/previews/src/main/resources/dev/sluide/previews/markdown/vendor/` (`MathAssets.kt`), the
+KaTeX in `modules/editors/markdown-editor/src/main/resources/dev/sluide/editors/markdown/vendor/` (`MathAssets.kt`), the
 workflow parser in
 `modules/editors/github-actions-editor/src/main/resources/dev/sluide/editors/githubactions/vendor/`
 (`WebViewWorkflowParser.kt`); each folder's `README.md` is the record.
@@ -83,15 +83,15 @@ workflow parser in
 
 - Tests: `MermaidPreviewUiTest` (`mermaid-editor`; Mermaid files), `MermaidPreviewTest` and `MermaidDiagramDrawerUiTest`
   (`mermaid-rendering`; the export's diagrams) and `MarkdownMermaidUiTest` (`ide`; Mermaid fences in Markdown and its
-  export); `PreviewFileViewUiTest`, `MathTypesetterUiTest` (KaTeX, fonts; `MarkdownMathTest` is unit-only);
+  export); `MarkdownFileViewUiTest`, `MathTypesetterUiTest` (`markdown-editor`; KaTeX, fonts; `MarkdownMathTest` is unit-only);
   `WorkflowPreviewTest`, `WebViewWorkflowParserUiTest`, `WorkflowPreviewUiTest`.
 
 **Update (KaTeX and Mermaid).** `curl -s https://registry.npmjs.org/<pkg>/latest` gives `version` and `dist.integrity`;
 download `dist.tarball`, compare its sha512 (`openssl dgst -sha512 -binary f.tgz | base64`) with `dist.integrity`, copy
-exactly the files listed in the library's `vendor/README.md` (`markdown/vendor/README.md` for KaTeX, mermaid-rendering's
+exactly the files listed in the library's `vendor/README.md` (markdown-editor's for KaTeX, mermaid-rendering's
 for Mermaid), copy the tarball's `LICENSE` into `vendor/katex` or `vendor/mermaid`, confirm it is still permissive (MIT,
-ISC, Apache-2.0, BSD), update the README table including the licence column. Tests: `verify.sh :modules:previews
-:modules:editors:mermaid-rendering :modules:editors:mermaid-editor :ide MermaidPreviewUiTest PreviewFileViewUiTest
+ISC, Apache-2.0, BSD), update the README table including the licence column. Tests: `verify.sh :modules:editors:markdown-editor
+:modules:editors:mermaid-rendering :modules:editors:mermaid-editor :ide MermaidPreviewUiTest MarkdownFileViewUiTest
 MathTypesetterUiTest MermaidDiagramDrawerUiTest MarkdownMermaidUiTest` (these draw with Mermaid or typeset with KaTeX). Real-app check: a Markdown file with a formula and a Mermaid diagram in the preview.
 
 **Update (Workflow parser bundle).** Follow

@@ -7,7 +7,7 @@ zoom, folds, exports; `previews` — one viewer per format on top of it (the JSO
 `xml-editor`, package `dev.sluide.editors.xml`; PEM in `pem-editor`, `dev.sluide.editors.pem`; the CSV and cookie-jar
 tables in `table-editor`, `dev.sluide.editors.table`; the HTML preview in `html-editor`, package
 `dev.sluide.editors.html`; the SVG preview and the image viewer in `image-editor`, package `dev.sluide.editors.image`;
-the Mermaid viewer in `mermaid-editor`, package `dev.sluide.editors.mermaid`, on the library `mermaid-rendering`,
+Markdown and MDX in `markdown-editor`, package `dev.sluide.editors.markdown`; the Mermaid viewer in `mermaid-editor`, package `dev.sluide.editors.mermaid`, on the library `mermaid-rendering`,
 package `dev.sluide.editors.mermaidrendering`, which also draws the Bicep and workflow graphs; the Bicep viewers in
 `bicep-editor`, package `dev.sluide.editors.bicep`, and the workflow viewer in `github-actions-editor`, package
 `dev.sluide.editors.githubactions`; all in `modules/editors/`); decisions in
@@ -289,7 +289,7 @@ needs:
   again after a theme change, and marks the boxes that link to their source). Pages with a ` ```mermaid ` fence (the
   fence session's assets) and Mermaid file, Bicep and workflow graph pages load it; the workflow graph adds
   `workflow-graph.css` (in `github-actions-editor`).
-- Math (`MathAssets`, `markdown/`): `math.css`, KaTeX's stylesheet (its woff fonts inlined as `data:` URIs) and script,
+- Math (`MathAssets`, `markdown-editor`): `math.css`, KaTeX's stylesheet (its woff fonts inlined as `data:` URIs) and script,
   and `math.js`; only pages with math (`.math`).
 - PlantUML (`PlantUmlAssets`, `plantuml-editor`'s `preview` package): `plantuml.css`; pages with a PlantUML fence and
   PlantUML file pages.

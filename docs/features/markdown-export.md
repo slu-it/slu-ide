@@ -1,6 +1,6 @@
 # Markdown export
 
-**Modules:** `previews`: `MarkdownHtmlExport`, `HttpImageFetcher`, `WebViewMathTypesetter` (KaTeX), `WebViewDiagramDrawer` (Mermaid); `editor-preview`:
+**Modules:** `markdown-editor`: `MarkdownHtmlExport`, `HttpImageFetcher`, `WebViewMathTypesetter` (KaTeX); `mermaid-rendering`: `WebViewDiagramDrawer` (Mermaid); `editor-preview`:
 `ExportControls` (toolbar of `PreviewFileView`), `runOffscreen` (the offscreen page both use).
 Decision in [ADR 0058](../adr/0058-markdown-html-export.md).
 
