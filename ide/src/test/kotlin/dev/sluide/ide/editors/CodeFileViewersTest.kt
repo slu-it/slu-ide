@@ -11,6 +11,10 @@ import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
 import dev.sluide.editors.kql.KqlFileViewer
 import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.toml.TomlFileViewer
+import dev.sluide.editors.typescript.JavaScriptFileViewer
+import dev.sluide.editors.typescript.JsxFileViewer
+import dev.sluide.editors.typescript.TsxFileViewer
+import dev.sluide.editors.typescript.TypeScriptFileViewer
 import dev.sluide.fileviewers.bicep.BicepParamFileViewer
 import dev.sluide.fileviewers.languages.AssemblerFileViewer
 import dev.sluide.fileviewers.languages.BatchFileViewer
@@ -36,9 +40,7 @@ import dev.sluide.fileviewers.languages.HtaccessFileViewer
 import dev.sluide.fileviewers.languages.IgnoreFileViewer
 import dev.sluide.fileviewers.languages.IniFileViewer
 import dev.sluide.fileviewers.languages.JavaFileViewer
-import dev.sluide.fileviewers.languages.JavaScriptFileViewer
 import dev.sluide.fileviewers.languages.JspFileViewer
-import dev.sluide.fileviewers.languages.JsxFileViewer
 import dev.sluide.fileviewers.languages.KotlinFileViewer
 import dev.sluide.fileviewers.languages.LatexFileViewer
 import dev.sluide.fileviewers.languages.LessFileViewer
@@ -63,8 +65,6 @@ import dev.sluide.fileviewers.languages.SingleFileComponentFileViewer
 import dev.sluide.fileviewers.languages.SqlFileViewer
 import dev.sluide.fileviewers.languages.SshConfigFileViewer
 import dev.sluide.fileviewers.languages.TclFileViewer
-import dev.sluide.fileviewers.languages.TsxFileViewer
-import dev.sluide.fileviewers.languages.TypeScriptFileViewer
 import dev.sluide.fileviewers.languages.VhdlFileViewer
 import dev.sluide.fileviewers.languages.VisualBasicFileViewer
 import dev.sluide.ide.TestHighlighters

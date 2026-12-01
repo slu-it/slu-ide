@@ -47,6 +47,9 @@ import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.python.TySpec
 import dev.sluide.editors.python.TyUpdates
 import dev.sluide.editors.python.settings.PythonSettingsPage
+import dev.sluide.editors.typescript.TypeScriptSpec
+import dev.sluide.editors.typescript.TypeScriptUpdates
+import dev.sluide.editors.typescript.settings.TypeScriptSettingsPage
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettingsPage
@@ -164,9 +167,6 @@ import dev.sluide.translation.engine.LanguageDetector
 import dev.sluide.translation.engine.TranslationEngine
 import dev.sluide.translation.opusmt.OpusMtEngine
 import dev.sluide.translation.settings.TranslationSettingsPage
-import dev.sluide.typescript.TypeScriptSpec
-import dev.sluide.typescript.TypeScriptUpdates
-import dev.sluide.typescript.settings.TypeScriptSettingsPage
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.config.DependencyDescriptor
 import org.springframework.boot.WebApplicationType
