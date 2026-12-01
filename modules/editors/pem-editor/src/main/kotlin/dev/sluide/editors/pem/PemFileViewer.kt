@@ -1,4 +1,4 @@
-package dev.sluide.previews.pem
+package dev.sluide.editors.pem
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.readTextSample

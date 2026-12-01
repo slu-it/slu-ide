@@ -2,8 +2,8 @@ package dev.sluide.ide.editors
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
+import dev.sluide.editors.pem.PemFileViewer
 import dev.sluide.previews.markdown.MarkdownFileViewer
-import dev.sluide.previews.pem.PemFileViewer
 import dev.sluide.previews.workflow.WorkflowFileViewer
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path

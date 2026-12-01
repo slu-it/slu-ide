@@ -1,4 +1,4 @@
-package dev.sluide.previews.pem
+package dev.sluide.editors.pem
 
 import dev.sluide.editors.preview.HtmlPage
 import org.jsoup.nodes.Entities
@@ -64,7 +64,7 @@ internal object PemRenderer {
     )
 
     private val stylesheet = HtmlPage.resource("/dev/sluide/editors/preview/preview.css")
-    private val pemStylesheet = HtmlPage.resource("/dev/sluide/previews/pem/pem.css")
+    private val pemStylesheet = HtmlPage.resource("/dev/sluide/editors/pem/pem.css")
     private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
 
     /** The page for [text], with certificates' validity at [now]. */

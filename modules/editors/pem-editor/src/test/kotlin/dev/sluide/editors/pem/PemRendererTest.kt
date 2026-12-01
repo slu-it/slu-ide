@@ -1,6 +1,6 @@
-package dev.sluide.previews.pem
+package dev.sluide.editors.pem
 
-import dev.sluide.previews.pem.PemRenderer.Badge
+import dev.sluide.editors.pem.PemRenderer.Badge
 import java.security.AlgorithmParameters
 import java.security.KeyPairGenerator
 import java.security.SecureRandom
