@@ -25,6 +25,7 @@ dependencyResolutionManagement {
 // parent project :modules:editors needs no build file of its own.
 include("modules:file-explorer")
 include("modules:file-icons")
+include("modules:editors:editor-core")
 include("modules:file-viewers")
 include("modules:previews")
 include("modules:editor-area")
