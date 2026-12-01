@@ -20,8 +20,8 @@ Facts were checked against the repository on 2026-11-07; items marked "unverifie
 | Word Guess word lists | ENABLE2K, SCOWL commit `1e5b7d3`, german-wordlist commit `1071d87`, Leipzig news 2023 | bundled text | `modules/games/src/main/resources/dev/sluide/games/wordguess/NOTICE-word-lists.txt` | sha256 per source in that file |
 | Gradle wrapper | 9.8.1 | build tool | `gradle/wrapper/gradle-wrapper.properties`, vendored `gradle/wrapper/gradle-wrapper.jar` | `distributionSha256Sum`; jar: `gradle-<v>-wrapper.jar.sha256` |
 | espeak-ng | user's installation | external, never bundled | ADR 0124; `modules/speech/src/main/kotlin/dev/sluide/speech/kokoro/EspeakLocator.kt` | none |
-| ty (Python language server) | 0.0.99 | download on click (Settings → Languages → Python) | `modules/python/src/main/resources/dev/sluide/python/ty-release.properties` | bytes + sha256 per platform asset, same file (checked against the `.sha256` files and the GitHub API `digest`); updates: GitHub's `digest` and `size` at runtime |
-| TypeScript language server | 7.0.2 | download on click (Settings → Languages → TypeScript) | `modules/typescript/src/main/resources/dev/sluide/typescript/typescript-release.properties` | bytes + npm SRI `sha512` integrity per platform package tarball, same file (compared with a recomputed sha512 of the download); updates: the registry's `dist.integrity` and the tarball size at runtime |
+| ty (Python language server) | 0.0.99 | download on click (Settings → Languages → Python) | `modules/editors/python-editor/src/main/resources/dev/sluide/editors/python/ty-release.properties` | bytes + sha256 per platform asset, same file (checked against the `.sha256` files and the GitHub API `digest`); updates: GitHub's `digest` and `size` at runtime |
+| TypeScript language server | 7.0.2 | download on click (Settings → Languages → TypeScript) | `modules/editors/typescript-editor/src/main/resources/dev/sluide/editors/typescript/typescript-release.properties` | bytes + npm SRI `sha512` integrity per platform package tarball, same file (compared with a recomputed sha512 of the download); updates: the registry's `dist.integrity` and the tarball size at runtime |
 | jdtls (Java language server) | 1.63.0 | download on click (Settings → Languages → Java) | `modules/java/src/main/resources/dev/sluide/java/jdtls-release.properties` | bytes + sha256 of the one archive for every platform, same file (checked against the `.sha256` file beside it and a recomputed hash); updates: the `.sha256` file and the size at runtime |
 | Lombok (agent jar for jdtls) | 1.18.48 | download on click, with jdtls | constants of `modules/java/src/main/kotlin/dev/sluide/java/LombokTool.kt` | bytes + sha256 in `LombokTool.PIN` (computed; the published sha1 was compared when the pin was made); no update check |
 | JSON Schema bundle (SchemaStore snapshot, Kubernetes kinds, meta-schemas) | SchemaStore commit `5e3e906`, yannh `v1.37.3`, networknt jar 3.0.9 | bundled resources | `modules/json-schema/bundle/pins.txt`; files and `manifest.json` in `modules/json-schema/src/main/resources/dev/sluide/jsonschema/bundle/` | commit pins, sha256 and bytes per file in `manifest.json` (checked by `BundleIntegrityTest`) |
@@ -160,12 +160,12 @@ new major version is worth a check of `docs/adr/0124-read-aloud-speech.md` ("Pho
   `docs/features/python.md`; decision: ADR 0144.
 
 **Update.** Latest via `https://api.github.com/repos/astral-sh/ty/releases/latest` (`tag_name`; skip a `prerelease`).
-The pin is `modules/python/src/main/resources/dev/sluide/python/ty-release.properties`: `version` and per Thoreau
+The pin is `modules/editors/python-editor/src/main/resources/dev/sluide/editors/python/ty-release.properties`: `version` and per Thoreau
 platform (`linux-x64`, `linux-aarch64`, `mac-aarch64`) `<platform>.asset`, `.bytes`, `.sha256`. For each of the three
 assets: download it into a fresh folder (`curl -L`), compare its `sha256sum` with the asset's `.sha256` file and the API
 asset's `digest`, take `.bytes` from the API `size` (and `stat`), and check that the archive still holds
 `ty-<target>/ty` (`tar -tzf`). Update the properties and this section (version,
-sizes). Tests: `verify.sh :modules:python` (`TyToolTest`; run `TySmokeTestTest` with `SLUIDE_TEST_TY=<unpacked ty>` for
+sizes). Tests: `verify.sh :modules:editors:python-editor` (`TyToolTest`; run `TySmokeTestTest` with `SLUIDE_TEST_TY=<unpacked ty>` for
 the real smoke test). Real-app check: Settings → Languages → Python → Install, then open a Python file.
 
 ## TypeScript language server
@@ -195,14 +195,14 @@ the real smoke test). Real-app check: Settings → Languages → Python → Inst
 
 **Update.** Latest via `https://registry.npmjs.org/-/package/typescript/dist-tags` (`latest`; a few hundred bytes, where
 the package document is megabytes). The pin is
-`modules/typescript/src/main/resources/dev/sluide/typescript/typescript-release.properties`: `version` and per Thoreau
+`modules/editors/typescript-editor/src/main/resources/dev/sluide/editors/typescript/typescript-release.properties`: `version` and per Thoreau
 platform `<platform>.asset` (`typescript-<os>-<arch>-<version>.tgz`), `.bytes`, `.integrity`. Per platform package
 (`@typescript/typescript-linux-x64`, `-linux-arm64`, `-darwin-arm64`): fetch
 `https://registry.npmjs.org/@typescript/typescript-<os>-<arch>/<version>` for `dist.tarball` and `dist.integrity`,
 download the tarball into a fresh folder (`curl -L`), recompute `openssl dgst -sha512 -binary f.tgz | base64` and
 compare it with `dist.integrity`, take `.bytes` from `stat`, and check that the archive still holds `package/lib/tsc`
 (`tar -tzf`). Update the properties and this section (version, sizes, date).
-Tests: `verify.sh :modules:typescript` with `SLUIDE_TEST_TSC=<unpacked package/lib/tsc>` for the real smoke test.
+Tests: `verify.sh :modules:editors:typescript-editor` with `SLUIDE_TEST_TSC=<unpacked package/lib/tsc>` for the real smoke test.
 Real-app check: Settings → Languages → TypeScript → Install, then open a TypeScript file.
 
 ## jdtls (Java language server)

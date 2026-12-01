@@ -44,7 +44,8 @@ All three were equally precise on the definition tests, and none formats code.
     delete, a custom path set or cleared; the editor's code intelligence restarts its sessions on it.
   - `TyUpdates`: the update check. `PythonSettingsPage`: Settings → Languages → Python
     ([features/python.md](../features/python.md)).
-- **Pin:** `modules/python/src/main/resources/dev/sluide/python/ty-release.properties` holds the version (0.0.99) and,
+- **Pin:** `modules/editors/python-editor/src/main/resources/dev/sluide/editors/python/ty-release.properties`
+  (now under `modules/editors/python-editor`, ADR 0203) holds the version (0.0.99) and,
   per Thoreau platform, the asset name, its size and sha256, taken from the GitHub API and checked against each
   asset's `.sha256` file and a download. Install installs this version.
 - **Platforms** (ADR 0003): linux-x64 → `ty-x86_64-unknown-linux-musl.tar.gz`, linux-aarch64 →

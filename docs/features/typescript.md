@@ -1,9 +1,9 @@
 # TypeScript and JavaScript: the TypeScript 7 server
 
-**Module:** `modules/typescript` (package `dev.sluide.typescript`: `TypeScriptSpec`, the version gate in
+**Module:** `modules/editors/typescript-editor` (package `dev.sluide.editors.typescript`: the viewers `TypeScriptFileViewer`, `JavaScriptFileViewer`, `JsxFileViewer`, `TsxFileViewer`, `TypeScriptSpec`, the version gate in
 `TypeScriptProjects.kt` and `NpmRanges.kt`, `TypeScriptTool` with the pin and the platform packages, and
 `TypeScriptInstaller`, `TypeScriptUpdates`, `TypeScriptSettings` over the shared server-tool layer of
-`modules/server-tools`; the page in the `dev.sluide.typescript.settings` package); decisions in
+`modules/server-tools`; the page in the `dev.sluide.editors.typescript.settings` package); decisions in
 [ADR 0161](../adr/0161-typescript-via-typescript-7.md) and [ADR 0159](../adr/0159-shared-server-tool-layer.md)
 
 TypeScript and JavaScript code intelligence comes from the TypeScript 7 native language server (`tsc --lsp --stdio`),
