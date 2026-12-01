@@ -2,7 +2,7 @@ package dev.sluide.fileviewers.ignore
 
 import dev.sluide.fileviewers.IgnoreFileEffects
 import dev.sluide.fileviewers.IgnoreLineEffect
-import dev.sluide.fileviewers.code.LineEdit
+import dev.sluide.fileviewers.LineEdit
 
 /** What a dot beside a pattern line of an ignore file says. */
 internal enum class DotKind(

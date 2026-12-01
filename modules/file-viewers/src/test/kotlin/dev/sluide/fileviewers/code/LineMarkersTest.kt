@@ -1,6 +1,7 @@
 package dev.sluide.fileviewers.code
 
 import dev.sluide.fileviewers.LineChange
+import dev.sluide.fileviewers.LineEdit
 import dev.sluide.fileviewers.TextDiff
 import dev.sluide.fileviewers.code.LineMarker.ADDED
 import dev.sluide.fileviewers.code.LineMarker.MODIFIED
@@ -68,34 +69,6 @@ class LineMarkersTest {
         assertEquals(listOf(null, REMOVED_ABOVE), LineMarkers.afterEdit(listOf(null, null, null), 1, 1, 0))
         assertEquals(listOf(null, MODIFIED), LineMarkers.afterEdit(listOf(null, null, MODIFIED), 1, 1, 0))
         assertEquals(listOf(REMOVED_ABOVE), LineMarkers.afterEdit(listOf(null, null), 1, 1, 0))
-    }
-
-    @Test
-    fun `typing within a line edits that line`() {
-        assertEquals(LineEdit(3, 1, 1), LineEdit.of(3, startsLine = false, endsLine = false, "", "x"))
-        assertEquals(LineEdit(3, 1, 1), LineEdit.of(3, startsLine = true, endsLine = true, "", "x"))
-        assertEquals(LineEdit(3, 1, 1), LineEdit.of(3, startsLine = true, endsLine = false, "a", ""))
-    }
-
-    @Test
-    fun `a line break within a line splits it`() {
-        assertEquals(LineEdit(3, 1, 2), LineEdit.of(3, startsLine = false, endsLine = false, "", "\n"))
-        // Joining with the next line, which is not empty.
-        assertEquals(LineEdit(3, 2, 1), LineEdit.of(3, startsLine = false, endsLine = false, "\n", ""))
-    }
-
-    @Test
-    fun `whole lines leave the line they are next to alone`() {
-        // Enter at the end of line 3, also with an indent.
-        assertEquals(LineEdit(4, 0, 1), LineEdit.of(3, startsLine = false, endsLine = true, "", "\n"))
-        assertEquals(LineEdit(4, 0, 1), LineEdit.of(3, startsLine = false, endsLine = true, "", "\n    "))
-        // Enter at the start of line 3.
-        assertEquals(LineEdit(3, 0, 1), LineEdit.of(3, startsLine = true, endsLine = false, "", "\n"))
-        // Pasting two lines at the start of line 3; deleting line 3 with its line break.
-        assertEquals(LineEdit(3, 0, 2), LineEdit.of(3, startsLine = true, endsLine = false, "", "a\nb\n"))
-        assertEquals(LineEdit(3, 1, 0), LineEdit.of(3, startsLine = true, endsLine = false, "abc\n", ""))
-        // Deleting line 4 from the end of line 3.
-        assertEquals(LineEdit(4, 1, 0), LineEdit.of(3, startsLine = false, endsLine = true, "\nabc", ""))
     }
 
     @Test
@@ -185,13 +158,5 @@ class LineMarkersTest {
         markers.saved("a\nc", "a\nb\nc")
         markers.show(null, "a\nc", "a\nb\nc")
         assertEquals(listOf(null, ADDED, null), markers.markers)
-    }
-
-    @Test
-    fun `an edit is found in the text before it`() {
-        assertEquals(LineEdit(1, 1, 1), LineEdit.at("a\nbc\nd", 3, "c", "x"))
-        assertEquals(LineEdit(2, 0, 1), LineEdit.at("a\nbc\nd", 4, "", "\nnew"))
-        assertEquals(LineEdit(1, 1, 0), LineEdit.between("a\nb\nc", "a\nc"))
-        assertEquals(null, LineEdit.between("a", "a"))
     }
 }

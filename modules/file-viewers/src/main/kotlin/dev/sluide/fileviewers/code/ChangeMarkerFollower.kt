@@ -1,5 +1,6 @@
 package dev.sluide.fileviewers.code
 
+import dev.sluide.fileviewers.LineEdit
 import dev.sluide.fileviewers.TextDiff
 import javafx.beans.property.ReadOnlyStringProperty
 import org.fxmisc.richtext.CodeArea
