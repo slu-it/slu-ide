@@ -95,13 +95,17 @@ internal class StatusBar : HBox() {
 
 /**
  * The toolbar items of a code view, in the order added; with [ownRow], shown in [row] at the top of the view after the
- * view's [own] controls (Soft Wrap, ADR 0130). The row always shows, without items too.
+ * view's [own] controls (Soft Wrap, ADR 0130), the trailing ones at the row's right end. The row always shows, without
+ * items too.
  */
 internal class ToolbarItems(
     ownRow: Boolean,
     private val own: List<Node> = emptyList(),
 ) {
     private val added = FXCollections.observableArrayList<Node>()
+
+    /** The items added as trailing ones. */
+    private val trailingItems = HashSet<Node>()
 
     /** The items, read-only. */
     val items: ObservableList<Node> = FXCollections.unmodifiableObservableList(added)
@@ -118,22 +122,37 @@ internal class ToolbarItems(
                     checkNotNull(
                         ToolbarItems::class.java.getResource("/dev/sluide/fileviewers/view-toolbar.css"),
                     ).toExternalForm()
-                leading.setAll(own + added)
-                added.addListener(ListChangeListener { leading.setAll(own + added) })
+                show()
+                added.addListener(ListChangeListener { show() })
             }
         }
 
-    /** Adds [nodes] after the items added before; closing the handle removes them. */
-    fun add(nodes: List<Node>): AutoCloseable {
+    /**
+     * Adds [nodes] after the items added before, with [trailing] at the right end of the [row]; closing the handle
+     * removes them.
+     */
+    fun add(
+        nodes: List<Node>,
+        trailing: Boolean = false,
+    ): AutoCloseable {
         val adding = nodes.toList()
+        if (trailing) trailingItems += adding
         added += adding
         var open = true
         return AutoCloseable {
             if (open) {
                 open = false
                 added.removeAll(adding.toSet())
+                trailingItems -= adding.toSet()
             }
         }
+    }
+
+    /** Shows the items in the [row]: the leading ones after the view's own controls, the trailing ones at its end. */
+    private fun WrappingToolbar.show() {
+        val (end, start) = added.partition { it in trailingItems }
+        leading.setAll(own + start)
+        trailing.setAll(end)
     }
 }
 

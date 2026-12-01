@@ -4,6 +4,7 @@ import dev.sluide.textediting.IndentStyle
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
 import javafx.scene.control.MenuItem
+import javafx.scene.layout.Region
 import javafx.util.Subscription
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -11,6 +12,9 @@ import kotlin.test.assertEquals
 
 /** What an editor that implements only the required members of [ExtensibleCodeEditor] answers by default. */
 class ExtensibleCodeEditorDefaultsTest {
+    private val toolbarItems = mutableListOf<Node>()
+    private var toolbarClosed = 0
+
     private val editor =
         object : ExtensibleCodeEditor {
             override val file = SimpleObjectProperty(Path.of("a.json"))
@@ -29,10 +33,25 @@ class ExtensibleCodeEditorDefaultsTest {
             ) {}
 
             override fun refreshGutter() {}
+
+            override fun addToolbarItems(nodes: List<Node>): AutoCloseable {
+                toolbarItems += nodes
+                return AutoCloseable { toolbarClosed++ }
+            }
         }
 
     @Test
     fun `the indent style is the default one`() {
         assertEquals(IndentStyle.DEFAULT, editor.indentStyle)
+    }
+
+    @Test
+    fun `trailing toolbar items are added as the others`() {
+        val item = Region()
+
+        editor.addToolbarItems(listOf(item), trailing = true).close()
+
+        assertEquals(listOf<Node>(item), toolbarItems)
+        assertEquals(1, toolbarClosed)
     }
 }

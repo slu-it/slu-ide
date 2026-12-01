@@ -430,7 +430,7 @@ class CodeEditorExtensionsUiTest {
             }.get()
 
     @Test
-    fun `a view of its own always shows a row of Soft Wrap and then the toolbar items, an embedded one none`(
+    fun `a view of its own shows a row of Soft Wrap, the items and the trailing ones at its end, an embedded one none`(
         robot: FxRobot,
     ) {
         val view = shown(robot, DefaultTextFileViewer(), file("notes.txt"))
@@ -450,6 +450,10 @@ class CodeEditorExtensionsUiTest {
         }
         assertEquals(listOf(view.softWrapButton), row.leading.toList())
         assertTrue(view.toolbarItems.isEmpty())
+        val right = Label("right")
+        robot.interact { view.extensible.addToolbarItems(listOf(right), trailing = true) }
+        assertEquals(listOf<Node>(right), row.trailing.toList(), "trailing: at the right end")
+        assertEquals(listOf(view.softWrapButton), row.leading.toList())
 
         val python = shown(robot, PythonFileViewer(), file("main.py"))
         assertNotNull(python.node.lookup(".code-editor-toolbar"), "code viewers have the row too")

@@ -36,6 +36,32 @@ class CodeViewAdditionsTest {
     }
 
     @Test
+    fun `trailing toolbar items go to the right end of the row, all items stay in the order added`() {
+        val wrap = Region()
+        val toolbar = ToolbarItems(ownRow = true, own = listOf(wrap))
+        val first = Region()
+        val right = Region()
+        val last = Region()
+        val farRight = Region()
+        val row = checkNotNull(toolbar.row)
+        assertEquals(listOf<Node>(wrap), row.leading.toList(), "the view's own controls before any item")
+
+        toolbar.add(listOf(first))
+        val trailing = toolbar.add(listOf(right), trailing = true)
+        toolbar.add(listOf(last))
+        toolbar.add(listOf(farRight), trailing = true)
+
+        assertEquals(listOf<Node>(wrap, first, last), row.leading.toList())
+        assertEquals(listOf<Node>(right, farRight), row.trailing.toList())
+        assertEquals(listOf<Node>(first, right, last, farRight), toolbar.items.toList())
+        trailing.close()
+        assertEquals(listOf<Node>(farRight), row.trailing.toList())
+        assertEquals(listOf<Node>(wrap, first, last), row.leading.toList())
+        toolbar.add(listOf(right))
+        assertEquals(listOf<Node>(wrap, first, last, right), row.leading.toList(), "added again, not trailing")
+    }
+
+    @Test
     fun `locks are held until all are closed, closing one twice changes nothing`() {
         var changes = 0
         val locks = EditLocks { changes++ }

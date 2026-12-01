@@ -115,6 +115,16 @@ interface ExtensibleCodeEditor : GutterColumns {
      */
     fun addToolbarItems(nodes: List<Node>): AutoCloseable = AutoCloseable {}
 
+    /**
+     * Adds [nodes] like [addToolbarItems]; with [trailing], a code editor of its own shows them at the right end of its
+     * row (after the trailing items added before), e.g. a switch of how the text shows. An embedding view gets them in
+     * [CodeEditor.toolbarItems] with the others, in the order added. By default as [addToolbarItems].
+     */
+    fun addToolbarItems(
+        nodes: List<Node>,
+        trailing: Boolean,
+    ): AutoCloseable = addToolbarItems(nodes)
+
     /** Shows [node] as a banner above the text, below the find bar and the view's own banners, until closed. */
     fun addBanner(node: Node): AutoCloseable = AutoCloseable {}
 

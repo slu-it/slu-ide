@@ -148,6 +148,11 @@ internal class ExtensibleCodeView(
 
     override fun addToolbarItems(nodes: List<Node>): AutoCloseable = additions.toolbar.add(nodes)
 
+    override fun addToolbarItems(
+        nodes: List<Node>,
+        trailing: Boolean,
+    ): AutoCloseable = additions.toolbar.add(nodes, trailing)
+
     override fun addBanner(node: Node): AutoCloseable = additions.addBanner(node)
 
     override fun addStatusItem(node: Node): AutoCloseable = additions.addStatusItem(node)
