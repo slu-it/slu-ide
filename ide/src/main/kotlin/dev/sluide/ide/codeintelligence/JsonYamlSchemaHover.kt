@@ -1,6 +1,6 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.HoverSource
+import dev.sluide.editors.intelligence.HoverSource
 import dev.sluide.jsonschema.SchemaHover
 import java.nio.file.Path
 

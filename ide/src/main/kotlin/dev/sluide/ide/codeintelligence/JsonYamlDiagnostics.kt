@@ -1,10 +1,10 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.DiagnosticsSource
-import dev.sluide.codeintelligence.SourceDiagnostic
-import dev.sluide.codeintelligence.SourceFix
-import dev.sluide.codeintelligence.SourceSeverity
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.intelligence.DiagnosticsSource
+import dev.sluide.editors.intelligence.SourceDiagnostic
+import dev.sluide.editors.intelligence.SourceFix
+import dev.sluide.editors.intelligence.SourceSeverity
 import dev.sluide.jsonyaml.Finding
 import dev.sluide.jsonyaml.FindingSeverity
 import dev.sluide.jsonyaml.JsonChecks

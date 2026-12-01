@@ -35,7 +35,7 @@ import java.nio.file.Path
 /**
  * The Find in Files popup (ADR 0177): a query field with the Aa / W / .* toggles and a file mask on top, a status line
  * (with the scope chip), the grouped result list and a preview of the selected line, in a plain focus-taking [Popup]
- * that hides as `SearchPopup` of code-intelligence does (Escape, a click outside, the owner moving, minimizing or
+ * that hides as `SearchPopup` of editor-intelligence does (Escape, a click outside, the owner moving, minimizing or
  * losing the focus). [editorFont] is the editor's font as CSS (`FontSpec.toCss()`), for the snippets and the preview.
  * Up/Down/PageUp/PageDown move between line rows only and stop at the ends (no wrap); Enter and a double-click tell
  * [onOpen]; Tab switches between the two fields. FX thread.

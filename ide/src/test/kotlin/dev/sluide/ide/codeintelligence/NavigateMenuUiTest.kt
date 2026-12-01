@@ -1,24 +1,24 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.CodeIntelligence
-import dev.sluide.codeintelligence.GO_TO_KEY_PATH_KEYS
-import dev.sluide.codeintelligence.InstallPrompts
-import dev.sluide.codeintelligence.KeyPathLookup
-import dev.sluide.codeintelligence.KeyPathPlace
-import dev.sluide.codeintelligence.KeyPathTarget
-import dev.sluide.codeintelligence.NEXT_PROBLEM_KEYS
-import dev.sluide.codeintelligence.PREVIOUS_PROBLEM_KEYS
-import dev.sluide.codeintelligence.SourceRange
-import dev.sluide.codeintelligence.SourceRenameResult
-import dev.sluide.codeintelligence.SourceSymbol
-import dev.sluide.codeintelligence.SymbolSource
-import dev.sluide.codeintelligence.addSymbolSource
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.intelligence.CodeIntelligence
+import dev.sluide.editors.intelligence.GO_TO_KEY_PATH_KEYS
+import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.intelligence.KeyPathLookup
+import dev.sluide.editors.intelligence.KeyPathPlace
+import dev.sluide.editors.intelligence.KeyPathTarget
+import dev.sluide.editors.intelligence.NEXT_PROBLEM_KEYS
+import dev.sluide.editors.intelligence.PREVIOUS_PROBLEM_KEYS
+import dev.sluide.editors.intelligence.SourceRange
+import dev.sluide.editors.intelligence.SourceRenameResult
+import dev.sluide.editors.intelligence.SourceSymbol
+import dev.sluide.editors.intelligence.SymbolSource
+import dev.sluide.editors.intelligence.addSymbolSource
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.findinfiles.FIND_IN_FILES_KEYS
 import dev.sluide.ide.find.FindInFilesEntry
@@ -87,7 +87,7 @@ import kotlin.test.assertTrue
  * The Navigate menu over a window's code intelligence: a Shortcut+B press in a bound editor goes to the definition
  * once although the menu has the same accelerator, and Back and Forward (the menu item, Shortcut+Alt+Right in the
  * editor) return after the jump, File Structure and Go to Symbol open the search popup whose Enter jumps, and opening
- * the menu enables its items by the focus and the server. The flows are the code-intelligence module's tests. Needs a
+ * the menu enables its items by the focus and the server. The flows are the editor-intelligence module's tests. Needs a
  * display: accelerators run only in a scene's key dispatch, after the editor's own bindings, and keys reach a popup
  * only through its owner window.
  */

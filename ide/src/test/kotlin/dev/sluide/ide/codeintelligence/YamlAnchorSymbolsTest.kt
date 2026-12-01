@@ -1,8 +1,8 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.SourceRange
-import dev.sluide.codeintelligence.SourceRenameResult
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.intelligence.SourceRange
+import dev.sluide.editors.intelligence.SourceRenameResult
 import dev.sluide.jsonyaml.YamlAnchors
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -118,7 +118,7 @@ class YamlAnchorSymbolsTest {
 
     @Test
     fun `a CRLF text, a BOM and a surrogate pair before the name keep the offsets of the text`() {
-        val text = "﻿k: \"😀\"\r\nb: &x 1\r\nc: *x\r\n"
+        val text = "\uFEFFk: \"😀\"\r\nb: &x 1\r\nc: *x\r\n"
         val anchor = text.indexOf("&x") + 1
         val alias = text.indexOf("*x") + 1
 

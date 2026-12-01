@@ -1,13 +1,13 @@
 package dev.sluide.ide.codeintelligence
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.codeintelligence.CodeIntelligence
-import dev.sluide.codeintelligence.InstallPrompts
-import dev.sluide.codeintelligence.REFORMAT_KEYS
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.intelligence.CodeIntelligence
+import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.intelligence.REFORMAT_KEYS
 import dev.sluide.fileviewers.languages.PythonFileViewer
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.languageservers.FakeLanguageServers

@@ -1,9 +1,9 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.CompletionSource
-import dev.sluide.codeintelligence.SourceCompletion
-import dev.sluide.codeintelligence.SourceCompletions
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.intelligence.CompletionSource
+import dev.sluide.editors.intelligence.SourceCompletion
+import dev.sluide.editors.intelligence.SourceCompletions
 import dev.sluide.jsonschema.SchemaCompletion
 import dev.sluide.jsonyaml.CompletionPlaces
 import dev.sluide.jsonyaml.isYamlFile

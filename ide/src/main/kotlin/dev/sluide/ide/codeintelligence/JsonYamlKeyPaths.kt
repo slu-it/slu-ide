@@ -1,11 +1,11 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.KeyPathCopy
-import dev.sluide.codeintelligence.KeyPathCrumb
-import dev.sluide.codeintelligence.KeyPathLookup
-import dev.sluide.codeintelligence.KeyPathPlace
-import dev.sluide.codeintelligence.KeyPathSource
-import dev.sluide.codeintelligence.KeyPathTarget
+import dev.sluide.editors.intelligence.KeyPathCopy
+import dev.sluide.editors.intelligence.KeyPathCrumb
+import dev.sluide.editors.intelligence.KeyPathLookup
+import dev.sluide.editors.intelligence.KeyPathPlace
+import dev.sluide.editors.intelligence.KeyPathSource
+import dev.sluide.editors.intelligence.KeyPathTarget
 import dev.sluide.jsonyaml.JsonDialect
 import dev.sluide.jsonyaml.KeyPathFind
 import dev.sluide.jsonyaml.KeyPathIndex

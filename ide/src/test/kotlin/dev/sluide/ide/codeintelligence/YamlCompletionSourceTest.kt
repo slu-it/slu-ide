@@ -1,9 +1,9 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.SourceCompletion
-import dev.sluide.codeintelligence.SourceCompletions
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.intelligence.SourceCompletion
+import dev.sluide.editors.intelligence.SourceCompletions
 import dev.sluide.jsonyaml.YamlAnchor
 import dev.sluide.jsonyaml.YamlAnchors
 import javafx.beans.property.SimpleObjectProperty

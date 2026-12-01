@@ -13,7 +13,7 @@ internal fun findPopupWidth(areaWidth: Double): Double = (areaWidth * WIDTH_SHAR
 
 /**
  * Where a popup of [width] goes for [area] (screen bounds of a window's content) on [screen]: centred, [inset] below the
- * area's top, kept on the screen, never past its left or top edge. Copy of code-intelligence's `searchPopupPosition`.
+ * area's top, kept on the screen, never past its left or top edge. Copy of editor-intelligence's `searchPopupPosition`.
  */
 internal fun findPopupPosition(
     area: Bounds,

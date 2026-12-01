@@ -1,14 +1,14 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.CodeIntelligence
-import dev.sluide.codeintelligence.InstallPrompts
-import dev.sluide.codeintelligence.IntelligenceContribution
-import dev.sluide.codeintelligence.IntelligenceContributions
-import dev.sluide.codeintelligence.IntelligenceWindow
 import dev.sluide.editorarea.EditorArea
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.intelligence.CodeIntelligence
+import dev.sluide.editors.intelligence.InstallPrompts
+import dev.sluide.editors.intelligence.IntelligenceContribution
+import dev.sluide.editors.intelligence.IntelligenceContributions
+import dev.sluide.editors.intelligence.IntelligenceWindow
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.ide.ProjectService
 import dev.sluide.ide.WINDOW_SCOPE

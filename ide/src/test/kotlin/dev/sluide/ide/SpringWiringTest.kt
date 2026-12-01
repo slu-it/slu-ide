@@ -4,7 +4,6 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
 import dev.sluide.codecs.Codecs
-import dev.sluide.codeintelligence.InstallPrompts
 import dev.sluide.codereview.Reviews
 import dev.sluide.coloring.Coloring
 import dev.sluide.coloring.SavedColors
@@ -37,6 +36,7 @@ import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.core.settings.EditorSettingsPage
+import dev.sluide.editors.intelligence.InstallPrompts
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettingsPage

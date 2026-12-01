@@ -1,10 +1,10 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.KeyPathCopy
-import dev.sluide.codeintelligence.KeyPathLookup
-import dev.sluide.codeintelligence.KeyPathPlace
-import dev.sluide.codeintelligence.KeyPathSource
-import dev.sluide.codeintelligence.KeyPathTarget
+import dev.sluide.editors.intelligence.KeyPathCopy
+import dev.sluide.editors.intelligence.KeyPathLookup
+import dev.sluide.editors.intelligence.KeyPathPlace
+import dev.sluide.editors.intelligence.KeyPathSource
+import dev.sluide.editors.intelligence.KeyPathTarget
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals

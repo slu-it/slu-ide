@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 /**
  * The key paths of JSON and YAML editors in the main window (ADR 0197): `CodeIntelligenceWiring` registers the sources
  * that map json-yaml's index. What a path is, is json-yaml's and the mapping's; what the editor shows is
- * code-intelligence's. Needs a display: the status bar and the context menu exist only in a shown scene.
+ * editor-intelligence's. Needs a display: the status bar and the context menu exist only in a shown scene.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)

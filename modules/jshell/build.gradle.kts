@@ -27,7 +27,7 @@ dependencies {
     implementation(project(":modules:background-tasks"))
     // The completion of .jsh editors is an IntelligenceContribution to the window's code intelligence (ADR 0145);
     // api: the public contribution bean exposes its types.
-    api(project(":modules:code-intelligence"))
+    api(project(":modules:editors:editor-intelligence"))
     // Deliberate module dependency: the agent process is labelled "JShell" in ChildProcessLabels for the Resource
     // Monitor; no public signature has its types.
     implementation(project(":modules:child-processes"))

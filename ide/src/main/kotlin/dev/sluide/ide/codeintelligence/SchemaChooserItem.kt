@@ -1,6 +1,6 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.SourceChoice
+import dev.sluide.editors.intelligence.SourceChoice
 import dev.sluide.jsonschema.SchemaCatalog
 import dev.sluide.jsonschema.SchemaOrigin
 import dev.sluide.jsonschema.SchemaRef
@@ -17,7 +17,7 @@ internal data class SchemaChooserItem(
  * The rows of Choose Schema… (ADR 0200): the catalog entries that can be read now, bundled or downloaded ([isAvailable]
  * asked for a catalog entry that is not bundled; it shows as [SchemaOrigin.DOWNLOADED]), then the Kubernetes kinds.
  * Each group is sorted by name, ignoring case. Typing filters the rows by their name
- * ([dev.sluide.codeintelligence.showSourceChooser]).
+ * ([dev.sluide.editors.intelligence.showSourceChooser]).
  */
 internal fun schemaChooserItems(
     catalog: SchemaCatalog,

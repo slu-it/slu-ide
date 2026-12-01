@@ -1,7 +1,7 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.IntelligenceContribution
-import dev.sluide.codeintelligence.IntelligenceWindow
+import dev.sluide.editors.intelligence.IntelligenceContribution
+import dev.sluide.editors.intelligence.IntelligenceWindow
 import dev.sluide.ide.WINDOW_SCOPE
 import org.springframework.context.annotation.Scope
 import org.springframework.core.annotation.Order

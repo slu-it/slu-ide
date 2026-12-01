@@ -1,9 +1,9 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.FormatAction
-import dev.sluide.codeintelligence.FormatRequest
-import dev.sluide.codeintelligence.FormatResult
-import dev.sluide.codeintelligence.FormatSource
+import dev.sluide.editors.intelligence.FormatAction
+import dev.sluide.editors.intelligence.FormatRequest
+import dev.sluide.editors.intelligence.FormatResult
+import dev.sluide.editors.intelligence.FormatSource
 import dev.sluide.jsonyaml.FormatIndent
 import dev.sluide.jsonyaml.FormatOutcome
 import dev.sluide.jsonyaml.FormatScope

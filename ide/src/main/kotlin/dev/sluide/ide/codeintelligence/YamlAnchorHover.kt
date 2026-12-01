@@ -1,6 +1,6 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.HoverSource
+import dev.sluide.editors.intelligence.HoverSource
 import dev.sluide.jsonyaml.YamlAnchor
 import dev.sluide.jsonyaml.YamlAnchorIndex
 import dev.sluide.jsonyaml.YamlAnchors

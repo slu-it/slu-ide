@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 
 /**
  * The live checks of JSON and YAML editors in the main window (ADR 0196): `CodeIntelligenceWiring` registers the
- * sources of json-yaml. What a check finds is json-yaml's, what the editor shows is code-intelligence's. Needs a
+ * sources of json-yaml. What a check finds is json-yaml's, what the editor shows is editor-intelligence's. Needs a
  * display: the overlay classes and the caret popup exist only in a shown scene.
  */
 @Tag("ui")

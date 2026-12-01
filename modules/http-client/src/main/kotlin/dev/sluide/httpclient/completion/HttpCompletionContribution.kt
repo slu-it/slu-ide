@@ -1,7 +1,7 @@
 package dev.sluide.httpclient.completion
 
-import dev.sluide.codeintelligence.IntelligenceContribution
-import dev.sluide.codeintelligence.IntelligenceWindow
+import dev.sluide.editors.intelligence.IntelligenceContribution
+import dev.sluide.editors.intelligence.IntelligenceWindow
 import dev.sluide.httpclient.isHttpFile
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component

@@ -1,11 +1,11 @@
 package dev.sluide.ide.find
 
-import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.editorarea.EditorArea
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.findinfiles.FindInFiles
 import dev.sluide.findinfiles.MatchOpener

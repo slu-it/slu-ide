@@ -1,9 +1,9 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.SourceBanner
-import dev.sluide.codeintelligence.SourceStatus
-import dev.sluide.codeintelligence.StatusAction
-import dev.sluide.codeintelligence.StatusSource
+import dev.sluide.editors.intelligence.SourceBanner
+import dev.sluide.editors.intelligence.SourceStatus
+import dev.sluide.editors.intelligence.StatusAction
+import dev.sluide.editors.intelligence.StatusSource
 import dev.sluide.jsonschema.DocumentHints
 import dev.sluide.jsonschema.SchemaChoice
 import dev.sluide.jsonschema.SchemaOrigin

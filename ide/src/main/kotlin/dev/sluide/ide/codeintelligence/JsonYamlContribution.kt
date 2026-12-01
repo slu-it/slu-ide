@@ -1,10 +1,10 @@
 package dev.sluide.ide.codeintelligence
 
 import dev.sluide.backgroundtasks.BackgroundTasks
-import dev.sluide.codeintelligence.IntelligenceContribution
-import dev.sluide.codeintelligence.IntelligenceWindow
-import dev.sluide.codeintelligence.addSymbolSource
 import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.intelligence.IntelligenceContribution
+import dev.sluide.editors.intelligence.IntelligenceWindow
+import dev.sluide.editors.intelligence.addSymbolSource
 import dev.sluide.ide.WINDOW_SCOPE
 import dev.sluide.jsonyaml.isYamlFile
 import dev.sluide.jsonyaml.jsonDialectOf

@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 /**
  * The completion of `.http` editors in the main window (ADR 0195): `CodeIntelligenceWiring` registers
  * `HttpCompletionSource`, which asks http-client's engine with the environment files of the window's project. What the
- * engine offers is http-client's, what the popup does is code-intelligence's. Needs a display: the typed key, focus
+ * engine offers is http-client's, what the popup does is editor-intelligence's. Needs a display: the typed key, focus
  * and the popup window exist only in a shown scene.
  */
 @Tag("ui")

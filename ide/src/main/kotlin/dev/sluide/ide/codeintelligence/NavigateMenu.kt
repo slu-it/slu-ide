@@ -1,15 +1,15 @@
 package dev.sluide.ide.codeintelligence
 
-import dev.sluide.codeintelligence.BACK_KEYS
-import dev.sluide.codeintelligence.CodeIntelligence
-import dev.sluide.codeintelligence.FILE_STRUCTURE_KEYS
-import dev.sluide.codeintelligence.FIND_USAGES_KEYS
-import dev.sluide.codeintelligence.FORWARD_KEYS
-import dev.sluide.codeintelligence.GO_TO_DEFINITION_KEYS
-import dev.sluide.codeintelligence.GO_TO_KEY_PATH_KEYS
-import dev.sluide.codeintelligence.GO_TO_SYMBOL_KEYS
-import dev.sluide.codeintelligence.NEXT_PROBLEM_KEYS
-import dev.sluide.codeintelligence.PREVIOUS_PROBLEM_KEYS
+import dev.sluide.editors.intelligence.BACK_KEYS
+import dev.sluide.editors.intelligence.CodeIntelligence
+import dev.sluide.editors.intelligence.FILE_STRUCTURE_KEYS
+import dev.sluide.editors.intelligence.FIND_USAGES_KEYS
+import dev.sluide.editors.intelligence.FORWARD_KEYS
+import dev.sluide.editors.intelligence.GO_TO_DEFINITION_KEYS
+import dev.sluide.editors.intelligence.GO_TO_KEY_PATH_KEYS
+import dev.sluide.editors.intelligence.GO_TO_SYMBOL_KEYS
+import dev.sluide.editors.intelligence.NEXT_PROBLEM_KEYS
+import dev.sluide.editors.intelligence.PREVIOUS_PROBLEM_KEYS
 import dev.sluide.findinfiles.FIND_IN_FILES_KEYS
 import dev.sluide.ide.find.FindInFilesEntry
 import javafx.scene.control.Menu

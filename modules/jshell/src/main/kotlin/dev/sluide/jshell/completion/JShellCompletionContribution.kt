@@ -1,7 +1,7 @@
 package dev.sluide.jshell.completion
 
-import dev.sluide.codeintelligence.IntelligenceContribution
-import dev.sluide.codeintelligence.IntelligenceWindow
+import dev.sluide.editors.intelligence.IntelligenceContribution
+import dev.sluide.editors.intelligence.IntelligenceWindow
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
 

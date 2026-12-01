@@ -1,7 +1,7 @@
 package dev.sluide.ide
 
-import dev.sluide.codeintelligence.CodeIntelligence
 import dev.sluide.editorarea.EditorArea
+import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.ide.codeintelligence.SchemaUpdates
 import dev.sluide.ide.codeintelligence.codeMenu
 import dev.sluide.ide.codeintelligence.navigateMenu
