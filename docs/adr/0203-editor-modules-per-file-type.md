@@ -80,7 +80,9 @@ rule (`java-common` is `dev.sluide.javacommon`). Resource paths follow the packa
   without it a Markdown cell shows as escaped text.
 - Page assets move to their owners (Mermaid JS, CSS and JS glue to `mermaid-rendering`, KaTeX to `markdown-editor`,
   the workflow parser to `github-actions-editor`, CSV, notebook and PlantUML CSS to their modules); pages declare
-  what they need. Today's conditional loading (Mermaid only with `pre.mermaid`, KaTeX only with `.math`) is kept.
+  what they need. Conditional loading is kept: KaTeX only with `.math`; Mermaid only when a Mermaid fence session wrote
+  on the page or the page is a Mermaid file/graph (as built in P3b; hand-written `<pre class="mermaid">` HTML is no
+  longer drawn).
 - `IntelligenceContribution` (window-scoped beans) lets a module register its code intelligence in a window. JSON/YAML
   wiring, the schema UI and `JsonSchemas` leave `ide` this way; likewise `HttpCompletionSource` goes to `http-client`,
   `JShellCompletionSource` to `jshell` and `JdtlsLogExtension` to `java-editor`. `ide` keeps the generic wiring; its
@@ -176,7 +178,7 @@ interface MarkdownRendering {                   // bean from markdown-editor
     fun session(rerender: () -> Unit, runLater: (Runnable) -> Unit): MarkdownSession
 }
 interface MarkdownSession : AutoCloseable {
-    fun body(markdown: String, folder: Path?, label: String): String   // sanitised HTML incl. fence placeholders
+    fun body(markdown: String, folder: Path, label: String): String   // sanitised HTML incl. fence placeholders
     fun insert(page: org.jsoup.nodes.Element): List<String>
     fun assets(): List<PageAsset>
 }
@@ -208,6 +210,16 @@ abstract class CodeFileViewer protected constructor(/* same params */) : Shebang
         // dispose before theirs. A subclass that overrides open() to build another view loses the hook.
 }
 // FileMatch, NameMatch public; FileViewers reads only public API.
+// Built in P3b: PreviewPage.render(body, dark, assets, textMarks, title, extraStyles) and
+// PreviewPage.standalone(body, assets, title, styles, script); each asset loads once, a STYLE asset with an init is
+// refused, each init gets its own script element, body attributes are carried over; PageAsset.text() reads once and
+// inlines a stylesheet's woff fonts. Zoom is described on the body (data-zoom-target/-parts/-click/-fit); preview.js
+// gives owner scripts sluide.onThemeChange and sluide.applyZoom. The sanitiser is PreviewHtml.sanitized (preview base),
+// shared by Markdown and notebook HTML outputs. FenceSessions.assets() = assets of the sessions that wrote on the last
+// finished page. The MarkdownRendering bean is CommonMarkRendering. Owned resources sit in their owners' package folders
+// (markdown/{mermaid,math}, markdown/vendor/{mermaid,katex}, plantuml/, table/, notebook/, pem/, image/, workflow/ incl.
+// vendor/workflow-parser); fold-tree.css/js stay shared. Accepted behaviour changes: TextMarks runs before KaTeX/Mermaid
+// on Markdown pages (the frame order); the HTML export carries only the stylesheets of what it contains.
 // Built in P6 on ExtensibleCodeEditor (defaults for fakes): addToolbarItems(nodes, trailing), selectionProperty,
 // isFindMatch(range), textFocusOwnerProperty, hostProperty (follows the view's host until the window's extensions
 // extend the editor), savedTextProperty, MASKED overlay class; onTextChanged fires once per change or once per batch
