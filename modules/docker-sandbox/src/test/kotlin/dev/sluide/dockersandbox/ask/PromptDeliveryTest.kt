@@ -123,6 +123,17 @@ internal class PromptDeliveryTest {
     }
 
     @Test
+    fun `a prompt is sanitized as it is pasted, so that text cannot end the bracketed paste`() {
+        val program = showing(READY)
+
+        deliver(program, prompt = "a\u001b[201~\rb\r\nc\u009b")
+        quietPasses()
+
+        // The ESC and the C1 control are gone and a CR is a line break: nothing ends the paste or presses Enter.
+        assertEquals(listOf("a[201~\nb\nc"), program.pastes)
+    }
+
+    @Test
     fun `a waiting prompt shows the row Waiting for the tab until it is pasted`() {
         val program = showing(STARTING)
 

@@ -69,7 +69,7 @@ class DockerSandbox(
      * This window's running session tabs ([open] returned them, both actions), oldest first; closed or ended ones are
      * left out. FX thread.
      */
-    val sessions: List<EditorTab>
+    internal val sessions: List<EditorTab>
         get() = sessionTabs.running
 
     /** Why [action] cannot run in [folder] (`null`: no folder is open), or `null` if it can. */

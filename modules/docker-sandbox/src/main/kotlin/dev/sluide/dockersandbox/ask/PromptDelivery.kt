@@ -33,7 +33,8 @@ internal class PromptDelivery(
     private val pending = mutableMapOf<EditorTab, Delivery>()
 
     /**
-     * Pastes [prompt] into [tab]'s program once Claude Code is READY and has stayed READY for [quiet] with no change.
+     * Pastes [prompt], sanitized again here (so that no prompt path can end the bracketed paste), into [tab]'s program
+     * once Claude Code is READY and has stayed READY for [quiet] with no change.
      * [program] looks the tab's program up (null once the tab is closed). Nothing is selected or focused
      * here, ever: a late focus change would send what the user types elsewhere to the terminal.
      * A later call for the same tab replaces the pending prompt. FX thread.
@@ -103,7 +104,7 @@ internal class PromptDelivery(
         }
 
         private fun paste(current: TerminalProgram) {
-            current.paste(prompt)
+            current.paste(ExplainPrompt.sanitize(prompt))
             end()
         }
 
