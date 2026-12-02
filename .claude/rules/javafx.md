@@ -17,3 +17,6 @@ paths:
   node itself (`FocusWhenShown` on that node), not for its container or the view's root (ADR 0192).
 - Pages go into a WebView through `WebEngine.loadPage` (`editor-preview`), never `loadContent`, except `loadContent("")`
   resets: `loadContent` shows every emoji as six U+FFFD (ADR 0190).
+- A focused `ListView` consumes Escape (its behavior maps it), so a dialog's Cancel button never sees it: fire Cancel
+  from a `KEY_PRESSED` filter on the list (`FxAskClaudeDialogs`). Size a list in a dialog to its rows from a laid-out
+  cell's height, not a fixed row height (ADR 0204's chooser showed 2.5 of 3 rows).
