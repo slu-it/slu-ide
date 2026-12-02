@@ -15,13 +15,8 @@ class RandomRoundTripTest {
     fun `random texts round-trip`(markdown: Boolean) {
         val random = Random(SEED)
         repeat(ROUNDS) {
-            val text =
-                (
-                    1..random.nextInt(
-                        1,
-                        MAX_FRAGMENTS,
-                    )
-                ).joinToString("") { FRAGMENTS[random.nextInt(FRAGMENTS.size)] }
+            val fragments = random.nextInt(1, MAX_FRAGMENTS)
+            val text = (1..fragments).joinToString("") { FRAGMENTS[random.nextInt(FRAGMENTS.size)] }
             for (placeholders in listOf(Placeholders.CURLY, Placeholders.UNDERSCORES, Placeholders.SQUARE)) {
                 assertRoundTrip(text, markdown, placeholders)
             }
