@@ -32,10 +32,10 @@ updated when the summary or keywords no longer fit.
 | [0004](adr/0004-file-viewer-selection.md) | File viewers are asked in turn whether they open a file | `FileViewer`, viewer selection, first viewer that agrees, `DefaultTextFileViewer` last | amended by 0020, 0029, 0203 |
 | [0005](adr/0005-syntax-highlighting.md) | RichTextFX code views tokenized by RSyntaxTextArea lexers | syntax highlighting, RichTextFX, RSyntaxTextArea, lexer, `SyntaxHighlighter`, line rules | amended by 0020, 0031, 0203 |
 | [0006](adr/0006-file-watching.md) | JDK `WatchService` behind `FileWatcher`, non-recursive watches | file watching, `FileWatcher`, `WatchService`, recreated folders, macOS polling | |
-| [0007](adr/0007-terminal.md) | Terminals on pty4j and the JediTerm core with an own canvas view | terminal, pty4j, JediTerm, canvas | amended by 0086, 0133, 0180 |
+| [0007](adr/0007-terminal.md) | Terminals on pty4j and the JediTerm core with an own canvas view | terminal, pty4j, JediTerm, canvas | amended by 0086, 0133, 0180, 0204 |
 | [0008](adr/0008-settings.md) | Settings as beans with JavaFX properties in a properties file | settings, `settings.properties`, `SettingsPage`, settings dialog | amended by 0067 |
 | [0009](adr/0009-themes.md) | Light/dark/system theme via colour-scheme preference and `theme.css` | theme, dark mode, `theme.css`, Modena, `prefers-color-scheme`, icon colour, `-fx-icon-color`, black icons | see 0016 |
-| [0010](adr/0010-docker-sandbox.md) | Docker sandboxes run as a terminal tab's process, only below home | Docker sandbox, `sbx`, terminal tab, home folder | amended by 0087, 0156, 0170, 0180 |
+| [0010](adr/0010-docker-sandbox.md) | Docker sandboxes run as a terminal tab's process, only below home | Docker sandbox, `sbx`, terminal tab, home folder | amended by 0087, 0156, 0170, 0180, 0204 |
 | [0011](adr/0011-native-app-packaging.md) | jpackage app and disk image with a jlink runtime | jpackage, jlink, `Thoreau.app`, `jpackageDmg`, app icon, `render-icon.sh`, `bin/java`, `ct.sym`, debuginfo, runtime size, jdk.jshell | amended by 0191 |
 | [0012](adr/0012-file-icons.md) | Explorer file icons from Ikonli's Material Design Icons | file icons, Ikonli, Material Design, icon colours | |
 | [0013](adr/0013-git-status.md) | Git status from `git status --porcelain=v2 --ignored`, no JGit | git status, explorer markers, refresh, F5, `.git` changes | amended by 0060, 0062 |
@@ -229,7 +229,7 @@ updated when the summary or keywords no longer fit.
 | [0201](adr/0201-in-process-symbol-sources.md) | Symbol sources inside the app give editors without a server go to definition, usages, occurrences, rename | `SymbolSource`, `addSymbolSource`, `SourceSymbol`, `sourcesymbols`, `SymbolEditor`, go to definition, find usages, rename, occurrences, Navigate, Back | amends 0146, 0149, 0145; see 0196, 0197, 0198, 0084, 0054 |
 | [0202](adr/0202-resource-monitor.md) | Resource Monitor: app-wide Help window with 3 h of JVM charts and the child process tree with Stop Process | Resource Monitor, Help menu, CPU, memory, RSS, threads, GC, child processes, `ChildProcessLabels`, `ProcessStopper`, pid, privacy | amends 0086; see 0127, 0180, 0047 |
 | [0203](adr/0203-editor-modules-per-file-type.md) | Editor modules per file type under `modules/editors/`: base, simple, type, foundation, domain | editor modules, `modules/editors`, `dev.sluide.editors`, `SyntaxHighlighters`, `FenceRenderer`, `IntelligenceContribution`, module rules, nested modules, type module, `json-yaml-editor`, module API | amends 0004, 0005, 0026, 0031, 0047, 0055, 0069, 0071, 0082, 0145, 0185, 0196, 0200 |
-| [0204](adr/0204-ask-claude.md) | Ask Claude pastes prompts into sandbox sessions at their input box, never submits; screen-based readiness | Ask Claude, Explain Selection, Claude Code, `claudeState`, `PromptDelivery`, `TerminalProgram`, bracketed paste, quiet period, readiness | see 0010, 0007, 0108, 0133 |
+| [0204](adr/0204-ask-claude.md) | Ask Claude pastes prompts into sandbox sessions at their input box, never submits; screen-based readiness | Ask Claude, Explain Selection, Claude Code, `claudeState`, `PromptDelivery`, `TerminalProgram`, bracketed paste, quiet period, readiness | amends 0007, 0010; see 0108, 0133 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features

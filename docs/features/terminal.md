@@ -91,7 +91,9 @@
   on bracketed paste (`ESC[?2004h`/`l`), whether it ended, the visible screen's lines (the alternate screen while it is
   active) and screen changes, coalesced into one call per FX turn and none once the tab is closed. Title and mode
   reach the FX thread at the latest with the next screen-change call: each update there applies the latest title and
-  mode the program printed, so a screen action never sees them older than the screen. `paste` sends text like the
+  mode the emulator has read, so a screen action sees every title and mode printed before the screen change. Output
+  still being read can already have changed the screen but not yet the title, so a reader that must not act on a
+  half-updated state waits for a quiet moment (Ask Claude, [ADR 0204](../adr/0204-ask-claude.md)). `paste` sends text like the
   terminal's own Paste. `program(tab)` is `null` for another window's tab, any other tab and a closed one.
 - Structure: `Terminals` (window-scoped Spring bean: opens terminals, ends them when its window closes),
   `TerminalTab` (`EditorTab`), `TerminalProgram` with `ProgramState` (what other modules see of a tab's program),

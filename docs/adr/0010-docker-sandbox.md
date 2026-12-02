@@ -3,7 +3,8 @@
 - Status: accepted; amended by [0087](0087-commands-in-an-interactive-login-shell.md) (commands run in an interactive
   login shell, `$SHELL -l -i -c`), [0156](0156-menu-overhaul.md), [0170](0170-sbx-management-console.md) (bare `sbx`
   in the home folder is the one exception to the below-home rule; tab titles),
-  [0180](0180-terminal-tabs-close-on-success.md) (the tab closes when `sbx` exits with 0)
+  [0180](0180-terminal-tabs-close-on-success.md) (the tab closes when `sbx` exits with 0), [0204](0204-ask-claude.md)
+  (Ask Claude pastes prompts into the session tabs)
 - Date: 2026-10-13
 
 ## Context

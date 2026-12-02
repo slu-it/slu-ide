@@ -30,8 +30,9 @@ internal class ProgramState(
     private val screenActions = mutableListOf<() -> Unit>()
     private var closed = false
 
-    // The latest values the emulator thread reported; every runnable applies them, so a screen action never sees a
-    // title or mode older than the screen, and a runnable queued earlier never puts back an older value.
+    // The latest values the emulator thread reported; every runnable applies them, so a screen action sees every title
+    // and mode reported before the screen change, and a runnable queued earlier never puts back an older value. The
+    // screen itself is read live, so it can be ahead of a title the emulator has not reached yet (ADR 0204).
     @Volatile private var latestTitle = ""
 
     @Volatile private var latestBracketed = false

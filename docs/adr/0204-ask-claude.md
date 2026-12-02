@@ -55,6 +55,9 @@ A spike against Claude Code 2.1.333 in a pty (recordings in
 - The readiness rule is tied to Claude Code's TUI (measured on 2.1.333, both renderers). A new layout makes READY rarer,
   never wrong in the unsafe direction: a prompt then waits until the user cancels it. The recordings and
   `ClaudeStateTest` are the place to update.
+- The rule is tested on pyte renders of the recordings; that JediTerm's screen gives the same READY was checked in the
+  real app on 2026-12-02 (Claude Code 2.1.334 through a stand-in `sbx`: it waited through the folder-trust dialog and
+  a release note, then pasted), not by an automated test.
 - A paste can still land in a dialog that opens within the quiet period after the check; it is never submitted.
 - Sessions started outside Thoreau or in another window cannot be chosen.
 - Unchecked in the sandbox: real `sbx` (output before Claude Code starts, Environment sessions) and macOS.
