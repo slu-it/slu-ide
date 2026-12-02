@@ -312,6 +312,10 @@ CI once.
   For a real translation, link the pair folders of `~/.sluide/models/opus-mt/` (`de-en`, ...) into
   `<home>/.sluide/models/opus-mt/`; a model the app downloads itself lands in the throwaway home and is gone after
   `--stop`. The catalog's URLs and sha256 values download them by hand (`curl -L`, then `sha256sum`).
+- **Runner I/O faults:** a macOS job that ends in `NoClassDefFoundError` caused by `IOException: Illegal byte
+  sequence` (and setup-gradle's "EILSEQ: illegal byte sequence, read") lost file reads on the runner: the Gradle
+  client died before printing which task failed and why, so the last `FAILED` task in the log is not the cause. Every
+  test report then shows green; rerun the job (2026-12-02, `:spotlessKotlin`).
 - **Locale:** CI has a UTF-8 locale, the sandbox's default is not: tests with Unicode file names (`LspUrisTest`) skip
   those cases there, and a mutation run reports their survivors (`LspUris`). Run them with `LC_ALL=C.UTF-8`.
 
