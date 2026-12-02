@@ -3,6 +3,7 @@ package dev.sluide.dockersandbox.ask
 import dev.sluide.dockersandbox.SessionChoice
 import javafx.application.Platform
 import javafx.event.Event
+import javafx.geometry.Orientation
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBar
@@ -10,6 +11,7 @@ import javafx.scene.control.ButtonType
 import javafx.scene.control.DialogPane
 import javafx.scene.control.Label
 import javafx.scene.control.ListCell
+import javafx.scene.control.ScrollBar
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
@@ -66,6 +68,7 @@ class FxAskClaudeDialogsUiTest {
         newSessionProblem: String? = null,
         preselected: Int = 1,
         sessions: List<String> = listOf("Claude Code 1", "Claude Code 2"),
+        style: String = "",
     ): SessionChooser {
         var chooser: SessionChooser? = null
         robot.interact {
@@ -77,10 +80,44 @@ class FxAskClaudeDialogsUiTest {
                     preselected,
                     stage,
                 ).also(shown::add)
+            // The font decides the height of a row; the real application's is not the test's default.
+            chooser.list.style = style
             chooser.dialog.show()
         }
-        WaitForAsyncUtils.waitForFxEvents()
+        // The dialog sizes its list in a later FX event after it is shown, the window lays out and the list scrolls in
+        // the pulses after that: wait until the window fits its content and the preselected row is in view.
+        val shownChooser = checkNotNull(chooser)
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            onFx {
+                val pane = shownChooser.dialog.dialogPane
+                pane.height == pane.prefHeight(-1.0) &&
+                    rowsInsideViewport(shownChooser, preselected.coerceIn(0, sessions.size))
+            }
+        }
         return checkNotNull(chooser)
+    }
+
+    private fun verticalScrollBar(chooser: SessionChooser): ScrollBar =
+        chooser.list
+            .lookupAll(".scroll-bar")
+            .filterIsInstance<ScrollBar>()
+            .single { it.orientation == Orientation.VERTICAL }
+
+    /** Whether the cells of [indexes] are laid out and entirely inside the list (its viewport, borders aside). */
+    private fun rowsInsideViewport(
+        chooser: SessionChooser,
+        vararg indexes: Int,
+    ): Boolean {
+        val viewport = chooser.list.localToScene(chooser.list.layoutBounds)
+        return indexes.all { index ->
+            val cell =
+                chooser.list
+                    .lookupAll(".list-cell")
+                    .filterIsInstance<ListCell<String>>()
+                    .firstOrNull { it.index == index && it.isVisible && !it.isEmpty }
+            cell != null &&
+                cell.localToScene(cell.layoutBounds).let { it.minY >= viewport.minY && it.maxY <= viewport.maxY }
+        }
     }
 
     private fun SessionChooser.cell(index: Int): ListCell<String> =
@@ -230,7 +267,6 @@ class FxAskClaudeDialogsUiTest {
         assertEquals("New Session (Claude Code)", onFx { chooser.cell(2).text })
         assertFalse(onFx { chooser.cell(2).isDisable }, "a new session without a problem is not greyed out")
         onFx {
-            assertEquals(3 * 24 + 4.0, chooser.list.prefHeight)
             assertEquals(420.0, chooser.list.prefWidth)
             assertEquals(Region.USE_PREF_SIZE, chooser.list.minHeight)
             assertEquals(Region.USE_PREF_SIZE, chooser.dialog.dialogPane.minHeight)
@@ -242,9 +278,48 @@ class FxAskClaudeDialogsUiTest {
         val sessions = (1..12).map { "Claude Code $it" }
         val chooser = show(robot, preselected = 11, sessions = sessions)
 
-        assertEquals(10 * 24 + 4.0, onFx { chooser.list.prefHeight })
-        assertTrue(onFx { chooser.cell(11).isVisible }, "the preselected row is scrolled into view")
+        assertTrue(onFx { verticalScrollBar(chooser).isVisible }, "more than ten rows scroll")
+        assertTrue(onFx { rowsInsideViewport(chooser, 11) }, "the preselected row is scrolled into view")
+        // Scrolled to the end, about ten rows show (three would be the minimum): the last nine fully, not the first two.
+        assertTrue(onFx { rowsInsideViewport(chooser, 3, 4, 5, 6, 7, 8, 9, 10, 11) }, "the last nine rows show")
+        assertFalse(onFx { rowsInsideViewport(chooser, 1) }, "not all twelve")
         assertEquals("Claude Code 12", onFx { chooser.cell(11).text })
+    }
+
+    @Test
+    fun `three entries show every row fully, without a scrollbar, whatever the font`(robot: FxRobot) {
+        for (style in listOf("", "-fx-font-size: 20px;")) {
+            val chooser = show(robot, style = style)
+
+            assertTrue(
+                onFx { rowsInsideViewport(chooser, 0, 1, 2) },
+                "all three rows are fully inside the list: $style",
+            )
+            assertFalse(onFx { verticalScrollBar(chooser).isVisible }, "no scrollbar: $style")
+            robot.interact { chooser.dialog.close() }
+        }
+    }
+
+    @Test
+    fun `the dialog is centred over its owner after it was sized to its rows`(robot: FxRobot) {
+        val chooser = show(robot, preselected = 11, sessions = (1..12).map { "Claude Code $it" })
+
+        onFx {
+            val dialog = chooser.dialog
+            assertEquals(stage.x + stage.width / 2, dialog.x + dialog.width / 2, 1.0)
+            assertEquals(stage.y + stage.height / 2, dialog.y + dialog.height / 2, 1.0)
+        }
+    }
+
+    @Test
+    fun `Escape cancels while the list has the focus`(robot: FxRobot) {
+        val chooser = show(robot)
+        assertTrue(onFx { chooser.list.isFocused })
+
+        robot.interact { press(chooser, KeyCode.ESCAPE) }
+
+        assertFalse(onFx { chooser.dialog.isShowing })
+        assertNull(onFx { chooser.dialog.result })
     }
 
     @Test
