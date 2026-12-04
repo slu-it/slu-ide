@@ -20,6 +20,7 @@ installs what is missing:
 |---|---|
 | openjdk-25-jdk-headless | The build's `jvmToolchain(25)`, which does not download a JDK |
 | xvfb, libgtk-3-0t64, libx11-6, libxtst6, libxxf86vm1, libgl1, libasound2t64 | JavaFX on virtual displays (`setup-display.sh`, UI tests) |
+| fonts-dejavu-core | JavaFX's default font as on CI's Ubuntu; UI tests that measure or paint text fail with the fallback (Nimbus Sans) |
 | imagemagick, xdotool, x11-apps, x11-utils | Screenshots (`import`), driving the UI, display checks (`xdpyinfo`, `xprop`, `xev`) |
 | openbox | A window manager, so menus and dialogs get focus (`run-app.sh`) |
 | librsvg2-bin | `rsvg-convert` for checking SVGs |

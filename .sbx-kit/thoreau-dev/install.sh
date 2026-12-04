@@ -10,6 +10,9 @@ set -euo pipefail
 packages=(
   # JavaFX on a virtual display (setup-display.sh)
   xvfb libgtk-3-0t64 libx11-6 libxtst6 libxxf86vm1 libgl1 libasound2t64
+  # The fonts JavaFX's default font resolves to on CI's Ubuntu; without them fontconfig falls back to Nimbus Sans,
+  # whose other metrics fail UI tests that measure text (GitLogViewGraphUiTest, EbookPagePaintUiTest, EpubFileViewUiTest)
+  fonts-dejavu-core
   # Screenshots, UI automation, display checks (xdpyinfo, xprop, xev)
   imagemagick xdotool x11-apps x11-utils
   # Window manager, so menus and dialogs get focus (run-app.sh)

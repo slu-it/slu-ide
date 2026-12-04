@@ -238,6 +238,9 @@ dark (a `.text` selector: a plain `Text` node has no style class) and the generi
 The sandbox is Linux on ARM with fast cores; CI (`.github/workflows/ci.yml`) runs the full `build` on slower x64 Linux
 runners and `build -x uiTest` on macOS, and the user only sees those failures after pushing. Every case below broke
 CI once.
+- **Fonts:** UI tests that measure or paint text expect DejaVu, JavaFX's default font on CI's Ubuntu. A sandbox
+  without `fonts-dejavu-core` falls back to Nimbus Sans, and `GitLogViewGraphUiTest`, `EbookPagePaintUiTest` and
+  `EpubFileViewUiTest` fail (2026-12-04); the sandbox kit installs it (`.sbx-kit/thoreau-dev/install.sh`).
 - **Linked temp folders:** on macOS `/var/folders/...` is a link to `/private/var/folders/...`. When the code resolves
   links (the file watcher reports real paths), compare against `tempDir.toRealPath()`. A missing file has no real
   path, so code comparing real paths handles missing files first; test such code with a project reached through a
