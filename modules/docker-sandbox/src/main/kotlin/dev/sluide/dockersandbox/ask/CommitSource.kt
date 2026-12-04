@@ -24,7 +24,7 @@ internal fun repositoryInProject(
     } catch (_: IOException) {
         null
     } catch (_: InvalidPathException) {
-        // A `gitdir:` or `commondir` git would refuse too, e.g. with a NUL character.
+        // A `gitdir:` or `commondir` value git would refuse too, e.g. with a NUL character.
         null
     }
 }

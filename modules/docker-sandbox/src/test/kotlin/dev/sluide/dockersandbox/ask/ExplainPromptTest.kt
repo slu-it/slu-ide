@@ -97,6 +97,7 @@ internal class ExplainPromptTest {
                     ExplainSource.ProjectFile("docs/a.md", null, "all\nwords", true, prose = true),
                     "Explain what this text from docs/a.md (unsaved changes) says and what it is for:\n\nall\nwords",
                 ),
+                // The wording follows prose, never the file name.
                 Arguments.of(
                     ExplainSource.OutsideFile("notes.txt", null, "Words."),
                     "Explain what this code from notes.txt (not in the project) does:\n\nWords.",

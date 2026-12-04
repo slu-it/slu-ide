@@ -51,6 +51,7 @@ internal class AskClaudeExtension(
      * the prompt is about text anyway.
      */
     private fun isMarkdown(file: Path?): Boolean {
+        // No file gives "null", which is no Markdown name.
         val name = file?.fileName.toString().lowercase()
         return name.endsWith(".md") || name.endsWith(".markdown")
     }
