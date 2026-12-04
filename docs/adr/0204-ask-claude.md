@@ -1,6 +1,6 @@
 # 0204. Ask Claude pastes prompts into sandbox sessions and never submits them
 
-- Status: accepted
+- Status: accepted; extended by [0205](0205-ask-claude-about-commits.md) (commits in the git log)
 - Date: 2026-12-01
 
 ## Context
@@ -47,7 +47,9 @@ A spike against Claude Code 2.1.333 in a pty (recordings in
 - **What is sent:** a saved file inside the project folder (the sandbox mounts it) as a reference only: relative path
   and 1-based lines (columns for part of one line). An unsaved project file, a file outside the project (scratches,
   library sources: only its name, never the host path) or text without a file goes as text, up to 100 KiB. Fixed
-  wording, no setting.
+  wording, no setting. Amendment 2026-12-04: plain-text files (`ExtensibleCodeEditor.plainText`) and Markdown (by
+  name) are asked about as text ("what it says and what it is for"), every other file as code, the split Read Aloud
+  uses ([ADR 0128](0128-read-aloud-in-editors.md)).
 - `modules/terminal` exposes `TerminalProgram` (`Terminals.program(tab)`) for this: window title, bracketed-paste mode,
   ended, screen lines, screen-change notifications and paste, all on the FX thread.
 

@@ -2,7 +2,7 @@
 
 **Module:** `modules/docker-sandbox` (`AskClaude` in `dev.sluide.dockersandbox`, the rest in package
 `dev.sluide.dockersandbox.ask`), using `TerminalProgram` from `modules/terminal`; wiring in `ide` (`WindowTools`);
-decision in [ADR 0204](../adr/0204-ask-claude.md)
+decisions in [ADR 0204](../adr/0204-ask-claude.md) and, for the git log, [ADR 0205](../adr/0205-ask-claude-about-commits.md)
 
 Ask Claude puts a prompt about the code in an editor into a Claude Code session of a Docker sandbox
 ([docker-sandbox.md](docker-sandbox.md)). It never sends the prompt: the user reads, edits and submits it with Enter.
@@ -13,6 +13,12 @@ Ask Claude puts a prompt about the code in an editor into a Claude Code session 
 - The submenu is there only once `sbx` was found (the check of the Docker Sandbox menu).
 - With no running session and no new one possible, the item is disabled and says why, e.g. "Explain Selection (No
   folder is open.)". A prompt that carries more than 100 KiB of text is disabled as "(larger than 100 KiB)".
+- In the git log ([git-log.md](git-log.md)), not in its File History tabs: **Ask Claude ▸ Explain Commit** in the commit
+  table's menu (Explain Commits with several selected; the last section) and **Ask Claude ▸ Explain Changes** in the menu of the
+  commit's changed files (a file, not a folder). Both are greyed out as "(repository outside the project folder)" when
+  the sandbox cannot see the repository: its root above or beside the project folder, or its git data elsewhere (a
+  linked worktree of a repository outside, a `.git` file pointing outside). They stay enabled while a git operation
+  runs.
 - No key binding.
 
 ## Which session
@@ -36,7 +42,13 @@ Ask Claude puts a prompt about the code in an editor into a Claude Code session 
   "[Pasted text #1 +N lines]" there.
 
 ## The prompt
-Fixed wording; paths relative to the project folder; lines and columns 1-based:
+Fixed wording; paths relative to the project folder; lines and columns 1-based. Files are asked about as code,
+except plain-text files (those the editor shows without highlighting: `.txt`, and also languages Thoreau does not
+highlight) and Markdown (`.md`, `.markdown`), which are
+asked about as text, as Read Aloud tells them apart: "Explain what the text in docs/a.md, lines 12-40, says and what it
+is for." / "Explain what docs/a.md says and what it is for." / "Explain what this text from notes.txt (not in the
+project) says:" and the text; unsaved changes as for code, with "text" and "says and what it is for". The code
+wordings:
 - A saved file in the project folder, by reference only (the sandbox sees the file): "Explain what the code in
   src/Foo.kt, lines 12-40, does and why it exists." / "…, line 12 (columns 5-31), …" / "Explain what src/Foo.kt does
   and why it exists."
@@ -45,13 +57,22 @@ Fixed wording; paths relative to the project folder; lines and columns 1-based:
 - A file outside the project (scratch, library source): "Explain what this code from Foo.java (not in the project)
   does:" and the text; only the file name, never its path on the host.
 - Text without a file: "Explain the following text:" and the text.
+- A commit, by its full hash and subject: "Explain commit 1a2b…9f (\"Fix the parser\"): what it changes and why." In a
+  repository below the project folder: "… of the repository in libs/x: …". A file of it, path relative to the project
+  folder: "Explain the changes commit 1a2b…9f (\"Fix the parser\") made to src/Foo.kt (renamed from src/Bar.kt): what
+  they do and why." A merge commit adds "It is a merge commit: compare it with its first parent." No diff text is
+  pasted; Claude reads the commit with git in the sandbox.
+- Several commits, oldest first: "Explain these 3 commits, oldest first: what each changes, how they fit together and
+  why." and one line per commit, "- 1a2b…9f (\"Fix the parser\")", a merge commit's line ending in "(merge commit:
+  compare it with its first parent)". Above 100 KiB the item is greyed out "(larger than 100 KiB)".
 - Control characters are removed from the prompt before it is pasted.
 
 ## Structure
 `AskClaude` (constructed by `WindowTools` with its collaborators; `editorExtension`), `AskClaudeExtension` (menu),
 `AskClaude.sessionPicker` (a replaceable `SessionPicker` answering a `SessionChoice`; by default
 `FxAskClaudeDialogs` with its `SessionChooser` dialog), `SandboxSessions` (the sessions seam over
-`DockerSandbox`), `explainSource` and `ExplainPrompt` (prompt), `claudeState`
+`DockerSandbox`), `explainSource` and `ExplainPrompt` (prompt), `CommitQuestion`, `AskClaude.problem`/`explain` and
+`repositoryInProject` (commits; the git log's `GitLogAskClaude` seam is connected in `ide`), `claudeState`
 (readiness), `PromptDelivery` (waiting and pasting), `DockerSandbox.sessions` (`SessionTabs`).
 
 ## Not checked in the sandbox

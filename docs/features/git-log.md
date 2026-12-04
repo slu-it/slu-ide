@@ -122,7 +122,9 @@ in `modules/git`, the changes are made by `GitBranches`, `GitCommits`, `GitRebas
   1a2b3c4d → 5e6f7a8b.", "run.sh has no content changes.", "… cannot be shown as text."), until the next selection; if
   the selection changed while the diff was read, nothing is said. Open Local File (F4 or the context menu) opens the
   file as it is now in the editor; it is disabled for files not in the working tree (e.g. deleted). Copy Path copies the
-  path relative to the repository. Enter on a folder opens or closes it.
+  path relative to the repository. Enter on a folder opens or closes it. **Ask Claude ▸ Explain Changes** on a file
+  asks a Claude Code sandbox session about what the commit changed in it ([ask-claude.md](ask-claude.md),
+  [ADR 0205](../adr/0205-ask-claude-about-commits.md)).
 - **Loading:** nothing is read before the area is first expanded (except what the header's rebase, new branch and Pop buttons need,
   below). Then 500 commits load in the background; scrolling to within 50 rows of the last one loads the next 500,
   until there are no more. In very large repositories without
@@ -253,9 +255,11 @@ in `modules/git`, the changes are made by `GitBranches`, `GitCommits`, `GitRebas
     submenus at the commit (below); Review Commit, Checkout Revision (`HEAD` detached at the commit) and Copy Revision Number;
     Cherry-Pick, Revert Commit and Reset Current Branch to Here… ([ADR
     0042](../adr/0042-git-log-commit-operations.md), below); New Branch… and New Tag… (at the commit); Compare with
-    Local (below) and Edit Commit Message… ([ADR 0100](../adr/0100-editing-commit-messages.md)). With several commits
-    only Review Commits (the review window opens on the selection, see [code-review.md](code-review.md)) and Copy
-    Revision Numbers show; with none, no menu opens. Reset and Edit Commit Message are left out without a `HEAD`
+    Local (below) and Edit Commit Message… ([ADR 0100](../adr/0100-editing-commit-messages.md)); Ask Claude ▸ Explain Commit
+    (Explain Commits with several; [ask-claude.md](ask-claude.md), [ADR 0205](../adr/0205-ask-claude-about-commits.md), shown once `sbx` was
+    found, never greyed out by a running operation). With several commits
+    only Review Commits (the review window opens on the selection, see [code-review.md](code-review.md)), Copy
+    Revision Numbers and Ask Claude show; with none, no menu opens. Reset and Edit Commit Message are left out without a `HEAD`
     commit in the refs read, Edit also on a detached `HEAD`. Checkout Revision, New Branch, New Tag and Reset are
     greyed out while an operation runs, and Cherry-Pick, Revert and Edit Commit Message also while git is busy with a
     merge, rebase or pick; Review, Copy and Compare only read and stay enabled. The state is read when the menu opens
