@@ -19,23 +19,30 @@ The technical name is still `sluide` (repository, packages, artifacts, `~/.sluid
   Jupyter notebooks, Mermaid diagrams, Bicep resource graphs, cookie jars and PEM certificates; images on their own
   page. Lines changed against `HEAD` in git are marked
   beside the line numbers, and View → Show Changes (Ctrl/Cmd+Shift+D) shows the side-by-side diff.
-- **Python code intelligence** (through the language server ty, downloaded on a click): completion, signature help,
-  go to definition, find usages, rename, diagnostics, quick fixes, file structure and go to symbol, see
-  [`docs/features/code-intelligence.md`](docs/features/code-intelligence.md).
+- **Code intelligence** for Python (ty), TypeScript and JavaScript (the TypeScript 7 server) and Java (jdtls), each
+  language server downloaded on a click: completion, signature help, go to definition, find usages, rename,
+  diagnostics, quick fixes, file structure and go to symbol, see
+  [`docs/features/code-intelligence.md`](docs/features/code-intelligence.md). JSON and YAML get schema checks,
+  completion and formatting without a server.
 - **HTTP client:** `.http` files as in IntelliJ: run the request at the caret (Ctrl/Cmd+Enter or the run icon beside
   it) with environments from `http-client.env.json` and a private file for secrets, variables, OAuth2 tokens and
   client certificates; the response opens below the editor.
 - **Terminals** (Terminal → New Terminal, Ctrl+Shift+T) run your shell in the project folder as a tab; **Docker
-  sandboxes** (Claude Code, Environment) run `sbx` there.
-- **Settings** (File → Settings…, Ctrl+,): Light, Dark or System theme and the fonts of explorer, editor and
-  terminal.
+  sandboxes** (Claude Code, Environment) run `sbx` there, and **Ask Claude** in an editor's context menu puts a prompt
+  about the selected code into a sandbox's Claude Code session.
+- **More tools:** git log, commit and push, stash and file history; find in files; databases; Docker containers and
+  Compose files; Gradle tasks; JShell; PDF, ebook and media viewers; read aloud and translation; encrypted files and
+  secrets; scratch files and TODOs; a few games for the breaks.
+- **Settings** (File → Settings…, Ctrl+,): theme, fonts, terminal scrolling, language servers, Docker, databases,
+  speech, translation, secrets and more; per-project settings under File → Project Settings….
 
 Details: [`docs/index.md`](docs/index.md).
 
 ## Requirements
 - JDK 25
 - A display (to run the UI)
-- Optional: `git` on the `PATH` for git status and diffs, `sbx` for Docker sandboxes
+- Optional: `git` on the `PATH` for git status and diffs, `sbx` for Docker sandboxes, `docker` (or `podman`) for
+  the Docker tab, espeak-ng for read aloud
 
 ## Build and run
 ```bash
@@ -63,8 +70,9 @@ app and window icons from it.
 | Path | Content |
 |------|---------|
 | `ide/` | Application: launcher, window, fat jar |
-| `modules/` | Feature modules (`file-explorer`, `file-watcher`, `terminal`, `settings`, `docker-sandbox`, `git`, `git-log`, `text-editing`, `http-client`, `projects`, `project-trust`, `file-icons`, `background-tasks`, `scratches`, `todos`) |
-| `modules/editors/` | The editor modules: base (`editor-core`, `editor-preview`, `editor-intelligence`, `editor-area`), `simple-editors` and one module per file type (`json-yaml-editor`, `markdown-editor`, `java-editor`, ...) |
+| `modules/` | Feature modules, one per capability (`file-explorer`, `terminal`, `git`, `databases`, `docker-sandbox`, `server-tools`, ...); the full list is in `settings.gradle.kts` |
+| `modules/editors/` | The editor modules: base (`editor-core`, `editor-preview`, `editor-intelligence`, `editor-area`), `simple-editors`, `mermaid-rendering` and one module per file type (`json-yaml-editor`, `markdown-editor`, `java-editor`, ...) |
+| `tools/` | Build tools that are not capability modules (`pitest-kotlin`) |
 | `docs/` | Architecture, ADRs and feature descriptions, starting at [`docs/index.md`](docs/index.md) |
 | `.claude/` | Claude Code settings, agents, rules and scripts |
 | `.github/` | CI and release workflows |
