@@ -92,6 +92,14 @@ internal class ExplainSourceTest {
     }
 
     @Test
+    fun `a text file is prose inside and outside the project`() {
+        val inside = explainSource(file("a.md"), project, false, TEXT, 7, 9, prose = true)
+        assertEquals(ExplainSource.ProjectFile("a.md", LineRange(2, 2, 2, 3), null, false, prose = true), inside)
+        val outside = explainSource(root.resolve("notes.txt"), project, false, TEXT, 7, 9, prose = true)
+        assertEquals(ExplainSource.OutsideFile("notes.txt", LineRange(2, 2, 2, 3), "et", prose = true), outside)
+    }
+
+    @Test
     fun `a nested file gets a slash path`() {
         val source = explainSource(file("src/main/B.kt"), project, false, TEXT, 0, 0)
         assertEquals(ExplainSource.ProjectFile("src/main/B.kt", null, null, false), source)

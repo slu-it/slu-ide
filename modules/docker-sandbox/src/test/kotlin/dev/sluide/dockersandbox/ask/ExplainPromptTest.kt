@@ -80,6 +80,31 @@ internal class ExplainPromptTest {
                     ExplainSource.Text("some words"),
                     "Explain the following text:\n\nsome words",
                 ),
+                Arguments.of(
+                    ExplainSource.ProjectFile("docs/a.md", lines, null, false, prose = true),
+                    "Explain what the text in docs/a.md, lines 12-40, says and what it is for.",
+                ),
+                Arguments.of(
+                    ExplainSource.ProjectFile("docs/a.md", null, null, false, prose = true),
+                    "Explain what docs/a.md says and what it is for.",
+                ),
+                Arguments.of(
+                    ExplainSource.ProjectFile("docs/a.md", columns, "Some words", true, prose = true),
+                    "Explain what this text from docs/a.md (unsaved changes; line 12 (columns 5-31) of the editor) " +
+                        "says and what it is for:\n\nSome words",
+                ),
+                Arguments.of(
+                    ExplainSource.ProjectFile("docs/a.md", null, "all\nwords", true, prose = true),
+                    "Explain what this text from docs/a.md (unsaved changes) says and what it is for:\n\nall\nwords",
+                ),
+                Arguments.of(
+                    ExplainSource.OutsideFile("notes.txt", null, "Words."),
+                    "Explain what this code from notes.txt (not in the project) does:\n\nWords.",
+                ),
+                Arguments.of(
+                    ExplainSource.OutsideFile("notes.txt", lines, "Words.", prose = true),
+                    "Explain what this text from notes.txt (not in the project; lines 12-40) says:\n\nWords.",
+                ),
             )
 
         private fun commit(

@@ -6,7 +6,8 @@ import java.nio.file.Path
 /**
  * [file]: the editor's file or null; [projectFolder]: the window's project folder or null; [text]: the editor's whole
  * text (unsaved edits included); [selectionStart]/[selectionEnd]: offsets into [text], [start, end); equal = no
- * selection (Explain File). Resolves real paths of [file] and [projectFolder], so it touches the file system.
+ * selection (Explain File); [prose]: a text file, not code. Resolves real paths of [file] and [projectFolder], so it
+ * touches the file system.
  */
 internal fun explainSource(
     file: Path?,
@@ -15,6 +16,7 @@ internal fun explainSource(
     text: String,
     selectionStart: Int,
     selectionEnd: Int,
+    prose: Boolean = false,
 ): ExplainSource {
     val start = minOf(selectionStart, selectionEnd).coerceIn(0, text.length)
     val end = maxOf(selectionStart, selectionEnd).coerceIn(0, text.length)
@@ -24,9 +26,9 @@ internal fun explainSource(
     if (file == null) return ExplainSource.Text(selected)
     val relativePath = relativeInProject(file, projectFolder)
     return if (relativePath == null) {
-        ExplainSource.OutsideFile(file.fileName?.toString().orEmpty(), range, selected)
+        ExplainSource.OutsideFile(file.fileName?.toString().orEmpty(), range, selected, prose)
     } else {
-        ExplainSource.ProjectFile(relativePath, range, if (dirty) selected else null, dirty)
+        ExplainSource.ProjectFile(relativePath, range, if (dirty) selected else null, dirty, prose)
     }
 }
 

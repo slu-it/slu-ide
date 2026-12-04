@@ -5,19 +5,24 @@ import dev.sluide.dockersandbox.QuestionCommit
 
 /** What an "Explain" request is about; [ExplainPrompt.of] turns it into the prompt. */
 internal sealed interface ExplainSource {
-    /** A saved file inside the project folder: reference only, unless dirty. */
+    /** A saved file inside the project folder: reference only, unless dirty. [prose]: a text file, not code. */
     data class ProjectFile(
         val relativePath: String,
         val range: LineRange?,
         val text: String?,
         val dirty: Boolean,
+        val prose: Boolean = false,
     ) : ExplainSource
 
-    /** A file the sandbox cannot see (scratch, library source, outside the project or project unknown). */
+    /**
+     * A file the sandbox cannot see (scratch, library source, outside the project or project unknown). [prose]: a text
+     * file, not code.
+     */
     data class OutsideFile(
         val fileName: String,
         val range: LineRange?,
         val text: String,
+        val prose: Boolean = false,
     ) : ExplainSource
 
     /** Text without a file. */
@@ -58,7 +63,8 @@ internal object ExplainPrompt {
 
                 is ExplainSource.OutsideFile -> {
                     val note = source.range?.let { "; ${describe(it)}" }.orEmpty()
-                    "Explain what this code from ${source.fileName} (not in the project$note) does:\n\n${source.text}"
+                    val (noun, verb) = if (source.prose) "text" to "says" else "code" to "does"
+                    "Explain what this $noun from ${source.fileName} (not in the project$note) $verb:\n\n${source.text}"
                 }
 
                 is ExplainSource.Text -> {
@@ -118,15 +124,17 @@ internal object ExplainPrompt {
     private fun projectFile(source: ExplainSource.ProjectFile): String {
         val path = source.relativePath
         val range = source.range
+        val noun = if (source.prose) "text" else "code"
+        val question = if (source.prose) "says and what it is for" else "does and why it exists"
         if (!source.dirty) {
             return if (range == null) {
-                "Explain what $path does and why it exists."
+                "Explain what $path $question."
             } else {
-                "Explain what the code in $path, ${describe(range)}, does and why it exists."
+                "Explain what the $noun in $path, ${describe(range)}, $question."
             }
         }
         val note = if (range == null) "unsaved changes" else "unsaved changes; ${describe(range)} of the editor"
-        return "Explain what this code from $path ($note) does and why it exists:\n\n${source.text.orEmpty()}"
+        return "Explain what this $noun from $path ($note) $question:\n\n${source.text.orEmpty()}"
     }
 
     private fun describe(range: LineRange): String =

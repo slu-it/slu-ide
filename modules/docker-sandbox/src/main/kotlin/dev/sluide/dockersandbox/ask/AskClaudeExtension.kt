@@ -5,10 +5,12 @@ import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
+import java.nio.file.Path
 
 /**
  * Adds the submenu "Ask Claude" with "Explain Selection" (or "Explain File" without a selection) to the context menu
- * of code editors, once `sbx` was found (asked each time the menu opens). Confidential editors get nothing.
+ * of code editors, once `sbx` was found (asked each time the menu opens). Confidential editors get nothing. Plain-text
+ * and Markdown files are asked about as text, everything else as code.
  */
 internal class AskClaudeExtension(
     private val askClaude: AskClaude,
@@ -23,7 +25,15 @@ internal class AskClaudeExtension(
         val folder = editor.host.projectFolder
         val selection = editor.selection
         val source =
-            explainSource(editor.file.value, folder, editor.dirty.value, editor.text, selection.start, selection.end)
+            explainSource(
+                editor.file.value,
+                folder,
+                editor.dirty.value,
+                editor.text,
+                selection.start,
+                selection.end,
+                prose = editor.plainText || isMarkdown(editor.file.value),
+            )
         val label = if (selection.length > 0) "Explain Selection" else "Explain File"
         val reason =
             askClaude.problem(folder)
@@ -34,6 +44,15 @@ internal class AskClaudeExtension(
                 setOnAction { askClaude.ask(ExplainPrompt.of(source), folder) }
             }
         return listOf(Menu("Ask Claude", null, item))
+    }
+
+    /**
+     * Markdown is prose too, as for Read Aloud (ADR 0128): by its name, `.md` or `.markdown` in any case. Without a file
+     * the prompt is about text anyway.
+     */
+    private fun isMarkdown(file: Path?): Boolean {
+        val name = file?.fileName.toString().lowercase()
+        return name.endsWith(".md") || name.endsWith(".markdown")
     }
 
     /** The length of the text the prompt would carry; a reference to a saved file carries none. */

@@ -13,6 +13,8 @@ import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 import javafx.util.Subscription
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.net.URI
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -37,12 +39,13 @@ internal class AskClaudeExtensionTest {
         selection: IndexRange = IndexRange(0, 0),
         dirty: Boolean = false,
         projectFolder: Path? = project,
+        plainText: Boolean = false,
     ): FakeEditor {
         file?.let {
             it.parent.createDirectories()
             it.writeText(text)
         }
-        return FakeEditor(file, text, selection, dirty, projectFolder).also {
+        return FakeEditor(file, text, selection, dirty, projectFolder, plainText).also {
             assertNull(f.askClaude.editorExtension.extend(it))
         }
     }
@@ -171,6 +174,25 @@ internal class AskClaudeExtensionTest {
         )
     }
 
+    @ParameterizedTest
+    @CsvSource("notes.txt, true", "README.md, false", "Guide.MARKDOWN, false")
+    fun `a plain-text or Markdown file is asked about as text`(
+        name: String,
+        plainText: Boolean,
+    ) {
+        f.sessions.started = { f.ready() }
+
+        editor("one", project.resolve(name), plainText = plainText).item()!!.fire()
+        f.quietPasses()
+
+        assertEquals(
+            listOf("Explain what $name says and what it is for."),
+            f.sessions.programs.values
+                .single()
+                .pastes,
+        )
+    }
+
     @Test
     fun `unsaved text goes into the prompt, as the editor shows it`() {
         f.sessions.started = { f.ready() }
@@ -198,6 +220,7 @@ internal class AskClaudeExtensionTest {
         override var selection: IndexRange,
         dirty: Boolean,
         private val folder: Path?,
+        override val plainText: Boolean,
     ) : ExtensibleCodeEditor {
         lateinit var items: (EditorMenuTarget) -> List<MenuItem>
 
