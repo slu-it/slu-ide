@@ -1,6 +1,7 @@
 package dev.sluide.gitlog.details
 
 import dev.sluide.git.GitChangedFile
+import dev.sluide.gitlog.AskClaudeMenus
 import dev.sluide.gitlog.data.ChangedFilesState
 import dev.sluide.gitlog.data.GitLogRow
 import dev.sluide.gitlog.data.SHORT_HASH
@@ -25,6 +26,7 @@ private val LOADING_DELAY = Duration.millis(300.0)
  */
 internal class ChangedFilesPane(
     state: ObservableValue<ChangedFilesState>,
+    private val ask: AskClaudeMenus = AskClaudeMenus { null },
 ) : BorderPane() {
     /** Shows the diff of a file of the commit of a row. */
     var showDiff: (GitLogRow, GitChangedFile) -> Unit = { _, _ -> }
@@ -47,6 +49,19 @@ internal class ChangedFilesPane(
             openFile = { file -> this@ChangedFilesPane.openFile(file) }
             exists = { file -> this@ChangedFilesPane.exists(file) }
             showHistory = { file -> shown?.let { row -> this@ChangedFilesPane.showHistory(row, file) } }
+            moreItems = {
+                val file = selectedFile
+                val row = shown
+                val request =
+                    if (file != null &&
+                        row != null
+                    ) {
+                        ask.request(listOf(row.commit), file)
+                    } else {
+                        null
+                    }
+                listOfNotNull(ask.menu("changes-ask-claude", "changes-explain", "Explain Changes", request))
+            }
         }
 
     internal val showDiffItem get() = tree.showDiffItem

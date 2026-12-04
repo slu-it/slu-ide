@@ -309,7 +309,7 @@ class GitLogView internal constructor(
         }
 
     /** The files the selected commit changed. */
-    internal val changesPane = ChangedFilesPane(details.files)
+    internal val changesPane = ChangedFilesPane(details.files, ask)
 
     /** The changed files above the details, half and half at first. */
     internal val side =

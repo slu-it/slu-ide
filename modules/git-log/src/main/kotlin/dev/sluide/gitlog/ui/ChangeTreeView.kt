@@ -50,6 +50,12 @@ internal class ChangeTreeView : TreeView<ChangeNode>(TreeItem()) {
     /** Shows the history of a file (ADR 0046); `null` (the working-tree window) leaves Show History out of the menu. */
     var showHistory: ((GitChangedFile) -> Unit)? = null
 
+    /**
+     * More items for the menu, asked each time it shows and put after Copy Path behind a separator; `null` (the default)
+     * adds none.
+     */
+    var moreItems: (() -> List<MenuItem>)? = null
+
     internal val showDiffItem = MenuItem("Show Diff").apply { setOnAction { showSelectedDiff() } }
     internal val openFileItem = MenuItem("Open Local File").apply { setOnAction { openSelectedFile() } }
     internal val showHistoryItem =
@@ -60,10 +66,15 @@ internal class ChangeTreeView : TreeView<ChangeNode>(TreeItem()) {
         styleClass += "git-changes-tree"
         isShowRoot = false
         setCellFactory { ChangeCell() }
+        val fixedItems = listOf(showDiffItem, openFileItem, showHistoryItem, SeparatorMenuItem(), copyPathItem)
         contextMenu =
-            ContextMenu(showDiffItem, openFileItem, showHistoryItem, SeparatorMenuItem(), copyPathItem).apply {
+            ContextMenu(*fixedItems.toTypedArray()).apply {
                 // The file may have appeared or gone in the working tree since it was selected.
-                setOnShowing { updateActions() }
+                setOnShowing {
+                    updateActions()
+                    val more = moreItems?.invoke().orEmpty()
+                    items.setAll(if (more.isEmpty()) fixedItems else fixedItems + SeparatorMenuItem() + more)
+                }
             }
         addEventFilter(KeyEvent.KEY_PRESSED) { event ->
             val handled =

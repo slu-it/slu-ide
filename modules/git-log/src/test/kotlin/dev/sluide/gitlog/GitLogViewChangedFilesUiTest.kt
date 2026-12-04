@@ -5,14 +5,19 @@ import dev.sluide.git.GitChange
 import dev.sluide.git.GitChangedFile
 import dev.sluide.git.GitFileDiff
 import dev.sluide.git.GitHunk
+import dev.sluide.gitlog.ui.ChangeTreeView
 import javafx.application.ColorScheme
 import javafx.scene.Node
 import javafx.scene.control.Label
+import javafx.scene.control.Menu
+import javafx.scene.control.MenuItem
+import javafx.scene.control.SeparatorMenuItem
 import javafx.scene.control.TreeCell
 import javafx.scene.input.KeyCode
 import javafx.scene.paint.Paint
 import javafx.scene.text.Text
 import javafx.stage.Stage
+import javafx.stage.WindowEvent
 import javafx.util.Duration
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -318,6 +323,11 @@ class GitLogViewChangedFilesUiTest : GitLogViewUiFixture() {
         robot.interact { assertTrue(changes.openFileItem.isDisable) }
         pressInTree(robot, KeyCode.F4)
         assertEquals(2, opened.size)
+
+        // The file appears in the working tree while it stays selected: the menu, when it opens, enables the item.
+        Files.writeString(root.resolve("src/main/kotlin/dev/Two.kt"), "")
+        changesMenu()
+        robot.interact { assertFalse(changes.openFileItem.isDisable, "appeared since the selection") }
     }
 
     @Test
@@ -423,5 +433,99 @@ class GitLogViewChangedFilesUiTest : GitLogViewUiFixture() {
         // Another commit: everything expanded.
         select(robot, 1)
         eventually { assertEquals(6, shownTree().size) }
+    }
+
+    /** The items of the tree's menu as opening it shows them. */
+    private fun changesMenu(tree: ChangeTreeView = changes.tree): List<MenuItem> =
+        WaitForAsyncUtils
+            .asyncFx<List<MenuItem>> {
+                val menu = tree.contextMenu
+                menu.onShowing.handle(WindowEvent(menu, WindowEvent.WINDOW_SHOWING))
+                menu.items.toList()
+            }.get()
+
+    @Test
+    fun `the menu of a file asks Claude to explain its changes, with the old path of a rename`(robot: FxRobot) {
+        val claude = FakeAskClaude()
+        showFilesOfFirstCommit(robot)
+        // Set after the pane was built: read when the menu opens.
+        robot.interact { view.askClaude = claude }
+        selectFile(robot, "new.md")
+
+        val items = changesMenu()
+        val menu = items.last() as Menu
+        assertTrue(items[items.size - 2] is SeparatorMenuItem)
+        assertSame(changes.copyPathItem, items[items.size - 3])
+        assertEquals("changes-ask-claude", menu.id)
+        assertEquals("Ask Claude", menu.text)
+        assertEquals("changes-explain", menu.items.single().id)
+        assertEquals("Explain Changes", menu.items.single().text)
+        robot.interact { menu.items.single().fire() }
+        assertEquals(
+            listOf(
+                CommitExplainRequest(
+                    repo,
+                    listOf(ExplainCommit("h1", "Subject 1", merge = false)),
+                    "docs/new.md",
+                    "docs/old.md",
+                ),
+            ),
+            claude.explained,
+        )
+
+        // The commit now shown, not the first row.
+        filesOf = { commit -> if (commit == "h2") listOf(GitChangedFile(GitChange.MODIFIED, "Two.txt")) else someFiles }
+        select(robot, 1)
+        eventually { assertEquals(listOf("Two.txt"), shownTree()) }
+        selectFile(robot, "Two.txt")
+        robot.interact { (changesMenu().last() as Menu).items.single().fire() }
+        assertEquals(listOf(ExplainCommit("h2", "Subject 2", merge = false)), claude.explained.last().commits)
+        select(robot, 0)
+        eventually { assertEquals(6, shownTree().size) }
+
+        // Rebuilt for the next selection: no old path for a plain file, and one menu only.
+        selectFile(robot, "One.kt")
+        assertEquals(1, changesMenu().count { it is Menu })
+        robot.interact { (changesMenu().last() as Menu).items.single().fire() }
+        assertEquals(
+            CommitExplainRequest(repo, claude.explained.last().commits, "src/main/kotlin/dev/One.kt"),
+            claude.explained.last(),
+        )
+    }
+
+    @Test
+    fun `the menu shows a problem disabled and has no Ask Claude for a folder, nothing, or an unavailable seam`(
+        robot: FxRobot,
+    ) {
+        // An underscore in the problem is not a mnemonic.
+        val claude = FakeAskClaude(problem = "no_sandbox")
+        showFilesOfFirstCommit(robot)
+        robot.interact { view.askClaude = claude }
+        selectFile(robot, "README.md")
+        val item = (changesMenu().last() as Menu).items.single()
+        assertEquals("Explain Changes (no_sandbox)", item.text)
+        assertTrue(item.isDisable)
+        assertFalse(item.isMnemonicParsing)
+
+        // Without the submenu the menu ends with Copy Path, no separator dangling after it.
+        claude.problem = null
+        selectFile(robot, "src/main/kotlin/dev")
+        assertSame(changes.copyPathItem, changesMenu().last(), "a folder")
+        robot.interact { changes.tree.selectionModel.clearSelection() }
+        assertSame(changes.copyPathItem, changesMenu().last(), "nothing selected")
+        selectFile(robot, "README.md")
+        claude.available = false
+        assertSame(changes.copyPathItem, changesMenu().last(), "not available")
+    }
+
+    @Test
+    fun `a tree without the hook, as in the working tree window, adds nothing to its menu`(robot: FxRobot) {
+        val tree = WaitForAsyncUtils.asyncFx<ChangeTreeView> { ChangeTreeView() }.get()
+        robot.interact { tree.show(someFiles, keep = false) }
+        val items = changesMenu(tree)
+        assertEquals(5, items.size)
+        assertEquals(listOf(tree.showDiffItem, tree.openFileItem, tree.showHistoryItem), items.take(3))
+        assertTrue(items[3] is SeparatorMenuItem)
+        assertSame(tree.copyPathItem, items[4])
     }
 }
