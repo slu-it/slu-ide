@@ -186,6 +186,11 @@ class GitLogView internal constructor(
     @Volatile
     internal var fileExists: (Path) -> Boolean = { Files.exists(it, LinkOption.NOFOLLOW_LINKS) }
 
+    private val ask = AskClaudeMenus(pages::root)
+
+    /** Ask Claude in the commit and changed-files menus (ADR 0205); read when a menu opens (`null` shows none); an open menu's item calls the seam it was built with. */
+    var askClaude: GitLogAskClaude? by ask::askClaude
+
     /** The header's message (ADR 0046), with what the operation going on does and the log's failure. */
     private val status = HeaderStatus(pages)
 
@@ -246,7 +251,7 @@ class GitLogView internal constructor(
 
     /** The commits with their graph, newest first, and their context menu. */
     internal val table =
-        CommitTable(pages, compareBar.emptySide, pendingBar.busy, actions).apply {
+        CommitTable(pages, compareBar.emptySide, pendingBar.busy, actions, ask).apply {
             compareWithLocal = { commit ->
                 diffs.showWorkingTreeDiff(commit.hash, commit.hash.take(SHORT_HASH))
             }

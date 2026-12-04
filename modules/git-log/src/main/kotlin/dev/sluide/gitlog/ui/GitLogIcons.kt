@@ -8,6 +8,7 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignF
 import org.kordamp.ikonli.materialdesign2.MaterialDesignH
 import org.kordamp.ikonli.materialdesign2.MaterialDesignL
 import org.kordamp.ikonli.materialdesign2.MaterialDesignP
+import org.kordamp.ikonli.materialdesign2.MaterialDesignR
 import org.kordamp.ikonli.materialdesign2.MaterialDesignS
 import org.kordamp.ikonli.materialdesign2.MaterialDesignT
 import org.kordamp.ikonli.materialdesign2.MaterialDesignU
@@ -38,4 +39,5 @@ internal object GitLogIcons {
     val editMessage: Ikon = MaterialDesignC.COMMENT_EDIT_OUTLINE
     val branches: Ikon = MaterialDesignS.SOURCE_BRANCH
     val tags: Ikon = MaterialDesignT.TAG_MULTIPLE_OUTLINE
+    val askClaude: Ikon = MaterialDesignR.ROBOT_OUTLINE
 }

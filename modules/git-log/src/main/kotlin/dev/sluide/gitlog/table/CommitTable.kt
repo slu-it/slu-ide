@@ -4,11 +4,13 @@ import dev.sluide.git.GitCommit
 import dev.sluide.git.GitPick
 import dev.sluide.git.GitRef
 import dev.sluide.git.GitRefKind
+import dev.sluide.gitlog.AskClaudeMenus
 import dev.sluide.gitlog.actions.RefActions
 import dev.sluide.gitlog.data.GitLogPages
 import dev.sluide.gitlog.data.GitLogRow
 import dev.sluide.gitlog.data.GitLogState
 import dev.sluide.gitlog.data.SHORT_HASH
+import dev.sluide.gitlog.explainCommitsText
 import dev.sluide.gitlog.operations.CheckoutRevision
 import dev.sluide.gitlog.ui.COPY
 import dev.sluide.gitlog.ui.GitLogIcons
@@ -48,6 +50,7 @@ internal class CommitTable(
     emptySide: ObservableStringValue,
     private val busy: ObservableBooleanValue,
     private val actions: RefActions,
+    private val ask: AskClaudeMenus = AskClaudeMenus { null },
 ) : TableView<GitLogRow>(pages.rows) {
     /** Opens the files a commit differs in from the working tree (ADR 0044); set by the view. */
     var compareWithLocal: (GitCommit) -> Unit = {}
@@ -134,7 +137,14 @@ internal class CommitTable(
             }
         }
         val fixed = sections.map { section -> section.map { item(it.entry) } }
-        contextMenu.items.setAll(withSeparators(listOf(refSection(selected.singleOrNull()?.refs.orEmpty())) + fixed))
+        val commits = selectedCommits()
+        val askClaude =
+            listOfNotNull(
+                ask.menu("commit-ask-claude", "commit-explain", explainCommitsText(commits.size), ask.request(commits)),
+            )
+        contextMenu.items.setAll(
+            withSeparators(listOf(refSection(selected.singleOrNull()?.refs.orEmpty())) + fixed + listOf(askClaude)),
+        )
     }
 
     private fun currentSections() =
@@ -233,6 +243,12 @@ internal class CommitTable(
         selectionModel.selectedItems
             .singleOrNull()
             ?.commit
+
+    /** The selected commits in table order. */
+    private fun selectedCommits() =
+        selectionModel.selectedIndices
+            .sorted()
+            .map { pages.rows[it].commit }
 
     /** The full hashes of the selected commits in table order. */
     private fun selectedHashes() =

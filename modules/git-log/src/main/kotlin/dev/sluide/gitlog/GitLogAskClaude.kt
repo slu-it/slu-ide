@@ -2,19 +2,29 @@ package dev.sluide.gitlog
 
 import java.nio.file.Path
 
-/**
- * A commit of the git log, or one file it changed, to explain (ADR 0205): [root] is the repository's work tree, [hash]
- * the full hash, [merge] whether it has more than one parent; [path] (`/`-separated, relative to [root]) and [oldPath]
- * (renamed or copied) only for one file.
- */
-data class CommitExplainRequest(
-    val root: Path,
+/** One commit of a [CommitExplainRequest]: full [hash], its [subject], [merge] = more than one parent. */
+data class ExplainCommit(
     val hash: String,
     val subject: String,
     val merge: Boolean,
+)
+
+/**
+ * Commits of the git log, or one file a single commit changed, to explain (ADR 0205): [root] is the repository's work
+ * tree, [commits] the selected ones in table order (top row first), not empty; [path] (`/`-separated, relative to
+ * [root]) and [oldPath] (renamed or copied) only with exactly one commit.
+ */
+data class CommitExplainRequest(
+    val root: Path,
+    val commits: List<ExplainCommit>,
     val path: String? = null,
     val oldPath: String? = null,
-)
+) {
+    init {
+        require(commits.isNotEmpty())
+        require(path == null || commits.size == 1)
+    }
+}
 
 /** Ask Claude in the git log's menus (ADR 0205); `ide` connects it to the window's Docker sandbox sessions. FX thread. */
 interface GitLogAskClaude {
@@ -47,3 +57,6 @@ internal fun askClaudeEntry(
     val problem = askClaude.problem(request)
     return AskClaudeEntry(if (problem == null) action else "$action ($problem)", problem == null)
 }
+
+/** The text of the commit menu's Ask Claude item for [count] selected commits. */
+internal fun explainCommitsText(count: Int): String = if (count > 1) "Explain Commits" else "Explain Commit"

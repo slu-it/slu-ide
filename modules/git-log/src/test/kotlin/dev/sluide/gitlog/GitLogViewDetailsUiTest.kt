@@ -2,10 +2,13 @@ package dev.sluide.gitlog
 
 import dev.sluide.git.GitRefKind
 import dev.sluide.git.GitRefs
+import dev.sluide.gitlog.ui.GitLogIcons
 import javafx.animation.Animation
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.Label
+import javafx.scene.control.Menu
+import javafx.scene.control.SeparatorMenuItem
 import javafx.scene.input.Clipboard
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
@@ -14,6 +17,7 @@ import javafx.scene.text.TextFlow
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
+import org.kordamp.ikonli.javafx.FontIcon
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -23,6 +27,8 @@ import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -238,5 +244,87 @@ class GitLogViewDetailsUiTest : GitLogViewUiFixture() {
         select(robot, 0)
         eventually { assertTrue(showsDetailsOf("Subject 1")) }
         robot.interact { assertEquals("", subject.selectedText) }
+    }
+
+    private fun askClaudeMenu(): Menu? =
+        WaitForAsyncUtils
+            .asyncFx<Menu?> {
+                view.table.refreshMenu()
+                view.table.contextMenu.items
+                    .filterIsInstance<Menu>()
+                    .singleOrNull { it.id == "commit-ask-claude" }
+            }.get()
+
+    @Test
+    fun `the commit menu asks Claude to explain the one selected commit, last after a separator`(robot: FxRobot) {
+        val claude = FakeAskClaude()
+        openAndExpand(robot)
+        select(robot, 0)
+        // Set after the view was built and the commit selected: read when the menu opens.
+        robot.interact { view.askClaude = claude }
+
+        val menu = checkNotNull(askClaudeMenu())
+        robot.interact {
+            val items = view.table.contextMenu.items
+            assertSame(menu, items.last())
+            assertTrue(items[items.size - 2] is SeparatorMenuItem)
+            assertEquals("Ask Claude", menu.text)
+            assertEquals(GitLogIcons.askClaude, (menu.graphic as FontIcon).iconCode)
+            val item = menu.items.single()
+            assertEquals("commit-explain", item.id)
+            assertEquals("Explain Commit", item.text)
+            assertFalse(item.isDisable)
+            assertNull(item.graphic)
+            item.fire()
+        }
+        assertEquals(
+            listOf(CommitExplainRequest(repo, listOf(ExplainCommit("h1", "Subject 1", merge = false)))),
+            claude.explained,
+        )
+    }
+
+    @Test
+    fun `several selected commits give one request in table order`(robot: FxRobot) {
+        history = commits(10).mapIndexed { i, c -> if (i == 2) c.copy(parents = listOf("h4", "side")) else c }
+        val claude = FakeAskClaude()
+        openAndExpand(robot)
+        robot.interact { view.askClaude = claude }
+        // Selected bottom row first: the request still lists the top row first.
+        select(robot, 2, 0)
+
+        robot.interact {
+            val item = checkNotNull(askClaudeMenu()).items.single()
+            assertEquals("Explain Commits", item.text)
+            item.fire()
+        }
+        assertEquals(
+            listOf(
+                CommitExplainRequest(
+                    repo,
+                    listOf(
+                        ExplainCommit("h1", "Subject 1", merge = false),
+                        ExplainCommit("h3", "Subject 3", merge = true),
+                    ),
+                ),
+            ),
+            claude.explained,
+        )
+    }
+
+    @Test
+    fun `the commit menu has no Ask Claude for no commit, an unavailable or no seam`(robot: FxRobot) {
+        val claude = FakeAskClaude()
+        openAndExpand(robot)
+        select(robot, 0)
+        assertNull(askClaudeMenu(), "no seam")
+
+        robot.interact { view.askClaude = claude }
+        assertNotNull(askClaudeMenu())
+        select(robot)
+        assertNull(askClaudeMenu(), "no commit")
+
+        select(robot, 0)
+        claude.available = false
+        assertNull(askClaudeMenu(), "not available")
     }
 }
