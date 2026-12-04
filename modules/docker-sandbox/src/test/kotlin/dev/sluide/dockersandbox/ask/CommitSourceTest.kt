@@ -100,6 +100,14 @@ internal class CommitSourceTest {
     }
 
     @Test
+    fun `a gitdir or common dir that is no valid path is not visible`() {
+        assertNull(repositoryInProject(linked(project.resolve("m1"), "a\u0000b"), project))
+        val gitdir = project.resolve("wt-git").createDirectories()
+        gitdir.resolve("commondir").writeText("a\u0000b\n")
+        assertNull(repositoryInProject(linked(project.resolve("m2"), gitdir.toString()), project))
+    }
+
+    @Test
     fun `a missing gitdir is not visible`() {
         assertNull(repositoryInProject(linked(project.resolve("m"), "nowhere"), project))
     }

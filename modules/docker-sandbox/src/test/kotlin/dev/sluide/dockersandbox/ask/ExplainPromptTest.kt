@@ -221,6 +221,9 @@ internal class ExplainPromptTest {
         val two = listOf(QuestionCommit("a", "s", false), QuestionCommit("b", "s", false))
         val file = assertFailsWith<IllegalArgumentException> { CommitQuestion(Path.of("/r"), two, "f") }
         assertEquals("a file needs exactly one commit", file.message)
+        val one = listOf(QuestionCommit("a", "s", false))
+        val old = assertFailsWith<IllegalArgumentException> { CommitQuestion(Path.of("/r"), one, oldPath = "o") }
+        assertEquals("an old path needs a file", old.message)
     }
 
     @Test

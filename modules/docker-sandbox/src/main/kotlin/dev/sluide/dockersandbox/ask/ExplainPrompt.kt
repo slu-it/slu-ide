@@ -38,7 +38,7 @@ internal data class LineRange(
     }
 }
 
-/** The longest text (chars) a prompt may carry; the editor item is disabled above it. */
+/** The longest text (chars) a prompt may carry, and the longest commit prompt; the item is disabled above it. */
 internal const val MAX_PROMPT_TEXT = 100 * 1024
 
 /**

@@ -83,7 +83,7 @@ class AskClaude internal constructor(
         if (problem == null) ask(prompt, folder)
     }
 
-    /** The [problem] of [question] and the prompt it asks (empty with a problem). */
+    /** The [problem] of [question] and the prompt it asks (empty when no prompt could be built). */
     private fun commitPrompt(
         question: CommitQuestion,
         folder: Path?,

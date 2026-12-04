@@ -23,5 +23,6 @@ data class CommitQuestion(
     init {
         require(commits.isNotEmpty()) { "no commits" }
         require(file == null || commits.size == 1) { "a file needs exactly one commit" }
+        require(oldPath == null || file != null) { "an old path needs a file" }
     }
 }

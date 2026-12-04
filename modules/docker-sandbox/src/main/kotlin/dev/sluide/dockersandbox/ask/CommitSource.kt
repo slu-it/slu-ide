@@ -2,6 +2,7 @@ package dev.sluide.dockersandbox.ask
 
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 
 /**
@@ -21,6 +22,9 @@ internal fun repositoryInProject(
         if (!gitDataInside(realRepository.resolve(".git"), realProject)) return null
         realProject.relativize(realRepository).joinToString("/")
     } catch (_: IOException) {
+        null
+    } catch (_: InvalidPathException) {
+        // A `gitdir:` or `commondir` git would refuse too, e.g. with a NUL character.
         null
     }
 }
