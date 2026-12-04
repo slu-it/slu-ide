@@ -1,6 +1,7 @@
 package dev.sluide.dockersandbox.ask
 
 import dev.sluide.dockersandbox.CommitQuestion
+import dev.sluide.dockersandbox.QuestionCommit
 
 /** What an "Explain" request is about; [ExplainPrompt.of] turns it into the prompt. */
 internal sealed interface ExplainSource {
@@ -75,19 +76,37 @@ internal object ExplainPrompt {
         repositoryPath: String,
     ): String {
         fun inRepository(path: String) = if (repositoryPath.isEmpty()) path else "$repositoryPath/$path"
-        val subject = if (question.subject.isBlank()) "" else " (\"${question.subject}\")"
+        if (question.commits.size > 1) return sanitize(severalCommits(question.commits, repositoryPath))
+        val first = question.commits.first()
+        val subject = subjectOf(first)
         val file = question.file
         val words =
             if (file == null) {
                 val where = if (repositoryPath.isEmpty()) "" else " of the repository in $repositoryPath"
-                "Explain commit ${question.hash}$subject$where: what it changes and why."
+                "Explain commit ${first.hash}$subject$where: what it changes and why."
             } else {
                 val renamed = question.oldPath?.let { " (renamed from ${inRepository(it)})" }.orEmpty()
-                "Explain the changes commit ${question.hash}$subject made to ${inRepository(file)}$renamed: " +
+                "Explain the changes commit ${first.hash}$subject made to ${inRepository(file)}$renamed: " +
                     "what they do and why."
             }
-        return sanitize(if (question.merge) "$words$MERGE_NOTE" else words)
+        return sanitize(if (first.merge) "$words$MERGE_NOTE" else words)
     }
+
+    private fun severalCommits(
+        commits: List<QuestionCommit>,
+        repositoryPath: String,
+    ): String {
+        val where = if (repositoryPath.isEmpty()) "" else " of the repository in $repositoryPath"
+        val lines =
+            commits.asReversed().joinToString("\n") {
+                val merge = if (it.merge) " (merge commit: compare it with its first parent)" else ""
+                "- ${it.hash}${subjectOf(it)}$merge"
+            }
+        return "Explain these ${commits.size} commits$where, oldest first: what each changes, " +
+            "how they fit together and why.\n\n$lines"
+    }
+
+    private fun subjectOf(commit: QuestionCommit) = if (commit.subject.isBlank()) "" else " (\"${commit.subject}\")"
 
     /** `\r\n` and lone `\r` become `\n`; C0 controls except `\n` and `\t`, DEL and C1 controls are removed. */
     fun sanitize(text: String): String =

@@ -1,6 +1,7 @@
 package dev.sluide.dockersandbox.ask
 
 import dev.sluide.dockersandbox.CommitQuestion
+import dev.sluide.dockersandbox.QuestionCommit
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -86,7 +87,9 @@ internal class ExplainPromptTest {
             merge: Boolean = false,
             file: String? = null,
             oldPath: String? = null,
-        ) = CommitQuestion(Path.of("/r"), "abc123", subject, merge, file, oldPath)
+        ) = CommitQuestion(Path.of("/r"), listOf(QuestionCommit("abc123", subject, merge)), file, oldPath)
+
+        private fun commits(vararg commits: QuestionCommit) = CommitQuestion(Path.of("/r"), commits.toList())
 
         private const val MERGE_NOTE = " It is a merge commit: compare it with its first parent."
 
@@ -140,6 +143,28 @@ internal class ExplainPromptTest {
             )
 
         @JvmStatic
+        fun severalWordings(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of(
+                    commits(QuestionCommit("c3", "Third", false), QuestionCommit("c2", "Second", false)),
+                    "",
+                    "Explain these 2 commits, oldest first: what each changes, how they fit together and why." +
+                        "\n\n- c2 (\"Second\")\n- c3 (\"Third\")",
+                ),
+                Arguments.of(
+                    commits(
+                        QuestionCommit("c3", "", false),
+                        QuestionCommit("c2", "Merge it", true),
+                        QuestionCommit("c1", " ", false),
+                    ),
+                    "libs/x",
+                    "Explain these 3 commits of the repository in libs/x, oldest first: what each changes, " +
+                        "how they fit together and why.\n\n- c1\n- c2 (\"Merge it\") " +
+                        "(merge commit: compare it with its first parent)\n- c3",
+                ),
+            )
+
+        @JvmStatic
         fun removed(): Stream<Char> =
             (('\u0000'..'\u001f') + '\u007f' + ('\u0080'..'\u009f'))
                 .filter { it != '\n' && it != '\t' && it != '\r' }
@@ -163,6 +188,39 @@ internal class ExplainPromptTest {
         expected: String,
     ) {
         assertEquals(expected, ExplainPrompt.ofCommit(question, repositoryPath))
+    }
+
+    @ParameterizedTest
+    @MethodSource("severalWordings")
+    fun `several commits are listed oldest first`(
+        question: CommitQuestion,
+        repositoryPath: String,
+        expected: String,
+    ) {
+        assertEquals(expected, ExplainPrompt.ofCommit(question, repositoryPath))
+    }
+
+    @Test
+    fun `every subject of several commits is sanitized`() {
+        val prompt =
+            ExplainPrompt.ofCommit(
+                commits(QuestionCommit("b", "x\u001b[201~\r\ny", false), QuestionCommit("a", "q\u0000", false)),
+                "",
+            )
+        assertEquals(
+            "Explain these 2 commits, oldest first: what each changes, how they fit together and why." +
+                "\n\n- a (\"q\")\n- b (\"x[201~\ny\")",
+            prompt,
+        )
+    }
+
+    @Test
+    fun `a question needs commits and a file needs exactly one`() {
+        val none = assertFailsWith<IllegalArgumentException> { CommitQuestion(Path.of("/r"), emptyList()) }
+        assertEquals("no commits", none.message)
+        val two = listOf(QuestionCommit("a", "s", false), QuestionCommit("b", "s", false))
+        val file = assertFailsWith<IllegalArgumentException> { CommitQuestion(Path.of("/r"), two, "f") }
+        assertEquals("a file needs exactly one commit", file.message)
     }
 
     @Test
