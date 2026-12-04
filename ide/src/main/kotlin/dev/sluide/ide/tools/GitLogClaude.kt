@@ -17,13 +17,13 @@ internal class GitLogClaude(
 ) : GitLogAskClaude {
     override fun available(): Boolean = askClaude.available()
 
-    override fun problem(request: CommitExplainRequest): String? = askClaude.problem(question(request), folder())
+    override fun problem(request: CommitExplainRequest): String? = askClaude.problem(commitQuestion(request), folder())
 
-    override fun explain(request: CommitExplainRequest) = askClaude.explain(question(request), folder())
+    override fun explain(request: CommitExplainRequest) = askClaude.explain(commitQuestion(request), folder())
 }
 
 /** The question the git log's [request] asks; the same commits in the same order, the same file. */
-internal fun question(request: CommitExplainRequest): CommitQuestion =
+internal fun commitQuestion(request: CommitExplainRequest): CommitQuestion =
     CommitQuestion(
         request.root,
         request.commits.map { QuestionCommit(it.hash, it.subject, it.merge) },

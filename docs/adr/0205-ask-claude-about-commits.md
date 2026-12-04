@@ -21,7 +21,7 @@ subfolder), and a linked worktree or submodule keeps its git data where its `.gi
   folder (and the old path of a rename); Claude reads the commit with git in the sandbox. Merge commits ask to compare
   with the first parent, as the changed files and diffs do. Several commits are listed oldest first, one per line,
   asking what each changes and how they fit together; the selection need not be contiguous, so no range is named.
-  No diff text is carried; only a list of thousands of commits reaches the 100 KiB limit of ADR 0204 and is greyed
+  No diff text is carried; only a list of about a thousand commits reaches the 100 KiB limit of ADR 0204 and is greyed
   out as "(larger than 100 KiB)".
 - **Only when the sandbox sees the repository:** its root is the project folder or below it, and its git data is
   inside the project folder (`.git` a folder, or a `.git` file whose `gitdir`, and a linked worktree's `commondir`,
@@ -35,6 +35,8 @@ subfolder), and a linked worktree or submodule keeps its git data where its `.gi
 - A commit of a repository above the project folder or of a linked worktree whose main repository is outside cannot
   be explained; carrying `git show` output as text (as for unsaved files) would lift that, left in
   [ask-claude-later.md](../ideas/ask-claude-later.md).
+- The check runs when a menu opens, on the FX thread: real paths and the `.git` file are read there, as the editor's
+  item resolves its file's real path; the commit table builds its menu twice per opening.
 - File History tabs could get the same items through the seam; not done yet.
 - A repository whose objects come partly from outside the project folder (`objects/info/alternates`, from
   `git clone --shared` or `--reference`) counts as visible, but git in the sandbox cannot read those commits.

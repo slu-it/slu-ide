@@ -1,7 +1,7 @@
 # Ask Claude
 
 **Module:** `modules/docker-sandbox` (`AskClaude` in `dev.sluide.dockersandbox`, the rest in package
-`dev.sluide.dockersandbox.ask`), using `TerminalProgram` from `modules/terminal`; wiring in `ide` (`WindowTools`);
+`dev.sluide.dockersandbox.ask`), using `TerminalProgram` from `modules/terminal`; wiring in `ide` (`WindowTools`; for the git log `GitLogClaude`);
 decisions in [ADR 0204](../adr/0204-ask-claude.md) and, for the git log, [ADR 0205](../adr/0205-ask-claude-about-commits.md)
 
 Ask Claude puts a prompt about the code in an editor into a Claude Code session of a Docker sandbox
@@ -17,7 +17,8 @@ Ask Claude puts a prompt about the code in an editor into a Claude Code session 
   table's menu (Explain Commits with several selected; the last section) and **Ask Claude ▸ Explain Changes** in the menu of the
   commit's changed files (a file, not a folder). Both are greyed out as "(repository outside the project folder)" when
   the sandbox cannot see the repository: its root above or beside the project folder, or its git data elsewhere (a
-  linked worktree of a repository outside, a `.git` file pointing outside). They stay enabled while a git operation
+  linked worktree of a repository outside, a `.git` file pointing outside); like the editor's item, they also say why
+  no session can be asked, e.g. "Explain Commit (Docker sandboxes run only …)" in the home folder. They stay enabled while a git operation
   runs.
 - No key binding.
 
@@ -58,7 +59,7 @@ wordings:
   does:" and the text; only the file name, never its path on the host.
 - Text without a file: "Explain the following text:" and the text.
 - A commit, by its full hash and subject: "Explain commit 1a2b…9f (\"Fix the parser\"): what it changes and why." In a
-  repository below the project folder: "… of the repository in libs/x: …". A file of it, path relative to the project
+  repository below the project folder: "… of the repository in libs/x: …" (also for several commits). A file of it, path relative to the project
   folder: "Explain the changes commit 1a2b…9f (\"Fix the parser\") made to src/Foo.kt (renamed from src/Bar.kt): what
   they do and why." A merge commit adds "It is a merge commit: compare it with its first parent." No diff text is
   pasted; Claude reads the commit with git in the sandbox.
@@ -72,7 +73,7 @@ wordings:
 `AskClaude.sessionPicker` (a replaceable `SessionPicker` answering a `SessionChoice`; by default
 `FxAskClaudeDialogs` with its `SessionChooser` dialog), `SandboxSessions` (the sessions seam over
 `DockerSandbox`), `explainSource` and `ExplainPrompt` (prompt), `CommitQuestion`, `AskClaude.problem`/`explain` and
-`repositoryInProject` (commits; the git log's `GitLogAskClaude` seam is connected in `ide`), `claudeState`
+`repositoryInProject` (commits; the git log's `GitLogAskClaude` seam is connected in `ide` by `GitLogClaude`), `claudeState`
 (readiness), `PromptDelivery` (waiting and pasting), `DockerSandbox.sessions` (`SessionTabs`).
 
 ## Not checked in the sandbox

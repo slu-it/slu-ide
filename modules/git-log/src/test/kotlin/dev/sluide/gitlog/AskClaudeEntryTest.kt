@@ -45,5 +45,7 @@ class AskClaudeEntryTest {
             CommitExplainRequest(Path.of("/r"), listOf(commit, commit), path = "f")
         }
         assertEquals("f", CommitExplainRequest(Path.of("/r"), listOf(commit), path = "f").path)
+        // The sandbox's question requires the same (CommitQuestion), so the menu never meets it unchecked.
+        assertFailsWith<IllegalArgumentException> { CommitExplainRequest(Path.of("/r"), listOf(commit), oldPath = "o") }
     }
 }

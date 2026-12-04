@@ -492,7 +492,7 @@ class MainWindow(
             },
         )
         jshell.register(editorArea, stage, scratches)
-        gitLog.askClaude = GitLogClaude(tools.askClaude) { folder }
+        gitLog.connectAskClaude(GitLogClaude(tools.askClaude) { folder })
         editorArea.windowServices.register(SoftWrap::class.java, softWrap)
         gradleSession.reviewTrust = { trust.review(stage) }
         // It warns about private environment files that git would commit.

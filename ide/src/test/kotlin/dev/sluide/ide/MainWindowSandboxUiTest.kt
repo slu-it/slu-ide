@@ -125,12 +125,15 @@ class MainWindowSandboxUiTest : MainWindowUiFixture() {
         WaitForAsyncUtils.waitForFxEvents()
         assertTrue(menu.isDisable)
         assertTrue(menu.items.all { it.isDisable })
+        val gitLogAsk = assertNotNull(onFx { gitLogViews.last().askClaude })
+        assertFalse(onFx { gitLogAsk.available() }, "the git log's Ask Claude waits for sbx too")
 
         sbxInstalled.complete(true)
         WaitForAsyncUtils.waitForFxEvents()
 
         assertFalse(menu.isDisable)
         assertTrue(menu.items.none { it.isDisable })
+        assertTrue(onFx { gitLogAsk.available() })
     }
 
     @Test

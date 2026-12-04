@@ -18,7 +18,7 @@ internal class GitLogClaudeTest {
 
         assertEquals(
             CommitQuestion(root, listOf(QuestionCommit("b2", "Second", true), QuestionCommit("a1", "First", false))),
-            question(request),
+            commitQuestion(request),
         )
     }
 
@@ -29,7 +29,7 @@ internal class GitLogClaudeTest {
 
         assertEquals(
             CommitQuestion(root, listOf(QuestionCommit("a1", "First", false)), "src/New.kt", "src/Old.kt"),
-            question(request),
+            commitQuestion(request),
         )
     }
 }

@@ -47,8 +47,10 @@ internal class WindowGitLog(
 ) {
     private val diffTabs = GitDiffTabs(editorArea, fileViewers, gitLogView::showStatus)
 
-    /** The git log's Ask Claude (ADR 0205), connected by the window; `null` shows none. */
-    var askClaude: GitLogAskClaude? by gitLogView::askClaude
+    /** Connects the git log's Ask Claude (ADR 0205) to the window's sandbox sessions. */
+    fun connectAskClaude(askClaude: GitLogAskClaude) {
+        gitLogView.askClaude = askClaude
+    }
 
     /** The review windows of this window (ADR 0168). */
     private val reviewWindows = WindowReviews(reviews, gitLogView, editorArea) { gitLogRoot }

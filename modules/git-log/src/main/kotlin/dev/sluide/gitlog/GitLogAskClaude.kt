@@ -23,6 +23,7 @@ data class CommitExplainRequest(
     init {
         require(commits.isNotEmpty())
         require(path == null || commits.size == 1)
+        require(oldPath == null || path != null)
     }
 }
 
