@@ -69,6 +69,7 @@ import dev.sluide.ide.logging.currentLogFolder
 import dev.sluide.ide.scratches.WindowScratches
 import dev.sluide.ide.scripts.WindowScriptRuns
 import dev.sluide.ide.todos.WindowTodos
+import dev.sluide.ide.tools.GitLogClaude
 import dev.sluide.ide.tools.WindowTools
 import dev.sluide.ide.trust.WindowTrust
 import dev.sluide.projectdata.ProjectDataStore
@@ -491,6 +492,7 @@ class MainWindow(
             },
         )
         jshell.register(editorArea, stage, scratches)
+        gitLog.askClaude = GitLogClaude(tools.askClaude) { folder }
         editorArea.windowServices.register(SoftWrap::class.java, softWrap)
         gradleSession.reviewTrust = { trust.review(stage) }
         // It warns about private environment files that git would commit.

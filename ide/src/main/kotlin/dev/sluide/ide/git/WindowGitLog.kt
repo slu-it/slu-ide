@@ -6,6 +6,7 @@ import dev.sluide.editors.core.FileViewers
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.git.GitStatusService
 import dev.sluide.git.GitTrustCheck
+import dev.sluide.gitlog.GitLogAskClaude
 import dev.sluide.gitlog.GitLogView
 import dev.sluide.ide.isMac
 import dev.sluide.projecttrust.ProjectTrust
@@ -45,6 +46,9 @@ internal class WindowGitLog(
     reviews: Reviews,
 ) {
     private val diffTabs = GitDiffTabs(editorArea, fileViewers, gitLogView::showStatus)
+
+    /** The git log's Ask Claude (ADR 0205), connected by the window; `null` shows none. */
+    var askClaude: GitLogAskClaude? by gitLogView::askClaude
 
     /** The review windows of this window (ADR 0168). */
     private val reviewWindows = WindowReviews(reviews, gitLogView, editorArea) { gitLogRoot }

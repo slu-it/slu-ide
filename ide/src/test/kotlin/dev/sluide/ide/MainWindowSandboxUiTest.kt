@@ -2,6 +2,8 @@ package dev.sluide.ide
 
 import dev.sluide.dockersandbox.SessionChoice
 import dev.sluide.dockersandbox.SessionPicker
+import dev.sluide.gitlog.CommitExplainRequest
+import dev.sluide.gitlog.ExplainCommit
 import javafx.application.Platform
 import javafx.scene.control.Menu
 import javafx.scene.input.KeyCode
@@ -25,6 +27,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -260,6 +263,26 @@ class MainWindowSandboxUiTest : MainWindowUiFixture() {
 
         assertEquals(listOf("Explain File"), onFx { menu.items.map { it.text } })
         assertFalse(onFx { menu.items.single().isDisable })
+    }
+
+    @Test
+    fun `the git log's Ask Claude asks the window's sessions about the project's repository`(robot: FxRobot) {
+        val errors = mutableListOf<String>()
+        mainWindow.showError = { _, message -> errors += message }
+        val folder = home.resolve("work/project").createDirectories()
+        folder.resolve(".git").createDirectories()
+        robot.interact { projectService.open(folder) }
+        val ask = assertNotNull(onFx { gitLogView.askClaude }, "the git log has no Ask Claude")
+        val commits = listOf(ExplainCommit("a1", "First", false))
+        val inside = CommitExplainRequest(folder, commits)
+
+        eventually(robot) { assertTrue(onFx { ask.available() }) }
+        assertEquals("repository outside the project folder", onFx { ask.problem(inside.copy(root = home)) })
+        assertNull(onFx { ask.problem(inside) })
+        robot.interact { ask.explain(inside) }
+
+        assertEquals(emptyList(), errors)
+        assertEquals(1, terminals.openCount)
     }
 
     @Test
