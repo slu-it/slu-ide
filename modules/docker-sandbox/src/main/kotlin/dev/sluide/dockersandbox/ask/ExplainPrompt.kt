@@ -1,5 +1,7 @@
 package dev.sluide.dockersandbox.ask
 
+import dev.sluide.dockersandbox.CommitQuestion
+
 /** What an "Explain" request is about; [ExplainPrompt.of] turns it into the prompt. */
 internal sealed interface ExplainSource {
     /** A saved file inside the project folder: reference only, unless dirty. */
@@ -44,6 +46,8 @@ internal const val MAX_PROMPT_TEXT = 100 * 1024
  * prompt.
  */
 internal object ExplainPrompt {
+    private const val MERGE_NOTE = " It is a merge commit: compare it with its first parent."
+
     fun of(source: ExplainSource): String =
         sanitize(
             when (source) {
@@ -61,6 +65,29 @@ internal object ExplainPrompt {
                 }
             },
         )
+
+    /**
+     * The prompt for [question]; [repositoryPath] is the repository's path below the project folder, empty when it is
+     * the project folder. Claude reads the commit with git, so the prompt names only the hash and the file.
+     */
+    fun ofCommit(
+        question: CommitQuestion,
+        repositoryPath: String,
+    ): String {
+        fun inRepository(path: String) = if (repositoryPath.isEmpty()) path else "$repositoryPath/$path"
+        val subject = if (question.subject.isBlank()) "" else " (\"${question.subject}\")"
+        val file = question.file
+        val words =
+            if (file == null) {
+                val where = if (repositoryPath.isEmpty()) "" else " of the repository in $repositoryPath"
+                "Explain commit ${question.hash}$subject$where: what it changes and why."
+            } else {
+                val renamed = question.oldPath?.let { " (renamed from ${inRepository(it)})" }.orEmpty()
+                "Explain the changes commit ${question.hash}$subject made to ${inRepository(file)}$renamed: " +
+                    "what they do and why."
+            }
+        return sanitize(if (question.merge) "$words$MERGE_NOTE" else words)
+    }
 
     /** `\r\n` and lone `\r` become `\n`; C0 controls except `\n` and `\t`, DEL and C1 controls are removed. */
     fun sanitize(text: String): String =

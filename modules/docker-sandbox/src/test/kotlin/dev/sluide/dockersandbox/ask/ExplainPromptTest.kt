@@ -1,8 +1,10 @@
 package dev.sluide.dockersandbox.ask
 
+import dev.sluide.dockersandbox.CommitQuestion
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.nio.file.Path
 import java.util.stream.Stream
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,6 +81,64 @@ internal class ExplainPromptTest {
                 ),
             )
 
+        private fun commit(
+            subject: String = "Fix it",
+            merge: Boolean = false,
+            file: String? = null,
+            oldPath: String? = null,
+        ) = CommitQuestion(Path.of("/r"), "abc123", subject, merge, file, oldPath)
+
+        private const val MERGE_NOTE = " It is a merge commit: compare it with its first parent."
+
+        @JvmStatic
+        fun commitWordings(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of(commit(), "", "Explain commit abc123 (\"Fix it\"): what it changes and why."),
+                Arguments.of(commit(subject = " \t"), "", "Explain commit abc123: what it changes and why."),
+                Arguments.of(
+                    commit(),
+                    "libs/x",
+                    "Explain commit abc123 (\"Fix it\") of the repository in libs/x: what it changes and why.",
+                ),
+                Arguments.of(
+                    commit(subject = ""),
+                    "libs/x",
+                    "Explain commit abc123 of the repository in libs/x: what it changes and why.",
+                ),
+                Arguments.of(
+                    commit(file = "src/A.kt"),
+                    "",
+                    "Explain the changes commit abc123 (\"Fix it\") made to src/A.kt: what they do and why.",
+                ),
+                Arguments.of(
+                    commit(file = "src/A.kt", oldPath = "src/B.kt"),
+                    "",
+                    "Explain the changes commit abc123 (\"Fix it\") made to src/A.kt (renamed from src/B.kt): " +
+                        "what they do and why.",
+                ),
+                Arguments.of(
+                    commit(file = "src/A.kt", oldPath = "old/B.kt"),
+                    "libs/x",
+                    "Explain the changes commit abc123 (\"Fix it\") made to libs/x/src/A.kt " +
+                        "(renamed from libs/x/old/B.kt): what they do and why.",
+                ),
+                Arguments.of(
+                    commit(file = "A.kt", subject = ""),
+                    "libs/x",
+                    "Explain the changes commit abc123 made to libs/x/A.kt: what they do and why.",
+                ),
+                Arguments.of(
+                    commit(merge = true),
+                    "",
+                    "Explain commit abc123 (\"Fix it\"): what it changes and why.$MERGE_NOTE",
+                ),
+                Arguments.of(
+                    commit(merge = true, file = "A.kt"),
+                    "",
+                    "Explain the changes commit abc123 (\"Fix it\") made to A.kt: what they do and why.$MERGE_NOTE",
+                ),
+            )
+
         @JvmStatic
         fun removed(): Stream<Char> =
             (('\u0000'..'\u001f') + '\u007f' + ('\u0080'..'\u009f'))
@@ -93,6 +153,22 @@ internal class ExplainPromptTest {
         expected: String,
     ) {
         assertEquals(expected, ExplainPrompt.of(source))
+    }
+
+    @ParameterizedTest
+    @MethodSource("commitWordings")
+    fun `the prompt words each commit question`(
+        question: CommitQuestion,
+        repositoryPath: String,
+        expected: String,
+    ) {
+        assertEquals(expected, ExplainPrompt.ofCommit(question, repositoryPath))
+    }
+
+    @Test
+    fun `a commit subject cannot end the paste or carry controls`() {
+        val prompt = ExplainPrompt.ofCommit(commit(subject = "x\u001b[201~\ry\r\nz\u0000"), "")
+        assertEquals("Explain commit abc123 (\"x[201~\ny\nz\"): what it changes and why.", prompt)
     }
 
     @Test
