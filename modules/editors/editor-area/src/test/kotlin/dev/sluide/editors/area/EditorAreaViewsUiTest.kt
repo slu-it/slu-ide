@@ -84,6 +84,16 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
     }
 
     @Test
+    fun `the shown views are the selected file tab's view`(robot: FxRobot) {
+        val text = textFile("notes.txt")
+        val code = textFile("main.py", "print(1)")
+        open(robot, text, code)
+        robot.interact { editor.editorTabs.select(checkNotNull(editor.editorTabs.find(text))) }
+
+        robot.interact { assertEquals(listOf(editor.viewOf(text)), editor.shownViews()) }
+    }
+
+    @Test
     fun `open text and code views use the editor font and follow its changes`(robot: FxRobot) {
         val text = textFile("notes.txt")
         val code = textFile("main.py", "print(1)")
