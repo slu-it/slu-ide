@@ -22,7 +22,8 @@ dependencies {
     // Deliberate module dependency: image downloads of the preview and the export run on logged threads (ADRs 0060,
     // 0061).
     implementation(project(":modules:background-tasks"))
-    // Deliberate module dependency: the viewers state their comment syntax (text-editing).
+    // Deliberate module dependency: the viewers state their comment syntax, and the list indentation of the Markdown
+    // editing actions takes the IndentStyle (text-editing).
     implementation(project(":modules:text-editing"))
     implementation(libs.spring.context)
     // Markdown preview: commonmark renders HTML, jsoup sanitises it (ADR 0016).
