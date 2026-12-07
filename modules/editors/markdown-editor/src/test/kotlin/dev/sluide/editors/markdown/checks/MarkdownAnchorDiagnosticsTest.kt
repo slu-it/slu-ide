@@ -131,6 +131,7 @@ class MarkdownAnchorDiagnosticsTest {
         folder.resolve("big.md").writeBytes(ByteArray((1 shl 20) + 1) { 'a'.code.toByte() })
         folder.resolve("binary.md").writeBytes(byteArrayOf(0xC3.toByte(), 0x28, 0xFF.toByte()))
         assertEquals(emptyList(), report("[a](data.txt#nope) [b](sub#nope) [c](big.md#nope) [d](binary.md#nope)"))
+        assertEquals(emptyList(), report("[e](file:///#nope)"), "the file system root has no file name")
     }
 
     @Test

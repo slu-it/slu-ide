@@ -1,6 +1,7 @@
 package dev.sluide.editors.markdown.editing.links
 
 import dev.sluide.editors.markdown.MarkdownRenderer
+import dev.sluide.editors.markdown.checks.anchorsOf
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -51,6 +52,16 @@ class HeadingAnchorsTest {
     @Test
     fun `inline math in a heading`() {
         check("# Energy \$E=mc^2\$ here\n\n## Next\n")
+    }
+
+    @Test
+    fun `the completion and the broken-anchor check get the same ids for a tricky document`() {
+        val deep = "> - ".repeat(60) + "## Deep *one*"
+        val markdown =
+            "# Same\n\n## Same\n\n## `Same`\n\n## Ünï *Cödé* 日本\n\n## a_b `x` **y**\n\n$deep\n\n# Same\n"
+        val ids = headingAnchors(markdown).map { it.id }
+        assertEquals(renderedIds(markdown), ids)
+        assertEquals(ids.toSet(), anchorsOf(MarkdownRenderer.parse(markdown, frontMatter = true)))
     }
 
     @Test

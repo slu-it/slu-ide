@@ -5,20 +5,16 @@ import dev.sluide.editors.intelligence.SourceDiagnostic
 import dev.sluide.editors.intelligence.SourceSeverity
 import dev.sluide.editors.markdown.MarkdownRenderer
 import dev.sluide.editors.markdown.Step
+import dev.sluide.editors.markdown.editing.MAX_ANCHOR_FILE_BYTES
+import dev.sluide.editors.markdown.editing.readMarkdownText
 import dev.sluide.editors.markdown.walk
 import org.commonmark.node.Image
 import org.commonmark.node.Link
 import org.commonmark.node.LinkReferenceDefinition
 import org.commonmark.node.Node
-import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.charset.CodingErrorAction
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
-
-/** The largest Markdown file whose headings are read for an `other.md#anchor` link. */
-internal const val MAX_ANCHOR_FILE_BYTES = 1 shl 20
 
 private val MARKDOWN_EXTENSIONS = setOf("md", "markdown", "mdx")
 
@@ -179,29 +175,5 @@ internal class MarkdownLinkDiagnostics(
 
     /** The anchors of the Markdown file [path], none when it is too big, unreadable or no text. */
     private fun readAnchors(path: Path): Set<String>? =
-        // Only a regular file: opening a named pipe or a device that a link names would block for ever.
-        if (!Files.isRegularFile(path)) {
-            null
-        } else {
-            readRegularFile(path)
-        }
-
-    private fun readRegularFile(path: Path): Set<String>? =
-        try {
-            val bytes = Files.newInputStream(path).use { it.readNBytes(MAX_ANCHOR_FILE_BYTES + 1) }
-            if (bytes.size > MAX_ANCHOR_FILE_BYTES) {
-                null
-            } else {
-                val text =
-                    Charsets.UTF_8
-                        .newDecoder()
-                        .onMalformedInput(CodingErrorAction.REPORT)
-                        .onUnmappableCharacter(CodingErrorAction.REPORT)
-                        .decode(ByteBuffer.wrap(bytes))
-                        .toString()
-                anchorsOf(MarkdownRenderer.parse(text, frontMatter = true))
-            }
-        } catch (_: IOException) {
-            null
-        }
+        readMarkdownText(path)?.let { anchorsOf(MarkdownRenderer.parse(it, frontMatter = true)) }
 }

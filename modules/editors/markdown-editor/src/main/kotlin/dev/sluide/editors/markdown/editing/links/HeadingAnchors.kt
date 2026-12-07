@@ -4,6 +4,7 @@ import dev.sluide.editors.intelligence.SourceCompletion
 import dev.sluide.editors.markdown.MarkdownRenderer
 import dev.sluide.editors.markdown.MathInline
 import dev.sluide.editors.markdown.editing.isMarkdownSource
+import dev.sluide.editors.markdown.editing.readMarkdownText
 import org.commonmark.node.AbstractVisitor
 import org.commonmark.node.Code
 import org.commonmark.node.CustomNode
@@ -11,12 +12,7 @@ import org.commonmark.node.HardLineBreak
 import org.commonmark.node.Heading
 import org.commonmark.node.SoftLineBreak
 import org.commonmark.node.Text
-import java.io.IOException
-import java.nio.file.Files
 import java.nio.file.Path
-
-/** Longest Markdown file whose headings are read for `other.md#` completion: 1 MiB. */
-internal const val MAX_ANCHOR_FILE_BYTES = 1024 * 1024
 
 /** A heading of a Markdown file: the [id] of its preview anchor, its [level] and plain [text]. */
 internal class HeadingAnchor(
@@ -27,20 +23,14 @@ internal class HeadingAnchor(
 
 /** The headings of [markdown] with the ids the preview's `HeadingAnchorExtension` gives them, duplicates suffixed. */
 internal fun headingAnchors(markdown: String): List<HeadingAnchor> =
-    MarkdownRenderer.headingIds(markdown).map { (heading, id) -> HeadingAnchor(id, heading.level, plainText(heading)) }
+    MarkdownRenderer.headingIds(MarkdownRenderer.parse(markdown, frontMatter = true)).map { (heading, id) ->
+        HeadingAnchor(id, heading.level, plainText(heading))
+    }
 
-/** The headings of the Markdown file [file] (`.md`, `.markdown`, `.mdx`, at most 1 MiB); none for anything else. */
+/** The headings of the Markdown file [file] (`.md`, `.markdown`, `.mdx`; [readMarkdownText] says what is read); none for anything else. */
 internal fun anchorsOfFile(file: Path): List<HeadingAnchor> {
     if (!isMarkdownSource(file.fileName?.toString())) return emptyList()
-    val bytes =
-        try {
-            if (!Files.isRegularFile(file)) return emptyList()
-            Files.newInputStream(file).use { it.readNBytes(MAX_ANCHOR_FILE_BYTES + 1) }
-        } catch (_: IOException) {
-            return emptyList()
-        }
-    if (bytes.size > MAX_ANCHOR_FILE_BYTES) return emptyList()
-    return headingAnchors(String(bytes, Charsets.UTF_8))
+    return readMarkdownText(file)?.let(::headingAnchors).orEmpty()
 }
 
 /**

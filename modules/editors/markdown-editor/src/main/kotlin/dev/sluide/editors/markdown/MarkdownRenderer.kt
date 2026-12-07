@@ -14,9 +14,13 @@ import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.heading.anchor.HeadingAnchorExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.node.Block
+import org.commonmark.node.Code
+import org.commonmark.node.Document
 import org.commonmark.node.FencedCodeBlock
+import org.commonmark.node.Heading
 import org.commonmark.node.Node
 import org.commonmark.node.SourceSpan
+import org.commonmark.node.Text
 import org.commonmark.parser.IncludeSourceSpans
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.NodeRenderer
@@ -116,22 +120,47 @@ internal object MarkdownRenderer {
     }
 
     /**
-     * Every heading of [markdown] (parsed as a Markdown file, front matter allowed) with the id the preview gives it,
-     * in document order: the ids of [HeadingAnchorExtension], duplicates suffixed, for the link completion.
+     * Every heading of the parsed [document] with the id the preview gives it, in document order: the ids of
+     * [HeadingAnchorExtension], duplicates suffixed. The one rule for the link completion and the anchor check. Only
+     * a heading's texts and code make its id, so the headings are rendered as flat copies with just these: deeply
+     * nested input cannot overflow the renderer's recursion.
      */
-    internal fun headingIds(markdown: String): List<Pair<org.commonmark.node.Heading, String>> {
-        val found = mutableListOf<Pair<org.commonmark.node.Heading, String>>()
+    internal fun headingIds(document: Node): List<Pair<Heading, String>> {
+        val originals = mutableListOf<Heading>()
+        val flat = Document()
+        document.walk { node ->
+            if (node is Heading) {
+                originals += node
+                flat.appendChild(headingCopy(node))
+                Step.OVER
+            } else {
+                Step.INTO
+            }
+        }
+        val ids = mutableListOf<String>()
         // Registered after the extensions', so that the heading already has the id the extension gave it.
         HtmlRenderer
             .builder()
             .extensions(extensions)
             .attributeProviderFactory {
                 AttributeProvider { node, _, attributes ->
-                    if (node is org.commonmark.node.Heading) found += node to attributes["id"].orEmpty()
+                    if (node is Heading) ids += attributes.getValue("id")
                 }
             }.build()
-            .render(parse(markdown, frontMatter = true))
-        return found
+            .render(flat)
+        return originals.zip(ids)
+    }
+
+    private fun headingCopy(original: Heading): Heading {
+        val copy = Heading()
+        original.walk { child ->
+            when (child) {
+                is Text -> copy.appendChild(Text(child.literal))
+                is Code -> copy.appendChild(Code(child.literal))
+            }
+            Step.INTO
+        }
+        return copy
     }
 
     /**
