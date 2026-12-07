@@ -1,6 +1,5 @@
-package dev.sluide.fileexplorer.actions
+package dev.sluide.clipboardimages
 
-import dev.sluide.fileexplorer.ClipboardImage
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.io.ByteArrayInputStream

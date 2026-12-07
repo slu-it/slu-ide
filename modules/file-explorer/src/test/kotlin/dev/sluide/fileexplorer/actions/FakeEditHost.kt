@@ -1,9 +1,9 @@
 package dev.sluide.fileexplorer.actions
 
+import dev.sluide.clipboardimages.ClipboardImage
+import dev.sluide.clipboardimages.UnreadableClipboardImage
 import dev.sluide.fileexplorer.ClipboardFiles
-import dev.sluide.fileexplorer.ClipboardImage
 import dev.sluide.fileexplorer.ExplorerClipboard
-import dev.sluide.fileexplorer.UnreadableClipboardImage
 import dev.sluide.fileexplorer.tree.FileTreeItem
 import dev.sluide.fileexplorer.tree.TreeSearchFilter
 import dev.sluide.fileexplorer.tree.expandTo

@@ -1,5 +1,8 @@
 package dev.sluide.fileexplorer.actions
 
+import dev.sluide.clipboardimages.defaultImageName
+import dev.sluide.clipboardimages.pngBytes
+import dev.sluide.clipboardimages.withPngExtension
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.tree.FileTreeItem
 import java.io.IOException

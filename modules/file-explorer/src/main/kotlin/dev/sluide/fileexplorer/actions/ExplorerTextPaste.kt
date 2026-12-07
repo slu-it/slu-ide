@@ -1,5 +1,6 @@
 package dev.sluide.fileexplorer.actions
 
+import dev.sluide.clipboardimages.pastedBaseName
 import dev.sluide.fileexplorer.tree.FileTreeItem
 import java.io.OutputStream
 import java.nio.file.Path

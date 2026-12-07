@@ -307,7 +307,7 @@
     selected and opened. Cancel writes nothing.
   - An image on the clipboard (a screenshot, a copied image region) without files or text is pasted as a PNG file
     ([ADR 0167](../adr/0167-paste-clipboard-image-in-the-explorer.md), `actions/ExplorerImagePaste.kt`,
-    `actions/ClipboardImages.kt`): same keys, menu item ("Paste Image") and target folder. Files and text win: with files on
+    the module `clipboard-images`: `SystemClipboardImages`, `pngBytes`): same keys, menu item ("Paste Image") and target folder. Files and text win: with files on
     the clipboard (Finder puts an icon image beside copied files) the files are pasted. A "Paste Image" dialog asks for
     the name, prefilled `pasted-yyyy-MM-dd-HHmmss.png` in local time, checked like New File (a `/` path creates missing
     folders, a taken name is refused). `.png` is appended unless the name ends with it in any case, and the dialog says

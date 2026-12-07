@@ -1,21 +1,15 @@
 package dev.sluide.fileexplorer
 
+import dev.sluide.clipboardimages.ClipboardImage
+import dev.sluide.clipboardimages.SystemClipboardImages
+import dev.sluide.clipboardimages.UnreadableClipboardImage
 import javafx.beans.property.ReadOnlyIntegerProperty
 import javafx.beans.property.SimpleIntegerProperty
-import javafx.scene.image.PixelFormat
 import javafx.scene.input.Clipboard
 import javafx.scene.input.DataFormat
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
-import java.io.IOException
 import java.nio.file.Path
-
-/** A raw image from the clipboard: [argb] holds [width] x [height] non-premultiplied ARGB pixels, row by row. */
-internal class ClipboardImage(
-    val width: Int,
-    val height: Int,
-    val argb: IntArray,
-)
 
 /**
  * What a paste would take from the clipboard (ADR 0188): its [files]; else its [text], if not blank; else an image if
@@ -28,9 +22,6 @@ internal class PasteContent(
 ) {
     val pastesText: Boolean get() = text != null
 }
-
-/** The image on the clipboard could not be read; the message is meant for the user. */
-internal class UnreadableClipboardImage : IOException("The clipboard image could not be read.")
 
 /** The files and the image on a clipboard; used on the JavaFX thread. */
 internal interface ClipboardFiles {
@@ -64,22 +55,9 @@ internal object SystemClipboardFiles : ClipboardFiles {
 
     override fun text(): String? = Clipboard.getSystemClipboard().string
 
-    override fun hasImage(): Boolean = Clipboard.getSystemClipboard().hasImage()
+    override fun hasImage(): Boolean = SystemClipboardImages.hasImage()
 
-    override fun image(): ClipboardImage? {
-        val clipboard = Clipboard.getSystemClipboard()
-        if (!clipboard.hasImage()) return null
-        val image = clipboard.image
-        val width = image?.width?.toInt() ?: 0
-        val height = image?.height?.toInt() ?: 0
-        val reader = image?.pixelReader
-        if (image == null || image.isError || width <= 0 || height <= 0 || reader == null) {
-            throw UnreadableClipboardImage()
-        }
-        val argb = IntArray(width * height)
-        reader.getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), argb, 0, width)
-        return ClipboardImage(width, height, argb)
-    }
+    override fun image(): ClipboardImage? = SystemClipboardImages.image()
 
     override fun put(files: List<Path>) {
         Clipboard.getSystemClipboard().setContent(

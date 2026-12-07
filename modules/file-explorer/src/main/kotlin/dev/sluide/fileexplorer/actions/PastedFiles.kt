@@ -7,16 +7,8 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
-import java.time.Clock
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 private val log = System.getLogger("dev.sluide.fileexplorer.actions.PastedFiles")
-
-private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
-
-/** The name offered for pasted clipboard content, without extension: `pasted-` and the local time of [clock]. */
-internal fun pastedBaseName(clock: Clock): String = "pasted-${STAMP.format(LocalDateTime.now(clock))}"
 
 /** Creates the new file for writing, failing if it exists; the default of the pastes, which tests replace. */
 internal fun createNewFile(file: Path): OutputStream =

@@ -18,6 +18,9 @@ dependencies {
     // Deliberate module API dependency: the tree uses the explorer font from the settings, and ExplorerSettings stores
     // Compact Middle Folders with SettingsStore (ADR 0008, 0096).
     api(project(":modules:settings"))
+    // Deliberate module dependency: Paste Image reads the clipboard image and writes it as PNG, and the names of pasted
+    // files come from there (ADR 0167, 0188, 0206).
+    implementation(project(":modules:clipboard-images"))
     implementation(libs.spring.context)
     implementation(libs.ikonli.materialdesign2)
     // Deliberate module API dependency: the file-type icons and their colours are shared with the git log (ADR 0012,

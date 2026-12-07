@@ -1,7 +1,7 @@
 package dev.sluide.fileexplorer.actions
 
+import dev.sluide.clipboardimages.ClipboardImage
 import dev.sluide.fileexplorer.ClipboardFiles
-import dev.sluide.fileexplorer.ClipboardImage
 import dev.sluide.fileexplorer.ExplorerClipboard
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
