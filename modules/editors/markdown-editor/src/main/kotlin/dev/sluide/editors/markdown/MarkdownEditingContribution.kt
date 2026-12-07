@@ -4,9 +4,12 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.intelligence.CompletionSource
+import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.FormatSource
 import dev.sluide.editors.intelligence.IntelligenceContribution
 import dev.sluide.editors.intelligence.IntelligenceWindow
+import dev.sluide.editors.markdown.checks.MarkdownLinkDiagnostics
+import dev.sluide.editors.markdown.checks.WordCountExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingParts
 import dev.sluide.editors.markdown.editing.images.FxImageDialogs
@@ -31,7 +34,8 @@ import java.nio.file.Path
  * to the window's code editors as an extension ([MarkdownEditingExtension]) that applies to `.md`, `.markdown` and
  * `.mdx` files; the image chooser, the paste of a clipboard image and file drops ([ImageSupport]); Reformat, which
  * aligns the tables ([MarkdownTableFormatSource]); and the completion of link destinations
- * ([MarkdownLinkCompletionSource]). Added to the window's intelligence as a contribution (ADR 0145 amendment).
+ * ([MarkdownLinkCompletionSource]); the broken-link warnings ([MarkdownLinkDiagnostics]) and the word count status item
+ * ([WordCountExtension]). Added to the window's intelligence as a contribution (ADR 0145 amendment).
  */
 @Component
 @Scope("window")
@@ -41,14 +45,16 @@ class MarkdownEditingContribution(
 ) : IntelligenceContribution {
     /**
      * What [contribute] does, over the calls it makes of its window ([IntelligenceWindow.addEditorExtension], the code
-     * intelligence's `addFormatSource` and `addCompletionSource`, [IntelligenceWindow.projectFolder]), so that a test
-     * can record them: a window's code intelligence cannot be built outside its module. The handle ends the sources and
-     * the image threads; the extensions' handles end with each editor.
+     * intelligence's `addFormatSource`, `addCompletionSource` and `addDiagnosticsSource`,
+     * [IntelligenceWindow.projectFolder]), so that a test can record them: a window's code intelligence cannot be
+     * built outside its module. The handle ends the sources and the image threads; the extensions' handles end with
+     * each editor.
      */
     internal fun contribute(
         addEditorExtension: (CodeEditorExtension) -> Unit,
         addFormatSource: (appliesTo: (Path) -> Boolean, source: FormatSource) -> AutoCloseable,
         addCompletionSource: (appliesTo: (Path) -> Boolean, source: CompletionSource) -> AutoCloseable,
+        addDiagnosticsSource: (appliesTo: (Path) -> Boolean, name: String, source: DiagnosticsSource) -> AutoCloseable,
         projectFolder: () -> Path?,
     ): AutoCloseable {
         val scans = NamedThreads.single("markdown-image-scans")
@@ -63,13 +69,22 @@ class MarkdownEditingContribution(
             )
         addEditorExtension(MarkdownEditingExtension(markdownEditingParts(images)))
         addEditorExtension(ImageEditorExtension(images))
+        addEditorExtension(WordCountExtension())
         // Reformat File and Reformat Selection align the tables: context menu, Shortcut+Alt+L, Code menu (ADR 0198).
         val format = addFormatSource({ isMarkdownSource(it.toString()) }, MarkdownTableFormatSource)
         val completion =
             addCompletionSource({ isMarkdownSource(it.toString()) }, MarkdownLinkCompletionSource(projectFolder))
+        // The broken-link warnings (ADR 0206).
+        val diagnostics =
+            addDiagnosticsSource(
+                { isMarkdownSource(it.toString()) },
+                "Markdown",
+                MarkdownLinkDiagnostics(projectFolder),
+            )
         return AutoCloseable {
             format.close()
             completion.close()
+            diagnostics.close()
             scans.shutdown()
             saves.shutdown()
         }
@@ -80,6 +95,7 @@ class MarkdownEditingContribution(
             window.addEditorExtension,
             window.intelligence::addFormatSource,
             window.intelligence::addCompletionSource,
+            window.intelligence::addDiagnosticsSource,
             window.projectFolder,
         )
 }

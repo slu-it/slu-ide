@@ -182,6 +182,28 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   windows of other applications, so one of those over the editor does not stop the drag: a known limit.
 - Drops from the operating system stay out of scope: they would need the platform's drag and drop.
 
+## Checks and word count
+- **AST based:** `MarkdownLinkDiagnostics` and `WordCount` walk the commonmark tree of `MarkdownRenderer.parse` (with
+  inline source spans), so code, code spans, HTML and front matter are skipped by construction and no regex runs over
+  raw markup. The walk is iterative (`walk`), because quotes nested ten thousands deep must not overflow the stack.
+- **Destination span:** commonmark gives the span of the whole link, so the destination is found after the label's end
+  (the end of its last child) with a small scanner that follows CommonMark's rules (`<…>`, balanced parentheses,
+  escapes); a reference link has no `](` there and is skipped, its definition is checked instead.
+- **Slugs:** the heading ids come from the preview's own `HeadingAnchorExtension` rendering each heading, as a flat
+  copy with just its texts and code (all the id depends on), in document order, so duplicates agree with the preview.
+  HTML anchors are read with jsoup.
+- **Files:** `file:` URIs are absolute paths of the file system, a leading `/` is the project root (as on GitHub); both
+  are decisions of this round, the preview resolves `/x` as a file system path. Nothing is percent-decoded.
+  `other.md#anchor` reads that file wherever it lies (also outside the project, through an absolute `file:` URI or
+  `../..`), only if it is a regular file (a named pipe would block the check for ever), up to 1 MiB.
+- **Threads:** the diagnostics source runs where the intelligence runs sources (off the FX thread), the word count on a
+  named single thread, both read the text as a snapshot. The word count is debounced 300 ms with a `PauseTransition`
+  (a constructor parameter), drops a result for an older version of text or selection, and ends with the extension's
+  handle. Neither is a background task row: they are frequent reads the user did not start (`ui-conventions.md`).
+- **Known limit:** commonmark-java 0.30 places the source spans of inlines in a table cell one character early after
+  each `\|`. Both the link check (the destination is not found) and the word count (the link counts as an autolink)
+  miss a link after an escaped pipe in a cell. Decided not to work around it; `MarkdownLinkDiagnosticsTest` and
+  `WordCountTest` pin both outcomes, so a commonmark upgrade that fixes the spans shows up as a failing test.
 - Listed in [../index.md](../index.md).
 
 ## Images, paste and completion

@@ -177,10 +177,11 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
   hovering it lists the messages). When the server stops (a crash, Restart), its diagnostics and semantic colours go
   until the new server answers.
 - **Diagnostics sources** ([ADR 0196](../adr/0196-in-process-diagnostics-sources.md)): editors no server serves can
-  get diagnostics from a checker inside the app (JSON and YAML editors, the sources registered today:
-  [json-yaml-checks.md](json-yaml-checks.md)), shown the same way (underline, gutter icon, hover section such as
-  "JSON · duplicate-key"). It checks once when the file opens and again after each change, after 0.3 s, and 0.2 s per
-  MiB on files larger than 1.5 MiB; underlines next to an edit disappear until the next check.
+  get diagnostics from a checker inside the app (JSON and YAML editors, [json-yaml-checks.md](json-yaml-checks.md);
+  Markdown sources, broken local links and anchors, [markdown-editing.md](markdown-editing.md#checks)), shown the same
+  way (underline, gutter icon, hover section such as "JSON · duplicate-key"). It checks once when the file opens and
+  again after each change, after 0.3 s, and 0.2 s per MiB on files larger than 1.5 MiB; underlines next to an edit
+  disappear until the next check.
 - **Next / Previous Problem:** **F2** / **Shift+F2** (also Navigate → Next Problem / Previous Problem) move the caret
   to the start of the next / previous error or warning of the file, wrapping around, and open the hover there; several
   problems at one offset are one stop, information and hints are skipped. Without any, "No problems shown in this file"

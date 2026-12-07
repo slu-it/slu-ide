@@ -4,7 +4,10 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.intelligence.CompletionSource
+import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.FormatSource
+import dev.sluide.editors.markdown.checks.MarkdownLinkDiagnostics
+import dev.sluide.editors.markdown.checks.WordCountExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownKeys
 import dev.sluide.editors.markdown.editing.RecordingEditor
@@ -32,8 +35,8 @@ import kotlin.test.assertTrue
 
 /**
  * What [MarkdownEditingContribution] adds to its window: the editing extension with the tables' and the images' parts,
- * the image extension, and for Markdown files the tables' format source and the links' completion source, which end
- * with the contribution's handle. Needs a display: the extension builds the toolbar's buttons, which need the toolkit.
+ * the image extension, the word count extension, and for Markdown files the tables' format source, the links'
+ * completion source and the broken-link diagnostics source, which end with the contribution's handle. Needs a display: the extension builds the toolbar's buttons, which need the toolkit.
  * Nothing is shown.
  */
 @Tag("ui")
@@ -48,10 +51,11 @@ class MarkdownEditingContributionUiTest {
     lateinit var dir: Path
 
     @Test
-    fun `it adds the editing and image extensions and the tables' format and the links' completion source`() {
+    fun `it adds the extensions and the format, completion and diagnostics sources of Markdown files`() {
         val extensions = mutableListOf<CodeEditorExtension>()
         val formats = mutableListOf<Pair<(Path) -> Boolean, FormatSource>>()
         val completions = mutableListOf<Pair<(Path) -> Boolean, CompletionSource>>()
+        val diagnostics = mutableListOf<Triple<(Path) -> Boolean, String, DiagnosticsSource>>()
         val closed = mutableListOf<String>()
         val contribution =
             MarkdownEditingContribution(
@@ -70,11 +74,16 @@ class MarkdownEditingContributionUiTest {
                         completions += appliesTo to source
                         AutoCloseable { closed += "completion" }
                     },
+                    { appliesTo, name, source ->
+                        diagnostics += Triple(appliesTo, name, source)
+                        AutoCloseable { closed += "diagnostics" }
+                    },
                     { dir },
                 )
             }
 
         assertEquals(1, extensions.filterIsInstance<ImageEditorExtension>().size, "the image extension")
+        assertEquals(1, extensions.filterIsInstance<WordCountExtension>().size, "the word count extension")
         val editor =
             RecordingEditor().apply {
                 text = "| a | b |\n|-|-|"
@@ -106,11 +115,18 @@ class MarkdownEditingContributionUiTest {
         assertSame(MarkdownTableFormatSource, format)
         val (completionApplies, completion) = completions.single()
         assertIs<MarkdownLinkCompletionSource>(completion)
-        for (appliesTo in listOf(formatApplies, completionApplies)) {
+        val (diagnosticsApplies, diagnosticsName, diagnosticsSource) = diagnostics.single()
+        assertEquals("Markdown", diagnosticsName)
+        assertIs<MarkdownLinkDiagnostics>(diagnosticsSource)
+        for (appliesTo in listOf(formatApplies, completionApplies, diagnosticsApplies)) {
             listOf("/w/a.md", "/w/B.MARKDOWN", "/w/c.mdx").forEach { assertTrue(appliesTo(Path.of(it)), it) }
             listOf("/w/a.txt", "/w/md", "/").forEach { assertFalse(appliesTo(Path.of(it)), it) }
         }
         handle.close()
-        assertEquals(listOf("format", "completion"), closed, "the contribution's handle ends both sources")
+        assertEquals(
+            listOf("format", "completion", "diagnostics"),
+            closed,
+            "the contribution's handle ends the sources",
+        )
     }
 }

@@ -127,3 +127,46 @@ one undo step together with the caret move.
   cell looks wider than its neighbours in a terminal font. Rows with more cells than the header widen the table with
   empty header cells so that no text is lost (the preview drops those cells); shorter rows are padded. Only an escaped
   `\|` is no cell separator, as on GitHub: a pipe inside a code span separates cells.
+
+## Checks
+Broken links of `.md`, `.markdown` and `.mdx` sources are underlined as warnings (a diagnostics source named
+"Markdown", [ADR 0196](../adr/0196-in-process-diagnostics-sources.md); F2 / Shift+F2 visit them like other problems).
+The check works on the parsed document, so links in fenced and indented code, code spans, HTML and front matter are
+none. It looks at inline links `[…](…)`, images `![…](…)` and link reference definitions, not at autolinks
+(`<https://…>`, linkified URLs):
+- **Not checked:** `http:`, `https:`, `mailto:` and every other URI scheme (`[a-z][a-z0-9+.-]*:`, so a Windows drive
+  path too), scheme-relative `//host/x`, empty destinations, and remote links in general (nothing is fetched).
+- **Files:** a relative path is resolved against the Markdown file's folder, a path starting with `/` against the
+  project root (the folder while no project is open), a `file:` URI with an absolute path is a path of the file
+  system. A query `?…` is dropped and nothing is percent-decoded (the preview does not decode either;
+  `<my file.md>` is taken literally). A missing file or folder is "Link target not found: path" (for an image "Image not found: path"), the path
+  as written without query and fragment; the underline is the destination as written (inside `<…>` for that form).
+  Each path is looked up once per run, off the FX thread.
+- **Anchors:** `#anchor` must be a heading id of this document, made by the preview's `HeadingAnchorExtension` (the same
+  ids, `-1`/`-2` suffixes for duplicates), or an HTML `id` of any element or the `name` of an `<a>` in an HTML block or
+  inline HTML (read with jsoup; the `name` counts as on GitHub, but Thoreau's preview drops it); `#` and `#top` always
+  match. The match is exact and case-sensitive. Else "No heading #anchor in this file" on the `#anchor`. `other.md#anchor` (a `.md`, `.markdown` or `.mdx` file that exists) is checked
+  the same way in that file, read up to 1 MiB (a bigger, unreadable or non-UTF-8 file, a file that is not a regular one,
+  and other file types, are not checked). That file is read as saved, wherever it is (also outside the project), and the
+  link is checked again when this file changes, not when that one does; a link into the file itself uses the editor's
+  text, not the saved one.
+- **Known limit:** commonmark-java 0.30 puts the source spans of inlines in a table cell one character early after
+  each `\|`. A link after an escaped pipe in a cell is therefore not checked, and in the word count it is taken for
+  an autolink (its words are not counted). Not worked around; tests pin it.
+
+## Word count
+A status item below the source shows "1,234 words · 7 min", or "56 of 1,234 words" while text is selected ("1 word",
+"0 words" with no time). Digits are grouped by the default locale's integer format. The reading time is
+`ceil(words / 200)` minutes, "< 1 min" below 200 words. Counted debounced 300 ms after the last change of the text or
+the selection, on a named thread (`markdown-word-count`); a result for an older text is dropped, and the item and the
+job end with the editor's extension handle.
+- **Words** are counted over the commonmark text nodes: not fenced and indented code, code spans, front matter, HTML,
+  math, reference definitions, link destinations, autolinks (`<https://…>` and linkified `www.…` or URLs: links not written with a bracket) and image alt
+  texts.
+  Emphasis and link text continue a word (`**bold**ing` is one); table cells, blocks and code spans end it. Known limit:
+  a link after an escaped `\|` in a table cell is not counted (the commonmark span bug under Checks).
+- **A word** is a run of letters, digits and combining marks; between two letters or digits `'`, `’`, `-` (also U+2010,
+  U+2011) continue it (`don't`, `well-known`) and, between digits, `.` and `,` (`1,234.56`); `_` ends it. Each Han
+  ideograph is a word of its own; kana and Hangul count like other letters.
+- **The selection** is counted as a Markdown fragment of its own (so `**`, `#`, `>` and link destinations do not count);
+  the fragment has no front matter and, selected inside a code block, counts as prose.
