@@ -2,6 +2,9 @@ package dev.sluide.editors.markdown
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.intelligence.CompletionSource
+import dev.sluide.editors.intelligence.FormatSource
 import dev.sluide.editors.intelligence.IntelligenceContribution
 import dev.sluide.editors.intelligence.IntelligenceWindow
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
@@ -13,15 +16,21 @@ import dev.sluide.editors.markdown.editing.images.RememberedImageFolder
 import dev.sluide.editors.markdown.editing.images.TaskBackground
 import dev.sluide.editors.markdown.editing.isMarkdownSource
 import dev.sluide.editors.markdown.editing.links.MarkdownLinkCompletionSource
+import dev.sluide.editors.markdown.tables.ui.MarkdownTableFormatSource
+import dev.sluide.editors.markdown.tables.ui.MarkdownTableKeys
+import dev.sluide.editors.markdown.tables.ui.showInsertTablePopup
+import dev.sluide.editors.markdown.tables.ui.tableMenuItems
 import dev.sluide.projectdata.ProjectDataStore
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
+import java.nio.file.Path
 
 /**
  * The editing helpers of Markdown sources in one window (ADR 0206): the formatting toolbar, the Format menu, the keys,
- * the smart lists, links and the paste of a URL over a selection, added to the window's code editors as an extension
- * ([MarkdownEditingExtension]) that applies to `.md`, `.markdown` and `.mdx` files; the image chooser, the paste of a
- * clipboard image and file drops ([ImageSupport]); and the completion of link destinations
+ * the smart lists, links and the paste of a URL over a selection, the table keys, Insert Table and the Table menu, added
+ * to the window's code editors as an extension ([MarkdownEditingExtension]) that applies to `.md`, `.markdown` and
+ * `.mdx` files; the image chooser, the paste of a clipboard image and file drops ([ImageSupport]); Reformat, which
+ * aligns the tables ([MarkdownTableFormatSource]); and the completion of link destinations
  * ([MarkdownLinkCompletionSource]). Added to the window's intelligence as a contribution (ADR 0145 amendment).
  */
 @Component
@@ -30,32 +39,60 @@ class MarkdownEditingContribution(
     private val projectData: ProjectDataStore,
     private val backgroundTasks: BackgroundTasks,
 ) : IntelligenceContribution {
-    override fun contribute(window: IntelligenceWindow): AutoCloseable {
+    /**
+     * What [contribute] does, over the calls it makes of its window ([IntelligenceWindow.addEditorExtension], the code
+     * intelligence's `addFormatSource` and `addCompletionSource`, [IntelligenceWindow.projectFolder]), so that a test
+     * can record them: a window's code intelligence cannot be built outside its module. The handle ends the sources and
+     * the image threads; the extensions' handles end with each editor.
+     */
+    internal fun contribute(
+        addEditorExtension: (CodeEditorExtension) -> Unit,
+        addFormatSource: (appliesTo: (Path) -> Boolean, source: FormatSource) -> AutoCloseable,
+        addCompletionSource: (appliesTo: (Path) -> Boolean, source: CompletionSource) -> AutoCloseable,
+        projectFolder: () -> Path?,
+    ): AutoCloseable {
         val scans = NamedThreads.single("markdown-image-scans")
         val saves = NamedThreads.single("markdown-image-saves")
         val images =
             ImageSupport(
-                window.projectFolder,
+                projectFolder,
                 RememberedImageFolder(projectData),
                 FxImageDialogs(),
                 TaskBackground(backgroundTasks, scans),
                 saves = TaskBackground(backgroundTasks, saves),
             )
-        window.addEditorExtension(
-            MarkdownEditingExtension(
-                MarkdownEditingParts(insertImage = images::insertImage, insertItems = images::insertItems),
-            ),
-        )
-        window.addEditorExtension(ImageEditorExtension(images))
+        addEditorExtension(MarkdownEditingExtension(markdownEditingParts(images)))
+        addEditorExtension(ImageEditorExtension(images))
+        // Reformat File and Reformat Selection align the tables: context menu, Shortcut+Alt+L, Code menu (ADR 0198).
+        val format = addFormatSource({ isMarkdownSource(it.toString()) }, MarkdownTableFormatSource)
         val completion =
-            window.intelligence.addCompletionSource(
-                { isMarkdownSource(it.fileName?.toString()) },
-                MarkdownLinkCompletionSource(window.projectFolder),
-            )
+            addCompletionSource({ isMarkdownSource(it.toString()) }, MarkdownLinkCompletionSource(projectFolder))
         return AutoCloseable {
+            format.close()
             completion.close()
             scans.shutdown()
             saves.shutdown()
         }
     }
+
+    override fun contribute(window: IntelligenceWindow): AutoCloseable =
+        contribute(
+            window.addEditorExtension,
+            window.intelligence::addFormatSource,
+            window.intelligence::addCompletionSource,
+            window.projectFolder,
+        )
 }
+
+/**
+ * What the other packages add to the editing helpers (ADR 0206): the table keys, Insert Table and the Table menu, and
+ * with [images] the image chooser and the Insert items of images.
+ */
+internal fun markdownEditingParts(images: ImageSupport? = null): MarkdownEditingParts =
+    MarkdownEditingParts(
+        tableKeys = MarkdownTableKeys,
+        insertTable = ::showInsertTablePopup,
+        insertImage = images?.let { it::insertImage },
+        insertItems = images?.let { it::insertItems } ?: { emptyList() },
+        extraMenuItems = ::tableMenuItems,
+    )

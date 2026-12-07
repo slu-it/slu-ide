@@ -8,6 +8,7 @@ import dev.sluide.editors.core.press
 import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.markdown.TestFences
 import dev.sluide.editors.markdown.TestHighlighters
+import dev.sluide.editors.markdown.markdownEditingParts
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.sourceArea
@@ -28,7 +29,9 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.PickResult
 import javafx.scene.layout.HBox
 import javafx.scene.layout.StackPane
+import javafx.stage.Popup
 import javafx.stage.Stage
+import javafx.stage.Window
 import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -483,6 +486,60 @@ class MarkdownEditingUiTest {
 
         assertTrue(menu.items.single { it.text == "Paste" }.isDisable)
         robot.interact { menu.hide() }
+    }
+
+    @Test
+    fun `Tab in a table moves to the next cell and aligns the table, Shift+Tab goes back`(robot: FxRobot) {
+        val shown = show(robot, "| a | b |\n|-|-|\n| 1 | 2 |", markdownEditingParts())
+        robot.select(shown, 3)
+
+        robot.press(shown.area, KeyCode.TAB)
+
+        assertEquals("| a   | b   |\n| --- | --- |\n| 1   | 2   |", fx { shown.area.text })
+        assertEquals("b", fx { shown.area.selectedText })
+        robot.press(shown.area, KeyCode.TAB, shift = true)
+        assertEquals("a", fx { shown.area.selectedText })
+        robot.interact { shown.area.undo() }
+        assertEquals(
+            "| a | b |\n|-|-|\n| 1 | 2 |",
+            fx { shown.area.text },
+            "the move and the alignment are one undo step",
+        )
+    }
+
+    @Test
+    fun `Enter in a table adds a row below`(robot: FxRobot) {
+        val shown = show(robot, "| a | b |\n|-|-|\n| 1 | 2 |", markdownEditingParts())
+        robot.select(shown, 18)
+
+        robot.press(shown.area, KeyCode.ENTER)
+
+        assertEquals("| a   | b   |\n| --- | --- |\n| 1   | 2   |\n|     |     |", fx { shown.area.text })
+        assertEquals(44, fx { shown.area.caretPosition }, "in the new row's first cell")
+    }
+
+    @Test
+    fun `the Table submenu shows in a table and applies its actions`(robot: FxRobot) {
+        val shown = show(robot, "| a | b |\n|-|-|\n| 1 | 2 |\n\ntext", markdownEditingParts())
+        robot.select(shown, 0)
+
+        val menu = robot.requestMenu(shown)
+        val table = menu.items.filterIsInstance<Menu>().single { it.text == "Table" }
+        robot.interact { table.items.single { it.text == "Insert Column Right" }.fire() }
+
+        assertEquals("| a   |     | b   |\n| --- | --- | --- |\n| 1   |     | 2   |\n\ntext", fx { shown.area.text })
+        robot.interact { menu.hide() }
+    }
+
+    @Test
+    fun `the Table button opens the Insert Table popup`(robot: FxRobot) {
+        show(robot, "text", markdownEditingParts())
+
+        robot.interact { robot.button("markdown-table").fire() }
+
+        val popup = fx { Window.getWindows().filterIsInstance<Popup>().singleOrNull { it.isShowing } }
+        assertNotNull(popup?.scene?.lookup(".insert-table-grid"), "the popup shows its grid")
+        robot.interact { popup?.hide() }
     }
 
     @Test

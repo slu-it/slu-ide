@@ -3,6 +3,7 @@ package dev.sluide.ide
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.PasteHandler
+import dev.sluide.editors.core.press
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -11,21 +12,27 @@ import javafx.scene.control.MenuItem
 import javafx.scene.image.WritableImage
 import javafx.scene.input.Clipboard
 import javafx.scene.input.ClipboardContent
+import javafx.scene.input.KeyCode
 import javafx.stage.Stage
 import javafx.util.Subscription
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
+import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
  * The window's contributions include the Markdown editing helpers (`MarkdownEditingContribution`, ADR 0206): one of the
- * extensions they add extends a Markdown editor with the formatting toolbar. Needs a display.
+ * extensions they add extends a Markdown editor with the formatting toolbar, the table parts and the image parts, and
+ * the window's Reformat aligns a Markdown file's tables. Needs a display: the editor's key routing exists only in a
+ * shown window.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -121,7 +128,7 @@ class MainWindowMarkdownEditingUiTest : MainWindowUiFixture() {
                         .single { it.text == "Insert" }
                 }.get()
         assertEquals(
-            listOf("Image…", "Paste Image…"),
+            listOf("Image…", "Table…", "Paste Image…"),
             WaitForAsyncUtils
                 .asyncFx<List<String>> {
                     insert.items.map { it.text }
@@ -135,7 +142,27 @@ class MainWindowMarkdownEditingUiTest : MainWindowUiFixture() {
 
     @Test
     fun `a Markdown editor is extended with the formatting toolbar, other files are not`() {
-        assertTrue(markdownGroups("README.md").size == 4, "four groups for a Markdown file")
+        val groups = markdownGroups("README.md")
+        assertTrue(groups.size == 4, "four groups for a Markdown file")
+        val table = groups.flatMap { (it as Parent).childrenUnmodifiable }.single { it.id == "markdown-table" }
+        assertTrue(table.isManaged, "the Table button shows: the contribution passes the table parts")
         assertTrue(markdownGroups("notes.txt").isEmpty(), "none for a text file")
+    }
+
+    @Test
+    fun `Shortcut+Alt+L in a Markdown source aligns its tables`(robot: FxRobot) {
+        val raw = "# Notes\n\n| a | b |\n|-|-|\n| 1 | 2 |\n"
+        val file = project.resolve("notes.md").apply { writeText(raw) }
+        robot.interact {
+            projectService.open(project)
+            editorArea.open(file)
+        }
+        eventually(robot) { assertTrue(robot.lookup(".code-area").queryAllAs(CodeArea::class.java).size == 1) }
+        val area = robot.lookup(".code-area").queryAs(CodeArea::class.java)
+
+        robot.press(area, KeyCode.L, shortcut = true, alt = true)
+
+        eventually(robot) { assertTrue(area.text != raw, "the text is reformatted") }
+        assertEquals("# Notes\n\n| a   | b   |\n| --- | --- |\n| 1   | 2   |\n", area.text)
     }
 }
