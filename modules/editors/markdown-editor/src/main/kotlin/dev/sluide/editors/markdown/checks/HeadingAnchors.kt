@@ -1,5 +1,7 @@
 package dev.sluide.editors.markdown.checks
 
+import dev.sluide.editors.markdown.Step
+import dev.sluide.editors.markdown.walk
 import org.commonmark.ext.heading.anchor.HeadingAnchorExtension
 import org.commonmark.node.Code
 import org.commonmark.node.Document

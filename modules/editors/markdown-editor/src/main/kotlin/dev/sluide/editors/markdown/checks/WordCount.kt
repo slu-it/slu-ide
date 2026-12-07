@@ -4,6 +4,8 @@ import dev.sluide.editors.markdown.FrontMatterBlock
 import dev.sluide.editors.markdown.MarkdownRenderer
 import dev.sluide.editors.markdown.MathBlock
 import dev.sluide.editors.markdown.MathInline
+import dev.sluide.editors.markdown.Step
+import dev.sluide.editors.markdown.walk
 import javafx.scene.control.IndexRange
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.node.Code

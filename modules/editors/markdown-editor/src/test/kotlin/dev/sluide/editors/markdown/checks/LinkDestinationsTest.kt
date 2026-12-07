@@ -1,6 +1,8 @@
 package dev.sluide.editors.markdown.checks
 
 import dev.sluide.editors.markdown.MarkdownRenderer
+import dev.sluide.editors.markdown.Step
+import dev.sluide.editors.markdown.walk
 import org.commonmark.node.Image
 import org.commonmark.node.Link
 import org.commonmark.node.LinkReferenceDefinition

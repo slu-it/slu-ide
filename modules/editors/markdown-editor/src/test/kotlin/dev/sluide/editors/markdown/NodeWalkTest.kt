@@ -1,4 +1,4 @@
-package dev.sluide.editors.markdown.checks
+package dev.sluide.editors.markdown
 
 import org.commonmark.node.BlockQuote
 import org.commonmark.node.Document

@@ -4,6 +4,8 @@ import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.SourceDiagnostic
 import dev.sluide.editors.intelligence.SourceSeverity
 import dev.sluide.editors.markdown.MarkdownRenderer
+import dev.sluide.editors.markdown.Step
+import dev.sluide.editors.markdown.walk
 import org.commonmark.node.Image
 import org.commonmark.node.Link
 import org.commonmark.node.LinkReferenceDefinition
