@@ -19,6 +19,9 @@ dependencies {
     // Deliberate module API dependency: the Markdown preview is a Preview on the preview base (page frame, fences,
     // zoom, folds, exports), and CommonMarkRendering implements its MarkdownRendering SPI (ADR 0016, ADR 0203).
     api(project(":modules:editors:editor-preview"))
+    // Deliberate module API dependency: MarkdownEditingContribution is an IntelligenceContribution, which adds the
+    // Markdown editing actions to the window's code editors as an extension (ADR 0145, ADR 0206).
+    api(project(":modules:editors:editor-intelligence"))
     // Deliberate module dependency: image downloads of the preview and the export run on logged threads (ADRs 0060,
     // 0061).
     implementation(project(":modules:background-tasks"))
@@ -26,6 +29,9 @@ dependencies {
     // editing actions takes the IndentStyle (text-editing).
     implementation(project(":modules:text-editing"))
     implementation(libs.spring.context)
+    // The icons of the formatting buttons.
+    implementation(libs.ikonli.javafx)
+    implementation(libs.ikonli.materialdesign2)
     // Markdown preview: commonmark renders HTML, jsoup sanitises it (ADR 0016).
     implementation(libs.bundles.commonmark)
     implementation(libs.jsoup)

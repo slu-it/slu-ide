@@ -37,6 +37,7 @@ import dev.sluide.editors.jsonyaml.JsonYamlContribution
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
+import dev.sluide.editors.markdown.MarkdownEditingContribution
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.ui.EncryptedFileViewer
@@ -519,6 +520,7 @@ abstract class MainWindowUiFixture {
                     jsonYaml,
                     HttpCompletionContribution(),
                     JShellCompletionContribution(),
+                    MarkdownEditingContribution(),
                 ),
             ).also(codeIntelligences::add)
         return MainWindow(

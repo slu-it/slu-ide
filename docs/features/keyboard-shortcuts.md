@@ -84,6 +84,23 @@ delete just the selection, and they act only in editable views. The navigation k
 and in read-only code views. On other platforms RichTextFX's Shortcut+Left / Right (word) and Shortcut+Backspace /
 Delete (word delete) stay, and the macOS rows do not exist.
 
+## Markdown source
+The source of `.md`, `.markdown` and `.mdx` files, in Source and Split mode ([markdown-editing.md](markdown-editing.md),
+[ADR 0206](../adr/0206-markdown-editing-helpers.md)). Each key does nothing while the editor is read-only or locked.
+The Shortcut+Alt keys are not bound on Windows, where AltGr reaches JavaFX as Ctrl+Alt and they would take its
+characters; those actions stay in the toolbar and the menus.
+
+| Keys | Action |
+|---|---|
+| Shortcut+B / Shortcut+I | Bold / italic the selection or the word at the caret (Markdown has no symbol source, so Shortcut+B is not Go to Definition here) |
+| Shortcut+Shift+X / Shortcut+E | Strikethrough / inline code |
+| Shortcut+Alt+K | Link: `[selection](url)`, the URL taken from the clipboard when it holds one |
+| Shortcut+Alt+1 … 6 / Shortcut+Alt+0 | Heading level of the selected lines / paragraph |
+| Shortcut+Alt+T | Toggle the task checkbox of the selected lines |
+| Enter | In a list, task or quote line: continue it (on an empty item: end the list) |
+| Tab / Shift+Tab | In a list: indent / outdent the item or the selected items, renumbering; elsewhere as in the [code editor](#code-editor) |
+| Shortcut+V with a selection | Pastes a URL on the clipboard as a link over the selection (not when the selection is itself a URL) |
+
 ## Code intelligence
 In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (F1 and Escape of the
 hover, Alt+Enter, F2, Shift+F2), of files with in-process checks such as JSON and YAML

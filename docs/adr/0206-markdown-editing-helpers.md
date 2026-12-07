@@ -53,6 +53,35 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   it wants itself, with `applyEdits`.
 - **Editability:** `editableProperty`, `canApplyEdits` as it changes (the text area's `editable`, which the view sets
   from read-only and the locks); the default is a `ConstantValue` (ADR 0180).
+- **Text shown:** `textShownProperty`, whether the text area is in a scene (`false` in the preview-only mode of a preview
+  view or in a tab not shown); default a `ConstantValue(true)`. Items that edit the text hide with it.
+
+## Markdown editing actions
+- **Route:** `MarkdownEditingContribution` (a public `@Scope("window")` `IntelligenceContribution` in the root package of
+  `markdown-editor`, so `ide` finds it by component scan like `JsonYamlContribution`) adds `MarkdownEditingExtension` as
+  an editor extension. The extension attaches to files named `.md`, `.markdown` or `.mdx` (any case), not to confidential
+  content. `markdown-editor` depends on `editor-intelligence` through `api` for that.
+- **Layers:** the pure functions of the `editing` package return a `TextChange`; `MarkdownActions` reads text and
+  selection from an `EditingTarget` (an FX-free interface the extension implements over `ExtensibleCodeEditor`),
+  applies the change with `applyEdits(edits, selection)` (one undo step) and returns whether it handled its trigger.
+  `MarkdownToolbar`, `MarkdownMenus` and the key table of the extension only call the actions.
+- **Hooks for later parts:** `MarkdownEditingParts` carries `tableKeys`, `insertTable`, `insertImage`,
+  `insertItems` and `extraMenuItems`. The Image and Table buttons show only while their hook is set, and the Insert
+  submenu while a hook is set or `insertItems` gives entries; the table popup is anchored at the Table button, or at
+  the editor's text area when opened from the menu.
+- **Key dispatch:** one binding each for Enter, Tab and Shift+Tab. Order: the popups' `first` bindings, then the table
+  keys, then the lists (`continueList` only without a selection, `indentListItems`), then the editor's own input map; a
+  step that does not apply returns false. Shift+Enter is bound by nobody.
+- **Read-only:** the buttons and the Heading menu follow `editableProperty`; the context menu's submenus are disabled
+  with "(not editable)" in the label; every key and the paste handler return false, so the editor treats the key as
+  usual.
+- **Links:** the clipboard text is read through a seam, and used as the destination when it is a URL. A URL pasted
+  over a selection becomes a link through a `PasteHandler`; without a selection, with other text, or when the selected
+  text is itself a URL (the pasted one replaces it) the editor pastes.
+- **Windows:** AltGr reaches JavaFX as Ctrl+Alt, so the Shortcut+Alt keys (link, toggle task, headings) are not bound
+  there (`isBound`); the toolbar and the menus have the actions. The platform is a constructor seam.
+- **Toolbar:** each subgroup is an `HBox` with `markdown-editing.css` on it (the toolbar is another module's); the
+  buttons are icon-only, never take the focus and have tooltips with the key.
 
 ## Consequences
 - A feature can select after its edits, take Enter or Tab without stealing them from popups, paste non-text content and

@@ -35,6 +35,7 @@ import dev.sluide.editors.jsonyaml.JsonYamlContribution
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
+import dev.sluide.editors.markdown.MarkdownEditingContribution
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
@@ -330,6 +331,7 @@ class ProjectWindowsUiTest {
                     PipePuzzle::class.java,
                     CodeIntelligenceWiring::class.java,
                     JsonYamlContribution::class.java,
+                    MarkdownEditingContribution::class.java,
                     JdtlsLogContribution::class.java,
                     HttpCompletionContribution::class.java,
                     JShellCompletionContribution::class.java,

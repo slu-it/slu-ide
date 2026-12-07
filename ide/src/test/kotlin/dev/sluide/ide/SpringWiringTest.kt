@@ -49,6 +49,7 @@ import dev.sluide.editors.jsonyaml.JsonYamlContribution
 import dev.sluide.editors.jsonyaml.json.JsonFileViewer
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.yaml.YamlFileViewer
+import dev.sluide.editors.markdown.MarkdownEditingContribution
 import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.mermaid.MermaidFenceRenderer
 import dev.sluide.editors.notebook.NotebookFileViewer
@@ -331,6 +332,7 @@ class SpringWiringTest {
                         InstallPrompts::class.java,
                         CodeIntelligenceWiring::class.java,
                         JsonYamlContribution::class.java,
+                        MarkdownEditingContribution::class.java,
                         JdtlsLogContribution::class.java,
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
@@ -443,6 +445,7 @@ class SpringWiringTest {
                         PipePuzzle::class.java,
                         CodeIntelligenceWiring::class.java,
                         JsonYamlContribution::class.java,
+                        MarkdownEditingContribution::class.java,
                         JdtlsLogContribution::class.java,
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
