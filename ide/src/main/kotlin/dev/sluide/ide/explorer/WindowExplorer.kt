@@ -2,6 +2,7 @@ package dev.sluide.ide.explorer
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.area.EditorArea
+import dev.sluide.editors.area.shownViews
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.ide.isMac
@@ -41,6 +42,15 @@ internal class WindowExplorer(
     private val backgroundTasks: BackgroundTasks,
     private val editorArea: EditorArea,
 ) {
+    init {
+        // Dragging entries onto the shown editors (ADR 0206): only this window's explorer, no other windows.
+        fileExplorer.dragOutside =
+            ExplorerEditorDrop(
+                { editorArea.shownViews().map(::ViewSurface) },
+                { x, y -> coveredByOtherWindow(fileExplorer.scene?.window, x, y) },
+            )
+    }
+
     /** The column; made by [attach]. */
     lateinit var panel: ExplorerPanel
         private set
