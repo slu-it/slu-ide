@@ -178,7 +178,7 @@ internal class CaretPopup<T>(
         fun bind(
             code: KeyCode,
             action: () -> Boolean,
-        ) = editor.addKeyBinding(KeyCodeCombination(code)) { isShowing && action() }
+        ) = editor.addKeyBinding(KeyCodeCombination(code), first = true) { isShowing && action() }
 
         fun moving(change: () -> Unit): () -> Boolean =
             {

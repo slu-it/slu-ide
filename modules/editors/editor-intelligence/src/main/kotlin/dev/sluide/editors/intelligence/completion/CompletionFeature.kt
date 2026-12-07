@@ -59,7 +59,7 @@ internal class CompletionFeature(
                 editor.onTextChange(model::textChanged),
                 AutoCloseable { caret.unsubscribe() },
                 editor.addKeyBinding(KeyCodeCombination(KeyCode.SPACE, KeyCombination.CONTROL_DOWN)) { model.invoke() },
-                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE)) {
+                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE), first = true) {
                     model.escape()
                     false
                 },

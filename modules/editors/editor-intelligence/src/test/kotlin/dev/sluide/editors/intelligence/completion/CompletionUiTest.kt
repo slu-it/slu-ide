@@ -1,5 +1,6 @@
 package dev.sluide.editors.intelligence.completion
 
+import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.editors.intelligence.CompletionSource
@@ -15,6 +16,7 @@ import javafx.collections.FXCollections
 import javafx.scene.control.Label
 import javafx.scene.control.ListView
 import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
 import javafx.scene.layout.StackPane
 import javafx.scene.text.Text
 import javafx.stage.Stage
@@ -75,6 +77,7 @@ internal class CompletionUiTest : EditorUiFixture() {
         resolves: Boolean = false,
         file: String = "a.py",
         source: CompletionSource? = null,
+        before: List<CodeEditorExtension> = emptyList(),
     ): ExtensibleCodeEditor {
         val spec = PySpec()
         servers = FakeLanguageServers(listOf(spec), dir, dispatch = Platform::runLater) { FeatureServer(resolves) }
@@ -86,7 +89,7 @@ internal class CompletionUiTest : EditorUiFixture() {
                 }
             }
         if (source != null) fx { intelligence.addCompletionSource({ true }, source) }
-        val editor = open(robot, dir.resolve(file), text, listOf(intelligence))
+        val editor = open(robot, dir.resolve(file), text, before + intelligence)
         val area = area()
         robot.interact {
             area.requestFocus()
@@ -133,7 +136,16 @@ internal class CompletionUiTest : EditorUiFixture() {
     fun `Escape before the first answer ends it, so the answer opens nothing and the focus stays in the editor`(
         robot: FxRobot,
     ) {
-        setUp(robot, "import os\nos")
+        // An Escape binding that attaches before the completion and takes the key does not keep it from the completion.
+        var otherEscapes = 0
+        val other =
+            CodeEditorExtension { editor ->
+                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE)) {
+                    otherEscapes++
+                    true
+                }
+            }
+        setUp(robot, "import os\nos", before = listOf(other))
         typeText(robot, ".")
         awaitTrue("asked") { server.completions.size == 1 }
         assertEquals(emptyList(), popups("caret-popup"), "nothing shows before the answer")
@@ -145,6 +157,7 @@ internal class CompletionUiTest : EditorUiFixture() {
         robot.interact {}
         assertEquals(emptyList(), popups("caret-popup"), "the answer after Escape opens nothing")
         assertTrue(fx { area().isFocused })
+        assertEquals(1, otherEscapes, "the completion only notes Escape")
     }
 
     @Test

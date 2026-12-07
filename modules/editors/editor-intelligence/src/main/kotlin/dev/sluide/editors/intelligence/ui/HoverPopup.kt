@@ -124,7 +124,7 @@ internal class HoverFeature(
                 editor.addEventFilter(MouseEvent.MOUSE_PRESSED) { model.dismiss() }.asCloseable(),
                 editor.addEventFilter(ScrollEvent.SCROLL) { model.dismiss() }.asCloseable(),
                 editor.onTextChange { model.dismiss() },
-                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE)) {
+                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE), first = true) {
                     if (model.isShowing) {
                         model.dismiss()
                         true

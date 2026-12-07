@@ -1,5 +1,6 @@
 package dev.sluide.editors.intelligence.ui
 
+import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.intelligence.CodeIntelligence
@@ -13,6 +14,7 @@ import javafx.application.Platform
 import javafx.collections.FXCollections
 import javafx.scene.control.Label
 import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
 import javafx.scene.text.Text
 import javafx.scene.text.TextFlow
 import javafx.stage.Stage
@@ -59,7 +61,10 @@ internal class HoverPopupUiTest : EditorUiFixture() {
     }
 
     /** A Python editor whose hover shows "doc <offset>" for every character. */
-    private fun setUp(robot: FxRobot): ExtensibleCodeEditor {
+    private fun setUp(
+        robot: FxRobot,
+        before: List<CodeEditorExtension> = emptyList(),
+    ): ExtensibleCodeEditor {
         val spec = PySpec()
         servers = FakeLanguageServers(listOf(spec), dir, dispatch = Platform::runLater)
         val provider =
@@ -75,7 +80,7 @@ internal class HoverPopupUiTest : EditorUiFixture() {
                     listOf(HoverFeature(restDelay = 50.milliseconds), provider)
                 }
             }
-        return open(robot, dir.resolve("a.py"), "import os\n", listOf(intelligence))
+        return open(robot, dir.resolve("a.py"), "import os\n", before + intelligence)
     }
 
     private fun shownText(): String? =
@@ -144,13 +149,26 @@ internal class HoverPopupUiTest : EditorUiFixture() {
     }
 
     @Test
-    fun `F1 shows the hover at the caret at once`(robot: FxRobot) {
-        val editor = setUp(robot)
+    fun `F1 shows the hover at the caret at once, and Escape hides it before an earlier Escape binding`(
+        robot: FxRobot,
+    ) {
+        var otherEscapes = 0
+        val other =
+            CodeEditorExtension { editor ->
+                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE)) {
+                    otherEscapes++
+                    true
+                }
+            }
+        val editor = setUp(robot, listOf(other))
         robot.interact { editor.moveCaret(7) }
         press(robot, KeyCode.F1)
         assertEquals("doc 7", shownText())
 
         press(robot, KeyCode.ESCAPE)
         assertEquals(emptyList(), popups("hover-popup"))
+        assertEquals(0, otherEscapes, "the hover took Escape")
+        press(robot, KeyCode.ESCAPE)
+        assertEquals(1, otherEscapes, "hidden, the hover gives Escape on")
     }
 }

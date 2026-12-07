@@ -12,6 +12,7 @@ import javafx.scene.control.Label
 import javafx.scene.control.ListView
 import javafx.scene.control.ScrollBar
 import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
 import javafx.scene.layout.StackPane
 import javafx.scene.text.Text
 import javafx.stage.Screen
@@ -145,6 +146,48 @@ internal class CaretPopupUiTest : EditorUiFixture() {
 
         press(robot, KeyCode.ENTER)
         assertTrue(fx { editor.text }.length > 14, "hidden, the popup gave Enter back to the editor")
+    }
+
+    @Test
+    fun `the popup's keys come before a key binding added before it showed`(robot: FxRobot) {
+        setUp(robot)
+        var listEnters = 0
+        robot.interact {
+            editor.addKeyBinding(KeyCodeCombination(KeyCode.ENTER)) {
+                listEnters++
+                true
+            }
+        }
+        showPopup(robot)
+
+        press(robot, KeyCode.ENTER)
+        assertEquals(listOf("path"), chosen, "the popup took Enter")
+        assertEquals(0, listEnters)
+
+        press(robot, KeyCode.ENTER)
+        assertEquals(1, listEnters, "hidden, the popup gave Enter back")
+    }
+
+    @Test
+    fun `a hidden popup lets go of its keys, so a first binding added meanwhile comes before them when it shows again`(
+        robot: FxRobot,
+    ) {
+        setUp(robot)
+        showPopup(robot)
+        robot.interact { popup.hide() }
+        var otherEscapes = 0
+        robot.interact {
+            editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE), first = true) {
+                otherEscapes++
+                true
+            }
+        }
+        showPopup(robot)
+
+        press(robot, KeyCode.ESCAPE)
+
+        assertEquals(1, otherEscapes, "added before the popup's keys of this showing")
+        assertTrue(fx { popup.isShowing })
     }
 
     @Test
