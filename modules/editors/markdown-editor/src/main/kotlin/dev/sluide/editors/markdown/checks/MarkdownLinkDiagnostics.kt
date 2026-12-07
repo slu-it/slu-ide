@@ -6,6 +6,7 @@ import dev.sluide.editors.intelligence.SourceSeverity
 import dev.sluide.editors.markdown.MarkdownRenderer
 import dev.sluide.editors.markdown.Step
 import dev.sluide.editors.markdown.editing.MAX_ANCHOR_FILE_BYTES
+import dev.sluide.editors.markdown.editing.isMarkdownSource
 import dev.sluide.editors.markdown.editing.readMarkdownText
 import dev.sluide.editors.markdown.walk
 import org.commonmark.node.Image
@@ -15,8 +16,6 @@ import org.commonmark.node.Node
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
-
-private val MARKDOWN_EXTENSIONS = setOf("md", "markdown", "mdx")
 
 /**
  * The broken-link warnings of Markdown files (ADR 0206): every inline link, image and link reference definition of the
@@ -121,7 +120,7 @@ internal class MarkdownLinkDiagnostics(
                 return
             }
             val fragment = target.fragment
-            if (fragment.isNullOrEmpty() || !isMarkdownFile(path)) return
+            if (fragment.isNullOrEmpty() || !isMarkdownSource(path.fileName?.toString())) return
             val anchors = if (path == file) ownAnchors else anchorsOfFile.getOrPut(path) { readAnchors(path) }
             if (anchors != null && !hasAnchor(anchors, fragment)) {
                 val where = if (path == file) "this file" else target.written
@@ -155,12 +154,6 @@ internal class MarkdownLinkDiagnostics(
             found += SourceDiagnostic(start, end, SourceSeverity.WARNING, message, code)
         }
     }
-
-    private fun isMarkdownFile(path: Path) =
-        path.fileName
-            ?.toString()
-            ?.substringAfterLast('.', "")
-            ?.lowercase() in MARKDOWN_EXTENSIONS
 
     /** Where the `#anchor` starts in the written destination [raw]; its start when it has no `#` itself. */
     private fun fragmentStart(

@@ -84,9 +84,8 @@ Inside a link or image destination (`](`) completion lists, triggered by typing 
   `-1` suffixes for duplicates.
 - **Where:** the last `](` before the caret on its line, not yet closed (no whitespace or `)` in a plain destination, no
   `>` in a `<` one, no backslash, no scheme such as `http:`), and neither inside an inline code span nor inside fenced
-  code. Reference definitions and destinations across lines are not completed. Known limit: fences inside quotes or list
-  items and indented code are not recognised (the rule looks at the line and the fences above it, indented by at most
-  three spaces), so the completion may also open there.
+  code. Fences behind quote or list markers count. Reference definitions and destinations across lines are not
+  completed. Indented code is not recognised, so the completion may open there.
 - Names with `%`, `#` or `?` are offered with those characters escaped as above, and the typed escapes are understood.
 
 ## Tables

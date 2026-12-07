@@ -6,6 +6,9 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.nio.file.Path
 
+/** A URI scheme at the start of a destination (`http:`, `mailto:`, `file:`). */
+internal val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
+
 private val URL_PREFIXES = listOf("http://", "https://", "mailto:")
 
 /**

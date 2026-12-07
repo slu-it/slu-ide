@@ -1,5 +1,6 @@
 package dev.sluide.editors.markdown.checks
 
+import dev.sluide.editors.markdown.editing.SCHEME
 import dev.sluide.editors.markdown.editing.decodedLinkPath
 import org.commonmark.node.Node
 
@@ -139,8 +140,6 @@ internal sealed interface LinkTo {
         val fragment: String?,
     ) : LinkTo
 }
-
-private val SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")
 
 /**
  * Sorts [destination] (as the parser decoded it): empty, `//…` and every scheme but `file:` are [LinkTo.Unchecked], a

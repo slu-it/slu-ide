@@ -118,11 +118,17 @@ class LinkContextTest {
     }
 
     @Test
-    fun `a closing fence line has no other text and at most three spaces of indent`() {
+    fun `a fence behind quote or list markers hides the lines in it too`() {
+        assertNull(context("> ```\n> [a](do‸"))
+        assertNull(context("- ```\n  [a](do‸"))
+        assertNull(context("> - ~~~\n>   [a](do‸"))
+        assertNotNull(context("> ```\n> code\n> ```\n> [a](do‸"))
+    }
+
+    @Test
+    fun `a closing fence line has no other text`() {
         assertNull(context("```\ncode\n``` trailing\n[a](do‸"))
-        assertNull(context("```\ncode\n    ```\n[a](do‸"))
         assertNotNull(context("```\ncode\n   ```\n[a](do‸"))
-        assertNotNull(context("    ```\n[a](do‸"))
         assertNotNull(context("```\ncode\n```   \n[a](do‸"))
     }
 

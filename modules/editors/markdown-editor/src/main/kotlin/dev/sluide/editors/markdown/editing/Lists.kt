@@ -4,49 +4,8 @@ import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.textediting.IndentStyle
 import javafx.scene.control.IndexRange
 
-private val FENCE = Regex("^(`{3,}|~{3,})(.*)$")
-
 /** The tab width of the line analysis in [continueList], which gets no [IndentStyle]. */
 private const val TAB_WIDTH = 4
-
-/**
- * The lines of fenced code blocks: [inside] are the lines after an opening fence up to and including the closing one,
- * [opener] the opening fence lines. Inside lines are no structure (their text is code); an opening fence is a line of
- * text at its own width, which cannot be a lazy continuation.
- */
-private class Fences(
-    val inside: BooleanArray,
-    val opener: BooleanArray,
-) {
-    fun contains(index: Int): Boolean = inside[index] || opener[index]
-}
-
-/**
- * A simple scan by line from the document start: a line that is, behind its indent, quote and list markers, only a run
- * of at least three backticks or tildes opens a fence (a backtick fence's info string has no backtick); a run of the
- * same character at least as long and nothing else closes it.
- */
-private fun fencedLines(strs: List<String>): Fences {
-    val inside = BooleanArray(strs.size)
-    val opener = BooleanArray(strs.size)
-    var open: String? = null
-    for ((i, line) in strs.withIndex()) {
-        val current = open
-        if (current != null) inside[i] = true
-        val match = FENCE.matchEntire(line.substring(parseLine(line).contentStart)) ?: continue
-        val run = match.groupValues[1]
-        val info = match.groupValues[2]
-        if (current == null) {
-            if (run[0] == '~' || '`' !in info) {
-                open = run
-                opener[i] = true
-            }
-        } else if (run[0] == current[0] && run.length >= current.length && info.isBlank()) {
-            open = null
-        }
-    }
-    return Fences(inside, opener)
-}
 
 /**
  * Enter in a list item or quote line (ADR 0206); null when the editor's own Enter should run: the line is no list

@@ -1,5 +1,8 @@
 package dev.sluide.editors.markdown.editing.links
 
+import dev.sluide.editors.markdown.editing.SCHEME
+import dev.sluide.editors.markdown.editing.fencedLines
+
 /**
  * Where the caret is inside a link destination: [path] is the typed destination up to `#` (without a leading `<`),
  * [fragment] the text after `#` or null, [bracketed] whether it starts with `<`, and [anchor] the offset of the part
@@ -12,9 +15,6 @@ internal class LinkContext(
     val anchor: Int,
 )
 
-private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
-private val FENCE_OPEN = Regex("^ {0,3}(`{3,}|~{3,})(.*)$")
-
 /**
  * The link destination the caret is in, by this rule over the text (`\n` line breaks):
  * - on the caret's line, the last `](` before the caret opens the destination; what follows up to the caret is the
@@ -22,9 +22,9 @@ private val FENCE_OPEN = Regex("^ {0,3}(`{3,}|~{3,})(.*)$")
  * - it must not be closed yet: a plain destination has no whitespace, `)` or `<`, one starting with `<` has no `>`;
  *   neither has a backslash, and a plain one with a scheme (`http:`, `mailto:`) is no path;
  * - the `](` must not lie inside an inline code span of the line (a backtick run closed by a run of the same length;
- *   an unmatched run is plain text) nor inside fenced code (a line of three or more backticks or tildes after at most
- *   three spaces, up to a line of the same character, at least as long, and nothing else; a backtick fence's opening
- *   line has no backtick behind its marker).
+ *   an unmatched run is plain text) nor inside fenced code (`fencedLines`: a line of three or more backticks or
+ *   tildes, also behind quote and list markers, up to a line of the same character, at least as long, and nothing
+ *   else; a backtick fence's opening line has no backtick behind its marker).
  * Reference definitions (`[x]: dest`) and destinations across lines are not completed.
  */
 internal fun linkContext(
@@ -47,7 +47,11 @@ internal fun linkContext(
             body.any { it.isWhitespace() || it == ')' || it == '<' }
         }
     if (closed || '\\' in body || (!bracketed && SCHEME.containsMatchIn(body))) return null
-    if (codeSpans(line).any { open in it } || inFencedCode(text.substring(0, lineStart))) return null
+    if (codeSpans(line).any { open in it } ||
+        fencedLines(text.split('\n')).inside[text.substring(0, lineStart).count { it == '\n' }]
+    ) {
+        return null
+    }
     val bodyStart = lineStart + open + 2 + (if (bracketed) 1 else 0)
     val hash = body.indexOf('#')
     return if (hash >= 0) {
@@ -98,31 +102,4 @@ private fun runLength(
     var end = start
     while (end < line.length && line[end] == line[start]) end++
     return end - start
-}
-
-/** Whether the end of [before] (the lines above the caret's line, with their trailing line break) is inside a fence. */
-private fun inFencedCode(before: String): Boolean {
-    var fence: String? = null
-    for (line in before.split('\n')) {
-        val open = fence
-        if (open == null) {
-            val match = FENCE_OPEN.matchEntire(line) ?: continue
-            val marker = match.groupValues[1]
-            if (marker[0] == '`' && '`' in match.groupValues[2]) continue
-            fence = marker
-        } else if (closesFence(line, open)) {
-            fence = null
-        }
-    }
-    return fence != null
-}
-
-private fun closesFence(
-    line: String,
-    open: String,
-): Boolean {
-    val trimmed = line.trimStart(' ')
-    if (line.length - trimmed.length > 3) return false
-    val run = trimmed.takeWhile { it == open[0] }
-    return run.length >= open.length && trimmed.substring(run.length).isBlank()
 }
