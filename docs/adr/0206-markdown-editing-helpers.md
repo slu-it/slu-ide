@@ -68,7 +68,7 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
 - **Hooks for later parts:** `MarkdownEditingParts` carries `tableKeys`, `insertTable`, `insertImage`,
   `insertItems` and `extraMenuItems`. The Image and Table buttons show only while their hook is set, and the Insert
   submenu while a hook is set or `insertItems` gives entries; the table popup is anchored at the Table button, or at
-  the editor's text area when opened from the menu.
+  the editor's text area when opened from the menu (then it opens at the caret).
 - **Key dispatch:** one binding each for Enter, Tab and Shift+Tab. Order: the popups' `first` bindings, then the table
   keys, then the lists (`continueList` only without a selection, `indentListItems`), then the editor's own input map; a
   step that does not apply returns false. Shift+Enter is bound by nobody.
@@ -84,6 +84,56 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   controls in a Markdown view's toolbar. The groups show only while the text shows (`textShownProperty`).
 - **Toolbar:** each subgroup is an `HBox` with `markdown-editing.css` on it (the toolbar is another module's); the
   buttons are icon-only, never take the focus and have tooltips with the key.
+
+## Tables
+- **Recognition:** a table is a commonmark `TableBlock` of the preview's own parse (`MarkdownRenderer.parse` with front
+  matter); its source spans give each line and where its content starts. So the editor aligns exactly what the preview
+  shows as a table: fenced and indented code, HTML blocks, headings and under-indented list lines never are, and a table
+  in a quote or a list item keeps every line's prefix (`> `, indentation, a list marker) as written. Rejected: a line
+  scanner of our own, which would disagree with the preview at the edges (a pipe line in a list continuation, a table
+  interrupted by a heading).
+- **Alignment only on request:** Tab, Shift+Tab, Enter, the Table menu's actions and Reformat align the table, each as
+  one `applyEdits` step together with the caret move; typing never moves text (live alignment while typing is out of
+  scope in this round).
+- **Width rule:** East Asian wide and fullwidth characters and emoji count as 2 columns, combining marks as 0, every
+  other code point as 1. A sequence joined by zero-width joiners counts as the sum of its parts (a known limit: no
+  grapheme clustering). Columns are at least 3 wide (`---`).
+- **Ragged rows** with more cells than the header widen the table with empty header cells, so that no text is lost
+  (the preview drops them); shorter rows are padded. **Separators:** only `\|` is no cell separator; a pipe in a code
+  span separates, as commonmark-java and GitHub do.
+- **Keys** (`MarkdownTableKeys`, the `TableKeys` of the extension, before the lists): the caret is the selection's
+  end, where `applyEdits` leaves it after Tab selected a cell; a selection counts only while it lies inside one table,
+  so that Tab over lines reaching out of a table indents them as the editor does. Enter at the very start of the
+  header line returns null: the editor's Enter pushes the table down, the only way to write above a table at the
+  document's start; Shift+Enter (the editor's plain new line) is the way out of a table.
+- **Table menu** (`tableMenu`, an FX-free model of ids, labels and enabled states with the change per action, and
+  `tableMenuItems`, the menu built from it): shown only while the caret is in a table; what the table functions refuse
+  is disabled with the reason in the label (Delete Row on the header or the delimiter row, Delete Column on the only
+  column), and the submenu as a whole while the editor cannot be edited, as the Format submenu. Format Table, Align
+  Column and Sort by Column keep the caret at its place in its cell's text (`keepingPlaceInCell`: the offset from the
+  start of the trimmed cell text, clamped to it; 0 in the delimiter row), as moving it is not their point; the table
+  functions themselves put it at the cell's start.
+- **Reformat:** `MarkdownTableFormatSource` (REFORMAT only), registered by the contribution for `.md`, `.markdown` and
+  `.mdx`; its handle is the contribution's. It answers the whole text and lets the editor shrink the edit
+  ([ADR 0198](0198-format-sources.md)); a caret in an aligned table keeps its place in its cell's text, as Format
+  Table keeps it, elsewhere it moves with the text. The contribution's `contribute(window)` forwards to an internal
+  overload over what it uses of the window (the editor extensions, the format and completion sources, the project
+  folder), so that a module test records them (a window's `CodeIntelligence` cannot be built outside
+  editor-intelligence); one handle ends both sources and the image threads.
+- **Insert Table popup** (`InsertTablePopup`): a plain `Popup` with a 10 × 10 grid of squares, the size label
+  ("3 × 2", columns × body rows, starting there) and a hint. It takes the focus like the rename field
+  ([ADR 0149](0149-rename-file-structure-go-to-symbol.md)): JavaFX gives the owner window's keys to the popup's focus
+  owner, the grid, first, and the content consumes every key, so none reaches the editor. Arrows and the pointer pick
+  the size (`TableSize`, FX-free), Enter or a click inserts `newTable` at the caret, Escape, a press outside (auto-hide)
+  and the window moving, minimizing or losing the focus close it; on every close the text area is asked for the focus.
+  Below the Table button, or at the caret when opened from the menu (anchored at the text area; inside the area's
+  top left corner when the caret has no bounds on screen); above when there is no room below. Not opened while the
+  editor cannot be edited. Rejected: a `CaretPopup` or `EditorPopupWindow`, which strip focus traversal and leave the
+  keys to the editor's bindings, where an arrow would also move the caret. Its
+  stylesheet (`insert-table.css`, on the popup's content) uses looked-up colours only: a fill a little brighter than
+  the panes (`derive(-fx-background, 8%)`, so that it stands out from the text in dark, as the caret popups do), the
+  picked squares the accent. Its paint test sets theme.css's dark tints on the popup's root, as the tests' scenes have
+  no theme.css.
 
 ## Consequences
 - A feature can select after its edits, take Enter or Tab without stealing them from popups, paste non-text content and

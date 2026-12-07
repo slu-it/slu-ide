@@ -245,7 +245,8 @@ Schema support of JSON and YAML editors registers them, [json-yaml-schemas.md](j
   at once, for a change the text does not show (another schema chosen, a download finished).
 
 ## Reformat, Minify and Sort Keys
-The JSON and YAML sources: [json-yaml-format.md](json-yaml-format.md).
+The JSON and YAML sources: [json-yaml-format.md](json-yaml-format.md); Markdown's Reformat aligns its tables
+([markdown-editing.md](markdown-editing.md#tables)).
 - **Format sources** ([ADR 0198](../adr/0198-format-sources.md)): editors no server serves can get Reformat, Minify and
   Sort Keys from a `FormatSource` inside the app (`CodeIntelligence.addFormatSource`; the first registered that
   applies). The context menu has one item per action the source offers, after the other features' items: **Reformat

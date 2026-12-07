@@ -10,14 +10,16 @@ locked (Read Aloud) the buttons are disabled, the menus say "(not editable)" and
 Items of the preview toolbar, after the table of contents toggle and before Read Aloud's controls, shown in Source and
 Split mode and hidden in Preview mode, as groups that wrap together in a narrow view: **Bold, Italic, Strikethrough,
 Code** | **Heading** (a drop-down: Heading 1 to 6, Paragraph) | **Bullet List, Numbered List, Task List, Quote** |
-**Link**, **Image**. The Table button joins the last group once that helper exists; until then it is hidden. The buttons are icon-only, never take the focus (a click leaves it in the text) and have
-tooltips that name the key.
+**Link**, **Image**, **Table** (opens the Insert Table popup, see [Tables](#tables)). The buttons are icon-only, never
+take the focus (a click leaves it in the text) and have tooltips that name the key.
 
 ## Context menu
 After the editor's own items: **Format** with Bold, Italic, Strikethrough, Inline Code, Link, Heading (1 to 6,
 Paragraph), Bullet List, Numbered List, Task List, Toggle Task, Quote, Code Block and Horizontal Rule; the keys are
-shown next to the items. An **Insert** submenu appears only when it has entries: **Image…**, and **Paste Image…** while
-the clipboard holds an image (it takes the image even when text is on the clipboard too).
+shown next to the items. An **Insert** submenu appears only when it has entries: **Image…**, **Table…** (the Insert
+Table popup at the caret), and **Paste Image…** while the clipboard holds an image (it takes the image even when text
+is on the clipboard too). While the caret is in a table a **Table** submenu follows (see [Tables](#tables)). Reformat
+File / Reformat Selection come with the format items of the code intelligence.
 
 ## Keys
 The keys are in [keyboard-shortcuts.md](keyboard-shortcuts.md#markdown-source). On Windows the Shortcut+Alt keys (link,
@@ -86,3 +88,42 @@ Inside a link or image destination (`](`) completion lists, triggered by typing 
   items and indented code are not recognised (the rule looks at the line and the fences above it, indented by at most
   three spaces), so the completion may also open there.
 - Names with `%`, `#` or `?` are offered with those characters escaped as above, and the typed escapes are understood.
+
+## Tables
+GitHub-flavoured tables, recognised as the preview recognises them (commonmark's tables, so fenced and indented code,
+HTML blocks and under-indented list lines are never tables). Tables in quotes and list items keep their `> ` and
+indentation. Typing never moves text: a table is aligned only by the keys, the Table menu and Reformat below, each as
+one undo step together with the caret move.
+- **Keys:** Tab selects the next cell's text (Tab in the last cell adds a row), Shift+Tab the previous one's, Enter adds
+  a row below and moves into it. With a selection they act at its end (where Tab leaves the caret after selecting a
+  cell), but only while the selection lies inside one table; a selection that reaches out of a table, and a caret
+  outside one, leave the keys to the lists and the editor. Enter at the very start of the header line is the editor's:
+  it pushes the table down (a way to write above a table at the top of the file). Shift+Enter is the editor's plain new
+  line everywhere, the way out of a table. An open completion takes Tab and Enter first. Keys in
+  [keyboard-shortcuts.md](keyboard-shortcuts.md#markdown-source).
+- **Table submenu** of the context menu, only while the caret is in a table: Insert Row Above, Insert Row Below,
+  Insert Column Left, Insert Column Right, Delete Row, Delete Column, Align Column (Left, Center, Right), Sort by Column
+  (Ascending, Descending; the header stays on top, numbers before text, empty cells last) and Format Table. Delete Row
+  is disabled on the header and the delimiter row ("Delete Row (header)"), Delete Column on a table of one column
+  ("Delete Column (only column)"); while the editor cannot be edited the submenu is "Table (not editable)". Format
+  Table, Align Column and Sort by Column keep the caret at its place in its cell's text (moving it is not their point;
+  in the delimiter row it goes into the header cell); the others move it into the row or column they made or to the
+  one now at the place of a deleted one.
+- **Insert Table popup** (the toolbar's Table button, below it; Insert → Table…, at the caret, or inside the text
+  area's top left corner when the caret is out of view; a fill a little brighter than the panes): a grid of 10 × 10
+  squares with the size picked, "3 × 2" (columns × body rows, the header row comes on top), which it starts with. It
+  takes the focus: the arrow keys change the size (Right/Left the columns, Down/Up the rows, 1 to 10), the pointer
+  picks the size up to the square it is on; Enter or a click inserts the table, Escape, a press outside, or the window
+  moving, minimizing or losing the focus close it without. Either way the editor gets the focus back. The table has
+  `Column N` headers, the first selected; it takes a blank caret line's place, else goes below the caret's line (below
+  the table when the caret is in one), with blank lines around it. It does not open while the editor cannot be edited.
+- **Reformat File / Reformat Selection** (Shortcut+Alt+L, the Code menu, the context menu) align every table of the
+  file, or those the selection touches; text outside tables is kept. A caret in an aligned table keeps its place in
+  its cell's text (clamped to the text: in the padding it goes to the nearer end), elsewhere it moves with the text;
+  "Already formatted" when nothing changes. Markdown offers neither Minify nor Sort Keys.
+- **Alignment:** each column as wide as its widest cell (at least 3), the delimiter row's colons kept, cells padded by
+  their column's alignment. Widths count East Asian wide and fullwidth characters and emoji as 2 columns and combining
+  marks as 0; a known limit: an emoji sequence joined by zero-width joiners counts as the sum of its parts, so such a
+  cell looks wider than its neighbours in a terminal font. Rows with more cells than the header widen the table with
+  empty header cells so that no text is lost (the preview drops those cells); shorter rows are padded. Only an escaped
+  `\|` is no cell separator, as on GitHub: a pipe inside a code span separates cells.
