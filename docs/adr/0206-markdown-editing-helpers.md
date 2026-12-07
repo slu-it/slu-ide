@@ -108,3 +108,45 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   source takes the focus.
 
 - Listed in [../index.md](../index.md).
+
+## Images, paste and completion
+Added with the image, paste and link completion package; code in `markdown-editor`, packages `editing.images` and
+`editing.links`.
+- **Seams:** `ImageSupport` is built per window by `MarkdownEditingContribution` over four seams, so that tests never show a
+  dialog or touch the system clipboard (ADR 0084): `ImageDialogs` (the paste dialog, the file chooser, the error alert;
+  the real ones are `FxImageDialogs`), `ImageClipboard`, `Background` (a `BackgroundTasks` task on a `NamedThreads`
+  executor, result on the FX thread, ADR 0060, 0061) and the chooser (`showSourceChooser`). A second small extension
+  (`ImageEditorExtension`) adds the paste and drop handlers, because the editing extension's parts have no paste hook;
+  Insert Image and Paste Image… come through `insertImage` and `insertItems`. Results of work still running when the
+  editor's handle closes, or arriving while the editor cannot be edited, are dropped, except a saved image, which is
+  announced with its path.
+- **Storage:** the last folder of a pasted image is `markdownEditing.imageFolder` in the project's data, relative to the
+  project with `/` (one top-level field per module, ADR 0090). A stored value that leaves the project or is no text is
+  ignored; a folder outside the project is not remembered.
+- **Scan limits:** names only, no file contents; no symbolic links (a link could lead out of the project or loop);
+  dot folders and build output are skipped because they hold thousands of generated images; 10,000 files bound the
+  memory and the chooser's filtering. Sorted by distance from the Markdown file, because the images of a document are
+  usually near it.
+- **Paste rule:** the image is taken only when the clipboard has no text, so that copying from an application that
+  offers both still pastes the text; Insert ▸ Paste Image… overrides. The name is validated in the dialog (plain file
+  name, taken names refused) and the write uses `CREATE_NEW`, so the safety rule of never overwriting holds against races
+  too (`docs/safety.md`, "Files").
+- **Drop links:** `linkText`'s path form; folders get a trailing `/` through a small wrapper (`linkText` stays file-only),
+  images are recognised by extension, several files go one per line.
+- **Completion context:** decided over the line text (see `linkContext`): the last `](` before the caret, a destination
+  not yet closed, outside inline code spans and fenced code. Items filter by the fixed part of the typed name as the
+  popup requires; names that need the `<…>` form are offered only inside it.
+- **Slug source:** the anchors come from `MarkdownRenderer.headingIds`, which renders with the preview's own extension
+  list and reads the id each heading gets, so duplicates and special characters match the preview exactly; the test
+  compares with the real renderer's output.
+- **Scan first, then the chooser:** Insert Image… scans before it opens the chooser, which differs from showing the
+  popup at once and filling it: `showSourceChooser` takes a fixed list, so the rows and the "First 10,000 images" note
+  must be known first. A second Insert Image… while a scan for that editor runs does nothing, and the walk ends when the
+  scan is cancelled or the editor closes. A project folder that is itself a symbolic link is walked at its real path
+  (the walk does not follow links, not even its start) and the hits are mapped back under the folder as given.
+- **Names the preview cannot resolve as written:** the preview resolves a link or image destination through a URI: a `#`
+  or `?` starts a fragment or query that is dropped, `%` starts an escape, and a lone `%` does not parse. So for every
+  file (chooser, Browse…, pasted images, drops, completion) `linkText` writes `%25`, `%23` and `%3F`, which the URI
+  decodes for links and images alike (`LinkEncodingTest` renders both); the paste dialog accepts such names.
+- **Saves apart:** pasted images are written on their own executor, so that a scan never delays a paste; a saved image
+  whose editor closed or became read-only meanwhile is announced with its path instead of inserted.

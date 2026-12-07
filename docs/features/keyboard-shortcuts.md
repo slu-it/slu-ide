@@ -100,6 +100,8 @@ characters; those actions stay in the toolbar and the menus.
 | Enter | In a list, task or quote line: continue it (on an empty item: end the list) |
 | Tab / Shift+Tab | In a list: indent / outdent the item or the selected items, renumbering; elsewhere as in the [code editor](#code-editor) |
 | Shortcut+V with a selection | Pastes a URL on the clipboard as a link over the selection (not when the selection is itself a URL) |
+| Shortcut+V with an image and no text | Opens the Paste Image dialog (name and folder), then inserts `![name](path)` |
+| `(`, `/`, `#` inside a link destination | Open the completion of paths and heading anchors (Enter and Tab take an item, as in other completion popups) |
 
 ## Code intelligence
 In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (F1 and Escape of the

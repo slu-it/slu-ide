@@ -520,7 +520,7 @@ abstract class MainWindowUiFixture {
                     jsonYaml,
                     HttpCompletionContribution(),
                     JShellCompletionContribution(),
-                    MarkdownEditingContribution(),
+                    MarkdownEditingContribution(projectData, tasks),
                 ),
             ).also(codeIntelligences::add)
         return MainWindow(
