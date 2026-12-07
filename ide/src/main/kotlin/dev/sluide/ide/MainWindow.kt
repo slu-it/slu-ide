@@ -470,10 +470,9 @@ class MainWindow(
         )
         // A saved build file marks its build's task list stale (ADR 0085).
         editorArea.onFileSaved = gradleSession::fileSaved
-        // Code editors show the colors of style, markup and script files as swatches and open them in Coloring (ADR
-        // 0108, ADR 0109), open a selection in Codecs (ADR 0112), show it as a barcode (ADR 0174) and open a selection
-        // or a whole file in Converting (ADR 0115); they wrap long lines by one switch for all editors of all windows
-        // (ADR 0130); Python files get code intelligence from the window's language servers (ADR 0145).
+        // Code editors: color swatches (ADR 0108, 0109), Codecs (ADR 0112), barcodes (ADR 0174), Converting (ADR 0115),
+        // one soft wrap switch for all editors (ADR 0130), code intelligence from the window's language servers (ADR
+        // 0145); Read Aloud last, so its controls follow the other toolbar items, Markdown's included (ADR 0206).
         codeIntelligence.register(editorArea.windowServices)
         editorArea.windowServices.register(
             CodeEditorExtensions::class.java,
@@ -488,7 +487,6 @@ class MainWindow(
                 add(tools.askClaude.editorExtension)
                 add(libraryCode)
                 codeIntelligence.contributedExtensions.forEach { add(it) }
-                // Last: its in-place controls (Markdown, plain text) come after the extensions' toolbar items before it.
                 add(readAloud.editorExtension)
             },
         )
