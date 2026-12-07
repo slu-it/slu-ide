@@ -41,7 +41,7 @@ internal class WordCountExtension(
 /**
  * The status item of one editor: a label with the words of the editor's text, or "N of M words" while text is
  * selected. The text and selection are read on the FX thread when the [debounce] after the last change is over; the
- * words are counted by [executor] (a task at a time: it keeps the count of the last text), and the label is set back
+ * words are counted by [executor], and the label is set back
  * on the FX thread, unless the text or selection changed meanwhile (the change counts again) or the status was closed.
  * Counted at once at the start. Closing removes the item, the pending count and the listeners. FX thread, except the
  * counting.
@@ -66,10 +66,6 @@ private class WordCountStatus(
     /** One more with every change of the text or selection; a result is shown only for the latest. */
     private var version = 0
 
-    /** The words of [countedText], kept for the next count of the same text (a changed selection). Executor only. */
-    private var countedText: String? = null
-    private var countedWords = 0
-
     private val textChanges = editor.onTextChanged(::changed)
     private val selectionChanges = editor.selectionProperty.subscribe { _ -> changed() }
 
@@ -79,7 +75,6 @@ private class WordCountStatus(
     }
 
     private fun changed() {
-        if (closed) return
         version++
         pause.playFromStart()
     }
@@ -90,20 +85,12 @@ private class WordCountStatus(
         val text = editor.text
         val selection = editor.selection
         executor.execute {
-            val words = wordsOf(text)
+            val words = WordCount.words(text)
             val selected = WordCount.selectedWords(text, selection)
             Platform.runLater {
                 if (!closed && mine == version) label.text = WordCount.label(words, selected, format())
             }
         }
-    }
-
-    private fun wordsOf(text: String): Int {
-        if (text != countedText) {
-            countedWords = WordCount.words(text)
-            countedText = text
-        }
-        return countedWords
     }
 
     override fun close() {

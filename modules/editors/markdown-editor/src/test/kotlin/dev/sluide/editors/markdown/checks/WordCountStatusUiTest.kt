@@ -3,6 +3,7 @@ package dev.sluide.editors.markdown.checks
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.markdown.MarkdownFileViewer
 import dev.sluide.editors.markdown.TestFences
@@ -10,6 +11,7 @@ import dev.sluide.editors.markdown.TestHighlighters
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.sourceArea
 import javafx.scene.Scene
+import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
@@ -83,6 +85,7 @@ class WordCountStatusUiTest {
 
     private class Shown(
         val area: CodeArea,
+        val editor: ExtensibleCodeEditor,
         val handle: AutoCloseable?,
     )
 
@@ -103,9 +106,11 @@ class WordCountStatusUiTest {
                 }.get()
         val extension = WordCountExtension(debounce, executor) { us }
         var handle: AutoCloseable? = null
+        var shownEditor: ExtensibleCodeEditor? = null
         val extensions =
             CodeEditorExtensions().apply {
                 add { editor: ExtensibleCodeEditor ->
+                    shownEditor = editor
                     handle = extension.extend(editor)
                     handle
                 }
@@ -115,7 +120,7 @@ class WordCountStatusUiTest {
             view.host = WordCountHost(extensions)
         }
         WaitForAsyncUtils.waitForFxEvents()
-        return Shown(view.sourceArea, handle)
+        return Shown(view.sourceArea, checkNotNull(shownEditor), handle)
     }
 
     private fun <T> onFx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
@@ -138,6 +143,10 @@ class WordCountStatusUiTest {
 
         robot.awaitLabel("3 words · < 1 min")
         assertTrue(onFx { assertNotNull(label(robot)).stylesheets.single().endsWith("word-count.css") })
+        assertTrue(
+            onFx { "word-count-status" in assertNotNull(label(robot)).styleClass },
+            "the class the stylesheet styles",
+        )
     }
 
     @Test
@@ -157,7 +166,9 @@ class WordCountStatusUiTest {
         val shown = show(robot, "one two three")
         robot.awaitLabel("3 words · < 1 min")
 
-        robot.interact { shown.area.insertText(13, " four five") }
+        // Applied by the editor's edit API with the selection kept, so that only the change of the text says it (a
+        // typed edit moves the caret, which the selection subscription reports as well).
+        robot.interact { shown.editor.applyEdits(listOf(OffsetEdit(13, 13, " four five")), IndexRange(0, 0)) }
 
         robot.awaitLabel("5 words · < 1 min")
     }
@@ -193,6 +204,7 @@ class WordCountStatusUiTest {
         WaitForAsyncUtils.waitForFxEvents()
         assertEquals("", onFx { kept.text }, "a result that arrives after the close is not shown")
         robot.interact { shown.area.insertText(0, "x ") }
+        robot.interact { shown.area.selectRange(0, 3) }
         // A negative check without a signal: nothing is submitted for the changes, though the debounce has long passed.
         WaitForAsyncUtils.sleep(600, TimeUnit.MILLISECONDS)
 
