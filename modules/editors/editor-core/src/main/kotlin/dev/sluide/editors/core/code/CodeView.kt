@@ -3,6 +3,7 @@ package dev.sluide.editors.core.code
 import dev.sluide.editors.core.DiskContent
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.core.FileDropTarget
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.GutterColumns
@@ -123,7 +124,14 @@ internal class CodeView(
     /** What features of the window see of the view and add to it (ADR 0108), from the first [host] that has them. */
     val extensible = ExtensibleCodeView(this, area, initialFile, additions, jumpScroll, highlighter == null)
     private val extensions = CodeViewExtensions(extensible, content.confidential) { extensible.attached() }
-    private val contextMenu = EditorContextMenu(area, extensible::contextMenuItems, listOf(softWrap.menuItem))
+    private val contextMenu =
+        EditorContextMenu(
+            area,
+            extensible::contextMenuItems,
+            listOf(softWrap.menuItem),
+            pasted = extensible::pastedByHandler,
+            canPasteWithoutText = extensible::canPasteWithoutText,
+        )
 
     /**
      * Shows the changes when a change marker is clicked; the first one with [extensions] extends the view, the first
@@ -298,6 +306,8 @@ internal class CodeView(
         additions.layers.addListener(listener)
 
     override val readOnlyMarked: ObservableBooleanValue get() = additions.locks.readOnlyMarked
+
+    override val fileDrop: FileDropTarget get() = extensible.fileDrop
 
     override val dirty: ObservableBooleanValue =
         Bindings.not(undoManager.atMarkedPositionProperty()).or(keptMine).or(encoding.converting)
@@ -511,6 +521,7 @@ internal class CodeView(
         encoding.saved()
         undoManager.forgetHistory()
         undoManager.mark()
+        extensible.wiped()
         changeMarkers.show(null)
     }
 
@@ -526,6 +537,7 @@ internal class CodeView(
         extensions.dispose()
         additions.dispose()
         contextMenu.dispose()
+        extensible.fileDrop.dragExit()
         longLineWrap.dispose()
         softWrap.dispose()
     }

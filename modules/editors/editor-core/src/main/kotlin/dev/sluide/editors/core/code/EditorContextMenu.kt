@@ -22,7 +22,8 @@ private val log = System.getLogger(EditorContextMenu::class.java.name)
  * The context menu of a code view's [area] (ADR 0108): Undo, Redo | Cut, Copy, Paste, Select All | the view's own
  * [viewItems] (Soft Wrap, ADR 0130), then after a separator the items that [contributed] (the extensions' providers)
  * give for the caret. Built anew each time it shows, with the items that cannot act disabled ([menuStates]); the
- * [area] is not editable while its view is read-only.
+ * [area] is not editable while its view is read-only. Paste first asks the extensions' paste handlers ([pasted]: whether
+ * one took it), and is enabled without text on the clipboard when one [can paste without it][canPasteWithoutText].
  *
  * RichTextFX shows it on a mouse request where the pointer is. A secondary press outside the selection first moves the
  * caret there; inside it keeps the selection. The Menu key and Shift+F10 ([MENU_KEYS]) show it at the caret, and so
@@ -34,12 +35,14 @@ internal class EditorContextMenu(
     private val contributed: () -> List<(EditorMenuTarget) -> List<MenuItem>>,
     viewItems: List<MenuItem> = emptyList(),
     private val clipboardHasText: () -> Boolean = { Clipboard.getSystemClipboard().hasString() },
+    private val pasted: () -> Boolean,
+    private val canPasteWithoutText: () -> Boolean,
 ) {
     private val undo = item("Undo", KeyCode.Z) { area.undo() }
     private val redo = item("Redo", KeyCode.Z, shift = true) { area.redo() }
     private val cut = item("Cut", KeyCode.X) { area.cut() }
     private val copy = item("Copy", KeyCode.C) { area.copy() }
-    private val paste = item("Paste", KeyCode.V) { area.paste() }
+    private val paste = item("Paste", KeyCode.V) { if (!pasted()) area.paste() }
     private val selectAll = item("Select All", KeyCode.A) { area.selectAll() }
     private val base =
         listOf(undo, redo, SeparatorMenuItem(), cut, copy, paste, selectAll) +
@@ -79,6 +82,7 @@ internal class EditorContextMenu(
                 editable = area.isEditable,
                 hasText = area.length > 0,
                 clipboardHasText = clipboardHasText(),
+                canPasteWithoutText = canPasteWithoutText(),
             )
         undo.isDisable = !states.undo
         redo.isDisable = !states.redo
@@ -189,7 +193,8 @@ internal data class MenuStates(
 
 /**
  * The [MenuStates] of a code editor's context menu. Undo, redo, cut and paste change the text, so they need it
- * [editable], as the area's keys do; copy needs a selection, cut too, paste text on the clipboard, select all text.
+ * [editable], as the area's keys do; copy needs a selection, cut too, paste text on the clipboard or a paste handler
+ * that [can paste without it][canPasteWithoutText], select all text.
  */
 internal fun menuStates(
     canUndo: Boolean,
@@ -198,11 +203,12 @@ internal fun menuStates(
     editable: Boolean,
     hasText: Boolean,
     clipboardHasText: Boolean,
+    canPasteWithoutText: Boolean,
 ) = MenuStates(
     undo = editable && canUndo,
     redo = editable && canRedo,
     cut = editable && hasSelection,
     copy = hasSelection,
-    paste = editable && clipboardHasText,
+    paste = editable && (clipboardHasText || canPasteWithoutText),
     selectAll = hasText,
 )

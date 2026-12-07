@@ -278,18 +278,51 @@ interface ExtensibleCodeEditor : GutterColumns {
 
     /**
      * Gives key presses matching [keys] to [action] before the editor's own key bindings and RichTextFX's, while the
-     * text area has the focus. [action] returns whether it handled the key: then the press is consumed, otherwise the
-     * editor handles it as usual (e.g. a completion popup takes Enter only while it shows). Bindings are event filters
-     * of the text area, asked in the order added together with those of [addEventFilter]; a binding skips a press that
-     * an earlier one consumed. A handled press also consumes the key typed that follows it, so that Alt+J or an Option
-     * chord on macOS types nothing. An [action] that throws is logged and counts as not handled. Use
-     * `KeyCombination.SHORTCUT_DOWN` for Ctrl/Cmd, `CONTROL_DOWN` for a literal Ctrl (Ctrl+Space). Closing the handle
-     * removes the binding.
+     * text area has the focus; as [addKeyBinding] with `first` false.
      */
     fun addKeyBinding(
         keys: KeyCombination,
         action: () -> Boolean,
     ): AutoCloseable = AutoCloseable {}
+
+    /**
+     * Gives key presses matching [keys] to [action] before the editor's own key bindings and RichTextFX's, while the
+     * text area has the focus. [action] returns whether it handled the key: then the press is consumed, otherwise the
+     * next binding and in the end the editor handle it as usual (e.g. a completion popup takes Enter only while it
+     * shows). The bindings added [first] are asked before all others, whenever they were added; within each group in
+     * the order added. A popup's keys are `first` (`CaretPopup`, the hover's Escape): a language extension's Enter or
+     * Tab (list continuation, table cells) must not take them from an open completion, and the order in which
+     * extensions attach is not defined.
+     *
+     * All bindings are one event filter of the text area, which comes before the filters of [addEventFilter] and skips
+     * a press that a filter of a parent consumed. A handled press also consumes the key typed that follows it, so that
+     * Alt+J or an Option chord on macOS types nothing. An [action] that throws is logged and counts as not handled. Use
+     * `KeyCombination.SHORTCUT_DOWN` for Ctrl/Cmd, `CONTROL_DOWN` for a literal Ctrl (Ctrl+Space). Closing the handle
+     * removes the binding. By default as [addKeyBinding] without [first].
+     */
+    fun addKeyBinding(
+        keys: KeyCombination,
+        first: Boolean,
+        action: () -> Boolean,
+    ): AutoCloseable = addKeyBinding(keys, action)
+
+    /**
+     * Asks [handler] on every paste the user starts (Shortcut+V, Shift+Insert, the Paste key, the context menu's Paste)
+     * while the editor is editable, before the editor's own paste: handlers in the order added until one handles it;
+     * when none does, the editor pastes the clipboard's text. The context menu's Paste is enabled when the clipboard
+     * holds text or a handler [can paste without it][PasteHandler.canPasteWithoutText]. Handlers read the clipboard
+     * themselves. A handler that throws is logged and counts as not handled. Closing the handle removes it.
+     */
+    fun addPasteHandler(handler: PasteHandler): AutoCloseable = AutoCloseable {}
+
+    /**
+     * Takes files dropped onto the text ([FileView.fileDrop]): [handler] gets them with the offset in [text] nearest
+     * the drop point and returns whether it took them (it edits the text itself, e.g. with [applyEdits]); handlers are
+     * asked in the order added until one does, and a taken drop focuses the editor. The view takes drops only while a
+     * handler is added and the editor is editable. A handler that throws is logged and counts as not taking them.
+     * Closing the handle removes it.
+     */
+    fun addFileDropHandler(handler: (files: List<Path>, offset: Int) -> Boolean): AutoCloseable = AutoCloseable {}
 
     /**
      * Applies [edits] (offsets in the current [text], not overlapping, in any order; inserts at the same offset appear
@@ -301,8 +334,23 @@ interface ExtensibleCodeEditor : GutterColumns {
      */
     fun applyEdits(edits: List<OffsetEdit>): Boolean = false
 
+    /**
+     * Applies [edits] as [applyEdits] does, as the same one undo step, then selects [selection] (offsets in the text
+     * after the edits; the anchor at its start, the caret at its end) and keeps the caret in view. Undoing the step
+     * restores the text and the selection before it. Returns `false` and changes nothing while the editor cannot be
+     * edited. Throws [IllegalArgumentException] for edits as [applyEdits] does, or a [selection] outside the text after
+     * them.
+     */
+    fun applyEdits(
+        edits: List<OffsetEdit>,
+        selection: IndexRange,
+    ): Boolean = false
+
     /** Whether [applyEdits] would change the text now: `false` while the editor is read-only or [lock]ed. */
     val canApplyEdits: Boolean get() = false
+
+    /** [canApplyEdits] as it changes: when the editor is [lock]ed or unlocked; by default [canApplyEdits], unchanging. */
+    val editableProperty: ObservableValue<Boolean> get() = ConstantValue(canApplyEdits)
 
     /**
      * How the editor indents: the style Tab and Enter use, from `.editorconfig`, else detected in the text as opened,
@@ -355,6 +403,15 @@ interface ExtensibleCodeEditor : GutterColumns {
          */
         const val MASKED = "masked"
     }
+}
+
+/** Pastes in a code editor instead of the editor itself ([ExtensibleCodeEditor.addPasteHandler]). FX thread. */
+interface PasteHandler {
+    /** Whether Paste should be offered although the clipboard holds no text, e.g. an image the handler can paste. */
+    fun canPasteWithoutText(): Boolean = false
+
+    /** Called before the editor's own paste; `true` if it handled the paste, so that the editor does not paste. */
+    fun paste(): Boolean
 }
 
 /**

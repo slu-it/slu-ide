@@ -127,6 +127,13 @@ interface CodeEditor :
      * changes nothing.
      */
     override fun wipe()
+
+    /**
+     * Where files dropped onto the text go ([ExtensibleCodeEditor.addFileDropHandler]): an embedding view returns it
+     * from its own [FileView.fileDrop] where the text shows. It takes drops only while a handler is added and the text
+     * is editable.
+     */
+    override val fileDrop: FileDropTarget
 }
 
 /** A read-only text with line numbers, highlighted like code views, e.g. the body of an HTTP response. */
@@ -436,4 +443,6 @@ private class CodeViewEditor(
     override fun previewMenuItems(offset: Int): List<MenuItem> = view.extensible.previewMenuItems(offset)
 
     override fun wipe() = view.wipe()
+
+    override val fileDrop: FileDropTarget get() = view.extensible.fileDrop
 }

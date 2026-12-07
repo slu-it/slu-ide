@@ -3,6 +3,7 @@ package dev.sluide.editors.core.code
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.PasteHandler
 import dev.sluide.editors.core.PythonSampleViewer
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.press
@@ -13,7 +14,9 @@ import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
+import javafx.scene.input.Clipboard
 import javafx.scene.input.ContextMenuEvent
+import javafx.scene.input.DataFormat
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
@@ -309,6 +312,54 @@ class EditorContextMenuUiTest {
         val items = view.menu.items
         assertEquals("Extension Item", items.last().text)
         assertIs<SeparatorMenuItem>(items[items.size - 2])
+    }
+
+    @Test
+    fun `the menu's Paste asks the paste handlers first and is offered without text when a handler can paste`(
+        robot: FxRobot,
+    ) {
+        var handles = true
+        var canPaste = false
+        var calls = 0
+        val extensions =
+            CodeEditorExtensions().apply {
+                add { editor ->
+                    editor.addPasteHandler(
+                        object : PasteHandler {
+                            override fun canPasteWithoutText() = canPaste
+
+                            override fun paste(): Boolean {
+                                calls++
+                                return handles
+                            }
+                        },
+                    )
+                }
+            }
+        val view = open(robot, text = "ab", host = host(extensions))
+        robot.interact {
+            Clipboard.getSystemClipboard().setContent(mapOf(DataFormat.PLAIN_TEXT to "X"))
+            view.area.moveTo(1)
+        }
+
+        fun paste() = view.menu.items.single { it.text == "Paste" }
+
+        requestMenu(view, robot)
+        robot.interact { paste().fire() }
+        assertEquals("ab", view.area.text, "handled: the editor does not paste")
+        assertEquals(1, calls)
+        handles = false
+        robot.interact { paste().fire() }
+        assertEquals("aXb", view.area.text, "not handled: the editor pastes")
+        robot.interact { view.menu.hide() }
+
+        robot.interact { Clipboard.getSystemClipboard().clear() }
+        requestMenu(view, robot)
+        assertTrue(paste().isDisable, "no text and no handler that can paste without it")
+        robot.interact { view.menu.hide() }
+        canPaste = true
+        requestMenu(view, robot)
+        assertFalse(paste().isDisable, "a handler can paste without text")
     }
 
     @Test

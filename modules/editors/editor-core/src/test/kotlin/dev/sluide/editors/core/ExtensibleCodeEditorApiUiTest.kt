@@ -11,6 +11,8 @@ import javafx.geometry.Bounds
 import javafx.scene.Cursor
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
+import javafx.scene.input.Clipboard
+import javafx.scene.input.DataFormat
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
@@ -24,6 +26,8 @@ import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -239,7 +243,7 @@ class ExtensibleCodeEditorApiUiTest {
         robot.interact { assertTrue(editor.applyEdits(listOf(OffsetEdit(4, 7, "2"), OffsetEdit(0, 3, "ONE!")))) }
 
         assertEquals("ONE! 2 three\n", view.area.text)
-        assertEquals(7, view.area.caretPosition, "still before three")
+        assertEquals(7 to 7, view.area.anchor to view.area.caretPosition, "still before three")
         robot.interact { view.area.undo() }
         assertEquals("one two three\n", view.area.text, "one undo step")
         robot.interact { view.area.redo() }
@@ -265,6 +269,87 @@ class ExtensibleCodeEditorApiUiTest {
         }
         assertEquals("x\ny\nzONE! 2 three\n", view.area.text, "a server's line breaks become \\n")
         assertEquals(18, view.area.caretPosition, "moved by the text as inserted, with \\n")
+    }
+
+    @Test
+    fun `a first key binding gets a press before a binding added earlier`(robot: FxRobot) {
+        val (view, editor) = plain(robot, "a")
+        val asked = mutableListOf<String>()
+        robot.interact {
+            editor.addKeyBinding(KeyCodeCombination(KeyCode.ENTER)) {
+                asked += "list"
+                true
+            }
+            editor.addKeyBinding(KeyCodeCombination(KeyCode.ENTER), first = true) {
+                asked += "popup"
+                true
+            }
+        }
+
+        robot.press(view.area, KeyCode.ENTER)
+
+        assertEquals(listOf("popup"), asked)
+        assertEquals("a", view.area.text)
+    }
+
+    @ParameterizedTest
+    @EnumSource(PasteKey::class)
+    fun `a paste handler is asked before the editor pastes, which pastes if none takes it, none asked when locked`(
+        key: PasteKey,
+        robot: FxRobot,
+    ) {
+        val (view, editor) = plain(robot, "ab")
+        var handles = true
+        var calls = 0
+        robot.interact {
+            Clipboard.getSystemClipboard().setContent(mapOf(DataFormat.PLAIN_TEXT to "X"))
+            view.area.moveTo(1)
+            editor.addPasteHandler(
+                object : PasteHandler {
+                    override fun paste(): Boolean = error("broken")
+                },
+            )
+            editor.addPasteHandler(
+                object : PasteHandler {
+                    override fun paste(): Boolean {
+                        calls++
+                        return handles
+                    }
+                },
+            )
+        }
+
+        val logged =
+            LogCapture("dev.sluide.editors.core.code.ExtensibleCodeView").use { log ->
+                robot.press(view.area, key.code, shortcut = key.shortcut, shift = key.shift)
+                log.lines.map { (_, message) -> message }
+            }
+        assertEquals("ab", view.area.text, "handled: the editor does not paste")
+        assertEquals(1, calls, "after the failing handler")
+        assertEquals(listOf("A paste handler of ${dir.resolve("notes.txt")} failed"), logged)
+        robot.press(view.area, KeyCode.ENTER)
+        assertEquals(1, calls, "not a paste key")
+        assertEquals("a\nb", view.area.text)
+        handles = false
+        robot.press(view.area, key.code, shortcut = key.shortcut, shift = key.shift)
+        assertEquals("a\nXb", view.area.text, "not handled: the editor pastes")
+        assertEquals(2, calls)
+
+        val lock = WaitForAsyncUtils.asyncFx<AutoCloseable> { editor.lock() }.get()
+        robot.press(view.area, key.code, shortcut = key.shortcut, shift = key.shift)
+        assertEquals(2, calls, "not asked while the editor is locked")
+        robot.interact { lock.close() }
+    }
+
+    /** The keys RichTextFX pastes on. */
+    enum class PasteKey(
+        val code: KeyCode,
+        val shortcut: Boolean = false,
+        val shift: Boolean = false,
+    ) {
+        SHORTCUT_V(KeyCode.V, shortcut = true),
+        SHIFT_INSERT(KeyCode.INSERT, shift = true),
+        PASTE(KeyCode.PASTE),
     }
 
     @Test
@@ -343,7 +428,8 @@ class ExtensibleCodeEditorApiUiTest {
 
         var calls = 0
         robot.interact {
-            editor.addEventFilter(KeyEvent.KEY_PRESSED) { if (it.code == KeyCode.ENTER) it.consume() }
+            // A parent's filter comes before the bindings, which are one filter of the area.
+            container.addEventFilter(KeyEvent.KEY_PRESSED) { if (it.code == KeyCode.ENTER) it.consume() }
             editor.addKeyBinding(KeyCodeCombination(KeyCode.ENTER)) {
                 calls++
                 true
@@ -351,9 +437,15 @@ class ExtensibleCodeEditorApiUiTest {
             editor.addKeyBinding(KeyCodeCombination(KeyCode.D, KeyCombination.SHORTCUT_DOWN)) { error("broken") }
         }
         robot.press(view.area, KeyCode.ENTER)
-        assertEquals(0, calls, "consumed by an earlier filter")
-        robot.press(view.area, KeyCode.D, shortcut = true)
+        assertEquals(0, calls, "consumed by a filter before")
+        val logged =
+            LogCapture("dev.sluide.editors.core.code.ExtensibleCodeView").use { log ->
+                robot.press(view.area, KeyCode.D, shortcut = true)
+                log.lines.map { (_, message) -> message }
+            }
         assertEquals("kj\nkj", view.area.text, "a failing action counts as not handled: the editor duplicates the line")
+        val keys = KeyCodeCombination(KeyCode.D, KeyCombination.SHORTCUT_DOWN).displayText
+        assertEquals(listOf("The key binding $keys of ${dir.resolve("notes.txt")} failed"), logged)
     }
 
     /** A mouse event at [screenX], [screenY] over [area], aimed at [target]. */

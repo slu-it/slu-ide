@@ -327,10 +327,16 @@ class CodeEditorExtensionsUiTest {
         val file = file("notes.txt", "x = 1\n")
         val view = shown(robot, DefaultTextFileViewer(), file)
         robot.interact { view.area.insertText(0, "y") }
+        val editable = mutableListOf<Boolean>()
+        robot.interact {
+            assertTrue(view.extensible.editableProperty.value)
+            view.extensible.editableProperty.addListener { _, _, now -> editable += now }
+        }
         val first = WaitForAsyncUtils.asyncFx<AutoCloseable> { view.extensible.lock() }.get()
         val second = WaitForAsyncUtils.asyncFx<AutoCloseable> { view.extensible.lock() }.get()
 
         assertFalse(view.area.isEditable)
+        assertFalse(view.extensible.editableProperty.value, "editableProperty follows the locks")
         assertFalse(view.canReplaceText)
         assertFalse(view.readOnly, "not shown read-only for its encoding")
         robot.interact {
@@ -356,6 +362,7 @@ class CodeEditorExtensionsUiTest {
         assertFalse(view.area.isEditable, "one lock is still held; closing twice is harmless")
         robot.interact { second.close() }
         assertTrue(view.area.isEditable)
+        assertEquals(listOf(false, true), editable, "told when locked and unlocked")
         assertTrue(view.canReplaceText)
 
         val extensions = CodeEditorExtensions().apply { add { editor -> editor.lock() } }
@@ -373,6 +380,7 @@ class CodeEditorExtensionsUiTest {
         robot.interact { readOnly.extensible.lock().close() }
         assertTrue(readOnly.readOnly)
         assertFalse(readOnly.area.isEditable, "closing the last lock keeps the read-only encoding")
+        assertFalse(readOnly.extensible.editableProperty.value)
     }
 
     @Test

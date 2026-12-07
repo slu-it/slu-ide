@@ -5,6 +5,7 @@ import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.GutterColumns
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.PasteHandler
 import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.TextChange
 import dev.sluide.editors.core.ViewActivity
@@ -72,9 +73,34 @@ internal class ExtensibleCodeView(
      */
     private var typedHandled = false
 
+    private val keyBindings =
+        KeyBindings { keys, e ->
+            log.log(System.Logger.Level.ERROR, "The key binding ${keys.displayText} of ${file.value} failed", e)
+        }
+
+    private val pasteHandlers =
+        Handlers<PasteHandler> { _, e ->
+            log.log(System.Logger.Level.ERROR, "A paste handler of ${file.value} failed", e)
+        }
+
+    /**
+     * The selections that undo and redo give back around the edits applied with one; made at the first such edit, as
+     * the view sets the area's undo manager after making this.
+     */
+    private val undoSelectionsMade = lazy { UndoSelections(area, area.undoManager) }
+    private val undoSelections by undoSelectionsMade
+
     init {
-        // Before any binding's filter: a new press starts unhandled.
+        // Before the bindings: a new press starts unhandled.
         area.addEventFilter(KeyEvent.KEY_PRESSED) { typedHandled = false }
+        // A filter, so that it comes before the input maps of the view and of RichTextFX, which are handlers.
+        area.addEventFilter(KeyEvent.KEY_PRESSED) { event ->
+            // No filter of the area comes before this one: a press consumed before never gets here.
+            if (keyBindings.handle { it.match(event) } || pastes(event)) {
+                event.consume()
+                typedHandled = true
+            }
+        }
         area.addEventFilter(KeyEvent.KEY_TYPED) { event ->
             if (typedHandled) {
                 typedHandled = false
@@ -259,40 +285,81 @@ internal class ExtensibleCodeView(
     override fun addKeyBinding(
         keys: KeyCombination,
         action: () -> Boolean,
-    ): AutoCloseable {
-        // A filter, so that it comes before the input maps of the view and of RichTextFX, which are handlers.
-        val filter =
-            EventHandler<KeyEvent> { event ->
-                if (!event.isConsumed && keys.match(event) && handles(keys, action)) {
-                    event.consume()
-                    typedHandled = true
-                }
-            }
-        area.addEventFilter(KeyEvent.KEY_PRESSED, filter)
-        return AutoCloseable { area.removeEventFilter(KeyEvent.KEY_PRESSED, filter) }
+    ): AutoCloseable = keyBindings.add(keys, false, action)
+
+    override fun addKeyBinding(
+        keys: KeyCombination,
+        first: Boolean,
+        action: () -> Boolean,
+    ): AutoCloseable = keyBindings.add(keys, first, action)
+
+    override fun addPasteHandler(handler: PasteHandler): AutoCloseable = pasteHandlers.add(handler)
+
+    /** Asks the paste handlers before the editor pastes; whether one handled the paste. */
+    fun pastedByHandler(): Boolean = pasteHandlers.handledBy { it.paste() }
+
+    /** Whether a paste handler can paste although the clipboard holds no text. */
+    fun canPasteWithoutText(): Boolean = pasteHandlers.handledBy { it.canPasteWithoutText() }
+
+    /** Whether [event] is a paste key that a paste handler took, while the text is editable. */
+    private fun pastes(event: KeyEvent): Boolean =
+        area.isEditable && PASTE_KEYS.any { it.match(event) } && pastedByHandler()
+
+    /** Where files dropped onto the text go: to the handlers of [addFileDropHandler]. */
+    val fileDrop = FileDrop(area)
+
+    override fun addFileDropHandler(handler: (files: List<Path>, offset: Int) -> Boolean): AutoCloseable =
+        fileDrop.add(handler)
+
+    override fun applyEdits(
+        edits: List<OffsetEdit>,
+        selection: IndexRange,
+    ): Boolean {
+        if (!view.canReplaceText) return false
+        val sorted = normalizedEdits(edits)
+        val length = area.length + sorted.sumOf { it.text.length - (it.end - it.start) }
+        require(selection.start >= 0 && selection.end <= length) {
+            "The selection $selection is outside the text after the edits ($length)"
+        }
+        val selected = Selection(selection.start, selection.end)
+        if (sorted.isEmpty()) {
+            area.selectRange(selected.anchor, selected.caret)
+            area.requestFollowCaret()
+        } else {
+            val before = Selection(area.anchor, area.caretPosition)
+            undoSelections.record(before, selected) { apply(sorted, selected) }
+        }
+        return true
     }
 
-    /** Whether [action], bound to [keys], handled the press; one that throws is logged and did not. */
-    private fun handles(
-        keys: KeyCombination,
-        action: () -> Boolean,
-    ): Boolean =
-        try {
-            action()
-        } catch (e: Exception) {
-            log.log(System.Logger.Level.ERROR, "The key binding ${keys.displayText} of ${file.value} failed", e)
-            false
-        }
+    /** The view's text, undo history and saved text were wiped: the remembered undo steps go too. */
+    fun wiped() {
+        if (undoSelectionsMade.isInitialized()) undoSelections.clear()
+    }
+
+    // Mapped, so that an extension gets no writable property: the view sets it from read-only and the locks.
+    override val editableProperty: ObservableValue<Boolean> = area.editableProperty().map { it }
 
     override fun applyEdits(edits: List<OffsetEdit>): Boolean {
         if (!view.canReplaceText) return false
-        // A server's \r\n never reaches the area, which holds \n line breaks (as replaceText does).
-        val sorted = sortedEdits(edits.map { it.copy(text = LineEnding.normalize(it.text)) }, area.length)
+        val sorted = normalizedEdits(edits)
         if (sorted.isEmpty()) return true
-        val selection = Selection(offsetAfterEdits(area.anchor, sorted), offsetAfterEdits(area.caretPosition, sorted))
+        apply(sorted, Selection(offsetAfterEdits(area.anchor, sorted), offsetAfterEdits(area.caretPosition, sorted)))
+        return true
+    }
+
+    /** [edits] sorted and checked against the text, their texts with `\n` line breaks. */
+    private fun normalizedEdits(edits: List<OffsetEdit>): List<OffsetEdit> =
+        // A server's \r\n never reaches the area, which holds \n line breaks (as replaceText does).
+        sortedEdits(edits.map { it.copy(text = LineEnding.normalize(it.text)) }, area.length)
+
+    /** Applies [sorted] (not empty), then selects [selection]. */
+    private fun apply(
+        sorted: List<OffsetEdit>,
+        selection: Selection,
+    ) {
         // One multi-change: one undo step of its own, as Replace All; it keeps the moved caret in view.
         area.applyEdits(sorted.map { TextEdit(it.start, it.end, it.text, selection) }, selection)
-        return true
     }
 
     override val canApplyEdits: Boolean get() = view.canReplaceText

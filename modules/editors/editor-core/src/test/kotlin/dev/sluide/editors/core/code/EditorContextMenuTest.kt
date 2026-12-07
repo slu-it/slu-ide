@@ -8,12 +8,14 @@ import kotlin.test.assertEquals
 class EditorContextMenuTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(
-        // case, canUndo, canRedo, hasSelection, editable, hasText, clipboard -> undo, redo, cut, copy, paste, selectAll
-        "empty text, false, false, false, true, false, false, false, false, false, false, false, false",
-        "history, true, true, false, true, true, false, true, true, false, false, false, true",
-        "selection, false, false, true, true, true, false, false, false, true, true, false, true",
-        "clipboard text, false, false, false, true, true, true, false, false, false, false, true, true",
-        "read-only, true, true, true, false, true, true, false, false, false, true, false, true",
+        // case, canUndo, canRedo, hasSelection, editable, hasText, clipboard, handler can paste without text
+        //   -> undo, redo, cut, copy, paste, selectAll
+        "empty text, false, false, false, true, false, false, false, false, false, false, false, false, false",
+        "history, true, true, false, true, true, false, false, true, true, false, false, false, true",
+        "selection, false, false, true, true, true, false, false, false, false, true, true, false, true",
+        "clipboard text, false, false, false, true, true, true, false, false, false, false, false, true, true",
+        "handler without text, false, false, false, true, true, false, true, false, false, false, false, true, true",
+        "read-only, true, true, true, false, true, true, true, false, false, false, true, false, true",
     )
     fun `items act only when they can`(
         case: String,
@@ -23,6 +25,7 @@ class EditorContextMenuTest {
         editable: Boolean,
         hasText: Boolean,
         clipboard: Boolean,
+        handlerCanPaste: Boolean,
         undo: Boolean,
         redo: Boolean,
         cut: Boolean,
@@ -32,7 +35,7 @@ class EditorContextMenuTest {
     ) {
         assertEquals(
             MenuStates(undo, redo, cut, copy, paste, selectAll),
-            menuStates(canUndo, canRedo, hasSelection, editable, hasText, clipboard),
+            menuStates(canUndo, canRedo, hasSelection, editable, hasText, clipboard, handlerCanPaste),
             case,
         )
     }

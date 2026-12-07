@@ -176,6 +176,42 @@ interface FileView {
 
     /** Whether the view shows its file read-only as library code (or similar), for a lock icon in its tab; FX thread. */
     val readOnlyMarked: ObservableBooleanValue get() = NOT_MARKED
+
+    /**
+     * Where files dragged from elsewhere in the IDE (the explorer) can be dropped into the view, e.g. the text of a code
+     * view, or `null` if nowhere, as by default. FX thread.
+     */
+    val fileDrop: FileDropTarget? get() = null
+}
+
+/**
+ * A place in a view that takes dropped files ([FileView.fileDrop]); the points are screen coordinates. The drag
+ * belongs to whoever started it, which calls [dragOver] while the pointer moves over the view, then [dragExit] or
+ * [drop]. FX thread.
+ */
+interface FileDropTarget {
+    /**
+     * Shows the insertion caret at the text offset nearest the screen point; `false` (and no caret) when the point is
+     * not over this target's text or the target takes no drops now (no handler, not editable).
+     */
+    fun dragOver(
+        files: List<Path>,
+        screenX: Double,
+        screenY: Double,
+    ): Boolean
+
+    /** Hides the insertion caret. */
+    fun dragExit()
+
+    /**
+     * Hides the caret and hands [files] and the offset to the handlers in order until one takes them; `true` if one
+     * did, which also focuses the editor.
+     */
+    fun drop(
+        files: List<Path>,
+        screenX: Double,
+        screenY: Double,
+    ): Boolean
 }
 
 /** The default [FileView.lockMarkerText]: what the lock icon on a tab of library code says. */

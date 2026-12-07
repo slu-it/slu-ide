@@ -5,17 +5,22 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
 import javafx.scene.control.IndexRange
 import javafx.scene.control.MenuItem
+import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
+import javafx.scene.input.KeyCombination
 import javafx.scene.layout.Region
 import javafx.util.Subscription
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** What an editor that implements only the required members of [ExtensibleCodeEditor] answers by default. */
 class ExtensibleCodeEditorDefaultsTest {
     private val toolbarItems = mutableListOf<Node>()
     private var toolbarClosed = 0
+    private val keyBindings = mutableListOf<KeyCombination>()
 
     private val editor =
         object : ExtensibleCodeEditor {
@@ -40,6 +45,16 @@ class ExtensibleCodeEditorDefaultsTest {
                 toolbarItems += nodes
                 return AutoCloseable { toolbarClosed++ }
             }
+
+            override fun addKeyBinding(
+                keys: KeyCombination,
+                action: () -> Boolean,
+            ): AutoCloseable {
+                keyBindings += keys
+                return AutoCloseable {}
+            }
+
+            override val canApplyEdits = true
         }
 
     @Test
@@ -68,5 +83,38 @@ class ExtensibleCodeEditorDefaultsTest {
 
         assertEquals(listOf<Node>(item), toolbarItems)
         assertEquals(1, toolbarClosed)
+    }
+
+    @Test
+    fun `a first key binding is added as the others`() {
+        val enter = KeyCodeCombination(KeyCode.ENTER)
+
+        editor.addKeyBinding(enter, first = true) { true }
+
+        assertEquals(listOf<KeyCombination>(enter), keyBindings)
+    }
+
+    @Test
+    fun `edits with a selection are refused, paste and drop handlers are not asked, editable is canApplyEdits`() {
+        assertFalse(editor.applyEdits(listOf(OffsetEdit(0, 0, "x")), IndexRange(0, 1)))
+        assertEquals("{}", editor.text, "nothing changed")
+        editor
+            .addPasteHandler(
+                object : PasteHandler {
+                    override fun paste() = error("not asked")
+                },
+            ).close()
+        editor.addFileDropHandler { _, _ -> error("not asked") }.close()
+        assertTrue(editor.editableProperty.value)
+    }
+
+    @Test
+    fun `a paste handler offers no paste without text by default`() {
+        val handler =
+            object : PasteHandler {
+                override fun paste() = true
+            }
+
+        assertFalse(handler.canPasteWithoutText())
     }
 }
