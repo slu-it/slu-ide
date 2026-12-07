@@ -2,6 +2,8 @@ package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
 import javafx.scene.control.IndexRange
+import java.net.URI
+import java.net.URISyntaxException
 import java.nio.file.Path
 
 private val URL_PREFIXES = listOf("http://", "https://", "mailto:")
@@ -65,6 +67,18 @@ internal fun escapeLabel(label: String): String =
             if (c in "\\[]`*_~<") append('\\')
             append(c)
         }
+    }
+
+/**
+ * The file path a link destination [raw] (without query and fragment) leads to, decoded exactly as the preview
+ * resolves it (`URI(...).path`, spaces taken as `%20`): `%20`, `%23`, `%3F`, `%25` and every other escape undone.
+ * Null when it is no URI (a lone `%`): the preview cannot open it either.
+ */
+internal fun decodedLinkPath(raw: String): String? =
+    try {
+        URI(raw.replace(" ", "%20")).path
+    } catch (_: URISyntaxException) {
+        null
     }
 
 /**

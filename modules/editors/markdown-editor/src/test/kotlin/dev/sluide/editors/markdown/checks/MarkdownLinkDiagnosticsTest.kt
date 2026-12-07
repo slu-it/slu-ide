@@ -1,6 +1,8 @@
 package dev.sluide.editors.markdown.checks
 
 import dev.sluide.editors.intelligence.SourceSeverity
+import dev.sluide.editors.markdown.editing.linkText
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
@@ -91,11 +93,37 @@ class MarkdownLinkDiagnosticsTest {
     @Test
     fun `the angle form takes the path literally, with its spaces, and underlines what is inside`() {
         folder.resolve("my file.md").createFile()
-        folder.resolve("100%20.md").createFile()
         assertEquals(emptyList(), report("[a](<my file.md>)"))
         assertEquals(listOf("Link target not found: my  file.md @ my  file.md"), report("[a](<my  file.md>)"))
-        assertEquals(emptyList(), report("[a](<100%20.md>)"), "no percent-decoding: the file named so exists")
-        assertEquals(listOf("Link target not found: my%20file.md @ my%20file.md"), report("[a](my%20file.md)"))
+    }
+
+    @Test
+    fun `escapes are decoded like the preview does`() {
+        folder.resolve("my file.md").createFile()
+        folder.resolve("100%20.md").createFile()
+        assertEquals(emptyList(), report("[a](my%20file.md)"))
+        assertEquals(emptyList(), report("[a](<my%20file.md>)"))
+        assertEquals(
+            listOf("Link target not found: 100%20.md @ 100%20.md"),
+            report("[a](100%20.md)"),
+            "the preview opens `100 .md`, which does not exist",
+        )
+    }
+
+    @Test
+    fun `a lone percent sign is a broken link, as the preview cannot open it`() {
+        folder.resolve("100%.md").createFile()
+        assertEquals(listOf("Link target not found: 100%.md @ 100%.md"), report("[a](100%.md)"))
+        assertEquals(listOf("Image not found: 100%.png @ 100%.png"), report("![a](100%.png)"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a#b.md", "100%.md", "q?.md", "my file.md", "a%23b.md"])
+    fun `the links the editor writes for a file are not warned about`(name: String) {
+        assumeFalse(System.getProperty("os.name").startsWith("Windows") && '?' in name, "Windows has no ? in names")
+        val file = folder.resolve(name).createFile()
+        assertEquals(emptyList(), report(linkText(file, folder, image = false)))
+        assertEquals(emptyList(), report(linkText(file, folder, image = true)))
     }
 
     @Test

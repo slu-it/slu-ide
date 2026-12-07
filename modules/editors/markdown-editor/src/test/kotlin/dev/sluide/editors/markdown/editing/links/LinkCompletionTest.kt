@@ -267,6 +267,15 @@ class LinkCompletionTest {
     }
 
     @Test
+    fun `any escape in the typed path is decoded, a broken one is taken as typed`() {
+        file("my folder/in.md")
+        file("100%x/in.md")
+        assertEquals(listOf("in.md"), labels(pathCompletions(context("my%20folder/"), root, root)))
+        assertEquals(listOf("in.md"), labels(pathCompletions(context("my%20f%6Flder/"), root, root)))
+        assertEquals(listOf("in.md"), labels(pathCompletions(context("100%x/"), root, root)))
+    }
+
+    @Test
     fun `a relative path to another file's headings reads the file next to the Markdown file`() {
         file("other.md", "# Root heading\n")
         file("docs/other.md", "# Local heading\n")

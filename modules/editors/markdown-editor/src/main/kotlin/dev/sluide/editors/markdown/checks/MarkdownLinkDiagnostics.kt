@@ -111,9 +111,14 @@ internal class MarkdownLinkDiagnostics(
             raw: RawDestination,
             image: Boolean,
         ) {
-            val path = resolve(target) ?: return
+            val written = target.path
+            val what = if (image) "Image not found" else "Link target not found"
+            if (written == null) {
+                add(raw.start, raw.end, "$what: ${target.written}", "broken-link")
+                return
+            }
+            val path = resolve(target, written) ?: return
             if (path != file && !existing.getOrPut(path) { exists(path) }) {
-                val what = if (image) "Image not found" else "Link target not found"
                 add(raw.start, raw.end, "$what: ${target.written}", "broken-link")
                 return
             }
@@ -127,13 +132,16 @@ internal class MarkdownLinkDiagnostics(
         }
 
         /** The file [target] names, none for a path the file system refuses. */
-        private fun resolve(target: LinkTo.Local): Path? {
+        private fun resolve(
+            target: LinkTo.Local,
+            written: String,
+        ): Path? {
             val folder = file.parent ?: return null
             return try {
                 when {
-                    target.absolute -> Path.of(target.path)
-                    target.path.startsWith("/") -> (project ?: folder).resolve(target.path.trimStart('/'))
-                    else -> folder.resolve(target.path)
+                    target.absolute -> Path.of(written)
+                    written.startsWith("/") -> (project ?: folder).resolve(written.trimStart('/'))
+                    else -> folder.resolve(written)
                 }.normalize()
             } catch (_: InvalidPathException) {
                 null

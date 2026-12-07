@@ -138,8 +138,8 @@ none. It looks at inline links `[…](…)`, images `![…](…)` and link refer
   path too), scheme-relative `//host/x`, empty destinations, and remote links in general (nothing is fetched).
 - **Files:** a relative path is resolved against the Markdown file's folder, a path starting with `/` against the
   project root (the folder while no project is open), a `file:` URI with an absolute path is a path of the file
-  system. A query `?…` is dropped and nothing is percent-decoded (the preview does not decode either;
-  `<my file.md>` is taken literally). A missing file or folder is "Link target not found: path" (for an image "Image not found: path"), the path
+  system. A query `?…` is dropped and escapes are decoded as the preview does (`my%20file.md` is `my file.md`, `%23` is `#`;
+  a lone `%` is a broken link, the preview cannot open it either; `<my file.md>` has its spaces as written).
   as written without query and fragment; the underline is the destination as written (inside `<…>` for that form).
   Each path is looked up once per run, off the FX thread.
 - **Anchors:** `#anchor` must be a heading id of this document, made by the preview's `HeadingAnchorExtension` (the same

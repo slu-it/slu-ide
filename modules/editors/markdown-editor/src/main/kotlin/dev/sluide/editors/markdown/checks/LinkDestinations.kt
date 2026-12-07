@@ -1,5 +1,6 @@
 package dev.sluide.editors.markdown.checks
 
+import dev.sluide.editors.markdown.editing.decodedLinkPath
 import org.commonmark.node.Node
 
 /** Where the destination of a link is written in the text: [start, end), the part inside `<…>` for that form. */
@@ -129,11 +130,11 @@ internal sealed interface LinkTo {
 
     /**
      * A file: [written] is the path as written (without query and fragment, `file:` kept), [path] what is looked up
-     * (for a `file:` URI [absolute] says it is a path of the file system), [fragment] the anchor after `#`, if any.
+     * (decoded, null when it does not decode; for a `file:` URI [absolute] says it is a path of the file system), [fragment] the anchor after `#`, if any.
      */
     data class Local(
         val written: String,
-        val path: String,
+        val path: String?,
         val absolute: Boolean,
         val fragment: String?,
     ) : LinkTo
@@ -143,8 +144,8 @@ private val SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*:")
 
 /**
  * Sorts [destination] (as the parser decoded it): empty, `//…` and every scheme but `file:` are [LinkTo.Unchecked], a
- * leading `#` is an [LinkTo.Anchor], the rest is a [LinkTo.Local] without its `?query`. Nothing is percent-decoded,
- * as the preview does not decode either.
+ * leading `#` is an [LinkTo.Anchor], the rest is a [LinkTo.Local] without its `?query`, its path percent-decoded as
+ * the preview does ([decodedLinkPath]; null where that fails).
  */
 internal fun classify(destination: String): LinkTo {
     val link = destination.trim()
@@ -165,5 +166,5 @@ internal fun classify(destination: String): LinkTo {
         path = if (slash < 0) "" else path.substring(slash)
     }
     if (path.isEmpty()) return LinkTo.Unchecked
-    return LinkTo.Local(written, path, isFile && path.startsWith("/"), fragment)
+    return LinkTo.Local(written, decodedLinkPath(path), isFile && path.startsWith("/"), fragment)
 }

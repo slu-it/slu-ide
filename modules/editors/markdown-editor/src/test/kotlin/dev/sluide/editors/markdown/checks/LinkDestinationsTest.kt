@@ -92,13 +92,13 @@ class LinkDestinationsTest {
 
     private fun local(
         written: String,
-        path: String,
+        path: String?,
         fragment: String? = null,
         absolute: Boolean = false,
     ) = LinkTo.Local(written, path, absolute, fragment)
 
     @Test
-    fun `files are told from their query and fragment, and nothing is decoded`() {
+    fun `files are told from their query and fragment, and escapes are decoded`() {
         assertEquals(local("a.md", "a.md"), classify("a.md"))
         assertEquals(local("./a.md", "./a.md"), classify("./a.md"))
         assertEquals(local("/a.md", "/a.md"), classify("/a.md"))
@@ -107,7 +107,11 @@ class LinkDestinationsTest {
         assertEquals(local("a.md", "a.md", ""), classify("a.md#"))
         assertEquals(local("a.md", "a.md", "y"), classify("a.md?x#y"))
         assertEquals(local("a.md", "a.md", "x?y"), classify("a.md#x?y"))
-        assertEquals(local("a%20b.md", "a%20b.md"), classify("a%20b.md"))
+        assertEquals(local("a%20b.md", "a b.md"), classify("a%20b.md"))
+        assertEquals(local("a b.md", "a b.md"), classify("a b.md"))
+        assertEquals(local("a%23b.md", "a#b.md"), classify("a%23b.md"))
+        assertEquals(local("100%.md", null), classify("100%.md"), "does not decode: no file to look up")
+        assertEquals(local("file:///t/a%20b.md", "/t/a b.md", absolute = true), classify("file:///t/a%20b.md"))
         assertEquals(local("a.md", "a.md"), classify("  a.md  "))
     }
 

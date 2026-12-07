@@ -1,6 +1,7 @@
 package dev.sluide.editors.markdown.editing.links
 
 import dev.sluide.editors.intelligence.SourceCompletion
+import dev.sluide.editors.markdown.editing.decodedLinkPath
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
@@ -62,8 +63,8 @@ internal fun pathCompletions(
         }
 }
 
-/** The typed path with the escapes of [pathDestination] undone: `%23`, `%3F` and `%25`. */
-internal fun decodePath(path: String): String = path.replace("%23", "#").replace("%3F", "?").replace("%25", "%")
+/** The typed path with its escapes undone as the preview does ([decodedLinkPath]); as typed while it is no escape yet. */
+internal fun decodePath(path: String): String = decodedLinkPath(path) ?: path
 
 private fun escaped(name: String): String {
     val doubled =

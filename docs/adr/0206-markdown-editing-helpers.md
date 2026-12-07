@@ -193,7 +193,7 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   copy with just its texts and code (all the id depends on), in document order, so duplicates agree with the preview.
   HTML anchors are read with jsoup.
 - **Files:** `file:` URIs are absolute paths of the file system, a leading `/` is the project root (as on GitHub); both
-  are decisions of this round, the preview resolves `/x` as a file system path. Nothing is percent-decoded.
+  are decisions of this round, the preview resolves `/x` as a file system path. The check decodes escapes like the preview (`URI(path).path`), one decoder for check and completion; a lone `%` is a broken link.
   `other.md#anchor` reads that file wherever it lies (also outside the project, through an absolute `file:` URI or
   `../..`), only if it is a regular file (a named pipe would block the check for ever), up to 1 MiB.
 - **Threads:** the diagnostics source runs where the intelligence runs sources (off the FX thread), the word count on a
