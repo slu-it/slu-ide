@@ -2,6 +2,7 @@ package dev.sluide.ide
 
 import dev.sluide.coloring.color.CssColor
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.ide.compare.FileComparisonTab
 import dev.sluide.ide.files.UnsavedChoice
 import javafx.beans.property.SimpleStringProperty
@@ -672,6 +673,19 @@ class MainWindowToolsUiTest : MainWindowUiFixture() {
                 menu.show(area, at.x, at.y)
                 menu.items.single { it.text?.endsWith("Aloud") == true }.also { menu.hide() }
             }.get()
+
+    @Test
+    fun `Read Aloud's editor extension is added after the contributed ones`() {
+        // The toolbar items of a Markdown view sit in the order the extensions were added (ADR 0206); a Markdown view
+        // itself is not in this fixture's viewers, so the order of the window's extensions is what is pinned.
+        val extensions = checkNotNull(editorArea.windowServices.get(CodeEditorExtensions::class.java)).extensions
+        val contributed = codeIntelligences.single().contributedExtensions
+        val readAloud = extensions.indexOf(readAlouds.single().editorExtension)
+
+        assertTrue(contributed.size >= 2, "the fixture's contributions add extensions")
+        assertTrue(readAloud >= 0, "Read Aloud extends the editors")
+        assertTrue(contributed.all { extensions.indexOf(it) in 0 until readAloud }, "Read Aloud is last")
+    }
 
     @Test
     fun `Tools - Read Aloud opens its tab once`(robot: FxRobot) {

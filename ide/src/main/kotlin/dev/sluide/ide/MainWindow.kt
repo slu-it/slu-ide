@@ -481,7 +481,6 @@ class MainWindow(
                 add(coloring.editorExtension)
                 add(codecs.editorExtension)
                 add(converting.editorExtension)
-                add(readAloud.editorExtension)
                 add(translate.editorExtension)
                 add(barcodes.editorExtension)
                 add(codeIntelligence.editorExtension)
@@ -489,6 +488,8 @@ class MainWindow(
                 add(tools.askClaude.editorExtension)
                 add(libraryCode)
                 codeIntelligence.contributedExtensions.forEach { add(it) }
+                // Last: its in-place controls (Markdown, plain text) come after the extensions' toolbar items before it.
+                add(readAloud.editorExtension)
             },
         )
         jshell.register(editorArea, stage, scratches)

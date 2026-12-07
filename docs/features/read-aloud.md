@@ -17,7 +17,8 @@ spoken strongly. English only for now.
   reads **Read Aloud** and takes the whole text, unsaved edits included. Text over 1 MiB disables the item ("larger
   than 1 MiB"; the limit measures the selection when there is one). In plain-text and Markdown editors the items read
   in place, see "In the editor": **Read Aloud** without a selection starts at the sentence at the caret (the
-  right-click position), not at the top; in the other editors they put the text in the tab. Code: `ReadAloudExtension`, registered by `ide` after Converting's item.
+  right-click position), not at the top; in the other editors they put the text in the tab. Code: `ReadAloudExtension`, registered by `ide` after the other extensions, so that its items come last in menus
+  and toolbars.
 - **Read Aloud** in the explorer's context menu of a single `.txt`, `.md` or `.markdown` file reads the saved file. If a tab of it has
   unsaved changes, a question says so ("Save and Read Aloud", "Read Saved Version" or Cancel). A file over 1 MiB or not
   UTF-8 is an error dialog. `ReadAloud.readFile` reads off the FX thread; `ide` (`WindowTextFileAction`) asks and wires.
@@ -106,9 +107,9 @@ status, Download (Cancel while downloading) and Delete, and the variant in use (
 ## In the editor
 Plain-text editors (files without a language viewer, e.g. `.txt`) and Markdown editors (`.md`, `.markdown`) have the
 Read Aloud controls themselves, the tab's toolbar (`ReadAloudToolbar`, embedded): in a plain-text file's own toolbar row
-above the text, in a Markdown file's preview toolbar after the table of contents. Other editors only have the context
-menu items, which send the text to the tab. Code: `EditorReading` (one per extended editor, wired by
-`ReadAloudExtension`) and `EditorSurface`.
+above the text, in a Markdown file's preview toolbar after the table of contents and the Markdown formatting group.
+Other editors only have the context menu items, which send the text to the tab. Code: `EditorReading` (one per
+extended editor, wired by `ReadAloudExtension`) and `EditorSurface`.
 - **Play** reads from the sentence of the caret, or only the selection, of the editor's current text, unsaved edits
   included; a Markdown file (by its current name) is read as Markdown. Text over 1 MiB is not read: the status says
   "The text is larger than 1 MiB."

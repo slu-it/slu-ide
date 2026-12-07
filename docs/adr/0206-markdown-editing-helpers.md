@@ -80,6 +80,8 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   text is itself a URL (the pasted one replaces it) the editor pastes.
 - **Windows:** AltGr reaches JavaFX as Ctrl+Alt, so the Shortcut+Alt keys (link, toggle task, headings) are not bound
   there (`isBound`); the toolbar and the menus have the actions. The platform is a constructor seam.
+- **Order:** `ide` adds Read Aloud's extension after the contributed ones, so the Markdown group comes before its
+  controls in a Markdown view's toolbar. The groups show only while the text shows (`textShownProperty`).
 - **Toolbar:** each subgroup is an `HBox` with `markdown-editing.css` on it (the toolbar is another module's); the
   buttons are icon-only, never take the focus and have tooltips with the key.
 

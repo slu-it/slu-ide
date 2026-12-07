@@ -7,7 +7,7 @@ edit: it marks the file as changed, is one undo step and keeps the caret in view
 locked (Read Aloud) the buttons are disabled, the menus say "(not editable)" and the keys do nothing.
 
 ## Toolbar
-Items of the preview toolbar, after the table of contents toggle, shown in Source and
+Items of the preview toolbar, after the table of contents toggle and before Read Aloud's controls, shown in Source and
 Split mode and hidden in Preview mode, as groups that wrap together in a narrow view: **Bold, Italic, Strikethrough,
 Code** | **Heading** (a drop-down: Heading 1 to 6, Paragraph) | **Bullet List, Numbered List, Task List, Quote** |
 **Link**. Image and Table buttons join the last group once those helpers exist;

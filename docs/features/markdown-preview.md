@@ -62,9 +62,10 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
   in the view; Escape and the toggle give the focus back to the source (the preview in Preview mode). The preview shows
   the saved text, so with unsaved edits above a heading it may land a little off, as the scroll sync does.
 - Toolbar layout: the Soft Wrap toggle (first, hidden in Preview mode; [soft-wrap.md](soft-wrap.md)), the table of
-  contents toggle, then, after a wider gap, items that code editor extensions add to the source (such as
-  Read Aloud; shown in every mode), Export and the zoom and mode toggles on the right. Export is hidden while
-  only the source shows. In a narrow view the toolbar wraps: the right group stays at the top right and the left
+  contents toggle, then, after a wider gap, items that code editor extensions add to the source (the Markdown
+  formatting group of [markdown-editing.md](markdown-editing.md), shown while the source shows, then Read Aloud's
+  controls, shown in every mode), Export and the zoom and mode toggles on the right. Export is hidden while only the
+  source shows. In a narrow view the toolbar wraps: the right group stays at the top right and the left
   controls continue on rows below ([ADR 0135](../adr/0135-wrapping-toolbars.md)).
 - Read Aloud ([read-aloud.md](read-aloud.md#in-the-editor)) highlights the spoken sentence and word in the rendered
   preview as in the source, in the colours of the source, in Split and Preview mode. Side by side the preview follows
