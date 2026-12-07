@@ -1,0 +1,146 @@
+package dev.sluide.editors.markdown.editing
+
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
+import java.nio.file.Path
+import java.util.stream.Stream
+import kotlin.test.assertEquals
+
+internal class LinksTest {
+    private val folder = Path.of("/p/docs")
+
+    private fun link(
+        target: String,
+        image: Boolean = false,
+    ) = linkText(Path.of(target), folder, image)
+
+    @Test
+    fun `an image is the file name without extension and the relative path`() {
+        assertEquals("![cat](img/cat.png)", link("/p/docs/img/cat.png", image = true))
+    }
+
+    @Test
+    fun `another file keeps its extension in the text`() {
+        assertEquals("[notes.txt](notes.txt)", link("/p/docs/notes.txt"))
+    }
+
+    @Test
+    fun `a target outside the folder goes up with dot dot`() {
+        assertEquals("[x.pdf](../other/x.pdf)", link("/p/other/x.pdf"))
+    }
+
+    @Test
+    fun `an image name keeps a leading dot and a name without extension`() {
+        assertEquals("![.env](.env)", link("/p/docs/.env", image = true))
+        assertEquals("![Makefile](Makefile)", link("/p/docs/Makefile", image = true))
+    }
+
+    @Test
+    fun `an image name drops only the last extension`() {
+        assertEquals("![a.tar](a.tar.gz)", link("/p/docs/a.tar.gz", image = true))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("hostileTargets")
+    fun `hostile names stay one link`(
+        target: String,
+        expected: String,
+    ) {
+        assertEquals(expected, link(target))
+    }
+
+    @Test
+    fun `the root as target links to the folders above`() {
+        assertEquals("[](../..)", link("/"))
+    }
+
+    @Test
+    fun `a relative target and an absolute folder give the target as it is`() {
+        assertEquals("[b.md](a/b.md)", linkText(Path.of("a/b.md"), folder, false))
+    }
+
+    @Test
+    fun `an absolute target and a relative folder give the absolute path`() {
+        assertEquals("[y.md](/x/y.md)", linkText(Path.of("/x/y.md"), Path.of("rel"), false))
+    }
+
+    @Test
+    fun `an empty selection gets one edit and a selection two`() {
+        assertEquals(1, insertLink("ab", parseMarked("a‸b").selection, null).edits.size)
+        assertEquals(2, insertLink("ab", parseMarked("⟨a⟩b").selection, null).edits.size)
+    }
+
+    @Test
+    fun `a target equal to the folder links to a dot`() {
+        assertEquals("[docs](.)", link("/p/docs"))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "https://example.com", "http://a.b/c?d=e", "mailto:a@b.c", "HTTPS://EXAMPLE.COM",
+            "  https://example.com\n",
+        ],
+    )
+    fun `urls are recognized`(text: String) {
+        assertEquals(true, isUrl(text))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "", " ", "example.com", "ftp://a.b", "see https://example.com", "https://a.b c", "https://", "www.",
+            "www.example.com",
+            "mailto:", "https://a.b\nhttps://c.d", "file:///etc/passwd",
+        ],
+    )
+    fun `other text is no url`(text: String) {
+        assertEquals(false, isUrl(text))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("linkCases")
+    fun `insertLink wraps the selection or leaves a skeleton`(
+        input: String,
+        expected: String,
+        url: String?,
+    ) {
+        checkChange(input, expected) { text, selection -> insertLink(text, selection, url) }
+    }
+
+    companion object {
+        @JvmStatic
+        fun hostileTargets(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("/p/docs/my file.png", "[my file.png](<my file.png>)"),
+                Arguments.of("/p/docs/a(1).png", "[a(1).png](<a(1).png>)"),
+                Arguments.of("/p/docs/a<b>.png", "[a\\<b>.png](<a\\<b\\>.png>)"),
+                Arguments.of("/p/docs/[x].md", "[\\[x\\].md]([x].md)"),
+                Arguments.of("/p/docs/a\\b.md", "[a\\\\b.md](a\\\\b.md)"),
+                Arguments.of("/p/docs/a\nb.md", "[a\nb.md](a%0Ab.md)"),
+                Arguments.of("/p/docs/*a`.md", "[\\*a\\`.md](*a`.md)"),
+                Arguments.of("/p/docs/__init__.py", "[\\_\\_init\\_\\_.py](__init__.py)"),
+                Arguments.of("/p/docs/~a~.md", "[\\~a\\~.md](~a~.md)"),
+                Arguments.of("/p/docs/sub dir/../x y.md", "[x y.md](<x y.md>)"),
+                Arguments.of("/p/docs/a\tb.md", "[a\tb.md](<a\tb.md>)"),
+                Arguments.of("/p/docs/a\rb.md", "[a\rb.md](a%0Db.md)"),
+            )
+
+        @JvmStatic
+        fun linkCases(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of("see ⟨docs⟩ now", "see [docs](‸) now", null),
+                Arguments.of("see ⟨docs⟩ now", "see [docs](http://x.io)‸ now", "http://x.io"),
+                Arguments.of("‸", "[‸]()", null),
+                Arguments.of("a‸b", "a[‸]()b", null),
+                Arguments.of("a‸b", "a[‸](http://x.io)b", "http://x.io"),
+                Arguments.of("⟨a\nb⟩", "[a\nb](‸)", null),
+                Arguments.of("⟨docs⟩", "[docs](<a b>)‸", "a b"),
+                Arguments.of("⟨docs⟩", "[docs](<https://w/a_\\<b\\>_(c)>)‸", "https://w/a_<b>_(c)"),
+                Arguments.of("⟨docs⟩", "[docs]()‸", ""),
+            )
+    }
+}
