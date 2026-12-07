@@ -1,6 +1,6 @@
 # 0206. Markdown editing helpers
 
-- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md); see [0128](0128-read-aloud-in-editors.md)
+- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0167](0167-paste-clipboard-image-in-the-explorer.md); see [0128](0128-read-aloud-in-editors.md)
 - Date: 2026-12-07
 
 ## Context
@@ -21,7 +21,7 @@ What the extension point lacked:
   which `canApplyEdits` tells only when asked.
 
 ## Decision
-The editor-core part (this package); the Markdown parts follow in later amendments of this record.
+The editor-core part; the Markdown parts are the sections after it.
 
 All new members have interface defaults (doing nothing, or `false`), so the fakes in tests compile; FX thread.
 - **Selection after edits:** `applyEdits(edits, selection)` applies the edits like `applyEdits(edits)` (one multi-change,
@@ -135,16 +135,6 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   picked squares the accent. Its paint test sets theme.css's dark tints on the popup's root, as the tests' scenes have
   no theme.css.
 
-## Consequences
-- A feature can select after its edits, take Enter or Tab without stealing them from popups, paste non-text content and
-  take dropped files, in any code editor, without a module edge.
-- An extension's `addEventFilter` filter can no longer consume a key press before a key binding; only a filter of a
-  parent can.
-- Views declared `EditableFileView by editor` over a `CodeEditor` get its `fileDrop` by delegation; only views that do
-  not delegate (`PreviewFileView`) forward it themselves, which the previews do with their Markdown part.
-- Not done here: the explorer side of the drag and the routing in `ide` (a later part of this round), drops from the
-  operating system.
-
 ## Preview: drop and double-click
 - `PreviewFileView` overrides `fileDrop` with a target (`PreviewFileDrop`) that forwards `dragOver` and `drop` to
   the embedded editor's target, which takes drops only over the visible text (so not over the preview side or in
@@ -193,7 +183,9 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   copy with just its texts and code (all the id depends on), in document order, so duplicates agree with the preview.
   HTML anchors are read with jsoup.
 - **Files:** `file:` URIs are absolute paths of the file system, a leading `/` is the project root (as on GitHub); both
-  are decisions of this round, the preview resolves `/x` as a file system path. The check decodes escapes like the preview (`URI(path).path`), one decoder for check and completion; a lone `%` is a broken link.
+  are decisions of this round, the preview resolves `/x` as a file system path. The check decodes escapes like the
+  preview (`URI(path).path`, `decodedLinkPath`), one decoder for check and completion; a destination that does not
+  parse (a lone `%`) "cannot be resolved". Same-page fragments are decoded as the preview's `decodeURIComponent` does.
   `other.md#anchor` reads that file wherever it lies (also outside the project, through an absolute `file:` URI or
   `../..`), only if it is a regular file (a named pipe would block the check for ever), up to 1 MiB.
 - **Threads:** the diagnostics source runs where the intelligence runs sources (off the FX thread), the word count on a
@@ -204,8 +196,6 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   each `\|`. Both the link check (the destination is not found) and the word count (the link counts as an autolink)
   miss a link after an escaped pipe in a cell. Decided not to work around it; `MarkdownLinkDiagnosticsTest` and
   `WordCountTest` pin both outcomes, so a commonmark upgrade that fixes the spans shows up as a failing test.
-- Listed in [../index.md](../index.md).
-
 ## Images, paste and completion
 Added with the image, paste and link completion package; code in `markdown-editor`, packages `editing.images` and
 `editing.links`.
@@ -233,17 +223,31 @@ Added with the image, paste and link completion package; code in `markdown-edito
 - **Completion context:** decided over the line text (see `linkContext`): the last `](` before the caret, a destination
   not yet closed, outside inline code spans and fenced code. Items filter by the fixed part of the typed name as the
   popup requires; names that need the `<…>` form are offered only inside it.
-- **Slug source:** the anchors come from `MarkdownRenderer.headingIds`, which renders with the preview's own extension
-  list and reads the id each heading gets, so duplicates and special characters match the preview exactly; the test
-  compares with the real renderer's output.
+- **Slug source:** the anchors come from `MarkdownRenderer.headingIds`, the one id rule the check uses too (flat heading
+  copies rendered with the preview's own extension list), so duplicates and special characters match the preview; the
+  test compares with the real renderer's output. Another file's headings are read by one reader (regular files only,
+  1 MiB, UTF-8).
 - **Scan first, then the chooser:** Insert Image… scans before it opens the chooser, which differs from showing the
   popup at once and filling it: `showSourceChooser` takes a fixed list, so the rows and the "First 10,000 images" note
   must be known first. A second Insert Image… while a scan for that editor runs does nothing, and the walk ends when the
   scan is cancelled or the editor closes. A project folder that is itself a symbolic link is walked at its real path
   (the walk does not follow links, not even its start) and the hits are mapped back under the folder as given.
 - **Names the preview cannot resolve as written:** the preview resolves a link or image destination through a URI: a `#`
-  or `?` starts a fragment or query that is dropped, `%` starts an escape, and a lone `%` does not parse. So for every
-  file (chooser, Browse…, pasted images, drops, completion) `linkText` writes `%25`, `%23` and `%3F`, which the URI
-  decodes for links and images alike (`LinkEncodingTest` renders both); the paste dialog accepts such names.
+  or `?` starts a fragment or query that is dropped, `%` starts an escape, a lone `%` does not parse, and characters
+  such as `[ ] { } | ^` are refused. So for every file (chooser, Browse…, pasted images, drops, completion) the path
+  is escaped once (`escapedPath`): every character the URI path refuses is percent-encoded as UTF-8 (plain spaces and
+  parentheses keep the `<…>` form), and a relative path whose first segment holds a `:` gets `./`, so it is no scheme.
+  The URI decodes them for links and images alike (`LinkEncodingTest` renders both); the paste dialog accepts such
+  names.
 - **Saves apart:** pasted images are written on their own executor, so that a scan never delays a paste; a saved image
   whose editor closed or became read-only meanwhile is announced with its path instead of inserted.
+
+## Consequences
+- A feature can select after its edits, take Enter or Tab without stealing them from popups, paste non-text content and
+  take dropped files, in any code editor, without a module edge.
+- An extension's `addEventFilter` filter can no longer consume a key press before a key binding; only a filter of a
+  parent can.
+- Views declared `EditableFileView by editor` over a `CodeEditor` get its `fileDrop` by delegation; only views that do
+  not delegate (`PreviewFileView`) forward it themselves, which the previews do with their Markdown part.
+- Drops from the operating system stay out of scope ([ideas](../ideas/markdown-editing-later.md)).
+- Listed in [../index.md](../index.md).

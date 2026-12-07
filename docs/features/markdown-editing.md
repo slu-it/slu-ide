@@ -40,8 +40,8 @@ menus show a key only where it is bound.
 
 ## Smart lists
 Enter on a bullet, numbered, task or quote line continues it with the same indent and marker (a numbered item gets the
-next number, a task continues unchecked); on an empty item it ends the list. Enter with a selection and Shift+Enter are
-the editor's own. Tab and Shift+Tab on list items indent or outdent them by one level and renumber; outside lists they
+next number, a task continues unchecked); on an empty item it ends the list. In a list, Enter with a selection and Shift+Enter
+are the editor's own. Tab and Shift+Tab on list items indent or outdent them by one level and renumber; outside lists they
 are the editor's own. An open completion popup takes Enter and Tab first. The keys are in
 [keyboard-shortcuts.md](keyboard-shortcuts.md#markdown-source).
 
@@ -55,11 +55,11 @@ are the editor's own. An open completion popup takes Enter and Tab first. The ke
   names only, takes png, jpg, jpeg, gif, svg, webp, bmp and ico in any case, skips dot folders, `node_modules`,
   `build`, `target`, `out` and `dist`, does not follow symbolic links, and stops at 10,000 images: the chooser's
   placeholder then says "First 10,000 images: none matches". It is a background task (cancel ✕ after 0.5 s).
-- **Path form:** relative to the Markdown file's folder with `/`; `%`, `#` and `?` of an existing file's name are written
-  `%25`, `%23` and `%3F` (the preview resolves links and images through a URI, which drops a fragment and a query, decodes
-  escapes and cannot read a lone `%`); files outside the project get `../` paths (on Windows,
-  another drive gets the absolute path). A path with whitespace, parentheses or angle brackets is written as
-  `<path>`, which CommonMark allows and the preview resolves unchanged.
+- **Path form:** relative to the Markdown file's folder with `/`; every character a URI path refuses (`%`, `#`, `?`,
+  `[ ] { } | ^`, quotes, backslash, angle brackets, other spaces than the plain one) is percent-encoded, since the
+  preview resolves links and images through a URI; a relative path whose first segment holds a `:` gets `./`. Files
+  outside the project get `../` paths (on Windows, another drive gets the absolute path). A path with plain spaces or
+  parentheses is written as `<path>`, which CommonMark allows and the preview resolves unchanged.
 - **Pasting an image:** Shortcut+V (and the menu's Paste) with an image and no text on the clipboard opens the
   **Paste Image** dialog: **Name** (default `pasted-<date>-<time>.png`; `.png` is added when missing) and **Folder**
   (relative to the project, **Choose…** picks one). The folder starts as the last one used in this project (project
@@ -76,9 +76,10 @@ are the editor's own. An open completion popup takes Enter and Tab first. The ke
 
 ## Link completion
 Inside a link or image destination (`](`) completion lists, triggered by typing `(`, `/` or `#`:
-- **Paths:** the entries of the typed folder, relative to the Markdown file (`/` at the start is the project root), folders
-  first with a trailing `/`, hidden entries left out, at most 500. A name with whitespace, parentheses or angle brackets
-  is offered only after a `<` (`](<my notes.md>`), where it is written escaped as in every link.
+- **Paths:** the entries of the typed folder, relative to the Markdown file (`/` at the start is the project root here and in the checks, but the preview opens
+  `/x` from the file system root), folders
+  first with a trailing `/`, hidden entries left out, at most 500. A name with whitespace or parentheses is offered
+  only after a `<` (`](<my notes.md>`), where it is written escaped as in every link.
 - **Anchors:** after `#` the headings of this document (its current text), or after `other.md#` those of that file
   (Markdown files up to 1 MiB). The ids are the ones the preview gives its headings (`HeadingAnchorExtension`), with
   `-1` suffixes for duplicates.
@@ -86,7 +87,7 @@ Inside a link or image destination (`](`) completion lists, triggered by typing 
   `>` in a `<` one, no backslash, no scheme such as `http:`), and neither inside an inline code span nor inside fenced
   code. Fences behind quote or list markers count. Reference definitions and destinations across lines are not
   completed. Indented code is not recognised, so the completion may open there.
-- Names with `%`, `#` or `?` are offered with those characters escaped as above, and the typed escapes are understood.
+- Names are offered escaped as in the path form above, and typed escapes are understood.
 
 ## Tables
 GitHub-flavoured tables, recognised as the preview recognises them (commonmark's tables, so fenced and indented code,
@@ -136,10 +137,11 @@ none. It looks at inline links `[…](…)`, images `![…](…)` and link refer
 - **Not checked:** `http:`, `https:`, `mailto:` and every other URI scheme (`[a-z][a-z0-9+.-]*:`, so a Windows drive
   path too), scheme-relative `//host/x`, empty destinations, and remote links in general (nothing is fetched).
 - **Files:** a relative path is resolved against the Markdown file's folder, a path starting with `/` against the
-  project root (the folder while no project is open), a `file:` URI with an absolute path is a path of the file
-  system. A query `?…` is dropped and escapes are decoded as the preview does (`my%20file.md` is `my file.md`, `%23` is `#`;
-  a lone `%` is a broken link, the preview cannot open it either; `<my file.md>` has its spaces as written).
-  as written without query and fragment; the underline is the destination as written (inside `<…>` for that form).
+  project root (the folder while no project is open; the preview instead opens `/x` from the file system root), a
+  `file:` URI with an absolute path is a path of the file system. A query `?…` is dropped and escapes are decoded as
+  the preview does (`my%20file.md` is `my file.md`, `%23` is `#`, `<my file.md>` has its spaces as written); a
+  destination that does not parse (a lone `%`) "cannot be resolved", as the preview cannot open it either. The
+  underline is the destination as written (inside `<…>` for that form).
   Each path is looked up once per run, off the FX thread.
 - **Anchors:** `#anchor` must be a heading id of this document, made by the preview's `HeadingAnchorExtension` (the same
   ids, `-1`/`-2` suffixes for duplicates), or an HTML `id` of any element or the `name` of an `<a>` in an HTML block or
