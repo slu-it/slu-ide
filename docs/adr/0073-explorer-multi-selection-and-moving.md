@@ -2,7 +2,8 @@
 
 - Status: accepted; amended by [0113](0113-comparing-two-files.md) (Compare Files for two targets); its rejection of
   Cut/Copy/Paste is superseded by [0092](0092-explorer-copy-cut-paste.md) (files come in and go out over the
-  clipboard)
+  clipboard); amended by [0206](0206-markdown-editing-helpers.md) (the part of a drag outside the tree goes to the
+  editors)
 - Date: 2026-10-21
 
 ## Context

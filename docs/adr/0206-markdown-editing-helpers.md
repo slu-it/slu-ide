@@ -1,6 +1,6 @@
 # 0206. Markdown editing helpers
 
-- Status: accepted; amends [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md); see [0128](0128-read-aloud-in-editors.md)
+- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md); see [0128](0128-read-aloud-in-editors.md)
 - Date: 2026-12-07
 
 ## Context
@@ -106,6 +106,31 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   the block. The offset is used only while the source is not dirty, since the page shows the saved text; else, or
   without a run, the start of the line; both clamped. The jump is `showPosition`: Preview turns into Split, and the
   source takes the focus.
+
+## Explorer drag into editors
+- The explorer keeps its own mouse drag ([ADR 0073](0073-explorer-multi-selection-and-moving.md)): the platform's drag
+  and drop left a stale pointer grab on Linux, so it is not used to reach the editors either. Instead the tree hands
+  the part of the drag outside its bounds to `ide`: `FileExplorerView.dragOutside: ExplorerDragOutside?` with `over`,
+  `exit` and `drop`, in screen coordinates, with the dragged entries' outermost paths (absolute, normalized: the
+  ones a move would take).
+- Outside the tree (`TreeDragAndDrop`, `OutsideDrag`) there is no folder target and no autoscroll; the drag image keeps
+  following the pointer. `exit` is called once when the pointer comes back into the tree, and on Escape, cancel and
+  focus loss if `over` was called since the last `exit`. A release outside ends the drag at once like a release
+  without a target (the selection is restored, nothing is moved or copied, the click after it is swallowed) and calls
+  `drop` after the release, like the tree's own drop, since the target may ask in a dialog. A release inside after
+  moving outside calls `exit`. The copy modifier does not matter outside.
+- `ide` (`WindowExplorer`, `ExplorerEditorDrop`; not `MainWindow`) routes to exactly one target: the first shown view
+  of the editor area (the selected tab of either side, `EditorArea.shownViews()`, a diff instead of its editor) whose
+  node contains the point (inside the clip of every ancestor: a side of the split area cuts off a view wider than
+  itself, which must not take points over the other side) and whose `FileView.fileDrop` is non-null. A change of
+  target sends `dragExit` to the old one first; a drop goes to the target under the point only. Only the main
+  window's explorer is routed; the drag never goes to other windows.
+- No editor takes the drag where a window lies above the main window over the point: JavaFX has no stacking order, but
+  during a drag the tree has the focus, so the main window is in front, and only windows it owns (dialogs, popups; the
+  explorer's drag image is excluded) and always-on-top stages can lie above it, unless minimized. Another project's
+  window or the review window (unowned) does not count, as it may lie behind or be minimized. JavaFX cannot see the
+  windows of other applications, so one of those over the editor does not stop the drag: a known limit.
+- Drops from the operating system stay out of scope: they would need the platform's drag and drop.
 
 - Listed in [../index.md](../index.md).
 

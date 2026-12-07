@@ -256,6 +256,12 @@
     also be dropped into the folder the entries are in (they get `-copy` names); a source or a folder inside one is
     still refused. The drop asks "Copy N entries to “folder”?" (`ExplorerCopies.copyDrop`), listing renamed entries and
     files with unsaved changes, Cancel the default; Escape and the other cancels work as for a move.
+  - Onto an editor ([ADR 0206](../adr/0206-markdown-editing-helpers.md)): while the pointer is outside the tree, the
+    drag goes to the editor under it (either side of the split area) through `FileExplorerView.dragOutside`, which the
+    window sets. The editor shows an insertion caret where it would take the entries, and a release there hands them
+    over: a Markdown source inserts links; other editors take nothing unless a feature registers a drop handler. Over
+    the rest of the window, or an editor that takes nothing, there is no target. The release outside moves and copies
+    nothing; Escape cancels as before. Nothing is dropped from the operating system.
   - The target row is framed and tinted in the accent colour (`:drop-target`, `file-explorer.css`, light and dark); on
     the empty area the project row is marked. A collapsed folder held under the pointer for 700 ms expands. Near the
     top or bottom edge (within a row) the tree scrolls while the pointer stays there; the row scrolling under the
