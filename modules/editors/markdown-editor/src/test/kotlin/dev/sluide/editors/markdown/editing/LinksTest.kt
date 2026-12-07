@@ -111,21 +111,36 @@ internal class LinksTest {
         checkChange(input, expected) { text, selection -> insertLink(text, selection, url) }
     }
 
+    @Test
+    fun `other Unicode spaces are escaped as UTF-8 for the URI, the plain space is not`() {
+        // Not a hostileTargets row: a Path of such a name is unmappable under a POSIX locale.
+        assertEquals("<a%C2%A0b%E2%80%A8c d.md>", pathDestination("a\u00A0b\u2028c d.md"))
+    }
+
+    @Test
+    fun `only a relative path with a colon in its first segment gets a dot-slash`() {
+        assertEquals("./a:b.md", pathDestination("a:b.md"))
+        assertEquals("./a:b/c.md", pathDestination("a:b/c.md"))
+        assertEquals("sub/a:b.md", pathDestination("sub/a:b.md"))
+        assertEquals("/a:b.md", pathDestination("/a:b.md"))
+        assertEquals("C:/x/y.png", pathDestination("C:/x/y.png"), "another Windows drive is a follow-up")
+    }
+
     companion object {
         @JvmStatic
         fun hostileTargets(): Stream<Arguments> =
             Stream.of(
                 Arguments.of("/p/docs/my file.png", "[my file.png](<my file.png>)"),
                 Arguments.of("/p/docs/a(1).png", "[a(1).png](<a(1).png>)"),
-                Arguments.of("/p/docs/a<b>.png", "[a\\<b>.png](<a\\<b\\>.png>)"),
-                Arguments.of("/p/docs/[x].md", "[\\[x\\].md]([x].md)"),
-                Arguments.of("/p/docs/a\\b.md", "[a\\\\b.md](a\\\\b.md)"),
+                Arguments.of("/p/docs/a<b>.png", "[a\\<b>.png](a%3Cb%3E.png)"),
+                Arguments.of("/p/docs/[x].md", "[\\[x\\].md](%5Bx%5D.md)"),
+                Arguments.of("/p/docs/a\\b.md", "[a\\\\b.md](a%5Cb.md)"),
                 Arguments.of("/p/docs/a\nb.md", "[a\nb.md](a%0Ab.md)"),
-                Arguments.of("/p/docs/*a`.md", "[\\*a\\`.md](*a`.md)"),
+                Arguments.of("/p/docs/*a`.md", "[\\*a\\`.md](*a%60.md)"),
                 Arguments.of("/p/docs/__init__.py", "[\\_\\_init\\_\\_.py](__init__.py)"),
                 Arguments.of("/p/docs/~a~.md", "[\\~a\\~.md](~a~.md)"),
                 Arguments.of("/p/docs/sub dir/../x y.md", "[x y.md](<x y.md>)"),
-                Arguments.of("/p/docs/a\tb.md", "[a\tb.md](<a\tb.md>)"),
+                Arguments.of("/p/docs/a\tb.md", "[a\tb.md](a%09b.md)"),
                 Arguments.of("/p/docs/a\rb.md", "[a\rb.md](a%0Db.md)"),
             )
 

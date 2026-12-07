@@ -85,14 +85,18 @@ class LinkCompletionTest {
     }
 
     @Test
-    fun `names that need angle brackets are offered only inside them, escaped like a destination`() {
+    fun `names with whitespace or parentheses are offered only inside angle brackets, escaped like a destination`() {
         file("plain.md")
         file("my notes.md")
         file("a(1).md")
         file("lt<gt>.md")
         file("back\\slash.md")
-        assertEquals(listOf("back\\slash.md", "plain.md"), labels(pathCompletions(context(""), root, root)))
-        assertEquals("back\\\\slash.md", pathCompletions(context(""), root, root).first().insertText)
+        assertEquals(
+            listOf("back\\slash.md", "lt<gt>.md", "plain.md"),
+            labels(pathCompletions(context(""), root, root)),
+            "encoded names are safe in a plain destination",
+        )
+        assertEquals("back%5Cslash.md", pathCompletions(context(""), root, root).first().insertText)
         val bracketed =
             pathCompletions(
                 context("", bracketed = true),
@@ -101,7 +105,14 @@ class LinkCompletionTest {
             ).associate { it.label to it.insertText }
         assertEquals("my notes.md", bracketed["my notes.md"])
         assertEquals("a(1).md", bracketed["a(1).md"])
-        assertEquals("lt\\<gt\\>.md", bracketed["lt<gt>.md"])
+        assertEquals("lt%3Cgt%3E.md", bracketed["lt<gt>.md"])
+    }
+
+    @Test
+    fun `a name with a colon in its first segment is offered with a dot-slash in front, so that it is no scheme`() {
+        assumeTrue(!System.getProperty("os.name").startsWith("Windows"), "Windows has no : in names")
+        file("a:b.md")
+        assertEquals("./a:b.md", pathCompletions(context(""), root, root).single().insertText)
     }
 
     @Test
@@ -273,6 +284,13 @@ class LinkCompletionTest {
         assertEquals(listOf("in.md"), labels(pathCompletions(context("my%20folder/"), root, root)))
         assertEquals(listOf("in.md"), labels(pathCompletions(context("my%20f%6Flder/"), root, root)))
         assertEquals(listOf("in.md"), labels(pathCompletions(context("100%x/"), root, root)))
+    }
+
+    @Test
+    fun `an escaped slash in the typed path does not make a folder`() {
+        file("a/in.md")
+        assertEquals(emptyList(), labels(pathCompletions(context("a%2F"), root, root)))
+        assertEquals(listOf("in.md"), labels(pathCompletions(context("a/"), root, root)))
     }
 
     @Test

@@ -32,7 +32,7 @@ class DropLinksTest {
 
     @Test
     fun `hostile names are escaped as every link is`() {
-        assertEquals("[\\<script>.md](<\\<script\\>.md>)", links("/p/docs/<script>.md"))
+        assertEquals("[\\<script>.md](%3Cscript%3E.md)", links("/p/docs/<script>.md"))
         assertEquals("[a b(1).txt](<a b(1).txt>)", links("/p/docs/a b(1).txt"))
         assertEquals("[sp ace](<sp ace/>)", links("/p/docs/sp ace", directories = setOf("/p/docs/sp ace")))
         assertEquals("![x](../../x.png)", links("/x.png"))

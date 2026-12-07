@@ -113,17 +113,31 @@ class MarkdownLinkDiagnosticsTest {
     @Test
     fun `a lone percent sign is a broken link, as the preview cannot open it`() {
         folder.resolve("100%.md").createFile()
-        assertEquals(listOf("Link target not found: 100%.md @ 100%.md"), report("[a](100%.md)"))
-        assertEquals(listOf("Image not found: 100%.png @ 100%.png"), report("![a](100%.png)"))
+        assertEquals(listOf("Link cannot be resolved: 100%.md @ 100%.md"), report("[a](100%.md)"))
+        assertEquals(listOf("Image cannot be resolved: 100%.png @ 100%.png"), report("![a](100%.png)"))
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["a#b.md", "100%.md", "q?.md", "my file.md", "a%23b.md"])
+    @ValueSource(
+        strings = [
+            "a#b.md", "100%.md", "q?.md", "my file.md", "a%23b.md",
+            "a[1].png", "x{y}.md", "a^b.md", "a|b.md", "a<b>.md", "a:b.md",
+        ],
+    )
     fun `the links the editor writes for a file are not warned about`(name: String) {
-        assumeFalse(System.getProperty("os.name").startsWith("Windows") && '?' in name, "Windows has no ? in names")
+        assumeFalse(
+            System.getProperty("os.name").startsWith("Windows") && name.any { it in "?|<>:" },
+            "Windows has none of ? | < > : in names",
+        )
         val file = folder.resolve(name).createFile()
         assertEquals(emptyList(), report(linkText(file, folder, image = false)))
         assertEquals(emptyList(), report(linkText(file, folder, image = true)))
+    }
+
+    @Test
+    fun `a same-page fragment is decoded like the preview does, a broken escape is taken as written`() {
+        assertEquals(emptyList(), report("# café\n\n[a](#caf%C3%A9)"))
+        assertEquals(listOf("No heading #caf%E9 in this file @ #caf%E9"), report("# café\n\n[a](#caf%E9)"))
     }
 
     @Test

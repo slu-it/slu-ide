@@ -25,9 +25,14 @@ class LinkEncodingTest {
     private fun destinationOf(markdown: String) = markdown.substringAfter("](").removeSuffix(")")
 
     @ParameterizedTest
-    @ValueSource(strings = ["a#b.md", "100%.md", "q?.md", "50%25.md", "a%23b.md"])
+    @ValueSource(
+        strings = [
+            "a#b.md", "100%.md", "q?.md", "50%25.md", "a%23b.md",
+            "a[1].md", "x{y}.md", "a^b.md", "a|b.md", "a<b>.md", "a:b.md",
+        ],
+    )
     fun `a link to such a file resolves to the file`(name: String) {
-        assumeFalse(windows && '?' in name, "Windows has no ? in names")
+        assumeFalse(windows && name.any { it in "?|<>:" }, "Windows has none of ? | < > : in names")
         val file = Files.writeString(folder.resolve(name), "x")
 
         val markdown = linkText(file, folder, image = false)
@@ -36,9 +41,14 @@ class LinkEncodingTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["a#b.png", "100%.png", "q?.png"])
+    @ValueSource(
+        strings = [
+            "a#b.png", "100%.png", "q?.png", "a[1].png", "x{y}.png",
+            "a^b.png", "a|b.png", "a<b>.png", "a:b.png",
+        ],
+    )
     fun `an image of such a name is embedded in the rendered page`(name: String) {
-        assumeFalse(windows && '?' in name, "Windows has no ? in names")
+        assumeFalse(windows && name.any { it in "?|<>:" }, "Windows has none of ? | < > : in names")
         val file = Files.write(folder.resolve(name), pngBytes(ClipboardImage(1, 1, intArrayOf(0xFF336699.toInt()))))
 
         val markdown = linkText(file, folder, image = true)

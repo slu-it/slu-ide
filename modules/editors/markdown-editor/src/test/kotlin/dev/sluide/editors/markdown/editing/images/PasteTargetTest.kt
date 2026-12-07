@@ -50,7 +50,7 @@ class PasteTargetTest {
         val name = valid("<img src=x onerror=alert(1)>").name
         assertEquals("<img src=x onerror=alert(1)>.png", name)
         assertEquals(
-            "![\\<img src=x onerror=alert(1)>](<\\<img src=x onerror=alert(1)\\>.png>)",
+            "![\\<img src=x onerror=alert(1)>](<%3Cimg src=x onerror=alert(1)%3E.png>)",
             linkText(base.resolve(name), base, image = true),
         )
     }

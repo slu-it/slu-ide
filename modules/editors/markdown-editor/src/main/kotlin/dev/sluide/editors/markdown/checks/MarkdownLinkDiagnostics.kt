@@ -6,6 +6,7 @@ import dev.sluide.editors.intelligence.SourceSeverity
 import dev.sluide.editors.markdown.MarkdownRenderer
 import dev.sluide.editors.markdown.Step
 import dev.sluide.editors.markdown.editing.MAX_ANCHOR_FILE_BYTES
+import dev.sluide.editors.markdown.editing.decodedFragment
 import dev.sluide.editors.markdown.editing.isMarkdownSource
 import dev.sluide.editors.markdown.editing.readMarkdownText
 import dev.sluide.editors.markdown.walk
@@ -108,15 +109,16 @@ internal class MarkdownLinkDiagnostics(
             raw: RawDestination,
             image: Boolean,
         ) {
-            val written = target.path
-            val what = if (image) "Image not found" else "Link target not found"
-            if (written == null) {
-                add(raw.start, raw.end, "$what: ${target.written}", "broken-link")
+            val decoded = target.path
+            val what = if (image) "Image" else "Link"
+            val missing = if (image) "Image not found" else "Link target not found"
+            if (decoded == null) {
+                add(raw.start, raw.end, "$what cannot be resolved: ${target.written}", "broken-link")
                 return
             }
-            val path = resolve(target, written) ?: return
+            val path = resolve(target, decoded) ?: return
             if (path != file && !existing.getOrPut(path) { exists(path) }) {
-                add(raw.start, raw.end, "$what: ${target.written}", "broken-link")
+                add(raw.start, raw.end, "$missing: ${target.written}", "broken-link")
                 return
             }
             val fragment = target.fragment
@@ -131,14 +133,14 @@ internal class MarkdownLinkDiagnostics(
         /** The file [target] names, none for a path the file system refuses. */
         private fun resolve(
             target: LinkTo.Local,
-            written: String,
+            decoded: String,
         ): Path? {
             val folder = file.parent ?: return null
             return try {
                 when {
-                    target.absolute -> Path.of(written)
-                    written.startsWith("/") -> (project ?: folder).resolve(written.trimStart('/'))
-                    else -> folder.resolve(written)
+                    target.absolute -> Path.of(decoded)
+                    decoded.startsWith("/") -> (project ?: folder).resolve(decoded.trimStart('/'))
+                    else -> folder.resolve(decoded)
                 }.normalize()
             } catch (_: InvalidPathException) {
                 null
@@ -164,7 +166,7 @@ internal class MarkdownLinkDiagnostics(
     private fun hasAnchor(
         anchors: Set<String>,
         fragment: String,
-    ) = fragment.isEmpty() || fragment == "top" || fragment in anchors
+    ) = fragment.isEmpty() || fragment == "top" || decodedFragment(fragment) in anchors
 
     /** The anchors of the Markdown file [path], none when it is too big, unreadable or no text. */
     private fun readAnchors(path: Path): Set<String>? =

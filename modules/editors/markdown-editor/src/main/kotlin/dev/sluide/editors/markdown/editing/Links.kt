@@ -4,6 +4,7 @@ import dev.sluide.editors.core.OffsetEdit
 import javafx.scene.control.IndexRange
 import java.net.URI
 import java.net.URISyntaxException
+import java.net.URLDecoder
 import java.nio.file.Path
 
 /** A URI scheme at the start of a destination (`http:`, `mailto:`, `file:`). */
@@ -85,21 +86,69 @@ internal fun decodedLinkPath(raw: String): String? =
     }
 
 /**
- * A link destination for the file path [path]: `%`, `#` and `?` become `%25`, `%23` and `%3F` (the preview resolves a
- * link or image through a URI, whose fragment and query it drops and whose escapes it decodes; a lone `%` does not
- * resolve at all), then as [destination].
+ * The fragment [raw] of a link as the preview looks it up (`decodeURIComponent`): its escapes undone as UTF-8; as
+ * written when they are no valid escapes (the preview finds no such place either).
  */
-internal fun pathDestination(path: String): String =
-    destination(path.replace("%", "%25").replace("#", "%23").replace("?", "%3F"))
+internal fun decodedFragment(raw: String): String =
+    try {
+        URLDecoder.decode(raw.replace("+", "%2B"), Charsets.UTF_8)
+    } catch (_: IllegalArgumentException) {
+        raw
+    }
+
+/**
+ * A link destination for the file path [path]: the characters that a URI refuses or cuts at become escapes (the
+ * preview resolves a link or image through a URI, whose fragment and query it drops and whose escapes it decodes; a
+ * lone `%` or a `[` does not resolve at all), then as [destination].
+ */
+internal fun pathDestination(path: String): String = destination(escapedPath(path))
+
+/**
+ * The file path [raw] as a destination without the `<...>` wrapping: [uriEscaped], which leaves no backslash, angle
+ * bracket or line break, and `./` in front of a relative path whose first segment has a `:`, which a URI would take
+ * for a scheme (the preview and the check would not open the file). For completion too, which offers names where a
+ * destination is already open. A Windows path with another drive (`C:/x`) is left as it is.
+ */
+internal fun escapedPath(raw: String): String {
+    val escaped = uriEscaped(raw)
+    val schemeLike = ':' in escaped.substringBefore('/') && !DRIVE.containsMatchIn(escaped)
+    return if (schemeLike) "./$escaped" else escaped
+}
+
+private val DRIVE = Regex("^[A-Za-z]:/")
+
+/** The ASCII characters that `java.net.URI` refuses in a path, besides space and the controls, or that end it. */
+private const val URI_REFUSED = "%#?\"<>[\\]^`{|}"
+
+/**
+ * [path] with every character that the preview's `URI` would refuse or cut at percent-encoded (as UTF-8): `%`, `#`,
+ * `?`, `"`, `<`, `>`, `[`, `\`, `]`, `^`, `` ` ``, `{`, `|`, `}`, controls and spaces other than the plain one. A plain
+ * space stays: the preview takes it as `%20`.
+ */
+private fun uriEscaped(path: String): String =
+    buildString {
+        for (c in path) {
+            val refused = c in URI_REFUSED || Character.isISOControl(c) || (c != ' ' && Character.isSpaceChar(c))
+            if (refused) {
+                c.toString().toByteArray(Charsets.UTF_8).forEach { append('%').append("%02X".format(it)) }
+            } else {
+                append(c)
+            }
+        }
+    }
+
+private fun bodyEscaped(raw: String): String = raw.replace("\n", "%0A").replace("\r", "%0D").replace("\\", "\\\\")
+
+private fun angleEscaped(text: String): String = text.replace("<", "\\<").replace(">", "\\>")
 
 /**
  * A link destination for [raw]: backslashes doubled, line breaks as `%0A` / `%0D`, and when it has whitespace,
  * parentheses or angle brackets wrapped in `<...>` with `<` and `>` escaped, as CommonMark has it.
  */
 internal fun destination(raw: String): String {
-    val escaped = raw.replace("\n", "%0A").replace("\r", "%0D").replace("\\", "\\\\")
+    val escaped = bodyEscaped(raw)
     if (escaped.none { it.isWhitespace() || it in "()<>" }) return escaped
-    return "<" + escaped.replace("<", "\\<").replace(">", "\\>") + ">"
+    return "<" + angleEscaped(escaped) + ">"
 }
 
 /**
