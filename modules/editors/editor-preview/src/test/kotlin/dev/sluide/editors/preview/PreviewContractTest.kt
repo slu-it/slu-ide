@@ -17,34 +17,7 @@ class PreviewContractTest {
     private fun text(name: String) = dir.resolve(name).apply { writeText("<x/>\n") }
 
     @Test
-    fun `a preview that folds cannot offer scripts, zoom or have an outline`() {
-        fun folding(
-            scripts: Boolean = false,
-            zoom: Boolean = false,
-            outline: Boolean = false,
-        ) = object : Preview {
-            override fun load(
-                engine: WebEngine,
-                file: Path,
-                text: String,
-                dark: Boolean,
-                root: Path,
-            ) = Unit
-
-            override val folds get() = true
-            override val offersScripts get() = scripts
-            override val zooms get() = zoom
-            override val hasOutline get() = outline
-        }
-        for (preview in listOf(folding(scripts = true), folding(zoom = true), folding(outline = true))) {
-            assertFailsWith<IllegalArgumentException> {
-                PreviewFileView(text("page.html"), CoreHighlighters.xml, preview)
-            }
-        }
-    }
-
-    @Test
-    fun `a preview cannot both offer scripts and zoom`() {
+    fun `a view refuses a preview with incompatible features`() {
         val both =
             object : Preview {
                 override fun load(
@@ -61,26 +34,55 @@ class PreviewContractTest {
         assertFailsWith<IllegalArgumentException> { PreviewFileView(text("page.html"), CoreHighlighters.xml, both) }
     }
 
-    @Test
-    fun `a preview that copies its text formatted must fold`() {
-        val copying =
-            object : Preview {
-                override fun load(
-                    engine: WebEngine,
-                    file: Path,
-                    text: String,
-                    dark: Boolean,
-                    root: Path,
-                ) = Unit
+    /** A preview with the given features, which only `requireCompatible` looks at. */
+    private fun featured(features: Set<String>) =
+        object : Preview {
+            override fun load(
+                engine: WebEngine,
+                file: Path,
+                text: String,
+                dark: Boolean,
+                root: Path,
+            ) = Unit
 
-                override val copiesFormatted get() = true
-            }
-        assertFailsWith<IllegalArgumentException> {
-            PreviewFileView(
-                text("page.html"),
-                CoreHighlighters.xml,
-                copying,
+            override val offersScripts get() = "scripts" in features
+            override val zooms get() = "zoom" in features
+            override val hasOutline get() = "outline" in features
+            override val folds get() = "folds" in features
+            override val copiesFormatted get() = "copies" in features
+        }
+
+    @Test
+    fun `features that share the toolbar are refused with their reason, the others pass`() {
+        val bothScripts = "A preview cannot both offer scripts and zoom"
+        val outline = "A preview with an outline cannot offer scripts or zoom"
+        val folds = "A preview that folds cannot offer scripts, zoom or have an outline"
+        val copies = "A preview that copies its text formatted must fold"
+        val refused =
+            mapOf(
+                setOf("scripts", "zoom") to bothScripts,
+                setOf("outline", "scripts") to outline,
+                setOf("outline", "zoom") to outline,
+                setOf("folds", "scripts") to folds,
+                setOf("folds", "zoom") to folds,
+                setOf("folds", "outline") to folds,
+                setOf("copies") to copies,
+                setOf("copies", "zoom") to copies,
             )
+        for ((features, reason) in refused) {
+            val failure =
+                assertFailsWith<IllegalArgumentException>("$features") { featured(features).requireCompatible() }
+            assertEquals(reason, failure.message, "$features")
+        }
+        for (features in listOf(
+            emptySet(),
+            setOf("scripts"),
+            setOf("zoom"),
+            setOf("outline"),
+            setOf("folds"),
+            setOf("folds", "copies"),
+        )) {
+            featured(features).requireCompatible()
         }
     }
 

@@ -176,6 +176,20 @@ interface Preview {
 /** Whether a `WebView` at [location] shows a page loaded from a string (`loadContent`), which has no location. */
 fun isPageFromString(location: String?): Boolean = location.isNullOrEmpty() || location == "about:blank"
 
+/** Refuses the combinations of features whose toolbar buttons or page scripts would clash in a [PreviewFileView]. */
+internal fun Preview.requireCompatible() {
+    // They would share the left of the toolbar, and pages that run their own scripts have no in-page zoom of ours.
+    require(!(offersScripts && zooms)) { "A preview cannot both offer scripts and zoom" }
+    require(!(hasOutline && (offersScripts || zooms))) {
+        "A preview with an outline cannot offer scripts or zoom"
+    }
+    require(!(folds && (offersScripts || zooms || hasOutline))) {
+        "A preview that folds cannot offer scripts, zoom or have an outline"
+    }
+    // The Copy Formatted button sits beside the fold buttons.
+    require(!copiesFormatted || folds) { "A preview that copies its text formatted must fold" }
+}
+
 /** What a [PreviewFileView] shows. */
 enum class PreviewMode(
     val label: String,

@@ -19,16 +19,10 @@ import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.concurrent.Worker
 import javafx.scene.Node
-import javafx.scene.control.Button
-import javafx.scene.control.Label
-import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleGroup
-import javafx.scene.input.DragEvent
-import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.StackPane
-import javafx.scene.layout.VBox
 import javafx.scene.web.WebView
 import netscape.javascript.JSObject
 import java.io.IOException
@@ -80,16 +74,7 @@ class PreviewFileView(
     private val content: FileContent = DiskContent(file),
 ) : EditableFileView {
     init {
-        // They would share the left of the toolbar, and pages that run their own scripts have no in-page zoom of ours.
-        require(!(preview.offersScripts && preview.zooms)) { "A preview cannot both offer scripts and zoom" }
-        require(!(preview.hasOutline && (preview.offersScripts || preview.zooms))) {
-            "A preview with an outline cannot offer scripts or zoom"
-        }
-        require(!(preview.folds && (preview.offersScripts || preview.zooms || preview.hasOutline))) {
-            "A preview that folds cannot offer scripts, zoom or have an outline"
-        }
-        // The Copy Formatted button sits beside the fold buttons.
-        require(!preview.copiesFormatted || preview.folds) { "A preview that copies its text formatted must fold" }
+        preview.requireCompatible()
     }
 
     /** The file shown; it changes when the file is [moved]. */
@@ -97,6 +82,7 @@ class PreviewFileView(
 
     val source: CodeEditor = CodeEditors.open(file, highlighter, comment.line, comment.block, content)
     val webView = WebView().apply { isContextMenuEnabled = false }
+    private val engine = webView.engine
 
     init {
         PreviewContextMenu(webView) { offset -> source.previewMenuItems(offset) }
@@ -110,23 +96,17 @@ class PreviewFileView(
     /** Asks whether to run the page's scripts after a warning; tests replace it, since it blocks. */
     var confirmScripts: () -> Boolean = { showScriptsWarning(root, file, pane.scene?.window) }
 
+    private val noticeView = PreviewNotice { resume() }
+
     /** Shown over the preview when the page navigated on its own; see [stop]. */
-    val notice = Label().apply { isWrapText = true }
-    private val noticePane =
-        VBox(
-            notice,
-            Button("Show the page again").apply { setOnAction { resume() } },
-        ).apply {
-            styleClass += "preview-notice"
-            isVisible = false
-        }
+    val notice get() = noticeView.label
 
     private val banner = LimitationBanner()
 
     /** The preview side: the web view, with [notice] over it when stopped, under the [banner]. */
-    val previewPane = BorderPane(StackPane(webView, noticePane)).apply { top = banner }
+    val previewPane = BorderPane(StackPane(webView, noticeView.node)).apply { top = banner }
 
-    private val split = SplitPane()
+    private val split = SplitView()
     private val modes = ToggleGroup()
 
     /** The table of contents, if the preview has [headings][Preview.outline]. */
@@ -134,13 +114,25 @@ class PreviewFileView(
         if (preview.hasOutline) {
             TableOfContents(
                 headings = { preview.outline(source.text).orEmpty() },
-                currentLine = ::currentLine,
-                navigate = ::navigateTo,
+                currentLine = { tocLink.currentLine() },
+                navigate = { tocLink.navigateTo(it) },
                 restoreFocus = ::focusText,
             )
         } else {
             null
         }
+
+    private val tocLink =
+        PreviewTocLink(
+            source,
+            engine,
+            mode,
+            { toc },
+            { isLoaded },
+            { disposed },
+            { pane.scene?.focusOwner },
+            { focusText() },
+        )
 
     /** The Export button, if the preview [can be exported][Preview.exports] and the content may leave the view. */
     val export: ExportControls? =
@@ -149,14 +141,13 @@ class PreviewFileView(
         }
 
     private val pane =
-        BorderPane(if (toc != null) StackPane(split, toc.overlay) else split).apply {
+        BorderPane(if (toc != null) StackPane(split.node, toc.overlay) else split.node).apply {
             styleClass += "preview-view"
             stylesheets +=
                 checkNotNull(
                     PreviewFileView::class.java.getResource("/dev/sluide/editors/preview/preview-view.css"),
                 ).toExternalForm()
         }
-    private val engine = webView.engine
 
     /** Shows the source's highlight (Read Aloud's) in the page, if the preview [can][Preview.mirrorsHighlights]. */
     private val highlights = PreviewHighlightMirror.attach(preview, source, webView, mode)
@@ -200,19 +191,9 @@ class PreviewFileView(
     private var renderedText: String? = null
     private var dark = false
     private var syncPending = false
-    private var tocPending = false
-
-    /** The last jump of the table of contents in the preview; forgotten when the page is rendered again. */
-    private var tocJump: TocJump? = null
 
     /** Scroll position of the preview to restore after rendering, when the preview is shown alone. */
     private var previewScrollY = 0.0
-
-    /** Where the divider was when the view last showed both sides. */
-    private var dividerPosition = 0.5
-
-    /** When the user last pressed a mouse button or key in the preview, or dropped something onto it. */
-    private var lastInput: Long? = null
 
     /** Whether the preview stopped after the page navigated on its own ([stop]). */
     private var stopped = false
@@ -267,14 +248,12 @@ class PreviewFileView(
             engine.isJavaScriptEnabled = allowed
             rerender()
         }
-        for (type in listOf(MouseEvent.MOUSE_PRESSED, KeyEvent.KEY_PRESSED, DragEvent.DRAG_DROPPED)) {
-            webView.addEventFilter(type) { lastInput = System.nanoTime() }
-        }
+        noticeView.watch(webView)
         if (toc != null) {
             // A press anywhere in the view, also in the web view, outside the table closes it.
-            pane.addEventFilter(MouseEvent.MOUSE_PRESSED, ::closeTocOnPress)
-            source.caretLineProperty.subscribe { _ -> refreshToc() }
-            source.onTextChanged { refreshToc() }
+            pane.addEventFilter(MouseEvent.MOUSE_PRESSED, tocLink::closeOnPress)
+            source.caretLineProperty.subscribe { _ -> tocLink.refresh() }
+            source.onTextChanged { tocLink.refresh() }
         }
         modes.selectedToggleProperty().subscribe { old, new ->
             // A mode is always selected: clicking the selected button keeps it.
@@ -282,7 +261,7 @@ class PreviewFileView(
         }
         mode.subscribe { mode ->
             modes.selectToggle(buttons.first { it.userData == mode })
-            show(mode)
+            split.show(mode, source.node, previewPane)
             syncScroll()
         }
         source.onShownLinesChanged { syncScroll() }
@@ -394,29 +373,11 @@ class PreviewFileView(
         pendingFocus.cancel()
         source.wipe()
         renderedText = null
-        tocJump = null
+        tocLink.forgetJump()
         copyFormatted?.clear()
         toc?.clear()
         engine.load("")
         if (content.confidential) scrubParserCaches()
-    }
-
-    private fun show(mode: PreviewMode) {
-        if (split.items.size == 2) dividerPosition = split.dividerPositions[0]
-        when (mode) {
-            PreviewMode.SOURCE -> {
-                split.items.setAll(source.node)
-            }
-
-            PreviewMode.SPLIT -> {
-                split.items.setAll(source.node, previewPane)
-                split.setDividerPositions(dividerPosition)
-            }
-
-            PreviewMode.PREVIEW -> {
-                split.items.setAll(previewPane)
-            }
-        }
     }
 
     /** Renders the saved source text into the preview, unless it shows that text already. */
@@ -425,7 +386,7 @@ class PreviewFileView(
         if (stopped || text == renderedText) return
         renderedText = text
         banner.update(preview.limitation(text))
-        tocJump = null
+        tocLink.forgetJump()
         copyFormatted?.clear()
         rememberScroll()
         try {
@@ -459,7 +420,7 @@ class PreviewFileView(
      */
     private fun navigatedAway(location: String) {
         if (stopped) return
-        if (isUserInput()) {
+        if (noticeView.isUserInput()) {
             openLink(location)
             Platform.runLater(::rerender)
         } else {
@@ -471,23 +432,15 @@ class PreviewFileView(
     private fun stop(why: String) {
         stopped = true
         preview.themed(dark, null)
-        notice.text = why
-        noticePane.isVisible = true
+        noticeView.show(why)
         Platform.runLater { engine.loadContent("") }
     }
 
     private fun resume() {
         if (disposed || wiped) return
         stopped = false
-        noticePane.isVisible = false
+        noticeView.hide()
         rerender()
-    }
-
-    /** Whether the user just pressed a mouse button or key in the preview, or dropped something; it counts once. */
-    private fun isUserInput(): Boolean {
-        val input = lastInput ?: return false
-        lastInput = null
-        return System.nanoTime() - input < USER_NAVIGATION_NANOS
     }
 
     private fun onLoaded() {
@@ -499,7 +452,7 @@ class PreviewFileView(
         }
         val started = loading
         loading = false
-        if (!started && !isUserInput()) {
+        if (!started && !noticeView.isUserInput()) {
             // The page loaded itself again (a meta refresh, `location.reload()`), and would keep doing so.
             stop("The page tried to reload itself. It is not shown, so that it cannot keep doing so.")
             return
@@ -526,60 +479,6 @@ class PreviewFileView(
         host?.open(preview.linkTarget(href, file))
     }
 
-    /** The source line the table of contents starts from: the caret's, or the preview's top line if the source is hidden. */
-    private fun currentLine(): Int {
-        if (mode.get() == PreviewMode.PREVIEW && isLoaded) {
-            // The page cannot always scroll a heading near its end to the top: where we put it is still its line.
-            tocJump?.let { if (pageState() == it.page) return it.line }
-            (engine.executeScript("sluide.topLine()") as? Number)?.let { return it.toInt() }
-        }
-        return source.caretLine
-    }
-
-    /** Updates the open table of contents to the caret and text; calls before it ran are merged into one. */
-    private fun refreshToc() {
-        if (tocPending || toc?.isOpen != true || mode.get() == PreviewMode.PREVIEW) return
-        tocPending = true
-        Platform.runLater {
-            tocPending = false
-            if (!disposed && mode.get() != PreviewMode.PREVIEW) toc?.refresh()
-        }
-    }
-
-    /** Scroll position, height and width of the page; the same values mean the same layout. */
-    private fun pageState(): String? =
-        engine
-            .executeScript("[window.scrollY, document.documentElement.scrollHeight, window.innerWidth].join(',')")
-            as? String
-
-    /**
-     * A press in the view closes the table of contents unless it is in the table or its button. Afterwards, if the
-     * focus is nowhere or in the closed table or in a view that is gone (a toolbar button or a scroll bar was pressed,
-     * and neither takes focus), it goes back to the source or the preview.
-     */
-    private fun closeTocOnPress(event: MouseEvent) {
-        val toc = toc ?: return
-        if (!toc.isOpen || toc.contains(event.target)) return
-        toc.close()
-        Platform.runLater {
-            val owner = pane.scene?.focusOwner
-            if (!disposed && (owner == null || owner === toc.list || owner.scene == null || !owner.isVisible)) {
-                focusText()
-            }
-        }
-    }
-
-    /** Brings [heading] to the top of the source, and of the preview if it is shown alone (else the scroll sync does). */
-    private fun navigateTo(heading: Heading) {
-        source.showLineAtTop(heading.line)
-        val line = source.caretLine
-        if (mode.get() == PreviewMode.PREVIEW && isLoaded) {
-            engine.executeScript("sluide.scrollToLine($line)")
-            tocJump = pageState()?.let { TocJump(line, it) }
-        }
-        focusText()
-    }
-
     /** Side by side, scrolls the preview to the source's top line; calls before it ran are merged into one. */
     private fun syncScroll() {
         if (syncPending) return
@@ -593,6 +492,3 @@ class PreviewFileView(
         }
     }
 }
-
-/** How soon after the user's input a navigation counts as the user's: following a link takes a moment. */
-private const val USER_NAVIGATION_NANOS = 2_000_000_000L
