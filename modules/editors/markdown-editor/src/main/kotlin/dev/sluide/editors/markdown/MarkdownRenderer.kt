@@ -116,6 +116,25 @@ internal object MarkdownRenderer {
     }
 
     /**
+     * Every heading of [markdown] (parsed as a Markdown file, front matter allowed) with the id the preview gives it,
+     * in document order: the ids of [HeadingAnchorExtension], duplicates suffixed, for the link completion.
+     */
+    internal fun headingIds(markdown: String): List<Pair<org.commonmark.node.Heading, String>> {
+        val found = mutableListOf<Pair<org.commonmark.node.Heading, String>>()
+        // Registered after the extensions', so that the heading already has the id the extension gave it.
+        HtmlRenderer
+            .builder()
+            .extensions(extensions)
+            .attributeProviderFactory {
+                AttributeProvider { node, _, attributes ->
+                    if (node is org.commonmark.node.Heading) found += node to attributes["id"].orEmpty()
+                }
+            }.build()
+            .render(parse(markdown, frontMatter = true))
+        return found
+    }
+
+    /**
      * The rendered, sanitised content of [markdown], a file in [folder], with local images embedded; with
      * [sourceOffsets], its texts are `<span data-o>` runs ([SourceOffsetRenderer]). With [fences], a fence that one of
      * them draws is its session's placeholder, which [FenceSessions.insert] or [FenceSessions.drawAll] replaces after
