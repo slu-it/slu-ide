@@ -6,6 +6,7 @@ import dev.sluide.editors.core.CodeEditors
 import dev.sluide.editors.core.DiskContent
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileContent
+import dev.sluide.editors.core.FileDropTarget
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.SyntaxHighlighter
@@ -231,6 +232,16 @@ class PreviewFileView(
     override val activity get() = source.activity
 
     override val readOnlyMarked get() = source.readOnlyMarked
+
+    /**
+     * The source's drop target ([CodeEditor.fileDrop], which takes drops only over the visible text); the preview side
+     * takes none, nor does the open table of contents, which floats over the source.
+     */
+    override val fileDrop: FileDropTarget =
+        PreviewFileDrop(source.fileDrop) { screenX, screenY ->
+            val overlay = toc?.takeIf { it.isOpen }?.overlay
+            overlay?.screenToLocal(screenX, screenY)?.let { overlay.layoutBounds.contains(it) } != true
+        }
 
     /** The buttons of the preview's [actions][Preview.actions], shown while the preview shows. */
     val actionButtons get() = toolbar.actionButtons

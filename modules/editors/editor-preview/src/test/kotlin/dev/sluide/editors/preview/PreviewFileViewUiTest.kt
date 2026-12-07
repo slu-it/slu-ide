@@ -1,10 +1,13 @@
 package dev.sluide.editors.preview
 
+import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
+import javafx.geometry.Point2D
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.SplitPane
@@ -12,6 +15,7 @@ import javafx.scene.control.ToggleButton
 import javafx.scene.layout.StackPane
 import javafx.scene.web.WebEngine
 import javafx.stage.Stage
+import org.jsoup.nodes.Element
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -346,6 +350,146 @@ class PreviewFileViewUiTest {
         robot.interact { view.host = host }
         assertSame(host, preview.host?.invoke())
         robot.interact { view.dispose() }
+    }
+
+    /** A host of a window whose code editors drop files into [dropped] as (files, offset). */
+    private fun droppingHost(dropped: MutableList<Pair<List<Path>, Int>>): FileViewHost {
+        val extensions =
+            CodeEditorExtensions().apply {
+                add { editor ->
+                    editor.addFileDropHandler { files, offset ->
+                        dropped += files to offset
+                        true
+                    }
+                }
+            }
+        return object : FileViewHost {
+            private val services = WindowServices().apply { register(CodeEditorExtensions::class.java, extensions) }
+
+            override fun openFile(file: Path) = false
+
+            override fun openWebPage(uri: URI) {}
+
+            override fun <T : Any> windowService(type: Class<T>): T? = services.get(type)
+        }
+    }
+
+    /** A point on screen just right of the left edge of the source's character at [offset]. */
+    private fun PreviewFileView.sourcePoint(offset: Int): Point2D =
+        fx {
+            val bounds = sourceArea.getCharacterBoundsOnScreen(offset, offset + 1).orElseThrow()
+            Point2D(bounds.minX + 1, bounds.centerY)
+        }
+
+    private fun PreviewFileView.previewPoint(): Point2D =
+        fx {
+            webView.localToScreen(
+                webView.width / 2,
+                webView.height / 2,
+            )
+        }
+
+    private fun PreviewFileView.dropCaretShown(): Boolean = fx { sourceArea.lookup(".drop-caret") != null }
+
+    @Test
+    fun `files dragged over the source go to the source's drop handlers with the offset under the point`(
+        robot: FxRobot,
+    ) {
+        val view = show(robot)
+        val dropped = mutableListOf<Pair<List<Path>, Int>>()
+        robot.interact { view.host = droppingHost(dropped) }
+        val files = listOf(dir.resolve("x.png"))
+        val point = view.sourcePoint(2)
+        val target = checkNotNull(view.fileDrop)
+
+        robot.interact { assertTrue(target.dragOver(files, point.x, point.y)) }
+        assertTrue(view.dropCaretShown(), "the source shows the insertion caret")
+        robot.interact { assertTrue(target.drop(files, point.x, point.y)) }
+
+        assertEquals(listOf(files to 2), dropped)
+    }
+
+    @Test
+    fun `files dragged over the preview side are refused and the source's caret goes`(robot: FxRobot) {
+        val view = show(robot)
+        val dropped = mutableListOf<Pair<List<Path>, Int>>()
+        robot.interact { view.host = droppingHost(dropped) }
+        val files = listOf(dir.resolve("x.png"))
+        val inSource = view.sourcePoint(2)
+        val inPreview = view.previewPoint()
+        val target = checkNotNull(view.fileDrop)
+
+        robot.interact { assertTrue(target.dragOver(files, inSource.x, inSource.y)) }
+        robot.interact { assertFalse(target.dragOver(files, inPreview.x, inPreview.y)) }
+        assertFalse(view.dropCaretShown(), "the pointer left the source")
+        robot.interact { assertFalse(target.drop(files, inPreview.x, inPreview.y)) }
+
+        assertEquals(emptyList(), dropped)
+    }
+
+    @Test
+    fun `files dragged over the hidden source in Preview mode are refused`(robot: FxRobot) {
+        val view = show(robot)
+        val dropped = mutableListOf<Pair<List<Path>, Int>>()
+        robot.interact { view.host = droppingHost(dropped) }
+        val files = listOf(dir.resolve("x.png"))
+        val point = view.sourcePoint(2)
+        robot.interact { view.mode.set(PreviewMode.PREVIEW) }
+        val target = checkNotNull(view.fileDrop)
+
+        robot.interact { assertFalse(target.dragOver(files, point.x, point.y)) }
+        robot.interact { assertFalse(target.drop(files, point.x, point.y)) }
+
+        assertEquals(emptyList(), dropped)
+    }
+
+    /** An outline of one heading; the page is plain. */
+    private class OutlinePreview : Preview {
+        override val hasOutline get() = true
+
+        override fun outline(text: String) = listOf(Heading(1, "Zero", 0))
+
+        override fun load(
+            engine: WebEngine,
+            file: Path,
+            text: String,
+            dark: Boolean,
+            root: Path,
+        ) = engine.loadPage(PreviewPage.render(Element("body").text("outline"), dark))
+    }
+
+    @Test
+    fun `files dragged over the open table of contents are refused, elsewhere over the source they go to it`(
+        robot: FxRobot,
+    ) {
+        val file = dir.resolve("lines.txt").apply { writeText("zero\none\ntwo\n") }
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> { PreviewFileView(file, CoreHighlighters.json, OutlinePreview()) }
+                .get()
+        val dropped = mutableListOf<Pair<List<Path>, Int>>()
+        robot.interact {
+            container.children.setAll(view.node)
+            view.host = droppingHost(dropped)
+        }
+        awaitLoaded(view)
+        val toc = checkNotNull(view.toc)
+        val files = listOf(dir.resolve("x.png"))
+        val target = checkNotNull(view.fileDrop)
+        // Far right of the first line: the source's own place, clear of the overlay at its top left.
+        val overText = fx { view.sourceArea.localToScreen(view.sourceArea.width - 40, 20.0) }
+        robot.interact { toc.open() }
+        val overlay = fx { toc.overlay.localToScreen(toc.overlay.width / 2, toc.overlay.height / 2) }
+
+        robot.interact { assertTrue(target.dragOver(files, overText.x, overText.y)) }
+        robot.interact { assertFalse(target.dragOver(files, overlay.x, overlay.y)) }
+        assertFalse(view.dropCaretShown(), "the pointer is over the table of contents")
+        robot.interact { assertFalse(target.drop(files, overlay.x, overlay.y)) }
+        assertEquals(emptyList(), dropped)
+
+        // Closed, the overlay no longer covers the text there.
+        robot.interact { toc.close() }
+        robot.interact { assertTrue(target.dragOver(files, overlay.x, overlay.y)) }
     }
 
     @Test

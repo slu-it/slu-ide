@@ -60,6 +60,12 @@ while the preview shows.
 The preview observes the property and renders again (`attach`'s rerender) when it changes; a toggle belongs to the view,
 so the preview is created per view. The YAML preview's **Resolved** is the first ([yaml-preview.md](yaml-preview.md)).
 
+## Files dropped onto the view
+`PreviewFileView.fileDrop` hands a drag to the source's `CodeEditor.fileDrop` (so the editor's drop handlers get the
+offset and the insertion caret shows), which takes it only over the visible text: over the preview side, and in
+Preview mode, `dragOver` and `drop` are `false` and the caret is hidden. So is it over the open table of contents,
+which floats over the text (`PreviewFileDrop`).
+
 ## Zooming (`ZoomControls`)
 Every preview zooms. Images, SVG files, Mermaid files, PlantUML files (all their diagrams as one), Bicep resource
 graphs and workflow graphs zoom the image or diagram in the page, and can fit it; every other preview (Markdown,
