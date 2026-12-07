@@ -1,0 +1,44 @@
+/*
+ * The Insert Table popup (InsertTablePopup, ADR 0206), added to its content: popups do not inherit the editor's
+ * stylesheets. Only Modena's looked-up colours (-fx-background, -fx-accent, -fx-text-base-color and derive), which
+ * theme.css re-tints for popups too, so it follows the theme and needs no dark rules. The fill is a little brighter than
+ * the panes, so that the popup stands out from the text below as the caret popups do; the edge is derived from the text
+ * colour, so it is light on the dark fill and dark on the light one.
+ */
+
+.insert-table-popup {
+    -fx-background-color: derive(-fx-background, 8%);
+    -fx-border-color: derive(-fx-text-base-color, -30%);
+    -fx-padding: 6;
+    -fx-spacing: 4;
+}
+
+.insert-table-grid {
+    -fx-hgap: 2;
+    -fx-vgap: 2;
+}
+
+.insert-table-square {
+    -fx-min-width: 14;
+    -fx-min-height: 14;
+    -fx-pref-width: 14;
+    -fx-pref-height: 14;
+    -fx-max-width: 14;
+    -fx-max-height: 14;
+    -fx-background-color: derive(-fx-text-base-color, -45%), -fx-background;
+    -fx-background-insets: 0, 1;
+}
+
+.insert-table-square:chosen {
+    -fx-background-color: -fx-accent, derive(-fx-accent, 35%);
+}
+
+.insert-table-size {
+    -fx-text-fill: -fx-text-base-color;
+    -fx-font-weight: bold;
+}
+
+.insert-table-hint {
+    -fx-text-fill: -fx-text-base-color;
+    -fx-opacity: 0.7;
+}
