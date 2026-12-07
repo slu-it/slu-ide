@@ -11,7 +11,6 @@ import javafx.scene.control.Label
 import javafx.scene.control.ScrollBar
 import javafx.scene.control.TextField
 import javafx.scene.control.TreeCell
-import javafx.scene.control.TreeItem
 import javafx.scene.control.skin.VirtualFlow
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.KeyCode
@@ -22,9 +21,7 @@ import javafx.scene.input.PickResult
 import javafx.scene.layout.HBox
 import javafx.scene.layout.VBox
 import javafx.scene.paint.Color
-import javafx.stage.Popup
 import javafx.stage.Stage
-import javafx.stage.Window
 import javafx.util.Duration
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -44,8 +41,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.test.fail
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Dragging entries with the mouse, as synthetic events: a press on a row, drags (delivered to the pressed row, as
@@ -54,7 +49,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
-class FileExplorerViewDragUiTest : FileExplorerViewUiFixture() {
+class FileExplorerViewDragUiTest : FileExplorerViewDragUiSupport() {
     private lateinit var other: TextField
     private val questions = mutableListOf<MoveQuestion>()
     private val copyQuestions = mutableListOf<CopyQuestion>()
@@ -79,160 +74,6 @@ class FileExplorerViewDragUiTest : FileExplorerViewUiFixture() {
             it.onOpenFile = { path -> opened.add(path) }
         }, wrap = { VBox(other, it) })
     }
-
-    private fun open(
-        robot: FxRobot,
-        vararg expand: String,
-    ) {
-        robot.interact {
-            view.open(project)
-            expand.forEach { item(it).isExpanded = true }
-        }
-    }
-
-    private fun item(name: String): TreeItem<Path> =
-        name.split('/').fold(view.projectNode) { folder, segment ->
-            folder.children.first { it.value.fileName.toString() == segment }
-        }
-
-    /** The shown row of [name], laid out first: right after an expansion the rows may not be placed yet. */
-    private fun rowNamed(
-        robot: FxRobot,
-        name: String,
-    ): TreeCell<*> {
-        robot.interact {
-            view.applyCss()
-            view.layout()
-        }
-        return robot
-            .lookup(".tree-cell")
-            .queryAllAs(TreeCell::class.java)
-            .first { it.isVisible && !it.isEmpty && it.text == name }
-    }
-
-    /** The middle of the row of [name], in the scene. */
-    private fun at(
-        robot: FxRobot,
-        name: String,
-    ): Point2D = rowNamed(robot, name).let { it.localToScene(it.width / 2, it.height / 2) }
-
-    private fun selectedPaths(): List<Path> =
-        view.selectionModel.selectedItems
-            .filterNotNull()
-            .sortedBy { view.getRow(it) }
-            .map { it.value }
-
-    private fun select(
-        robot: FxRobot,
-        vararg names: String,
-    ) = robot.interact {
-        view.selectionModel.clearSelection()
-        names.forEach { view.selectionModel.select(item(it)) }
-    }
-
-    /**
-     * Fires a mouse event of [type] for [button] at [node] for the pointer at [point] in the scene, the primary button
-     * [down] and the secondary one [secondaryDown] afterwards.
-     */
-    private fun mouse(
-        robot: FxRobot,
-        node: Node,
-        type: EventType<MouseEvent>,
-        point: Point2D,
-        down: Boolean,
-        clickCount: Int = 1,
-        button: MouseButton = MouseButton.PRIMARY,
-        secondaryDown: Boolean = false,
-        alt: Boolean = false,
-    ) {
-        robot.interact {
-            val screen = view.scene.root.localToScreen(point)
-            Event.fireEvent(
-                node,
-                MouseEvent(
-                    node,
-                    node,
-                    type,
-                    point.x,
-                    point.y,
-                    screen.x,
-                    screen.y,
-                    button,
-                    clickCount,
-                    false,
-                    false,
-                    alt,
-                    false,
-                    down,
-                    false,
-                    secondaryDown,
-                    false,
-                    button == MouseButton.SECONDARY && type == MouseEvent.MOUSE_PRESSED,
-                    false,
-                    PickResult(node, point.x, point.y),
-                ),
-            )
-        }
-    }
-
-    /** A drag started on the row of [name]: pressed, then moved past the threshold. Returns the pressed row. */
-    private fun startDrag(
-        robot: FxRobot,
-        name: String,
-    ): TreeCell<*> {
-        val cell = rowNamed(robot, name)
-        val start = cell.localToScene(cell.width / 2, cell.height / 2)
-        mouse(robot, cell, MouseEvent.MOUSE_PRESSED, start, true)
-        mouse(robot, cell, MouseEvent.MOUSE_DRAGGED, start.add(0.0, 10.0), true)
-        return cell
-    }
-
-    private fun dragTo(
-        robot: FxRobot,
-        pressed: Node,
-        point: Point2D,
-        alt: Boolean = false,
-    ) = mouse(robot, pressed, MouseEvent.MOUSE_DRAGGED, point, true, alt = alt)
-
-    private fun release(
-        robot: FxRobot,
-        pressed: Node,
-        point: Point2D,
-        alt: Boolean = false,
-    ) = mouse(robot, pressed, MouseEvent.MOUSE_RELEASED, point, false, alt = alt)
-
-    /** Waits until [condition] holds; fails after 10 seconds, so a scenario that does not happen is not passed. */
-    private fun waitFor(
-        message: String,
-        condition: () -> Boolean,
-    ) {
-        val deadline = System.nanoTime() + 10.seconds.inWholeNanoseconds
-        while (!condition()) {
-            if (System.nanoTime() > deadline) fail(message)
-            WaitForAsyncUtils.waitForFxEvents()
-            Thread.sleep(50)
-        }
-    }
-
-    /** The image beside the pointer while dragging; `null` if none shows. */
-    private fun dragImage(robot: FxRobot): HBox? {
-        var image: HBox? = null
-        robot.interact {
-            image =
-                Window
-                    .getWindows()
-                    .filterIsInstance<Popup>()
-                    .filter { it.isShowing }
-                    .flatMap { it.content }
-                    .filterIsInstance<HBox>()
-                    .singleOrNull { "explorer-drag-image" in it.styleClass }
-        }
-        return image
-    }
-
-    private fun HBox.texts() = children.filterIsInstance<Label>().map { it.text }
-
-    private fun TreeCell<*>.isDropTarget() = pseudoClassStates.any { it.pseudoClassName == "drop-target" }
 
     @Test
     fun `dragging a file onto a folder marks it, expands it when held and moves the file after the question`(
