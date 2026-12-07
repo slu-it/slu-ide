@@ -1,52 +1,25 @@
 package dev.sluide.editors.markdown.editing
 
-import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
-import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 import javafx.scene.layout.Region
-import javafx.util.Subscription
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** [MarkdownMenus] on an editor that only answers what the menus ask of it. */
+/** [MarkdownMenus] on a [RecordingEditor], which records what the menus ask of it. */
 internal class MarkdownMenusTest {
-    private class FakeEditor(
-        override val canApplyEdits: Boolean = true,
-        override val popupOwner: Node? = null,
-    ) : ExtensibleCodeEditor {
-        override val file = SimpleObjectProperty(Path.of("/w/README.md"))
-        override val lineCount: Int get() = 1
-
-        override fun lineText(line: Int) = ""
-
-        override val shownLines: IntRange get() = IntRange.EMPTY
-
-        override fun onShownLinesChanged(action: () -> Unit) = Subscription.EMPTY
-
-        override fun addContextMenuItems(items: (EditorMenuTarget) -> List<MenuItem>) {}
-
-        override fun addGutterColumn(
-            width: Double,
-            column: (paragraph: Int) -> Node?,
-        ) {}
-
-        override fun refreshGutter() {}
-    }
-
     private val anchor = Region()
 
     private fun menus(
         marked: String,
-        editor: ExtensibleCodeEditor = FakeEditor(),
+        editor: ExtensibleCodeEditor = RecordingEditor(),
         parts: MarkdownEditingParts = MarkdownEditingParts(),
         windows: Boolean = false,
     ): Pair<MarkdownMenus, FakeTarget> {
@@ -136,7 +109,7 @@ internal class MarkdownMenusTest {
     @Test
     fun `a locked or read-only editor gets disabled submenus that say so`() {
         val parts = MarkdownEditingParts(insertImage = {})
-        val (menus, _) = menus("‸", FakeEditor(canApplyEdits = false), parts)
+        val (menus, _) = menus("‸", RecordingEditor(canApplyEdits = false), parts)
         val labels = menus.items().map { it.text to it.isDisable }
         assertEquals(listOf("Format (not editable)" to true, "Insert (not editable)" to true), labels)
     }
@@ -165,7 +138,7 @@ internal class MarkdownMenusTest {
         val anchors = mutableListOf<Node>()
         val parts = MarkdownEditingParts(insertImage = { images += it }, insertTable = { _, node -> anchors += node })
 
-        val editor = FakeEditor()
+        val editor = RecordingEditor()
         val plain = menus("‸", editor, parts).first.submenu("Insert")
         plain.item("Image…").fire()
         plain.item("Table…").fire()
@@ -173,7 +146,7 @@ internal class MarkdownMenusTest {
         assertSame(anchor, anchors.single())
 
         val area = Region()
-        val inArea = menus("‸", FakeEditor(popupOwner = area), parts).first.submenu("Insert")
+        val inArea = menus("‸", RecordingEditor(popupOwner = area), parts).first.submenu("Insert")
         inArea.item("Table…").fire()
         assertSame(area, anchors.last())
     }

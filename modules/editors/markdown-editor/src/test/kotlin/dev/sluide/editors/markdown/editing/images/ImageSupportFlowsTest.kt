@@ -1,7 +1,7 @@
 package dev.sluide.editors.markdown.editing.images
 
 import dev.sluide.editors.markdown.editing.RecordingEditor
-import dev.sluide.editors.markdown.editing.parseMarked
+import dev.sluide.editors.markdown.parseMarked
 import dev.sluide.projectdata.ProjectDataStore
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test

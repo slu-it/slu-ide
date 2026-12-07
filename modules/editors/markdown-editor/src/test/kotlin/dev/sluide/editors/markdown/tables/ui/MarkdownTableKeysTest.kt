@@ -1,8 +1,8 @@
 package dev.sluide.editors.markdown.tables.ui
 
+import dev.sluide.editors.markdown.appliedTo
 import dev.sluide.editors.markdown.editing.TextChange
-import dev.sluide.editors.markdown.tables.appliedTo
-import dev.sluide.editors.markdown.tables.unmark
+import dev.sluide.editors.markdown.unmark
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -47,13 +47,13 @@ class MarkdownTableKeysTest {
         keyName: String,
     ) {
         assertNull(press(keyName, "text‸\n\n$TABLE"), "outside")
-        assertNull(press(keyName, "te«xt\n\n| a»   | b   |\n| --- | --- |\n| 1   | 2   |"), "from text into a table")
+        assertNull(press(keyName, "te⟨xt\n\n| a⟩   | b   |\n| --- | --- |\n| 1   | 2   |"), "from text into a table")
         assertNull(
-            press(keyName, "$TABLE\n\n| «c   | d   |\n| --- | --- |\n| 3   | 4   |\n\nte»xt"),
+            press(keyName, "$TABLE\n\n| ⟨c   | d   |\n| --- | --- |\n| 3   | 4   |\n\nte⟩xt"),
             "from a table into the text",
         )
         assertNull(
-            press(keyName, "| «a   | b   |\n| --- | --- |\n| 1   | 2   |\n\n| c»   | d   |\n| --- | --- |"),
+            press(keyName, "| ⟨a   | b   |\n| --- | --- |\n| 1   | 2   |\n\n| c⟩   | d   |\n| --- | --- |"),
             "over two tables",
         )
     }
@@ -67,15 +67,15 @@ class MarkdownTableKeysTest {
             press("Enter", "|‸ a   | b   |\n| --- | --- |\n| 1   | 2   |"),
             "one character further it adds a row",
         )
-        assertEquals("| a   | «b»   |\n| --- | --- |\n| 1   | 2   |", press("Tab", "‸$TABLE"), "Tab still moves")
+        assertEquals("| a   | ⟨b⟩   |\n| --- | --- |\n| 1   | 2   |", press("Tab", "‸$TABLE"), "Tab still moves")
     }
 
     @Test
     fun `the caret is the selection's end`() {
         // From cell a to cell b: Tab goes on from b, where a selection made by Tab itself has its caret.
         assertEquals(
-            "| a   | b   |\n| --- | --- |\n| «1»   | 2   |",
-            press("Tab", "| «a   | b»   |\n| --- | --- |\n| 1   | 2   |"),
+            "| a   | b   |\n| --- | --- |\n| ⟨1⟩   | 2   |",
+            press("Tab", "| ⟨a   | b⟩   |\n| --- | --- |\n| 1   | 2   |"),
         )
     }
 
@@ -85,25 +85,25 @@ class MarkdownTableKeysTest {
         @JvmStatic
         fun keys(): Stream<Arguments> =
             Stream.of(
-                Arguments.of("Tab", "| a‸ | b |\n|-|-|\n| 1 | 2 |", "| a   | «b»   |\n| --- | --- |\n| 1   | 2   |"),
-                Arguments.of("Tab", "| a | b |\n|-|-|\n| «1» | 2 |", "| a   | b   |\n| --- | --- |\n| 1   | «2»   |"),
+                Arguments.of("Tab", "| a‸ | b |\n|-|-|\n| 1 | 2 |", "| a   | ⟨b⟩   |\n| --- | --- |\n| 1   | 2   |"),
+                Arguments.of("Tab", "| a | b |\n|-|-|\n| ⟨1⟩ | 2 |", "| a   | b   |\n| --- | --- |\n| 1   | ⟨2⟩   |"),
                 // In a table further down.
                 Arguments.of(
                     "Tab",
-                    "text\n\n| a | b |\n|-|-|\n| «1» | 2 |",
-                    "text\n\n| a   | b   |\n| --- | --- |\n| 1   | «2»   |",
+                    "text\n\n| a | b |\n|-|-|\n| ⟨1⟩ | 2 |",
+                    "text\n\n| a   | b   |\n| --- | --- |\n| 1   | ⟨2⟩   |",
                 ),
                 // From the table's very start.
-                Arguments.of("Tab", "«| a | b» |\n|-|-|\n| 1 | 2 |", "| a   | b   |\n| --- | --- |\n| «1»   | 2   |"),
+                Arguments.of("Tab", "⟨| a | b⟩ |\n|-|-|\n| 1 | 2 |", "| a   | b   |\n| --- | --- |\n| ⟨1⟩   | 2   |"),
                 Arguments.of(
                     "Shift+Tab",
                     "| a | b‸ |\n|-|-|\n| 1 | 2 |",
-                    "| «a»   | b   |\n| --- | --- |\n| 1   | 2   |",
+                    "| ⟨a⟩   | b   |\n| --- | --- |\n| 1   | 2   |",
                 ),
                 Arguments.of(
                     "Shift+Tab",
-                    "| a | b |\n|-|-|\n| 1 | «2» |",
-                    "| a   | b   |\n| --- | --- |\n| «1»   | 2   |",
+                    "| a | b |\n|-|-|\n| 1 | ⟨2⟩ |",
+                    "| a   | b   |\n| --- | --- |\n| ⟨1⟩   | 2   |",
                 ),
                 Arguments.of(
                     "Enter",
@@ -112,7 +112,7 @@ class MarkdownTableKeysTest {
                 ),
                 Arguments.of(
                     "Enter",
-                    "| a | b |\n|-|-|\n| «1» | 2 |",
+                    "| a | b |\n|-|-|\n| ⟨1⟩ | 2 |",
                     "| a   | b   |\n| --- | --- |\n| 1   | 2   |\n| ‸    |     |",
                 ),
             )

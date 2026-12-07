@@ -1,5 +1,6 @@
 package dev.sluide.editors.markdown.tables
 
+import dev.sluide.editors.markdown.unmark
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest

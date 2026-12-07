@@ -2,7 +2,7 @@ package dev.sluide.editors.markdown.editing.images
 
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.markdown.editing.RecordingEditor
-import dev.sluide.editors.markdown.editing.parseMarked
+import dev.sluide.editors.markdown.parseMarked
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.BeforeEach

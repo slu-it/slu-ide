@@ -11,7 +11,7 @@ import dev.sluide.editors.markdown.tables.formatTable
 import dev.sluide.editors.markdown.tables.insertColumn
 import dev.sluide.editors.markdown.tables.insertRow
 import dev.sluide.editors.markdown.tables.sortByColumn
-import dev.sluide.editors.markdown.tables.unmark
+import dev.sluide.editors.markdown.unmark
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Menu
 import org.junit.jupiter.params.ParameterizedTest

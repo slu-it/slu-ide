@@ -1,6 +1,8 @@
 package dev.sluide.editors.markdown.tables
 
+import dev.sluide.editors.markdown.appliedTo
 import dev.sluide.editors.markdown.editing.TextChange
+import dev.sluide.editors.markdown.unmark
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -57,7 +59,7 @@ internal class TableEmptyHeaderTest {
             val left: (String, Int) -> TextChange? = { t, c -> insertColumn(t, c, true) }
             return Stream.of(
                 Arguments.of("Tab appends a row", EMPTY, next, "|     |\n| --- |\n| ‸    |"),
-                Arguments.of("Tab into the first row", WITH_ROW, next, "|     |\n| --- |\n| «x»   |"),
+                Arguments.of("Tab into the first row", WITH_ROW, next, "|     |\n| --- |\n| ⟨x⟩   |"),
                 Arguments.of("Shift+Tab stays", EMPTY, previous, "| ‸    |\n| --- |"),
                 Arguments.of("Enter", EMPTY, enter, "|     |\n| --- |\n| ‸    |"),
                 Arguments.of("Enter with a row", WITH_ROW, enter, "|     |\n| --- |\n| ‸    |\n| x   |"),

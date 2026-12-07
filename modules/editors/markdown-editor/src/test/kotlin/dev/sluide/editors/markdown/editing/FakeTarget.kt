@@ -1,5 +1,7 @@
 package dev.sluide.editors.markdown.editing
 
+import dev.sluide.editors.markdown.applied
+import dev.sluide.editors.markdown.parseMarked
 import dev.sluide.textediting.IndentStyle
 
 /** An [EditingTarget] over [marked] text (see [parseMarked]) that records the change applied to it. */

@@ -1,6 +1,8 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.markdown.applied
+import dev.sluide.editors.markdown.parseMarked
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest

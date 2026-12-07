@@ -1,5 +1,8 @@
 package dev.sluide.editors.markdown.editing
 
+import dev.sluide.editors.markdown.case
+import dev.sluide.editors.markdown.checkChange
+import dev.sluide.editors.markdown.parseMarked
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest

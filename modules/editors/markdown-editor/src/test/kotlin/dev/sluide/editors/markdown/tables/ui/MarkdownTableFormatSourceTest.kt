@@ -3,8 +3,8 @@ package dev.sluide.editors.markdown.tables.ui
 import dev.sluide.editors.intelligence.FormatAction
 import dev.sluide.editors.intelligence.FormatRequest
 import dev.sluide.editors.intelligence.FormatResult
-import dev.sluide.editors.markdown.tables.mark
-import dev.sluide.editors.markdown.tables.unmark
+import dev.sluide.editors.markdown.render
+import dev.sluide.editors.markdown.unmark
 import dev.sluide.textediting.IndentStyle
 import javafx.scene.control.IndexRange
 import java.nio.file.Path
@@ -18,7 +18,7 @@ class MarkdownTableFormatSourceTest {
     private val file = Path.of("/w/README.md")
 
     /**
-     * Reformats [marked] (a caret `‸`, or a selection `«` `»` whose end is the caret) and gives the text after the
+     * Reformats [marked] (a caret `‸`, or a selection `⟨` `⟩` whose end is the caret) and gives the text after the
      * change with the caret marked, or the result itself when it is no change.
      */
     private fun reformat(marked: String): Any {
@@ -28,7 +28,7 @@ class MarkdownTableFormatSourceTest {
         val result = MarkdownTableFormatSource.format(file, FormatAction.REFORMAT, request) { false }
         if (result !is FormatResult.Changed) return result ?: "null"
         val after = text.replaceRange(result.start, result.end, result.text)
-        return mark(after, IndexRange(result.caret, result.caret))
+        return render(after, IndexRange(result.caret, result.caret))
     }
 
     @Test
@@ -53,7 +53,7 @@ class MarkdownTableFormatSourceTest {
     fun `Reformat Selection aligns only the tables the selection touches`() {
         assertEquals(
             "# Title\n\n$RAGGED_1\n\nmiddle\n\n$TABLE_2\n‸",
-            reformat("# Title\n\n$RAGGED_1\n\nmid«dle\n\n$RAGGED_2\n»"),
+            reformat("# Title\n\n$RAGGED_1\n\nmid⟨dle\n\n$RAGGED_2\n⟩"),
         )
     }
 
@@ -88,11 +88,11 @@ class MarkdownTableFormatSourceTest {
     fun `a selection that ends at a table's start or starts at its end touches it`() {
         assertEquals(
             "$RAGGED_1\n\nmiddle\n\n| ‸x         |\n| --------- |\n| long cell |",
-            reformat("$RAGGED_1\n\nmid«dle\n\n»$RAGGED_2"),
+            reformat("$RAGGED_1\n\nmid⟨dle\n\n⟩$RAGGED_2"),
         )
         assertEquals(
             "$TABLE_1\n\nmiddle‸\n\n$RAGGED_2",
-            reformat("$RAGGED_1«\n\nmiddle»\n\n$RAGGED_2"),
+            reformat("$RAGGED_1⟨\n\nmiddle⟩\n\n$RAGGED_2"),
         )
     }
 

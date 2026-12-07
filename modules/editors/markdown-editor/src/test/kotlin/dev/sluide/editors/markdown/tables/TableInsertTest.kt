@@ -1,5 +1,7 @@
 package dev.sluide.editors.markdown.tables
 
+import dev.sluide.editors.markdown.appliedTo
+import dev.sluide.editors.markdown.unmark
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -22,7 +24,7 @@ class TableInsertTest {
 
     companion object {
         private const val TWO =
-            "| «Column 1» | Column 2 |\n| -------- | -------- |\n|          |          |"
+            "| ⟨Column 1⟩ | Column 2 |\n| -------- | -------- |\n|          |          |"
         private const val ONE = "| Column 1 |\n| -------- |\n|          |"
 
         @JvmStatic
@@ -33,7 +35,7 @@ class TableInsertTest {
                     "‸",
                     2,
                     2,
-                    "| «Column 1» | Column 2 |\n| -------- | -------- |\n|          |          |\n|          |          |",
+                    "| ⟨Column 1⟩ | Column 2 |\n| -------- | -------- |\n|          |          |\n|          |          |",
                 ),
                 Arguments.of("blank line between paragraphs", "para\n‸\nnext", 1, 1, "para\n\n${ONE.sel()}\n\nnext"),
                 Arguments.of(
@@ -137,7 +139,7 @@ class TableInsertTest {
                     "‸",
                     1,
                     10,
-                    "| «Column 1» " + (2..9).joinToString("") { "| Column $it " } + "| Column 10 |\n" +
+                    "| ⟨Column 1⟩ " + (2..9).joinToString("") { "| Column $it " } + "| Column 10 |\n" +
                         "| -------- " + "| -------- ".repeat(8) + "| --------- |\n" +
                         "|          " + "|          ".repeat(8) + "|           |",
                 ),
@@ -148,7 +150,7 @@ class TableInsertTest {
             rest: String = first,
         ): String {
             val lines = split("\n")
-            val marked = lines[0].replaceFirst("Column 1", "«Column 1»")
+            val marked = lines[0].replaceFirst("Column 1", "⟨Column 1⟩")
             return (listOf(first + marked) + lines.drop(1).map { rest + it }).joinToString("\n")
         }
     }

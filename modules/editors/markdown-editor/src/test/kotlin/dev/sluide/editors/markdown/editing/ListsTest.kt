@@ -1,5 +1,8 @@
 package dev.sluide.editors.markdown.editing
 
+import dev.sluide.editors.markdown.applied
+import dev.sluide.editors.markdown.case
+import dev.sluide.editors.markdown.parseMarked
 import dev.sluide.textediting.IndentStyle
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
