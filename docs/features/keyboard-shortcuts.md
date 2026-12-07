@@ -94,9 +94,9 @@ characters; those actions stay in the toolbar and the menus.
 |---|---|
 | Shortcut+B / Shortcut+I | Bold / italic the selection or the word at the caret (Markdown has no symbol source, so Shortcut+B is not Go to Definition here) |
 | Shortcut+Shift+X / Shortcut+E | Strikethrough / inline code |
-| Shortcut+Alt+K | Link: `[selection](url)`, the URL taken from the clipboard when it holds one |
-| Shortcut+Alt+1 … 6 / Shortcut+Alt+0 | Heading level of the selected lines / paragraph |
-| Shortcut+Alt+T | Toggle the task checkbox of the selected lines |
+| Shortcut+Alt+K (Cmd+Option+K on macOS) | Link: `[selection](url)`, the URL taken from the clipboard when it holds one |
+| Shortcut+Alt+1 … 6 / Shortcut+Alt+0 (Cmd+Option+1 … 6 / 0 on macOS) | Heading level of the selected lines / paragraph |
+| Shortcut+Alt+T (Cmd+Option+T on macOS) | Toggle the task checkbox of the selected lines (on GNOME, Ctrl+Alt+T opens a terminal by default: use the toolbar's Task List or Format ▸ Toggle Task there) |
 | Enter | In a table: add a row below and move into it, aligning the table (at the very start of the header line the editor's Enter, which pushes the table down). In a list, task or quote line: continue it (on an empty item: end the list) |
 | Shift+Enter | The editor's plain new line, also in a table or a list: the way out of a table |
 | Tab / Shift+Tab | In a table: select the next / previous cell's text, aligning the table (Tab in the last cell adds a row). In a list: indent / outdent the item or the selected items, renumbering; elsewhere as in the [code editor](#code-editor) |
@@ -185,6 +185,7 @@ All previews and images zoom, only while the rendered view has the focus, not in
 | Shortcut+9 | Fit (images and diagrams only) |
 | Shortcut+mouse wheel, pinch | Zoom |
 | Enter / Escape in the table of contents | Jump to the heading / close it |
+| Double-click on text in the Markdown preview | Put the source's caret there and focus the source (Preview turns into Split; a link only opens) |
 
 ## Ebook reader
 Zoom works while the page has the focus, as in the previews; the scrolling keys are the web view's own
@@ -349,6 +350,7 @@ The dialog that asks which Claude Code session should explain a selection ([ask-
 | Drag entries onto a folder or the empty area | Move them (after a confirmation) |
 | Option+drag (macOS) / Ctrl+drag (Windows, Linux) entries onto a folder or the empty area | Copy them instead of moving (after a confirmation) |
 | Escape while dragging entries | Cancel the drag |
+| Drag entries onto a Markdown source | Insert links to them at the drop point (images as `![…](…)`); nothing is moved |
 | Enter or Space on the collapsed explorer's stripe | Expand the explorer |
 
 ## Terminal
