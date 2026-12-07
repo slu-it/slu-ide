@@ -94,10 +94,17 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   not delegate (`PreviewFileView`) forward it themselves, which the previews do with their Markdown part.
 - Not done here: the explorer side of the drag and the routing in `ide` (a later part of this round), drops from the
   operating system.
+
 ## Preview: drop and double-click
 - `PreviewFileView` overrides `fileDrop` with a target (`PreviewFileDrop`) that forwards `dragOver` and `drop` to
   the embedded editor's target, which takes drops only over the visible text (so not over the preview side or in
   Preview mode); over the open table of contents, which floats over the source, it answers `false` and sends
   `dragExit` to the source, which hides its caret.
+- `Preview.jumpsToSource` (default `false`; the Markdown preview `true`): a primary double-click (the JavaFX event,
+  not a DOM one; not on a link) asks the page for `sluide.sourceAt(x, y)` in CSS pixels (the point divided by the web
+  view's zoom): the source offset (`data-o` run plus the index in it, ADR 0166's `offsetAt`) and the `data-line` of
+  the block. The offset is used only while the source is not dirty, since the page shows the saved text; else, or
+  without a run, the start of the line; both clamped. The jump is `showPosition`: Preview turns into Split, and the
+  source takes the focus.
 
 - Listed in [../index.md](../index.md).

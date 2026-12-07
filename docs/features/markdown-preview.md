@@ -50,6 +50,11 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
 - When the file changes on disk, source and preview update (`FileView.reload`); the preview renders only when the text
   changed, then returns to the source's line (side by side) or to its own scroll position (preview alone).
 - The divider keeps its place when switching modes.
+- A double-click on text in the preview puts the source's caret at that character, in Split (Preview turns into Split)
+  and focuses the source; with unsaved changes, or on something that is no text, at the start of the block's line.
+  A double-click on a link does nothing.
+  Files dropped over the source in Split are the source's (ADR 0206);
+  over the preview side they are refused. Details: [previews.md](previews.md#double-click-to-the-source-previewjumpstosource).
 - Table of contents: a toggle at the left of the toolbar (Markdown only) opens an overlay that floats over the top left
   of the source/preview split, in all three modes; it is hidden by default. It lists every heading (also in lists and
   quotes; `#` lines in fenced code or math are none), indented by the rank of its level among the levels the document

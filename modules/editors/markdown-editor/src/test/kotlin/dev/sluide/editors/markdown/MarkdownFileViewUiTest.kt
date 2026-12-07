@@ -10,12 +10,14 @@ import dev.sluide.editors.markdown.TestFences
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.clickAt
 import dev.sluide.editors.preview.sourceArea
 import javafx.beans.property.SimpleObjectProperty
 import javafx.concurrent.Worker
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
 import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
@@ -460,5 +462,96 @@ class MarkdownFileViewUiTest {
                 .asyncFx<Pair<Int, Int>> { view.sourceArea.currentParagraph to view.sourceArea.caretColumn }
                 .get(),
         )
+    }
+
+    private val wordsDocument = "Intro\n\nalpha beta gamma\n"
+
+    /** Double-clicks the middle of the word [word] of the page, as the pointer's last click of two. */
+    private fun doubleClickWord(
+        view: PreviewFileView,
+        word: String,
+    ) {
+        val point =
+            view
+                .script(
+                    """
+                    (function () {
+                        var text = document.querySelector('p[data-line="2"] span[data-o]').firstChild;
+                        var at = text.data.indexOf('$word');
+                        var range = document.createRange();
+                        range.setStart(text, at);
+                        range.setEnd(text, at + ${word.length});
+                        var box = range.getBoundingClientRect();
+                        return (box.left + box.width / 2) + ',' + (box.top + box.height / 2);
+                    })()
+                    """.trimIndent(),
+                ).toString()
+                .split(',')
+                .map { it.toDouble() }
+        val zoom = fx { view.webView.zoom }
+        fx { view.clickAt(point[0] * zoom, point[1] * zoom) }
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
+    private fun PreviewFileView.awaitSourceFocus() {
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { container.scene.focusOwner === sourceArea } }
+    }
+
+    @Test
+    fun `a double-click on a word in Split puts the source caret in that word and focuses the source`(robot: FxRobot) {
+        val (_, view) = show(robot, wordsDocument)
+        val beta = wordsDocument.indexOf("beta")
+
+        doubleClickWord(view, "beta")
+
+        view.awaitSourceFocus()
+        val caret = fx { view.sourceArea.caretPosition }
+        assertTrue(caret in beta + 1..beta + 3, "caret $caret inside beta at $beta")
+        assertEquals(IndexRange(caret, caret), fx { view.sourceArea.selection })
+        assertEquals(PreviewMode.SPLIT, view.mode.get())
+    }
+
+    @Test
+    fun `a double-click on a word of a zoomed preview puts the source caret in that word`(robot: FxRobot) {
+        val (_, view) = show(robot, wordsDocument)
+        robot.interact { view.webView.zoom = 2.0 }
+        val gamma = wordsDocument.indexOf("gamma")
+
+        doubleClickWord(view, "gamma")
+
+        view.awaitSourceFocus()
+        assertTrue(fx { view.sourceArea.caretPosition } in gamma + 1..gamma + 4)
+    }
+
+    @Test
+    fun `a double-click on a link does not move the source caret or the mode`(robot: FxRobot) {
+        val (_, view) = show(robot, "[linked words](#h)\n")
+        robot.interact { view.mode.set(PreviewMode.PREVIEW) }
+        val box =
+            view
+                .script(
+                    "(function () { var r = document.querySelector('a').getBoundingClientRect(); return (r.left + r.width / 2) + ',' + (r.top + r.height / 2); })()",
+                ).toString()
+                .split(',')
+                .map {
+                    it.toDouble()
+                }
+
+        robot.interact { view.clickAt(box[0], box[1]) }
+
+        assertEquals(PreviewMode.PREVIEW, view.mode.get())
+        assertEquals(0, fx { view.sourceArea.caretPosition })
+    }
+
+    @Test
+    fun `a double-click with unsaved changes goes to the start of the line of the block`(robot: FxRobot) {
+        val (_, view) = show(robot, wordsDocument)
+        robot.interact { view.source.replaceText("Intro!\n\nalpha beta gamma\n") }
+        assertTrue(view.dirty.get())
+
+        doubleClickWord(view, "beta")
+
+        view.awaitSourceFocus()
+        assertEquals(8, fx { view.sourceArea.caretPosition }, "the start of line 2 of the unsaved text")
     }
 }

@@ -60,6 +60,17 @@ while the preview shows.
 The preview observes the property and renders again (`attach`'s rerender) when it changes; a toggle belongs to the view,
 so the preview is created per view. The YAML preview's **Resolved** is the first ([yaml-preview.md](yaml-preview.md)).
 
+## Double-click to the source (`Preview.jumpsToSource`)
+A preview whose page carries the offsets (`data-o` runs) and lines (`data-line` blocks) of the source it shows (the
+Markdown preview) sets `jumpsToSource`: a primary double-click (not other buttons or counts) on the page (the JavaFX
+`MouseEvent` with click count 2) asks the page what the point is (`sluide.sourceAt`, in every page's script; it knows
+nothing on a link, which is the user's to follow): `{o, line}`, `o` the source offset of the character (the `data-o`
+run under the point plus the index in it, `TextMarks`' `offsetAt`) and `line` the `data-line` of the block around it.
+The view then does what `showPosition` does: Preview turns into Split, the source's caret goes there, scrolled into
+view, and the source gets the focus. The page shows the saved text, so `o` is used only while the source has no
+unsaved changes; otherwise, and without a run (an image, a table border), the caret goes to the start of the block's
+line (`PreviewSourceJump`). Without either, nothing happens. Other previews do nothing on a double-click.
+
 ## Files dropped onto the view
 `PreviewFileView.fileDrop` hands a drag to the source's `CodeEditor.fileDrop` (so the editor's drop handlers get the
 offset and the insertion caret shows), which takes it only over the visible text: over the preview side, and in

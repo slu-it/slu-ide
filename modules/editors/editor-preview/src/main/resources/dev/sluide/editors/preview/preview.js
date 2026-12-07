@@ -192,6 +192,21 @@
             if (row && (row.classList.contains('copied') || (fold && fold.classList.contains('copied')))) return -1;
             return node ? parseInt(node.getAttribute('data-offset'), 10) : -1;
         },
+        // Where the viewport point (x, y) in CSS pixels is in the source, as a JSON string {"o": N or null,
+        // "line": L or null} for the view's double-click: o is the source offset of the character under it (a
+        // data-o text run, the text marks' offsetAt), line the data-line of the nearest block around it; null on a link.
+        sourceAt: function (x, y) {
+            var marks = window.sluide && window.sluide.marks;
+            var offset = marks && marks.offsetAt ? marks.offsetAt(x, y) : null;
+            var element = document.elementFromPoint(x, y);
+            // A link is the user's to follow, not a place to jump to.
+            if (element && element.closest('a[href]')) return null;
+            var block = element ? element.closest('[data-line]') : null;
+            return JSON.stringify({
+                o: typeof offset === 'number' ? offset : null,
+                line: block ? parseInt(block.getAttribute('data-line'), 10) : null
+            });
+        },
         // Scrolls so that source line `line` (0-based) is at the top, interpolating between the blocks around it.
         scrollToLine: function (line) {
             // The nearest blocks before and after the line, wherever they are on the page (a sorted table reorders them).

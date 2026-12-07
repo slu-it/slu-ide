@@ -7,11 +7,15 @@ import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
+import javafx.event.Event
 import javafx.geometry.Point2D
 import javafx.scene.Node
 import javafx.scene.Scene
+import javafx.scene.control.IndexRange
 import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.scene.layout.StackPane
 import javafx.scene.web.WebEngine
 import javafx.stage.Stage
@@ -19,6 +23,8 @@ import org.jsoup.nodes.Element
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -443,11 +449,205 @@ class PreviewFileViewUiTest {
         assertEquals(emptyList(), dropped)
     }
 
+    /** A page that is one tall block of source line 2, which can ask to jump there on a double-click. */
+    private class LinePreview(
+        override val jumpsToSource: Boolean,
+    ) : Preview {
+        override fun load(
+            engine: WebEngine,
+            file: Path,
+            text: String,
+            dark: Boolean,
+            root: Path,
+        ) = engine.loadPage(
+            PreviewPage.render(
+                Element("body")
+                    .appendElement("p")
+                    .attr("data-line", "2")
+                    .attr("style", "height: 300px")
+                    .text("block"),
+                dark,
+            ),
+        )
+    }
+
+    private fun lineView(
+        robot: FxRobot,
+        jumps: Boolean,
+        mode: PreviewMode,
+    ) = viewShowing(robot, LinePreview(jumps), mode)
+
+    /** A view of three lines showing [preview], in [mode]. */
+    private fun viewShowing(
+        robot: FxRobot,
+        preview: Preview,
+        mode: PreviewMode,
+    ): PreviewFileView {
+        val file = dir.resolve("lines.txt").apply { writeText("zero\none\ntwo\n") }
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> { PreviewFileView(file, CoreHighlighters.json, preview) }
+                .get()
+        robot.interact {
+            container.children.setAll(view.node)
+            view.mode.set(mode)
+        }
+        awaitLoaded(view)
+        return view
+    }
+
+    @Test
+    fun `a double-click in a preview that jumps to the source shows Split with the caret at the block's line`(
+        robot: FxRobot,
+    ) {
+        val view = lineView(robot, jumps = true, PreviewMode.PREVIEW)
+
+        robot.interact { view.clickAt(40.0, 40.0) }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.mode.get() == PreviewMode.SPLIT } }
+        assertEquals(9, fx { view.sourceArea.caretPosition }, "the start of line 2")
+        assertEquals(IndexRange(9, 9), fx { view.sourceArea.selection })
+    }
+
+    @Test
+    fun `a double-click in a preview that does not jump to the source changes nothing`(robot: FxRobot) {
+        val view = lineView(robot, jumps = false, PreviewMode.PREVIEW)
+
+        robot.interact { view.clickAt(40.0, 40.0) }
+
+        assertEquals(PreviewMode.PREVIEW, view.mode.get())
+        assertEquals(0, fx { view.sourceArea.caretPosition })
+    }
+
+    @ParameterizedTest
+    @CsvSource("PRIMARY, 1", "SECONDARY, 2", "SECONDARY, 1", "PRIMARY, 3")
+    fun `only a primary double-click jumps to the source`(
+        button: MouseButton,
+        clickCount: Int,
+        robot: FxRobot,
+    ) {
+        val view = lineView(robot, jumps = true, PreviewMode.PREVIEW)
+
+        robot.interact { view.clickAt(40.0, 40.0, button, clickCount) }
+
+        assertEquals(PreviewMode.PREVIEW, view.mode.get())
+        assertEquals(0, fx { view.sourceArea.caretPosition })
+    }
+
+    /**
+     * Two blocks of 100 px side by side, source line 2 on the left and line 0 on the right, with no margins of their
+     * own: the body has no margin and a padding of 16 px 24 px (`preview.css`), so the left block is at CSS x 24 to
+     * 124, y 16 to 116.
+     */
+    private class TwoBlocksPreview : Preview {
+        override val jumpsToSource get() = true
+
+        override fun load(
+            engine: WebEngine,
+            file: Path,
+            text: String,
+            dark: Boolean,
+            root: Path,
+        ) = engine.loadPage(
+            PreviewPage.render(
+                Element("body").apply {
+                    val row = appendElement("div").attr("style", "display: flex")
+                    for (line in listOf("2", "0")) {
+                        row.appendElement("p").attr("data-line", line).text(line).attr(
+                            "style",
+                            "width: 100px; height: 100px; margin: 0",
+                        )
+                    }
+                },
+                dark,
+            ),
+        )
+    }
+
+    @Test
+    fun `a double-click in a zoomed preview goes to the block under the pointer`(robot: FxRobot) {
+        val view = viewShowing(robot, TwoBlocksPreview(), PreviewMode.PREVIEW)
+        robot.interact { view.webView.zoom = 2.0 }
+
+        // The middle of the left block, CSS (74, 66): (148, 132) in the zoomed web view.
+        robot.interact { view.clickAt(148.0, 132.0) }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.mode.get() == PreviewMode.SPLIT } }
+        assertEquals(9, fx { view.sourceArea.caretPosition }, "the start of line 2")
+    }
+
+    @Test
+    fun `a double-click on a page place that knows no source line does nothing`(robot: FxRobot) {
+        val view = viewShowing(robot, TwoBlocksPreview(), PreviewMode.PREVIEW)
+
+        // Below both blocks: the body has no data-line.
+        robot.interact { view.clickAt(40.0, 300.0) }
+
+        assertEquals(PreviewMode.PREVIEW, view.mode.get())
+        assertEquals(0, fx { view.sourceArea.caretPosition })
+    }
+
+    /** A shown view of a file with headings on lines 0 and 2, whose table of contents is closed. */
+    private fun outlineView(robot: FxRobot): PreviewFileView {
+        val file = dir.resolve("outline.txt").apply { writeText("# one\nbody\n# two\nmore\n") }
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> { PreviewFileView(file, CoreHighlighters.json, OutlinePreview()) }
+                .get()
+        robot.interact { container.children.setAll(view.node) }
+        awaitLoaded(view)
+        return view
+    }
+
+    private fun PreviewFileView.tocSelection() = fx { checkNotNull(toc).list.selectionModel.selectedIndex }
+
+    private fun PreviewFileView.tocEntries() = fx { checkNotNull(toc).list.items.map { it.text } }
+
+    private fun awaitTrue(condition: () -> Boolean) = WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { condition() }
+
+    @Test
+    fun `the table of contents opens on the section of the caret`(robot: FxRobot) {
+        val view = outlineView(robot)
+        robot.interact { view.source.moveCaretTo(3) }
+
+        robot.interact { checkNotNull(view.toc).open() }
+
+        assertEquals(1, view.tocSelection())
+    }
+
+    @Test
+    fun `an open table of contents follows the caret and the text`(robot: FxRobot) {
+        val view = outlineView(robot)
+        robot.interact { checkNotNull(view.toc).open() }
+        assertEquals(0, view.tocSelection())
+
+        robot.interact { view.source.moveCaretTo(2) }
+        awaitTrue { view.tocSelection() == 1 }
+
+        robot.interact { view.source.replaceText("# one\nbody\n# two\nmore\n# three\n") }
+        awaitTrue { view.tocEntries() == listOf("one", "two", "three") }
+    }
+
+    @Test
+    fun `a press elsewhere in the view closes the table of contents`(robot: FxRobot) {
+        val view = outlineView(robot)
+        robot.interact { checkNotNull(view.toc).open() }
+
+        robot.interact {
+            Event.fireEvent(view.source.node, primaryMouseEvent(MouseEvent.MOUSE_PRESSED))
+        }
+
+        assertFalse(fx { checkNotNull(view.toc).isOpen })
+    }
+
     /** An outline of one heading; the page is plain. */
     private class OutlinePreview : Preview {
         override val hasOutline get() = true
 
-        override fun outline(text: String) = listOf(Heading(1, "Zero", 0))
+        override fun outline(text: String) =
+            text.lines().withIndex().filter { it.value.startsWith("#") }.map { (line, text) ->
+                Heading(1, text.trimStart('#', ' '), line)
+            }
 
         override fun load(
             engine: WebEngine,
@@ -462,7 +662,7 @@ class PreviewFileViewUiTest {
     fun `files dragged over the open table of contents are refused, elsewhere over the source they go to it`(
         robot: FxRobot,
     ) {
-        val file = dir.resolve("lines.txt").apply { writeText("zero\none\ntwo\n") }
+        val file = dir.resolve("lines.txt").apply { writeText("# zero\none\n# two\n") }
         val view =
             WaitForAsyncUtils
                 .asyncFx<PreviewFileView> { PreviewFileView(file, CoreHighlighters.json, OutlinePreview()) }

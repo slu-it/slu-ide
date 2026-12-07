@@ -59,6 +59,13 @@ interface Preview {
      */
     val hasOwnScript: Boolean get() = true
 
+    /**
+     * Whether the page carries the source's offsets (`<span data-o>` text runs, `TextMarks`) and lines (`data-line`
+     * blocks) of the text it shows: a double-click in the preview then jumps to that place in the source
+     * (`sluide.sourceAt`, in every page's script).
+     */
+    val jumpsToSource: Boolean get() = false
+
     /** Whether [load] uses its `root`, so that the page has to be loaded again when the root changes. */
     val usesRoot: Boolean get() = false
 

@@ -8,6 +8,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 /** What the preview base demands of a [Preview] and how it tells pages loaded from a string. */
 class PreviewContractTest {
@@ -84,6 +85,11 @@ class PreviewContractTest {
         )) {
             featured(features).requireCompatible()
         }
+    }
+
+    @Test
+    fun `a preview does not jump to the source by default`() {
+        assertFalse(featured(emptySet()).jumpsToSource)
     }
 
     @Test

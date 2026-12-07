@@ -260,6 +260,7 @@ class PreviewFileView(
             rerender()
         }
         noticeView.watch(webView)
+        DoubleClickJump(webView, source, { preview.jumpsToSource }, ::showPosition)
         if (toc != null) {
             // A press anywhere in the view, also in the web view, outside the table closes it.
             pane.addEventFilter(MouseEvent.MOUSE_PRESSED, tocLink::closeOnPress)
