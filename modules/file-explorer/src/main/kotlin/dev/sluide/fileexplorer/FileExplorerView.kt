@@ -309,6 +309,9 @@ class FileExplorerView(
     /** Whether the held Alt and Control keys make a drop copy; the platform's choice, tests set their own. */
     internal var dragCopyModifier: (isAltDown: Boolean, isControlDown: Boolean) -> Boolean = ::defaultCopyModifier
 
+    /** Where an entry drag goes while the pointer is outside the tree (ADR 0206); `null` = nothing outside takes drags. */
+    var dragOutside: ExplorerDragOutside? = null
+
     // Moving entries by drag and drop; the cells mark its drop target.
     private val dragAndDrop =
         TreeDragAndDrop(
@@ -322,6 +325,7 @@ class FileExplorerView(
             copy = { items, folder -> copies.copyDrop(items, folder) },
             expandDelay = { dragExpandDelay },
             copyModifier = { alt, control -> dragCopyModifier(alt, control) },
+            outside = { dragOutside },
         )
 
     init {

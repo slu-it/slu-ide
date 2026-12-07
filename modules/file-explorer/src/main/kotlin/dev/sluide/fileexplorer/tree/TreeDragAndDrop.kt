@@ -1,5 +1,6 @@
 package dev.sluide.fileexplorer.tree
 
+import dev.sluide.fileexplorer.ExplorerDragOutside
 import javafx.animation.Animation
 import javafx.animation.KeyFrame
 import javafx.animation.PauseTransition
@@ -94,6 +95,9 @@ internal fun defaultCopyModifier(
  * instead, also into the folder they are in; it can be pressed and released during the drag, which shows a green "+"
  * badge on the image while copying. A press and release without a drag stay a click: on a selected row of several, the
  * tree selects only that row on the release.
+ *
+ * Beyond the tree's bounds there is no target and no scrolling; the pointer goes to [outside] ([OutsideDrag], ADR
+ * 0206): a release there hands the entries to its `drop` and otherwise ends like a release without a target.
  */
 internal class TreeDragAndDrop(
     private val tree: TreeView<Path>,
@@ -112,7 +116,11 @@ internal class TreeDragAndDrop(
     private val expandDelay: () -> Duration = { EXPAND_DELAY },
     /** Whether the held Alt and Control keys mean copying. */
     private val copyModifier: (isAltDown: Boolean, isControlDown: Boolean) -> Boolean = ::defaultCopyModifier,
+    /** Where the drag goes while the pointer is outside the tree (ADR 0206), read at each use. */
+    outside: () -> ExplorerDragOutside? = { null },
 ) {
+    private val outsideDrag = OutsideDrag(outside)
+
     private val target = SimpleObjectProperty<TreeItem<Path>?>()
 
     /** The folder the dragged entries would be moved into if released now; `null` while there is none. */
@@ -133,6 +141,9 @@ internal class TreeDragAndDrop(
     /** The image of the pressed row following the pointer. */
     private var dragImage: Popup? = null
     private var dragImageBox: HBox? = null
+
+    /** Whether the pointer was beyond the tree's bounds at the last drag event; the copy badge is hidden meanwhile. */
+    private var away = false
 
     /** Whether a release now would copy; kept up to date while dragging. */
     private var copying = false
@@ -217,17 +228,32 @@ internal class TreeDragAndDrop(
             }
         }
         event.consume()
-        if (sources == null) return
+        val dragged = sources ?: return
         pointer = point
+        away = isAway(point)
         copying = copyModifier(event.isAltDown, event.isControlDown)
-        showCopyBadge(copying)
+        showCopyBadge(copying && !away)
         dragImage?.apply {
             x = event.screenX + DRAG_IMAGE_OFFSET
             y = event.screenY + DRAG_IMAGE_OFFSET
         }
-        hover(spotAt(point))
-        scrollNear(tree.sceneToLocal(point).y)
+        if (away) {
+            // Outside the tree: no folder target and no scrolling, the pointer belongs to whatever lies there.
+            hover(Spot.Outside)
+            scrollNear(null)
+            outsideDrag.over(pathsOf(dragged), event.screenX, event.screenY)
+        } else {
+            outsideDrag.exit()
+            hover(spotAt(point))
+            scrollNear(tree.sceneToLocal(point).y)
+        }
     }
+
+    /** Whether [point] (in the scene) lies beyond the tree's bounds. */
+    private fun isAway(point: Point2D) = !tree.localToScene(tree.layoutBounds).contains(point)
+
+    /** The entries of the dragged [rows] a move would take, absolute and normalized. */
+    private fun pathsOf(rows: List<FileTreeItem>): List<Path> = rows.map { it.sourcePath.toAbsolutePath().normalize() }
 
     private fun released(event: MouseEvent) {
         if (ignoring) {
@@ -243,14 +269,25 @@ internal class TreeDragAndDrop(
         }
         if (event.button != MouseButton.PRIMARY || press == null) return
         press = null
-        if (sources == null) return
+        val dragged = sources ?: return
         event.consume()
         swallowClick = true
         copying = copyModifier(event.isAltDown, event.isControlDown)
-        val folder = hover(spotAt(Point2D(event.sceneX, event.sceneY)))
+        val releasedAt = Point2D(event.sceneX, event.sceneY)
+        val folder = hover(spotAt(releasedAt))
+        val releasedAway = isAway(releasedAt)
         val items = selection
         val copyIt = copying
+        val dropped = pathsOf(dragged)
         end()
+        if (releasedAway) {
+            // After the release, like the tree's own drop: the target may ask in a dialog.
+            val (screenX, screenY) = event.screenX to event.screenY
+            Platform.runLater { outsideDrag.drop(dropped, screenX, screenY) }
+        } else {
+            // Released inside after moving outside: the outside target still shows its caret.
+            outsideDrag.exit()
+        }
         if (folder != null) {
             // After the release: the move or copy asks in a dialog with an event loop of its own.
             Platform.runLater { if (copyIt) copy(items, folder) else move(items, folder) }
@@ -338,7 +375,7 @@ internal class TreeDragAndDrop(
         val copy = copyModifier(event.isAltDown, event.isControlDown)
         if (copy == copying) return
         copying = copy
-        showCopyBadge(copy)
+        showCopyBadge(copy && !away)
         pointer?.let { hover(spotAt(it)) }
     }
 
@@ -359,6 +396,7 @@ internal class TreeDragAndDrop(
         if (sources == null) return
         val items = selection
         end()
+        outsideDrag.exit()
         press = null
         ignoring = true
         reselect(items)
@@ -376,6 +414,7 @@ internal class TreeDragAndDrop(
         dragImage = null
         dragImageBox = null
         copying = false
+        away = false
         tree.cursor = null
     }
 
@@ -469,10 +508,14 @@ internal class TreeDragAndDrop(
         }
     }
 
-    /** Scrolls while [y] (in the tree) is within a row's height of the top or bottom edge or beyond, else stops. */
-    private fun scrollNear(y: Double) {
+    /**
+     * Scrolls while [y] (in the tree) is within a row's height of the top or bottom edge, else stops; `null` (the
+     * pointer is outside the tree) stops.
+     */
+    private fun scrollNear(y: Double?) {
         scrollDirection =
             when {
+                y == null -> 0
                 y < rowHeight -> -1
                 y > tree.height - rowHeight -> 1
                 else -> 0
