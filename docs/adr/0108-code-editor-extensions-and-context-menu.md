@@ -1,6 +1,6 @@
 # 0108. Code editor extensions and the code editor's context menu
 
-- Status: accepted; amended by [0128](0128-read-aloud-in-editors.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md)
+- Status: accepted; amended by [0128](0128-read-aloud-in-editors.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0206](0206-markdown-editing-helpers.md) (paste handlers)
 - Date: 2026-10-29
 
 ## Context

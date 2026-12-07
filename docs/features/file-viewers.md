@@ -357,10 +357,18 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
       - `addKeyBinding(keys, action)`: an event filter on the text area, so it comes before the editor's keys and
         RichTextFX's while the area has the focus; the press, and the key typed it makes (Alt+J, Option chords), are
         consumed only when `action` returns `true`; an action that throws is logged and counts as not handled
-        (`CONTROL_DOWN` for a literal Ctrl, `SHORTCUT_DOWN` for Ctrl/Cmd).
+        (`CONTROL_DOWN` for a literal Ctrl, `SHORTCUT_DOWN` for Ctrl/Cmd). All bindings are one filter, before those
+        of `addEventFilter`; `addKeyBinding(keys, first = true, action)` comes before every binding without, whenever
+        added: the popups' keys ([ADR 0206](../adr/0206-markdown-editing-helpers.md)).
       - `applyEdits(edits)`: `OffsetEdit(start, end, text)`s in the current text, any order, not overlapping, applied
         as one undo step, their line breaks turned into `\n`; caret and selection move with the text, the caret kept in
-        view. `false` and nothing changed while locked or read-only.
+        view. `false` and nothing changed while locked or read-only. `applyEdits(edits, selection)` then selects
+        `selection` (offsets after the edits); undo gives back the selection before, redo the one after.
+      - `addPasteHandler(PasteHandler)`: asked in order before the editor's own paste (Shortcut+V, Shift+Insert, the
+        Paste key, the menu's Paste) while editable; `canPasteWithoutText()` enables the menu's Paste without text on
+        the clipboard. `addFileDropHandler { files, offset -> }`: the view's `fileDrop` (`FileDropTarget`, screen
+        coordinates) takes files over the text while a handler is added and the text is editable, with an insertion
+        caret, and focuses the editor after a taken drop. `editableProperty` is `canApplyEdits` as it changes.
       - `dirty`, `onSaved(listener)` after each successful save, `savedTextProperty` (the text as last read or saved,
         changing on save, reload and Keep mine over a change on disk) and `setTextCursor(cursor)` (`null` for the
         text cursor).

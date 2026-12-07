@@ -1,6 +1,6 @@
 # 0141. Editor API for language features
 
-- Status: accepted; amended by [0197](0197-key-paths-at-the-caret.md) (`addPreviewMenuItems`), [0145](0145-code-intelligence-module.md) (`popupOwner`), [0151](0151-workspace-folders-per-project.md) (`addStatusItem`), [0198](0198-format-sources.md) (`indentStyle`); amends [0108](0108-code-editor-extensions-and-context-menu.md), [0077](0077-graph-nodes-open-their-source.md); see [0128](0128-read-aloud-in-editors.md), [0022](0022-editor-key-bindings.md), [0020](0020-editing-and-saving-files.md), [0054](0054-keep-source-files-small.md), [0084](0084-testability-logic-out-of-controls.md)
+- Status: accepted; amended by [0197](0197-key-paths-at-the-caret.md) (`addPreviewMenuItems`), [0145](0145-code-intelligence-module.md) (`popupOwner`), [0151](0151-workspace-folders-per-project.md) (`addStatusItem`), [0198](0198-format-sources.md) (`indentStyle`), [0206](0206-markdown-editing-helpers.md) (`addKeyBinding` first, one filter); amends [0108](0108-code-editor-extensions-and-context-menu.md), [0077](0077-graph-nodes-open-their-source.md); see [0128](0128-read-aloud-in-editors.md), [0022](0022-editor-key-bindings.md), [0020](0020-editing-and-saving-files.md), [0054](0054-keep-source-files-small.md), [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-07
 
 ## Context
@@ -47,7 +47,8 @@ interface default, so fakes compile. RichTextFX and wellbehavedfx types stay out
   has the focus. A binding skips a press an earlier filter consumed. A handled press also consumes the key typed that
   follows it: RichTextFX types characters with Alt held outside Windows (Alt+J, Option chords on macOS). An action
   that throws is logged and counts as not handled. `CONTROL_DOWN` expresses a literal Ctrl (Ctrl+Space),
-  `SHORTCUT_DOWN` Ctrl/Cmd.
+  `SHORTCUT_DOWN` Ctrl/Cmd. (Since [ADR 0206](0206-markdown-editing-helpers.md) all bindings are one filter, before
+  those of `addEventFilter`, and bindings added `first` come before the others.)
 - **`applyEdits(List<OffsetEdit>): Boolean`**: `OffsetEdit(start, end, text)` in the current text, any order, not
   overlapping (inserts at the same offset keep their order); applied from the last as one multi-change, one undo step
   of its own, as Replace All does (the same `CodeArea.applyEdits`, which keeps the caret in view). Line breaks in the

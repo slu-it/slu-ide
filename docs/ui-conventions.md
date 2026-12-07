@@ -107,13 +107,18 @@ Safety of file operations, runs, secrets and network: `safety.md`.
 - Caret popups and hover: lists at the caret in a code editor (completion, choosers, usages) use `CaretPopup`, and
   information about a place in the text goes into the hover popup as a `HoverProvider` section (module
   `editor-intelligence`, ADR 0145): below the anchor, above when there is no room; the focus stays in the editor, the
-  popup's keys are editor key bindings taken only while it shows; it hides on Escape, a click outside, scrolling, focus
-  loss and window moves. Its stylesheet goes onto the popup's content, as popups do not inherit the editor's; in dark the
+  popup's keys are editor key bindings taken only while it shows, added `first` so that an extension's Enter or Tab
+  (Markdown lists, tables) never takes them from an open popup (ADR 0206); it hides on Escape, a click outside,
+  scrolling, focus loss and window moves. Its stylesheet goes onto the popup's content, as popups do not inherit the editor's; in dark the
   popups get a fill a little brighter than the editor and a light edge, so they stand out from the text. A popup
   the user types into (a query, a new name) is a `SearchPopup` (field over a list, at the top centre of the editor or
   window) or a field in a plain `Popup` like the rename field: it takes the focus, its field handles the keys, and it
   gives the focus back when it hides (ADR 0149). Never a `CaretPopup` or `EditorPopupWindow` for that: they strip focus
   traversal.
+- Paste and drop in a code editor: an extension that pastes something else (an image) adds a `PasteHandler`, asked
+  before the editor's own paste on the paste keys and the menu's Paste, which it can enable without text on the
+  clipboard (`canPasteWithoutText`). Files dragged from the explorer go to `addFileDropHandler`, shown by an insertion
+  caret over the text; the handler inserts with `applyEdits` (ADR 0206).
 - Restyling a live code area: every `setStyleSpans` of an editable code view goes through `CodeArea.restyleKeepingView`
   (editor-core `code`); a plain call drops the cells of the shown lines and the view jumps to the top or the caret line
   to the top (RichTextFX/Flowless).
