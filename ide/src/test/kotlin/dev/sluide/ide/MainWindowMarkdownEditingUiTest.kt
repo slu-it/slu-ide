@@ -1,5 +1,6 @@
 package dev.sluide.ide
 
+import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.PasteHandler
@@ -164,5 +165,18 @@ class MainWindowMarkdownEditingUiTest : MainWindowUiFixture() {
 
         eventually(robot) { assertTrue(area.text != raw, "the text is reformatted") }
         assertEquals("# Notes\n\n| a   | b   |\n| --- | --- |\n| 1   | 2   |\n", area.text)
+    }
+
+    @Test
+    fun `Read Aloud's editor extension is added after the contributed ones`() {
+        // The toolbar items of a Markdown view sit in the order the extensions were added (ADR 0206); a Markdown view
+        // itself is not in this fixture's viewers, so the order of the window's extensions is what is pinned.
+        val extensions = checkNotNull(editorArea.windowServices.get(CodeEditorExtensions::class.java)).extensions
+        val contributed = codeIntelligences.single().contributedExtensions
+        val readAloud = extensions.indexOf(readAlouds.single().editorExtension)
+
+        assertTrue(contributed.size >= 2, "the fixture's contributions add extensions")
+        assertTrue(readAloud >= 0, "Read Aloud extends the editors")
+        assertTrue(contributed.all { extensions.indexOf(it) in 0 until readAloud }, "Read Aloud is last")
     }
 }
