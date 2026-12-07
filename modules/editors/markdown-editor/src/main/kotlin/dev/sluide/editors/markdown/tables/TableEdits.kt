@@ -141,10 +141,24 @@ private fun withRowAt(
     return Target(table.copy(rows = rows), index, location.column, prefixes = prefixes)
 }
 
+/**
+ * A new row below the caret's. With [leaveTableStartToEditor], null at the very start of the header line (the table's
+ * start): Enter there is the editor's, it pushes the table down, a way to write above a table at the document's start.
+ */
 internal fun addRowBelow(
     text: String,
     caret: Int,
-): TextChange? = act(text, caret) { withRowAt(it, it.headerAwareRow() + 1) }
+    leaveTableStartToEditor: Boolean = false,
+): TextChange? =
+    act(text, caret) { location ->
+        if (leaveTableStartToEditor &&
+            location.start == caret
+        ) {
+            null
+        } else {
+            withRowAt(location, location.headerAwareRow() + 1)
+        }
+    }
 
 internal fun insertRow(
     text: String,

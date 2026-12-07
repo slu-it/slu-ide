@@ -17,12 +17,7 @@ internal object MarkdownTableKeys : TableKeys {
     override fun enter(
         text: String,
         selection: IndexRange,
-    ): TextChange? =
-        atCaret(text, selection) { caret ->
-            // At the very start of the header line Enter is the editor's: it pushes the table down, a way to write
-            // above a table at the document's start.
-            if (tableAt(text, caret)?.start == caret) null else addRowBelow(text, caret)
-        }
+    ): TextChange? = atCaret(text, selection) { addRowBelow(text, it, leaveTableStartToEditor = true) }
 
     override fun tab(
         text: String,
