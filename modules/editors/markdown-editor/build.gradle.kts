@@ -28,6 +28,12 @@ dependencies {
     // Deliberate module dependency: the viewers state their comment syntax, and the list indentation of the Markdown
     // editing actions takes the IndentStyle (text-editing).
     implementation(project(":modules:text-editing"))
+    // Deliberate module dependency: the Markdown source's Paste Image reads the clipboard image, encodes it as PNG and
+    // names the file (ADR 0167, ADR 0206); the explorer's Paste Image uses the same module.
+    implementation(project(":modules:clipboard-images"))
+    // Deliberate module dependency: the folder the last pasted image went to is remembered per project in the project
+    // data (ADR 0090, ADR 0206).
+    implementation(project(":modules:project-data"))
     implementation(libs.spring.context)
     // The icons of the formatting buttons.
     implementation(libs.ikonli.javafx)

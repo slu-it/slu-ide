@@ -1,0 +1,10 @@
+/* The inline problem of the paste-image dialog; the rest follows Modena's colours. */
+.paste-image-problem {
+    -fx-text-fill: #8a1c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+    .paste-image-problem {
+        -fx-text-fill: #f2b8b8;
+    }
+}

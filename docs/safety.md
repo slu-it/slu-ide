@@ -9,7 +9,8 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
 - Never overwrite or lose a file silently. Moves and renames never replace (no `REPLACE_EXISTING`); clashes are
   skipped after a question (ADR 0073). A name the user typed that is taken is refused ("already exists"); a name the
   app generates (copies `-copy`, `-copy2`, ... before the first extension, ADR 0092; scratch files) is created with
-  `CREATE_NEW` and retried under the next name.
+  `CREATE_NEW` and retried under the next name. The Markdown editor's Paste Image dialog refuses a taken name the same
+  way and writes with `CREATE_NEW`, so a name taken meanwhile is an error, never an overwrite (ADR 0206).
 - Replacing an existing target the app picked (export, Convert to ▸) asks "Replace X?" ("Replace N files?" for an export
   of several) with Cancel as the default, then writes a temp file and moves it with `ATOMIC_MOVE`, keeping the
   permissions (`writeReplacing` in `modules/editors/editor-preview/.../FileExport.kt`, `writeAtomically` in

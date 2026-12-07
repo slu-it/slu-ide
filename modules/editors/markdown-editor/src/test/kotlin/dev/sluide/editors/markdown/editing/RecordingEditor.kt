@@ -34,6 +34,7 @@ internal class RecordingEditor(
     val toolbars = mutableListOf<Registration<List<Node>>>()
     val keys = mutableListOf<Registration<Triple<KeyCombination, Boolean, () -> Boolean>>>()
     val pastes = mutableListOf<Registration<PasteHandler>>()
+    val drops = mutableListOf<Registration<(List<Path>, Int) -> Boolean>>()
     val menus = mutableListOf<(EditorMenuTarget) -> List<MenuItem>>()
     val applied = mutableListOf<Pair<List<OffsetEdit>, IndexRange>>()
 
@@ -58,6 +59,9 @@ internal class RecordingEditor(
     ): AutoCloseable = Registration(Triple(keys, first, action)).also(this.keys::add).handle
 
     override fun addPasteHandler(handler: PasteHandler): AutoCloseable = Registration(handler).also(pastes::add).handle
+
+    override fun addFileDropHandler(handler: (files: List<Path>, offset: Int) -> Boolean): AutoCloseable =
+        Registration(handler).also(drops::add).handle
 
     override fun applyEdits(
         edits: List<OffsetEdit>,

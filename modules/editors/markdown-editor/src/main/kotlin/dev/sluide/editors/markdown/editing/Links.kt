@@ -34,11 +34,15 @@ internal fun linkText(
     val dot = name.lastIndexOf('.')
     val label = if (image && dot > 0) name.substring(0, dot) else name
     return (if (image) "!" else "") + "[" + escapeLabel(label) + "](" +
-        destination(relativePath(target, markdownFolder)) +
+        pathDestination(relativePath(target, markdownFolder)) +
         ")"
 }
 
-private fun relativePath(
+/**
+ * The path from [folder] to [target] with `/` on every OS, `..` where it goes up, `.` for the folder itself; for
+ * another Windows drive the absolute path. Both absolute and normalized; no file system access.
+ */
+internal fun relativePath(
     target: Path,
     folder: Path,
 ): String {
@@ -55,13 +59,21 @@ private fun relativePath(
 
 private fun names(path: Path): String = (0 until path.nameCount).joinToString("/") { path.getName(it).toString() }
 
-private fun escapeLabel(label: String): String =
+internal fun escapeLabel(label: String): String =
     buildString {
         for (c in label) {
             if (c in "\\[]`*_~<") append('\\')
             append(c)
         }
     }
+
+/**
+ * A link destination for the file path [path]: `%`, `#` and `?` become `%25`, `%23` and `%3F` (the preview resolves a
+ * link or image through a URI, whose fragment and query it drops and whose escapes it decodes; a lone `%` does not
+ * resolve at all), then as [destination].
+ */
+internal fun pathDestination(path: String): String =
+    destination(path.replace("%", "%25").replace("#", "%23").replace("?", "%3F"))
 
 /**
  * A link destination for [raw]: backslashes doubled, line breaks as `%0A` / `%0D`, and when it has whitespace,
