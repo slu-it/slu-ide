@@ -4,10 +4,9 @@ import com.sun.javafx.stage.WindowHelper
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileView
-import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.KotlinSampleViewer
-import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.press
+import dev.sluide.editors.markdown.fileViewHost
 import javafx.event.Event
 import javafx.event.EventType
 import javafx.geometry.Bounds
@@ -41,7 +40,6 @@ import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.lang.ref.WeakReference
-import java.net.URI
 import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -89,17 +87,6 @@ class InsertTablePopupUiTest {
         val area: CodeArea,
     )
 
-    private fun host(extensions: CodeEditorExtensions) =
-        object : FileViewHost {
-            private val services = WindowServices().apply { register(CodeEditorExtensions::class.java, extensions) }
-
-            override fun openFile(file: Path) = false
-
-            override fun openWebPage(uri: URI) {}
-
-            override fun <T : Any> windowService(type: Class<T>): T? = services.get(type)
-        }
-
     /** A code editor of [text] with the caret at [caret] and the focus; the popup knows no language. */
     private fun show(
         robot: FxRobot,
@@ -119,7 +106,7 @@ class InsertTablePopupUiTest {
         robot.interact {
             container.top = HBox(anchor, other)
             container.center = view.node
-            view.host = host(extensions)
+            view.host = fileViewHost(extensions)
         }
         val area = robot.lookup(".code-area").queryAs(CodeArea::class.java)
         robot.interact {

@@ -2,14 +2,8 @@ package dev.sluide.editors.markdown.checks
 
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
-import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.OffsetEdit
-import dev.sluide.editors.core.WindowServices
-import dev.sluide.editors.markdown.MarkdownFileViewer
-import dev.sluide.editors.markdown.TestFences
-import dev.sluide.editors.markdown.TestHighlighters
-import dev.sluide.editors.preview.PreviewFileView
-import dev.sluide.editors.preview.sourceArea
+import dev.sluide.editors.markdown.markdownViewWith
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
@@ -23,7 +17,6 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
-import java.net.URI
 import java.nio.file.Path
 import java.text.NumberFormat
 import java.util.Locale
@@ -70,19 +63,6 @@ class WordCountStatusUiTest {
         fun runNext() = tasks.poll(5, TimeUnit.SECONDS)?.run() ?: error("nothing was submitted")
     }
 
-    /** A window that has [extensions] for its code editors. */
-    private class WordCountHost(
-        extensions: CodeEditorExtensions,
-    ) : FileViewHost {
-        private val services = WindowServices().apply { register(CodeEditorExtensions::class.java, extensions) }
-
-        override fun openFile(file: Path) = false
-
-        override fun openWebPage(uri: URI) {}
-
-        override fun <T : Any> windowService(type: Class<T>): T? = services.get(type)
-    }
-
     private class Shown(
         val area: CodeArea,
         val editor: ExtensibleCodeEditor,
@@ -99,28 +79,17 @@ class WordCountStatusUiTest {
         name: String = "README.md",
     ): Shown {
         val file = dir.resolve(name).apply { writeText(markdown) }
-        val view =
-            WaitForAsyncUtils
-                .asyncFx<PreviewFileView> {
-                    MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView
-                }.get()
         val extension = WordCountExtension(debounce, executor) { us }
         var handle: AutoCloseable? = null
-        var shownEditor: ExtensibleCodeEditor? = null
         val extensions =
             CodeEditorExtensions().apply {
                 add { editor: ExtensibleCodeEditor ->
-                    shownEditor = editor
                     handle = extension.extend(editor)
                     handle
                 }
             }
-        robot.interact {
-            container.children.setAll(view.node)
-            view.host = WordCountHost(extensions)
-        }
-        WaitForAsyncUtils.waitForFxEvents()
-        return Shown(view.sourceArea, checkNotNull(shownEditor), handle)
+        val opened = markdownViewWith(robot, file, extensions) { container.children.setAll(it) }
+        return Shown(opened.area, opened.editor, handle)
     }
 
     private fun <T> onFx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()

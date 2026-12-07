@@ -4,18 +4,12 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
-import dev.sluide.editors.core.FileViewHost
-import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.press
-import dev.sluide.editors.markdown.MarkdownFileViewer
-import dev.sluide.editors.markdown.TestFences
-import dev.sluide.editors.markdown.TestHighlighters
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingParts
+import dev.sluide.editors.markdown.markdownViewWith
 import dev.sluide.editors.preview.PreviewFileView
-import dev.sluide.editors.preview.sourceArea
 import dev.sluide.projectdata.ProjectDataStore
-import javafx.concurrent.Worker
 import javafx.event.Event
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -41,7 +35,6 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
-import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -106,11 +99,6 @@ class MarkdownImagesUiTest {
             } else {
                 ImageSupport({ project }, folders, dialogs, background, clipboard, chooser = chooser.popup)
             }
-        val view =
-            WaitForAsyncUtils
-                .asyncFx<PreviewFileView> {
-                    MarkdownFileViewer(TestHighlighters.registry, TestFences.registry).open(file) as PreviewFileView
-                }.get()
         val extensions =
             CodeEditorExtensions().apply {
                 add(
@@ -120,28 +108,10 @@ class MarkdownImagesUiTest {
                     ) { null },
                 )
                 add(ImageEditorExtension(support))
-                add {
-                    extensible = it
-                    null
-                }
             }
-        val services = WindowServices().apply { register(CodeEditorExtensions::class.java, extensions) }
-        robot.interact {
-            container.children.setAll(view.node)
-            view.host =
-                object : FileViewHost {
-                    override fun openFile(file: Path) = false
-
-                    override fun openWebPage(uri: URI) {}
-
-                    override fun <T : Any> windowService(type: Class<T>): T? = services.get(type)
-                }
-        }
-        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
-            WaitForAsyncUtils.asyncFx<Boolean> { view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }.get()
-        }
-        WaitForAsyncUtils.waitForFxEvents()
-        return Shown(view, view.sourceArea)
+        val opened = markdownViewWith(robot, file, extensions) { container.children.setAll(it) }
+        extensible = opened.editor
+        return Shown(opened.view, opened.area)
     }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
