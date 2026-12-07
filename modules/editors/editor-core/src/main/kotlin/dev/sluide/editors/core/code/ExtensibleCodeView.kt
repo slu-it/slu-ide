@@ -340,6 +340,8 @@ internal class ExtensibleCodeView(
     // Mapped, so that an extension gets no writable property: the view sets it from read-only and the locks.
     override val editableProperty: ObservableValue<Boolean> = area.editableProperty().map { it }
 
+    override val textShownProperty: ObservableValue<Boolean> = area.sceneProperty().map { true }.orElse(false)
+
     override fun applyEdits(edits: List<OffsetEdit>): Boolean {
         if (!view.canReplaceText) return false
         val sorted = normalizedEdits(edits)

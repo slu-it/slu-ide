@@ -106,6 +106,7 @@ class ExtensibleCodeEditorDefaultsTest {
             ).close()
         editor.addFileDropHandler { _, _ -> error("not asked") }.close()
         assertTrue(editor.editableProperty.value)
+        assertTrue(editor.textShownProperty.value)
     }
 
     @Test

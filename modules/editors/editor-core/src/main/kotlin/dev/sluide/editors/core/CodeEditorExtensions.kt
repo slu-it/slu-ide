@@ -349,6 +349,13 @@ interface ExtensibleCodeEditor : GutterColumns {
     /** Whether [applyEdits] would change the text now: `false` while the editor is read-only or [lock]ed. */
     val canApplyEdits: Boolean get() = false
 
+    /**
+     * Whether the editor's text is on screen, i.e. its text area is in a scene: `false` while a view hides it (the
+     * preview-only mode of a preview view, a tab not shown), so that items for editing the text can hide with it. By
+     * default `true`, unchanging.
+     */
+    val textShownProperty: ObservableValue<Boolean> get() = ConstantValue(true)
+
     /** [canApplyEdits] as it changes: when the editor is [lock]ed or unlocked; by default [canApplyEdits], unchanging. */
     val editableProperty: ObservableValue<Boolean> get() = ConstantValue(canApplyEdits)
 

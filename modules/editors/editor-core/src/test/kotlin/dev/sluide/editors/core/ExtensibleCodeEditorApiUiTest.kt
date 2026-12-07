@@ -121,6 +121,18 @@ class ExtensibleCodeEditorApiUiTest {
     }
 
     @Test
+    fun `textShownProperty follows whether the text area is in a scene`(robot: FxRobot) {
+        val (view, editor) = plain(robot, "text")
+        assertTrue(WaitForAsyncUtils.asyncFx<Boolean> { editor.textShownProperty.value }.get())
+
+        robot.interact { container.children.clear() }
+        assertFalse(WaitForAsyncUtils.asyncFx<Boolean> { editor.textShownProperty.value }.get())
+
+        robot.interact { container.children.setAll(view.node) }
+        assertTrue(WaitForAsyncUtils.asyncFx<Boolean> { editor.textShownProperty.value }.get())
+    }
+
+    @Test
     fun `an extension gets the host and every change of the text as a delta that rebuilds the text`(robot: FxRobot) {
         val file = file("notes.txt", "one\n")
         val view = WaitForAsyncUtils.asyncFx<CodeView> { DefaultTextFileViewer().open(file) as CodeView }.get()
