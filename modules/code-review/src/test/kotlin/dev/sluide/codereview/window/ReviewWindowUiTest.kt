@@ -1,5 +1,6 @@
 package dev.sluide.codereview.window
 
+import dev.sluide.codereview.ResolvedReview
 import dev.sluide.codereview.ReviewException
 import dev.sluide.codereview.ReviewScope
 import dev.sluide.codereview.Reviews
@@ -8,6 +9,7 @@ import dev.sluide.codereview.list.ReviewDiffView
 import dev.sluide.codereview.model.ExpandDirection
 import dev.sluide.codereview.model.ReviewLayout
 import dev.sluide.codereview.model.ReviewRow
+import dev.sluide.codereview.model.ReviewSelection
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.ToolbarGroup
@@ -18,6 +20,8 @@ import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
+import javafx.beans.property.SimpleObjectProperty
+import javafx.collections.FXCollections
 import javafx.event.Event
 import javafx.geometry.Insets
 import javafx.geometry.Rectangle2D
@@ -34,6 +38,7 @@ import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.kordamp.ikonli.javafx.FontIcon
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -260,7 +265,7 @@ class ReviewWindowUiTest {
             listOf(
                 Triple("the title", pickers.title, listOf("short", "$long $long")),
                 Triple("the base", pickers.baseButton, listOf("into: main", "into: feature/$long")),
-                Triple("the commit", pickers.commitButton, listOf("All changes ▾", "abc1234 $long ▾")),
+                Triple("the commit", pickers.commitButton, listOf("All changes", "abc1234 $long")),
             )
         for ((name, control, texts) in cases) {
             val width = fx { bar.prefWidth(-1.0) }
@@ -268,7 +273,7 @@ class ReviewWindowUiTest {
                 fx {
                     control.text = text
                     assertEquals(width, bar.prefWidth(-1.0), "the toolbar's width with $name '$text'")
-                    assertEquals(text.removeSuffix(" ▾"), control.tooltip?.text, "the tooltip of $name")
+                    assertEquals(text, control.tooltip?.text, "the tooltip of $name")
                 }
             }
         }
@@ -309,6 +314,50 @@ class ReviewWindowUiTest {
             },
             "the title is bold",
         )
+    }
+
+    @Test
+    fun `the commit picker's arrow is a graphic after the text and stays when the text is cut`(robot: FxRobot) {
+        val window = window(robot)
+        val button = window.pickers.commitButton
+        val root = window.stage.scene.root
+        fx {
+            button.text = "abc1234 " + "a very long subject ".repeat(20)
+            root.applyCss()
+            root.layout()
+            val arrow = checkNotNull(button.graphic) { "no arrow graphic" }
+            assertEquals(
+                ReviewPickers.ARROW_SIZE,
+                (arrow as FontIcon).iconSize,
+                "the arrow is sized like the window's icons",
+            )
+            val text = button.lookup(".text") as Text
+            assertTrue(text.text.endsWith("..."), "the text is cut: ${text.text}")
+            val arrowRight = arrow.localToScene(arrow.layoutBounds).maxX
+            val buttonRight = button.localToScene(button.layoutBounds).maxX
+            assertTrue(arrowRight <= buttonRight, "the arrow is inside the button")
+            assertTrue(
+                arrow.localToScene(arrow.layoutBounds).minX >= text.localToScene(text.layoutBounds).maxX,
+                "the arrow is after the text",
+            )
+        }
+    }
+
+    @Test
+    fun `the pickers of a review not loaded yet have no commit text and a hidden commit button`() {
+        val pickers =
+            fx {
+                ReviewPickers(
+                    ReviewScope.Branch("HEAD"),
+                    SimpleObjectProperty<ResolvedReview?>(null),
+                    FXCollections.observableArrayList(),
+                    SimpleObjectProperty<ReviewSelection>(ReviewSelection.All),
+                    {},
+                )
+            }
+
+        assertEquals("", fx { pickers.commitButton.text })
+        assertFalse(fx { pickers.commitButton.isVisible })
     }
 
     @Test

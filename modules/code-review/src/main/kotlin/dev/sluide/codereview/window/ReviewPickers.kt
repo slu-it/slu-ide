@@ -5,27 +5,27 @@ import dev.sluide.codereview.ReviewBase
 import dev.sluide.codereview.ReviewScope
 import dev.sluide.codereview.model.ReviewSelection
 import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.cutAtWidth
 import javafx.beans.property.ObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
 import javafx.geometry.Bounds
 import javafx.scene.control.Button
+import javafx.scene.control.ContentDisplay
 import javafx.scene.control.Label
-import javafx.scene.control.Labeled
 import javafx.scene.control.ListCell
 import javafx.scene.control.ListView
 import javafx.scene.control.MenuButton
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
-import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
-import javafx.scene.text.Text
 import javafx.stage.Popup
+import org.kordamp.ikonli.javafx.FontIcon
+import org.kordamp.ikonli.materialdesign2.MaterialDesignM
 import java.time.Clock
-import kotlin.math.ceil
 
 /**
  * The toolbar's leading groups (ADR 0168, 0207): the bold title, the base picker (branch scopes) and the commit
@@ -42,23 +42,25 @@ internal class ReviewPickers(
     internal val title =
         Label().apply {
             styleClass += "review-title"
-            fixWidth(WIDEST_TITLE)
+            cutAtWidth(WIDEST_TITLE)
         }
 
     internal val baseButton =
         MenuButton().apply {
             styleClass += "review-picker"
             isFocusTraversable = false
-            isMnemonicParsing = false
-            fixWidth(WIDEST_BASE, ARROW_WIDTH)
+            cutAtWidth(WIDEST_BASE)
         }
 
     internal val commitButton =
         Button().apply {
             styleClass += "review-picker"
             isFocusTraversable = false
-            isMnemonicParsing = false
-            fixWidth(WIDEST_COMMIT, tooltipWithout = " ▾")
+            // The arrow is a graphic after the text, so a cut text keeps it and the tooltip shows the plain text.
+            // Sized like the window's other icons (review-window.css), so both pickers' arrows look alike.
+            graphic = FontIcon(MaterialDesignM.MENU_DOWN).apply { iconSize = ARROW_SIZE }
+            contentDisplay = ContentDisplay.RIGHT
+            cutAtWidth(WIDEST_COMMIT)
             setOnAction { showCommitPopup() }
         }
 
@@ -113,7 +115,7 @@ internal class ReviewPickers(
         val shown = review != null && !(scope is ReviewScope.Commits && review.commits.size <= 1)
         commitButton.isVisible = shown
         commitButton.isManaged = shown
-        commitButton.text = review?.let { selectionLabel(it, selection.get()) + " ▾" }.orEmpty()
+        commitButton.text = review?.let { selectionLabel(it, selection.get()) }.orEmpty()
     }
 
     private fun fillBases() {
@@ -274,48 +276,16 @@ internal class ReviewPickers(
         const val POPUP_HEIGHT = 300.0
         const val CELL_HEIGHT = 24.0
 
+        /** The size of the commit button's arrow icon, like the window's other icons (review-window.css). */
+        const val ARROW_SIZE = 14
+
         /** The title at a long but plausible text, in its bold font; a longer one is cut (ADR 0207). */
         const val WIDEST_TITLE = "feature/PROJ-1234-long-branch into origin/main"
 
         /** The base button at a long but plausible branch name (36 characters), the width of the widest regular text. */
         const val WIDEST_BASE = "into: feature/PROJ-1234-long-branch"
 
-        /** The commit button at the longest range text, the arrow included. */
-        const val WIDEST_COMMIT = "abc1234..def5678 (999 commits) ▾"
-
-        /** What a menu button's arrow takes beyond its text. */
-        const val ARROW_WIDTH = 28.0
-    }
-}
-
-/**
- * Fixes the width of a toolbar control whose text changes (ADR 0207) at that of [widest] in the control's font and
- * padding, plus [extra] for an arrow. A longer text is cut with an ellipsis; the whole text, without [tooltipWithout]
- * at its end, is in a tooltip while there is one.
- */
-private fun Labeled.fixWidth(
-    widest: String,
-    extra: Double = 0.0,
-    tooltipWithout: String = "",
-) {
-    fun measure() {
-        val text = Text(widest).also { it.font = font }
-        prefWidth = ceil(text.layoutBounds.width + insets.left + insets.right + extra)
-    }
-    minWidth = 0.0
-    // Each subscribe calls its consumer at once, so the width is measured here as well as on later changes.
-    fontProperty().subscribe { _ -> measure() }
-    insetsProperty().subscribe { _ -> measure() }
-    val full =
-        Tooltip().also {
-            it.textProperty().bind(
-                textProperty().map { text ->
-                    text.removeSuffix(tooltipWithout)
-                },
-            )
-        }
-    textProperty().subscribe { text ->
-        val wanted = if (text.isNullOrEmpty()) null else full
-        if (tooltip !== wanted) tooltip = wanted
+        /** The commit button at the longest range text; its arrow is a graphic, measured on its own. */
+        const val WIDEST_COMMIT = "abc1234..def5678 (999 commits)"
     }
 }

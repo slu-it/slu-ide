@@ -265,8 +265,7 @@ class ReviewWindowPickersUiTest {
             assertEquals(ReviewSelection.Commits(0, 2), window.selection.get())
             assertEquals(
                 "c1..c3 (3 commits)",
-                window.pickers.commitButton.text
-                    .removeSuffix(" ▾"),
+                window.pickers.commitButton.text,
             )
         }
         // The anchor stays at c3: a second Shift+click runs from it again.
@@ -515,7 +514,7 @@ class ReviewWindowPickersUiTest {
                 drawn(window.pickers.baseButton).toString(),
             )
             assertTrue(
-                "c3 fix_npe ▾" in drawn(window.pickers.commitButton),
+                "c3 fix_npe" in drawn(window.pickers.commitButton),
                 drawn(window.pickers.commitButton).toString(),
             )
             window.pickers.baseButton.show()
