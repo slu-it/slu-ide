@@ -6,6 +6,8 @@ import dev.sluide.converting.model.ConvertingScheduler
 import dev.sluide.converting.model.Pick
 import dev.sluide.converting.model.Side
 import dev.sluide.editors.core.TestHighlighters
+import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.event.Event
@@ -156,6 +158,35 @@ class ConvertingViewUiTest {
         assertTrue("json" in asked && "yaml" in asked, "asked for $asked")
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             fx { "property" in area(Side.LEFT).getStyleOfChar(1) && "property" in area(Side.RIGHT).getStyleOfChar(0) }
+        }
+    }
+
+    @Test
+    fun `each side's toolbar has the picker, then Copy with Clear, then the File menu as groups`() {
+        for (side in Side.entries) {
+            val groups =
+                fx {
+                    val toolbar =
+                        generateSequence(
+                            picker(side) as Node,
+                        ) { it.parent }.filterIsInstance<WrappingToolbar>().first()
+                    (toolbar.leading + toolbar.trailing).map { group ->
+                        assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
+                        val full =
+                            (group as Parent).childrenUnmodifiable.first {
+                                "toolbar-group-full" in it.styleClass
+                            }
+                        (full as Parent).childrenUnmodifiable.map {
+                            if (it is Button) it.text else it.styleClass.first { c -> c.startsWith("converting-") }
+                        }
+                    }
+                }
+
+            assertEquals(
+                listOf(listOf("converting-picker"), listOf("Copy", "Clear"), listOf("converting-file")),
+                groups,
+                "$side",
+            )
         }
     }
 

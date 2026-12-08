@@ -8,6 +8,7 @@ import dev.sluide.converting.model.Status
 import dev.sluide.converting.model.TargetChoice
 import dev.sluide.editors.core.CodeEditors
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.value.ObservableValue
 import javafx.geometry.Insets
@@ -138,12 +139,14 @@ internal class ConvertingSide(
                 },
             )
         return WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(picker)
+            leading.setAll(ToolbarGroup(listOf(picker)))
             trailing.setAll(
-                copyButton,
-                Button("Clear").apply { setOnAction { model.edit(side, "") } },
-                MenuButton("File", null, *fileItems.toTypedArray()).apply { styleClass += "converting-file" },
+                ToolbarGroup(listOf(copyButton, Button("Clear").apply { setOnAction { model.edit(side, "") } })),
+                ToolbarGroup(
+                    listOf(
+                        MenuButton("File", null, *fileItems.toTypedArray()).apply { styleClass += "converting-file" },
+                    ),
+                ),
             )
         }
     }
