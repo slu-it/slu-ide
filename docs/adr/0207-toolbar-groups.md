@@ -63,6 +63,12 @@ After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) 
   and a test lays out every control kind under an author stylesheet with padding `6 10`. The copies in editor-core
   (`view-toolbar.css`, `zoom-controls.css`, the deleted `soft-wrap.css`) are gone; the other modules drop theirs in
   their own changes and keep them compatible until then.
+- **A group's width does not depend on changing text.** Compaction reads each form's preferred width, so a status or
+  counter whose text changes while the toolbar is shown (Read Aloud's "Sentence 12 of 140", an error message) would flip
+  groups between full and compact and back as it changes. A text whose values are all known (the zoom level) is fixed
+  at its widest value: min = pref = max. A text that can be longer (a status, an error) gets the width of its widest
+  regular value (Read Aloud: "Sentence 999 of 999", in both forms and in the tab's trailing side), `minWidth` 0, an
+  ellipsis, and the full text in a tooltip.
 
 Rejected:
 - a » overflow menu by priority, as JavaFX's `ToolBar` has: it hides controls behind a click (as ADR 0135 rejected);

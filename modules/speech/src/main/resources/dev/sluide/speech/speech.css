@@ -1,7 +1,8 @@
 /*
- * Read Aloud tab (ReadAloudView): the setup notice and the toolbar use Modena's looked-up colours; the toolbar looks
- * like .preview-toolbar in preview-view.css. The sentence and word highlight are text backgrounds of the editor
- * (the overlay of TextEditor), soft for the sentence, stronger for the word, with a dark counterpart.
+ * Read Aloud tab (ReadAloudView): the setup notice and the toolbar use Modena's looked-up colours; the toolbar's
+ * controls get their height and look from the WrappingToolbar's shared sheet (ADR 0207). The sentence and word
+ * highlight are text backgrounds of the editor (the overlay of TextEditor), soft for the sentence, stronger for the
+ * word, with a dark counterpart.
  */
 
 /* Embedded in a code view or a preview (ADR 0128), the controls and the notice would inherit the editor font. */
@@ -15,15 +16,6 @@
     -fx-padding: 2 6 2 6;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
-}
-
-.speech-button {
-    -fx-padding: 2 10 2 10;
-    -fx-background-radius: 0;
-}
-
-.speech-button .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
 }
 
 .speech-status {

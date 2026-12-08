@@ -1,9 +1,9 @@
 package dev.sluide.speech.ui
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.media.PlaybackSpeeds
 import dev.sluide.speech.engine.Gender
-import javafx.geometry.Pos
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
@@ -12,37 +12,30 @@ import javafx.scene.control.MenuButton
 import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.ToggleGroup
 import javafx.scene.control.Tooltip
-import javafx.scene.layout.HBox
 import javafx.scene.layout.Region
+import javafx.scene.text.Text
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignP
 import org.kordamp.ikonli.materialdesign2.MaterialDesignS
 import kotlin.math.abs
+import kotlin.math.ceil
 
 /**
  * The toolbar of the Read Aloud tab: Play/Pause and Stop, the accent and gender pickers, the speed menu, and the status
- * text at the right. With [embedded] (inside another toolbar) it has no bar background or padding of its own and the
- * status follows the speed menu. It forwards the user's choices to [model] and shows what [show] is given.
+ * text at the right; the controls are a [ToolbarGroup] ([ToolbarGroup.Rank.READ_ALOUD], ADR 0207) whose compact form
+ * is Play, Stop and one [VoiceMenu]. With [embedded] (inside another toolbar) [node] is that group, with the status as
+ * its last node, and has no bar background or padding of its own. It forwards the user's choices to [model] and shows
+ * what [show] is given.
  */
 internal class ReadAloudToolbar(
     private val model: ReadAloudModel,
     private val play: () -> Unit,
     embedded: Boolean = false,
 ) {
-    private val playButton =
-        Button().apply {
-            id = "speech-play"
-            styleClass += "speech-button"
-            isFocusTraversable = false
-        }
-    private val stop =
-        Button(null, FontIcon(MaterialDesignS.STOP)).apply {
-            id = "speech-stop"
-            styleClass += "speech-button"
-            isFocusTraversable = false
-            tooltip = Tooltip("Stop (Escape)")
-            setOnAction { model.stop() }
-        }
+    private val playButton = newPlayButton("speech-play")
+    private val stop = newStopButton("speech-stop")
+    private val compactPlay = newPlayButton("speech-play-compact")
+    private val compactStop = newStopButton("speech-stop-compact")
     private val accent =
         ComboBox<String>().apply {
             id = "speech-accent"
@@ -75,29 +68,32 @@ internal class ReadAloudToolbar(
                 }
             }
         }
-    private val status =
-        Label().apply {
-            id = "speech-status"
-            styleClass += "speech-status"
-        }
+    private val status = newStatus("speech-status")
+    private val compactStatus = newStatus("speech-status-compact")
+    private val voiceMenu =
+        VoiceMenu(model.voices, ::chooseAccent, ::chooseGender, { model.setSpeed(it) })
     private var mode = PlayMode.PLAY
     private var shownMode: PlayMode? = null
     private var updating = false
 
+    /**
+     * The group of the controls. The compact form has its own Play and Stop buttons and, embedded, its own status
+     * label: a node has one parent, and the buttons share their actions and [show] sets both pairs alike. Not embedded
+     * (the tab), the status is a plain node at the right of the [WrappingToolbar], shared by both forms.
+     */
+    private val group =
+        ToolbarGroup(
+            listOf(playButton, stop, accent, gender, speed) + if (embedded) listOf(status) else emptyList(),
+            listOf(compactPlay, compactStop, voiceMenu.node) + if (embedded) listOf(compactStatus) else emptyList(),
+            ToolbarGroup.Rank.READ_ALOUD,
+        ).apply { styleClass += "speech-controls" }
+
     val node: Region =
         if (embedded) {
-            // Inside another toolbar the controls are one wrap unit; the status follows the speed menu.
-            HBox(6.0, playButton, stop, accent, gender, speed, status).apply {
-                styleClass += "speech-controls"
-                alignment = Pos.CENTER_LEFT
-                // When the row is short of room only the status gives way (ellipsis); the controls keep their width.
-                listOf(playButton, stop, accent, gender, speed).forEach { it.minWidth = Region.USE_PREF_SIZE }
-                status.minWidth = 0.0
-            }
+            group
         } else {
             WrappingToolbar().apply {
-                hgap = 6.0
-                leading.setAll(playButton, stop, accent, gender, speed)
+                leading.setAll(group)
                 trailing.setAll(status)
                 styleClass += "speech-controls"
                 styleClass += "speech-toolbar"
@@ -107,19 +103,27 @@ internal class ReadAloudToolbar(
     init {
         speed.items.addAll(speedItems)
         accent.valueProperty().subscribe { _, language ->
-            if (updating || language == null) return@subscribe
-            val voice = VoiceChoice.voiceFor(model.voices, language, model.ui.voice?.gender ?: Gender.FEMALE)
-            if (voice != null) model.setVoice(voice)
-            show(model.ui)
+            if (!updating && language != null) chooseAccent(language)
         }
         gender.valueProperty().subscribe { _, chosen ->
-            if (updating || chosen == null) return@subscribe
-            val language = accent.value ?: model.ui.voice?.language
-            val voice = language?.let { VoiceChoice.voiceFor(model.voices, it, chosen) }
-            if (voice != null) model.setVoice(voice)
-            show(model.ui)
+            if (!updating && chosen != null) chooseGender(chosen)
         }
-        playButton.setOnAction { if (mode == PlayMode.PLAY) play() else model.togglePause() }
+        for (button in listOf(playButton, compactPlay)) {
+            button.setOnAction { if (mode == PlayMode.PLAY) play() else model.togglePause() }
+        }
+        show(model.ui)
+    }
+
+    private fun chooseAccent(language: String) {
+        val voice = VoiceChoice.voiceFor(model.voices, language, model.ui.voice?.gender ?: Gender.FEMALE)
+        if (voice != null) model.setVoice(voice)
+        show(model.ui)
+    }
+
+    private fun chooseGender(chosen: Gender) {
+        val language = accent.value ?: model.ui.voice?.language
+        val voice = language?.let { VoiceChoice.voiceFor(model.voices, it, chosen) }
+        if (voice != null) model.setVoice(voice)
         show(model.ui)
     }
 
@@ -133,14 +137,18 @@ internal class ReadAloudToolbar(
                     PlayMode.PAUSE -> MaterialDesignP.PAUSE to "Pause (Space)"
                     PlayMode.RESUME -> MaterialDesignP.PLAY to "Resume (Space)"
                 }
-            playButton.graphic = FontIcon(icon)
-            playButton.tooltip = Tooltip(tip)
+            for (button in listOf(playButton, compactPlay)) {
+                button.graphic = FontIcon(icon)
+                button.tooltip = Tooltip(tip)
+            }
         }
-        playButton.isDisable = !ui.playEnabled
-        stop.isDisable = !ui.stopEnabled
+        for (button in listOf(playButton, compactPlay)) button.isDisable = !ui.playEnabled
+        for (button in listOf(stop, compactStop)) button.isDisable = !ui.stopEnabled
         status.text = ui.status
+        compactStatus.text = ui.status
         speed.text = PlaybackSpeeds.label(ui.speed)
         PlaybackSpeeds.ALL.forEachIndexed { i, rate -> speedItems[i].isSelected = abs(rate - ui.speed) < 1e-9 }
+        voiceMenu.show(model.voices, ui.voice, ui.speed)
         updating = true
         try {
             val shown = ui.voice
@@ -154,6 +162,45 @@ internal class ReadAloudToolbar(
         }
     }
 
+    private fun newPlayButton(buttonId: String) =
+        Button().apply {
+            id = buttonId
+            isFocusTraversable = false
+        }
+
+    private fun newStopButton(buttonId: String) =
+        Button(null, FontIcon(MaterialDesignS.STOP)).apply {
+            id = buttonId
+            isFocusTraversable = false
+            tooltip = Tooltip("Stop (Escape)")
+            setOnAction { model.stop() }
+        }
+
+    /**
+     * The status text. A group's width must not depend on changing text (ADR 0207), or pressing Play could compact the
+     * toolbar: it has one width, that of the longest counter in its font, cuts a longer text with an ellipsis and
+     * shows the whole text in a tooltip.
+     */
+    private fun newStatus(labelId: String) =
+        Label().apply {
+            id = labelId
+            styleClass += "speech-status"
+            minWidth = 0.0
+
+            fun fixWidth() {
+                val widest = Text(WIDEST_STATUS).also { it.font = font }
+                prefWidth = ceil(widest.layoutBounds.width + insets.left + insets.right)
+            }
+            // The font does not change with the padding alone (a pseudo-class keeps the style helper), so follow both.
+            fontProperty().subscribe { _ -> fixWidth() }
+            insetsProperty().subscribe { _ -> fixWidth() }
+            val full = Tooltip().also { it.textProperty().bind(textProperty()) }
+            textProperty().subscribe { text ->
+                val wanted = if (text.isNullOrEmpty()) null else full
+                if (tooltip !== wanted) tooltip = wanted
+            }
+        }
+
     private class NamedCell<T>(
         private val name: (T) -> String,
     ) : ListCell<T>() {
@@ -164,5 +211,9 @@ internal class ReadAloudToolbar(
             super.updateItem(item, empty)
             text = if (empty || item == null) null else name(item)
         }
+    }
+
+    private companion object {
+        const val WIDEST_STATUS = "Sentence 999 of 999"
     }
 }

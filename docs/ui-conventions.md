@@ -37,6 +37,10 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   Nothing hides behind a » menu. A compact form is a non-focusable `MenuButton` bound to the same properties as the
   full controls, without accelerators (mode toggles: `toggleMenu`). Callers keep binding `visible`/`managed` of their
   own nodes; a group whose shown form has no managed node takes no room.
+- **A group's width must not depend on changing text** (ADR 0207): otherwise pressing a button can compact
+  or wrap the toolbar and back. A text whose values are all known (the zoom level) is fixed at its widest value:
+  min = pref = max (`ZoomControls.level`). A text that can be longer (a status, an error) gets the width of its widest
+  regular value (Read Aloud: "Sentence 999 of 999"), `minWidth` 0, an ellipsis, and the full text in a tooltip.
 - **One height:** every `Button`, `ToggleButton`, `MenuButton`, `ComboBox` and `TextField` in a `WrappingToolbar` is
   24 px high and gets the shared look (padding `2 10`, font 0.9em, square corners, icons in the text colour) from the
   toolbar's user-agent stylesheet (`wrapping-toolbar.css`). Module stylesheets never set these heights and need not

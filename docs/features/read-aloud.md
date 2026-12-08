@@ -31,7 +31,13 @@ spoken strongly. English only for now.
 ## The tab
 The toolbar has, left to right: **Play/Pause** (one button), **Stop**, the **accent** (American or British English)
 and **gender** (Female, Male) selectors, the **speed** (0.5 to 2×, the media player's list) and, on the right, the
-status text: "Preparing…", "Sentence 3 of 40", "Paused", "Finished" or the error.
+status text: "Preparing…", "Sentence 3 of 40", "Paused", "Finished" or the error. The status has one fixed width, that of "Sentence 999 of 999", so that a changing text
+never makes the toolbar compact or wrap; a longer text, such as an error or a position beyond that, is cut with an
+ellipsis and readable in full in the tooltip.
+The controls are one toolbar group ([ADR 0207](../adr/0207-toolbar-groups.md)); in a toolbar too narrow for the full
+form (the tab's own, or an editor's) the group switches to its **compact form** before anything wraps: Play, Stop and one
+**Voice** menu (speaker icon) with three radio sections, Language, Voice (Female/Male, of the chosen language) and
+Speed. It shows the same selection as the pickers, in both directions. Both forms keep the status text.
 - While idle the text is an editable plain text editor in the editor font: type or paste. **Play** starts at the
   sentence with the caret. While a reading is preparing, speaking or paused the text is locked (read-only; selecting and
   moving the caret still work) and **Stop** unlocks it. The next Play starts at the caret's sentence again. With a
@@ -106,8 +112,10 @@ status, Download (Cancel while downloading) and Delete, and the variant in use (
 
 ## In the editor
 Plain-text editors (files without a language viewer, e.g. `.txt`) and Markdown editors (`.md`, `.markdown`) have the
-Read Aloud controls themselves, the tab's toolbar (`ReadAloudToolbar`, embedded): in a plain-text file's own toolbar row
-above the text, in a Markdown file's preview toolbar after the table of contents and the Markdown formatting group.
+Read Aloud controls themselves, the tab's toolbar (`ReadAloudToolbar`, embedded: a `ToolbarGroup` that is the
+first to go compact when the row is short): in a plain-text file's own toolbar row above the text, in a Markdown
+file's preview toolbar as the group after the Markdown editing group (group 1 holds Soft Wrap, the table of contents
+and Export, ADR 0207).
 Other editors only have the context menu items, which send the text to the tab. Code: `EditorReading` (one per
 extended editor, wired by `ReadAloudExtension`) and `EditorSurface`.
 - **Play** reads from the sentence of the caret, or only the selection, of the editor's current text, unsaved edits
