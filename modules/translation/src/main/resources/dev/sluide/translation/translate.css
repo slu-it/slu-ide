@@ -10,17 +10,7 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.translate-button {
-    -fx-padding: 2 10 2 10;
-    -fx-background-radius: 0;
-}
-
-.translate-button .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
-}
-
 .translate-status {
-    -fx-padding: 0 8 0 8;
     -fx-font-size: 0.9em;
     -fx-opacity: 0.75;
 }

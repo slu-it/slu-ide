@@ -27,8 +27,11 @@ is translated until a target language is chosen.
 ## The tab
 The toolbar has, left to right: **Source** ("Detect" first, shown as "Detect (German)" once detected, then the
 languages by English name), **Target** ("Choose target…" until one is chosen), **Quality** (Medium, High), the
-**Markdown** toggle, the status text; at the right **Copy** (the whole translation) and **Open as Scratch** (a scratch
-file with the translation, `.md` when Markdown is on, else `.txt`, [ADR 0066](../adr/0066-scratch-files.md)).
+**Markdown** toggle and the status text; at the right **Copy** (the whole translation) and **Open as Scratch** (a
+scratch file with the translation, `.md` when Markdown is on, else `.txt`, [ADR 0066](../adr/0066-scratch-files.md)).
+They are four groups ([ADR 0207](../adr/0207-toolbar-groups.md)): the languages, quality with Markdown, the status and
+the right side. The status has a fixed width, so a changing status does not move the toolbar; a longer text is cut with
+an ellipsis and shown whole in a tooltip.
 - Source and Target are searchable: the button opens a list with a search field; typing filters the languages by name
   (any case), Enter picks the selected one (the first after typing, the current one when nothing was typed), Up and
   Down move, Escape closes; keys in [keyboard-shortcuts.md](keyboard-shortcuts.md#translate-tab).

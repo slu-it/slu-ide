@@ -1,6 +1,8 @@
 package dev.sluide.translation.ui
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.localmodels.InstallState
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.translation.TranslationPreferences
@@ -12,11 +14,14 @@ import dev.sluide.translation.session.FakeInstalls
 import dev.sluide.translation.session.ManualScheduler
 import dev.sluide.translation.session.SourceChoice
 import dev.sluide.translation.session.TranslateModel
+import dev.sluide.translation.session.TranslateStatus
 import dev.sluide.translation.session.english
 import dev.sluide.translation.session.german
 import dev.sluide.translation.session.swedish
 import javafx.beans.property.SimpleStringProperty
 import javafx.event.Event
+import javafx.geometry.Insets
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
@@ -30,6 +35,8 @@ import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
+import javafx.scene.text.Font
+import javafx.scene.text.Text
 import javafx.stage.Stage
 import org.fxmisc.richtext.GenericStyledArea
 import org.junit.jupiter.api.Tag
@@ -204,6 +211,110 @@ class TranslateViewUiTest {
         robot.interact { node("translate-scratch", Button::class.java).fire() }
 
         assertEquals(listOf("HALLO WELT." to "txt", "HALLO WELT." to "md"), scratches)
+    }
+
+    private fun toolbar() = fx { view.node.lookup(".translate-toolbar") as WrappingToolbar }
+
+    @Test
+    fun `the toolbar has the languages, quality with Markdown, the status, then Copy with Scratch as groups`() {
+        val groups =
+            fx {
+                val bar = toolbar()
+                (bar.leading + bar.trailing).map { group ->
+                    assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
+                    val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
+                    (full as Parent).childrenUnmodifiable.map { it.id }
+                }
+            }
+
+        assertEquals(
+            listOf(
+                listOf("translate-source", "translate-target"),
+                listOf("translate-quality", "translate-markdown"),
+                listOf("translate-status"),
+                listOf("translate-copy", "translate-scratch"),
+            ),
+            groups,
+        )
+    }
+
+    @Test
+    fun `a changing status leaves the toolbar's width unchanged`() {
+        val status = node("translate-status", Label::class.java)
+        val width = fx { toolbar().prefWidth(-1.0) }
+
+        val texts =
+            listOf(
+                "Translated",
+                TranslateStatus.translating(12, 40),
+                TranslateStatus.NOT_DETECTED,
+                "Translation failed: " + "x".repeat(200),
+                "",
+            )
+        for (text in texts) {
+            fx {
+                status.text = text
+                assertEquals(width, toolbar().prefWidth(-1.0), "the toolbar's width with the status '$text'")
+            }
+        }
+    }
+
+    /** The text the status label's skin draws, after layout: cut with an ellipsis when it does not fit. */
+    private fun rendered(text: String): String =
+        fx {
+            node("translate-status", Label::class.java).text = text
+            view.node.applyCss()
+            (view.node as Parent).layout()
+            (node("translate-status", Label::class.java).lookup(".text") as Text).text
+        }
+
+    @Test
+    fun `the widest regular status is drawn whole, a longer text is cut with an ellipsis`() {
+        assertEquals(TranslateStatus.NOT_DETECTED, rendered(TranslateStatus.NOT_DETECTED))
+        assertEquals(TranslateStatus.translating(999, 999), rendered(TranslateStatus.translating(999, 999)))
+
+        val failure = "Translation failed: " + "x".repeat(200)
+        val drawn = rendered(failure)
+        assertTrue(drawn.endsWith("...") && drawn.length < failure.length, drawn)
+    }
+
+    @Test
+    fun `the status shows its whole text in a tooltip only while it has a text`() {
+        val status = node("translate-status", Label::class.java)
+
+        fx { status.text = "Translated" }
+        assertEquals("Translated", fx { status.tooltip?.text })
+        for (none in listOf("", null)) {
+            fx { status.text = none }
+            assertEquals(null, fx { status.tooltip }, "the text '$none'")
+        }
+    }
+
+    @Test
+    fun `the status is as wide as the widest regular status in its font, may shrink, and follows font and padding`() {
+        val status = node("translate-status", Label::class.java)
+        val statuses =
+            listOf(
+                TranslateStatus.CHOOSE_TARGET,
+                TranslateStatus.NOT_DETECTED,
+                TranslateStatus.TOO_LARGE,
+                TranslateStatus.translating(999, 999),
+            )
+        fx {
+            val widest = statuses.maxOf { Text(it).also { text -> text.font = status.font }.layoutBounds.width }
+            assertEquals(Math.ceil(widest + status.insets.left + status.insets.right), status.prefWidth(-1.0))
+            assertEquals(0.0, status.minWidth(-1.0))
+
+            val before = status.prefWidth(-1.0)
+            status.padding = Insets(0.0, status.padding.right, 0.0, status.padding.left + 10.0)
+            assertEquals(before + 10.0, status.prefWidth(-1.0), "with 10 px more padding")
+            val rightPadded = status.prefWidth(-1.0)
+            status.padding = Insets(0.0, status.padding.right + 10.0, 0.0, status.padding.left)
+            assertEquals(rightPadded + 10.0, status.prefWidth(-1.0), "with 10 px more padding on the right")
+            val padded = status.prefWidth(-1.0)
+            status.font = Font.font(status.font.size * 2)
+            assertTrue(status.prefWidth(-1.0) > padded, "with a bigger font")
+        }
     }
 
     private fun press(
