@@ -74,6 +74,7 @@ import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.filewatcher.FileWatcher
+import dev.sluide.games.Game
 import dev.sluide.games.blockbreaker.BlockBreaker
 import dev.sluide.games.blockbreaker.BlockBreakerPreferences
 import dev.sluide.games.common.GameZoomPreferences
@@ -459,6 +460,23 @@ class SpringWiringTest {
                 assertEquals(
                     windowTypes.map { context.getBeanNamesForType(it).single() }.toSet(),
                     scoped.toSet(),
+                )
+                // WindowTools gets the games through List<Game>: every game bean is a Game (ADR 0208).
+                val gameClasses =
+                    listOf(
+                        Minesweeper::class.java,
+                        WordGuess::class.java,
+                        Doubles::class.java,
+                        Sudoku::class.java,
+                        Solitaire::class.java,
+                        OrbitGuard::class.java,
+                        BlockBreaker::class.java,
+                        MiniGolf::class.java,
+                        PipePuzzle::class.java,
+                    )
+                assertEquals(
+                    gameClasses.map { context.getBeanNamesForType(it).single() }.toSet(),
+                    context.getBeanNamesForType(Game::class.java).toSet(),
                 )
                 // The Converting tool gets the format families of all modules through its generic list parameter.
                 val familiesParameter =

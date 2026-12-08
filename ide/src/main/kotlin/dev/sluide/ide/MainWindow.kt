@@ -26,15 +26,7 @@ import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.fileexplorer.FolderAction
 import dev.sluide.fileexplorer.FolderActionResult
-import dev.sluide.games.blockbreaker.BlockBreaker
-import dev.sluide.games.doubles.Doubles
-import dev.sluide.games.minesweeper.Minesweeper
-import dev.sluide.games.minigolf.MiniGolf
-import dev.sluide.games.orbitguard.OrbitGuard
-import dev.sluide.games.pipepuzzle.PipePuzzle
-import dev.sluide.games.solitaire.Solitaire
-import dev.sluide.games.sudoku.Sudoku
-import dev.sluide.games.wordguess.WordGuess
+import dev.sluide.games.Game
 import dev.sluide.git.GitFileComparison
 import dev.sluide.git.GitRemotes
 import dev.sluide.git.GitStatusService
@@ -147,15 +139,7 @@ class MainWindow(
     private val docker: Docker,
     private val dockerSession: DockerSession,
     private val databases: Databases,
-    private val minesweeper: Minesweeper,
-    private val wordGuess: WordGuess,
-    private val doubles: Doubles,
-    private val sudoku: Sudoku,
-    private val solitaire: Solitaire,
-    private val orbitGuard: OrbitGuard,
-    private val blockBreaker: BlockBreaker,
-    private val miniGolf: MiniGolf,
-    private val pipePuzzle: PipePuzzle,
+    games: List<Game>,
     diagnostics: Diagnostics,
     resourceMonitor: ResourceMonitor,
     private val softWrap: SoftWrap,
@@ -313,15 +297,7 @@ class MainWindow(
             barcodes,
             docker,
             databases,
-            minesweeper,
-            wordGuess,
-            doubles,
-            sudoku,
-            solitaire,
-            orbitGuard,
-            blockBreaker,
-            miniGolf,
-            pipePuzzle,
+            games,
             openWebPage = { openWebPage(it) },
             showError = { s, m -> showError(s, m) },
         )

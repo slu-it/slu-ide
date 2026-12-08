@@ -123,6 +123,8 @@ dependencies {
     implementation(project(":modules:docker"))
     // The Databases tab of the Services menu: JDBC connections, consoles, results and the object tree (ADR 0121).
     implementation(project(":modules:databases"))
+    // Deliberate module dependency: the Game extension point, whose window beans build the Games menu (ADR 0208).
+    implementation(project(":modules:games:game-core"))
     // Deliberate module dependency: the Block Breaker game's window bean and preferences (ADRs 0140, 0208).
     implementation(project(":modules:games:game-blockbreaker"))
     // Deliberate module dependency: the Doubles game's window bean and preferences (ADRs 0136, 0208).

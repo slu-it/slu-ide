@@ -252,6 +252,19 @@ class MainWindowToolsUiTest : MainWindowUiFixture() {
     }
 
     @Test
+    fun `Games - choosing a game whose tab is open but not selected selects that tab`(robot: FxRobot) {
+        val items = menu(robot, "Games").items.associateBy { it.text }
+        robot.interact { items.getValue("Minesweeper").fire() }
+        robot.interact { items.getValue("Word Guess").fire() }
+        assertEquals("Word Guess", checkNotNull(editorArea.selectedTab).title.value)
+
+        robot.interact { items.getValue("Minesweeper").fire() }
+
+        assertEquals(listOf("Minesweeper", "Word Guess"), tabTitles(robot))
+        assertEquals("Minesweeper", checkNotNull(editorArea.selectedTab).title.value)
+    }
+
+    @Test
     fun `Games - each item opens one tab, a second choice selects it, and show opens it again once closed`(
         robot: FxRobot,
     ) {

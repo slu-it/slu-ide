@@ -13,15 +13,7 @@ import dev.sluide.dockersandbox.SandboxAction
 import dev.sluide.dockersandbox.SandboxNotAllowedException
 import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.blockbreaker.BlockBreaker
-import dev.sluide.games.doubles.Doubles
-import dev.sluide.games.minesweeper.Minesweeper
-import dev.sluide.games.minigolf.MiniGolf
-import dev.sluide.games.orbitguard.OrbitGuard
-import dev.sluide.games.pipepuzzle.PipePuzzle
-import dev.sluide.games.solitaire.Solitaire
-import dev.sluide.games.sudoku.Sudoku
-import dev.sluide.games.wordguess.WordGuess
+import dev.sluide.games.Game
 import dev.sluide.ide.ProjectService
 import dev.sluide.ide.isMac
 import dev.sluide.speech.ReadAloud
@@ -42,9 +34,7 @@ import java.nio.file.Path
  * The tools of one window: the Terminal and Docker Sandbox menus with the terminal tabs they open in the
  * [editorArea], the Tools menu with the Coloring, Codecs, Converting, Read Aloud, Translate and Barcodes tabs (ADR 0110,
  * ADR 0112, ADR 0115, ADR 0124, ADR 0126, ADR 0174), the Services menu with the Databases and Docker tabs (ADR 0118,
- * ADR 0121) and the Games menu (both sorted by title) with the Block Breaker, Doubles, Minesweeper, Mini Golf,
- * Orbit Guard, Pipe Puzzle, Solitaire, Sudoku and Word Guess tabs (ADR 0131, 0132, 0136, 0137, 0138, 0139, 0140,
- * 0152, 0153, 0156).
+ * ADR 0121) and the Games menu with the tabs of the window's [Game] beans (ADR 0208; both menus sorted by title).
  * [showError] shows why a tool cannot be started.
  * Used on the JavaFX thread.
  */
@@ -63,15 +53,8 @@ internal class WindowTools(
     barcodes: Barcodes,
     docker: Docker,
     databases: Databases,
-    minesweeper: Minesweeper,
-    wordGuess: WordGuess,
-    doubles: Doubles,
-    sudoku: Sudoku,
-    solitaire: Solitaire,
-    orbitGuard: OrbitGuard,
-    blockBreaker: BlockBreaker,
-    miniGolf: MiniGolf,
-    pipePuzzle: PipePuzzle,
+    /** Every game bean of the window (ADR 0208). */
+    games: List<Game>,
     /** Opens a web page in the system browser. */
     openWebPage: (URI) -> Unit,
     private val showError: (Stage, String) -> Unit,
@@ -141,52 +124,8 @@ internal class WindowTools(
             "Services",
         )
 
-    /** The Minesweeper tool of the Games menu; it has no key binding. */
-    internal val minesweeperTool = WindowTool("Minesweeper", minesweeper::createTab, graphic = minesweeper::logo)
-
-    /** The Word Guess tool of the Games menu; it has no key binding. */
-    internal val wordGuessTool = WindowTool("Word Guess", wordGuess::createTab, graphic = wordGuess::logo)
-
-    /** The Doubles tool of the Games menu; it has no key binding. */
-    internal val doublesTool = WindowTool("Doubles", doubles::createTab, graphic = doubles::logo)
-
-    /** The Sudoku tool of the Games menu; it has no key binding. */
-    internal val sudokuTool = WindowTool("Sudoku", sudoku::createTab, graphic = sudoku::logo)
-
-    /** The Solitaire tool of the Games menu; it has no key binding. */
-    internal val solitaireTool = WindowTool("Solitaire", solitaire::createTab, graphic = solitaire::logo)
-
-    /** The Orbit Guard tool of the Games menu; it has no key binding. */
-    internal val orbitGuardTool = WindowTool("Orbit Guard", orbitGuard::createTab, graphic = orbitGuard::logo)
-
-    /** The Block Breaker tool of the Games menu; it has no key binding. */
-    internal val blockBreakerTool = WindowTool("Block Breaker", blockBreaker::createTab, graphic = blockBreaker::logo)
-
-    /** The Mini Golf tool of the Games menu; it has no key binding. */
-    internal val miniGolfTool = WindowTool("Mini Golf", miniGolf::createTab, graphic = miniGolf::logo)
-
-    /** The Pipe Puzzle tool of the Games menu; it has no key binding. */
-    internal val pipePuzzleTool = WindowTool("Pipe Puzzle", pipePuzzle::createTab, graphic = pipePuzzle::logo)
-
     /** The Games menu logic; tests choose tools through it. */
-    internal val gamesMenu =
-        ToolsMenu(
-            { editorArea.tabs },
-            editorArea::open,
-            editorArea::select,
-            listOf(
-                minesweeperTool,
-                wordGuessTool,
-                doublesTool,
-                sudokuTool,
-                solitaireTool,
-                orbitGuardTool,
-                blockBreakerTool,
-                miniGolfTool,
-                pipePuzzleTool,
-            ).sortedBy { it.title.lowercase() },
-            "Games",
-        )
+    internal val gamesMenu = gamesToolsMenu(games, { editorArea.tabs }, editorArea::open, editorArea::select)
 
     init {
         coloring.showTab = { toolsMenu.open(coloringTool) }
@@ -204,15 +143,6 @@ internal class WindowTools(
         databases.showTab = { servicesMenu.open(databasesTool) }
         databases.openTab = { editorArea.open(it) }
         databases.projectFolder.bind(projectService.projectFolder)
-        minesweeper.showTab = { gamesMenu.open(minesweeperTool) }
-        wordGuess.showTab = { gamesMenu.open(wordGuessTool) }
-        doubles.showTab = { gamesMenu.open(doublesTool) }
-        sudoku.showTab = { gamesMenu.open(sudokuTool) }
-        solitaire.showTab = { gamesMenu.open(solitaireTool) }
-        orbitGuard.showTab = { gamesMenu.open(orbitGuardTool) }
-        blockBreaker.showTab = { gamesMenu.open(blockBreakerTool) }
-        miniGolf.showTab = { gamesMenu.open(miniGolfTool) }
-        pipePuzzle.showTab = { gamesMenu.open(pipePuzzleTool) }
     }
 
     /** The Tools menu: Coloring, Codecs, Converting, Read Aloud, Translate, Barcodes. */
