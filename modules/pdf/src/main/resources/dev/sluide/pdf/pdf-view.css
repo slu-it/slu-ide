@@ -5,22 +5,12 @@
  */
 .pdf-toolbar {
     -fx-padding: 2 6 2 6;
-    -fx-hgap: 2;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-/* Keep in sync with the zoom controls beside them (zoom-controls.css in editor-core). */
-.pdf-button {
-    -fx-padding: 2 10 2 10;
-    -fx-font-size: 0.9em;
-    -fx-background-radius: 0;
-}
-
 .pdf-page-field {
     -fx-pref-column-count: 4;
-    -fx-padding: 1 4 1 4;
-    -fx-font-size: 0.9em;
     -fx-alignment: center-right;
 }
 

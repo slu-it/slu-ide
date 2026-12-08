@@ -66,8 +66,9 @@ internal class PdfSearchUiTest : PdfViewUiFixture() {
     private fun toggle(view: PdfFileView) =
         assertIs<ToggleButton>(
             fx {
-                view.toolbar.searchSlot.children
-                    .singleOrNull()
+                view.toolbar.node
+                    .lookupAll(".toggle-button")
+                    .singleOrNull { (it as ToggleButton).tooltip?.text == "Search (Shortcut+F)" }
             },
         )
 

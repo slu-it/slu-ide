@@ -294,8 +294,7 @@ internal class PdfInputUiTest : PdfViewUiFixture() {
         val view = open(TestPdfs.text)
         val level =
             fx {
-                view.toolbar.node.trailing[1]
-                    .lookup(".zoom-level") as Label
+                zoomControls(view).lookup(".zoom-level") as Label
             }
         // In one FX step: a CSS pass would set the stylesheet's padding and font again.
         val (small, large, padded) =

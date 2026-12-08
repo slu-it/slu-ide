@@ -3,6 +3,7 @@ package dev.sluide.pdf.view
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.pdf.engine.PageRect
 import javafx.geometry.Bounds
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.image.Image
 import javafx.scene.layout.StackPane
@@ -63,6 +64,12 @@ internal abstract class PdfViewUiFixture {
         val slot = view.pageColumn.pageSlots[page]
         slot != null && (slot.failure.isVisible || slot.image?.let { it.width >= slot.width - 1 } == true)
     }
+
+    /** The zoom controls of the toolbar's last trailing group; on the FX thread. */
+    protected fun zoomControls(view: PdfFileView): Parent =
+        view.toolbar.node.trailing
+            .last()
+            .lookup(".zoom-controls") as Parent
 
     /** The scene as painted. */
     protected fun paint(): Image = fx { stage.scene.snapshot(null) }

@@ -1,10 +1,13 @@
 package dev.sluide.pdf.view
 
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.pdf.TestPdfs
 import dev.sluide.pdf.engine.PageTarget
 import javafx.event.Event
+import javafx.scene.Node
+import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
@@ -55,16 +58,32 @@ internal class PdfToolbarUiTest : PdfViewUiFixture() {
 
     private fun scale(view: PdfFileView) = fx { view.pageColumn.zoom.scale }
 
+    private fun Node.inside(group: Node) = generateSequence(this) { it.parent }.any { it === group }
+
     @Test
-    fun `the toolbar holds the slots of other features, and none of its controls takes the focus by Tab`() {
+    fun `the toolbar is feature groups, none of its controls takes the focus by Tab`() {
         val view = open(TestPdfs.text)
         val toolbar = view.toolbar
-        assertTrue(fx { toolbar.node.leading.containsAll(listOf(toolbar.sidePanelSlot, toolbar.searchSlot)) })
+        fx {
+            val (side, page, search) = toolbar.node.leading
+            assertEquals(listOf(true, true, true), toolbar.node.leading.map { it is ToolbarGroup })
+            assertEquals(listOf(true, true), toolbar.node.trailing.map { it is ToolbarGroup })
+
+            fun toggle(tip: String) =
+                toolbar.node
+                    .lookupAll(".toggle-button")
+                    .first { (it as ToggleButton).tooltip?.text == tip }
+            assertTrue(toggle("Side Panel").inside(side))
+            assertEquals(listOf(true, true), listOf(toolbar.pageField, toolbar.pageCount).map { it.inside(page) })
+            assertTrue(toggle("Search (Shortcut+F)").inside(search))
+            val (open, zoom) = toolbar.node.trailing
+            assertTrue(toolbar.openExternally.inside(open))
+            assertTrue(zoomControls(view).inside(zoom))
+        }
         assertEquals(
             emptyList(),
             fx {
-                listOf(toolbar.pageField, toolbar.openExternally) +
-                    (view.toolbar.node.trailing[1] as javafx.scene.Parent).childrenUnmodifiable
+                listOf(toolbar.pageField, toolbar.openExternally) + zoomControls(view).childrenUnmodifiable
             }.filter { it.isFocusTraversable },
         )
     }
@@ -142,7 +161,7 @@ internal class PdfToolbarUiTest : PdfViewUiFixture() {
     fun `the zoom keys zoom and the fit toggles mirror the fit mode`() {
         val view = open(TestPdfs.text)
         awaitRendered(view, 0)
-        val zoom = view.toolbar.node.trailing[1]
+        val zoom = zoomControls(view)
         val fitted = scale(view)
         assertTrue(fx { view.pageColumn.zoom.fit == FitMode.PAGE })
         assertEquals(ZoomSteps.label(fitted), fx { (zoom.lookup(".zoom-level") as javafx.scene.control.Label).text })
@@ -168,7 +187,7 @@ internal class PdfToolbarUiTest : PdfViewUiFixture() {
     fun `the zoom buttons zoom and Fit Width fits the page's width`() {
         val view = open(TestPdfs.text)
         awaitRendered(view, 0)
-        val buttons = fx { (view.toolbar.node.trailing[1] as javafx.scene.Parent).childrenUnmodifiable }
+        val buttons = fx { (zoomControls(view)).childrenUnmodifiable }
         val (zoomOut, _, zoomIn, actualSize) = buttons
         val fitWidth = buttons[4] as javafx.scene.control.ToggleButton
         val fitPage = buttons[5] as javafx.scene.control.ToggleButton

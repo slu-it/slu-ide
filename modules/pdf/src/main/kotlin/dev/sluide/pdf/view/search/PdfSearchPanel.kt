@@ -46,7 +46,7 @@ internal object PdfSearchPanel {
                     showRows = panel::showRows,
                 ),
             )
-        view.toolbar.searchSlot.children += toggle
+        view.toolbar.addSearchToggle(toggle)
         view.split.right.children += panel.node
         toggle.selectedProperty().subscribe { selected ->
             view.split.showRight(selected)

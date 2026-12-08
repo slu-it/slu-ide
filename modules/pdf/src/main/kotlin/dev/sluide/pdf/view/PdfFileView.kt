@@ -58,7 +58,7 @@ internal class PdfFileView(
     private val column = PageColumn(renderWorker)
     private val zoom = PdfZoom(column)
 
-    /** The toolbar, with the slots of the side panel's and the search's toggles. */
+    /** The toolbar, with the groups of the side panel's and the search's toggles. */
     val toolbar = PdfToolbar(zoom.node)
     private val notice = PdfNotice(column.node)
     private val pageArea = StackPane(column.node, notice.node).apply { styleClass += "pdf-page-area" }

@@ -107,8 +107,8 @@ the view.
   The view's hooks for selection and links, the side panel and the search are fixed: `info`, `currentPage`,
   `shownPages` (the pages in the viewport, empty while none are shown), `scrollTo`,
   `userScrolled`, `pagePointAt`, `pageRectToScene`, `scrollIntoView`, `overlays` (layers `SEARCH_HIT`,
-  `SEARCH_CURRENT`, `SELECTION`, in points), `pages`, `pageCursor`, `pageContextMenu`, `toolbar` (`sidePanelSlot`,
-  `searchSlot`), `split` (`left`, `right`), the workers, `texts`, `onReload` (every reopen after a document was shown,
+  `SEARCH_CURRENT`, `SELECTION`, in points), `pages`, `pageCursor`, `pageContextMenu`, `toolbar` (`addSidePanelToggle`,
+  `addSearchToggle`), `split` (`left`, `right`), the workers, `texts`, `onReload` (every reopen after a document was shown,
   also one back from a notice) and `onDispose`; and `textRects` (FX-free), which turns a char range of a page text into
   one rect per line run, for selection and search highlights, on turned pages too.
 - **Thumbnails** (package `view.side`) render on the `renderWorker` at `THUMBNAIL` priority, after the pages in view

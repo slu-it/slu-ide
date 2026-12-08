@@ -10,6 +10,7 @@ import dev.sluide.pdf.view.PdfViewUiFixture
 import dev.sluide.pdf.view.WorkPriority
 import dev.sluide.pdf.view.keyPress
 import dev.sluide.pdf.view.wheel
+import javafx.application.Platform
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.Label
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -67,8 +69,10 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
 
     private fun toggle(view: PdfFileView) =
         fx {
-            view.toolbar.sidePanelSlot.children
-                .firstOrNull() as? ToggleButton
+            view.toolbar.node
+                .lookupAll(".toggle-button")
+                .filterIsInstance<ToggleButton>()
+                .firstOrNull { it.tooltip?.text == "Side Panel" }
         }.let { assertNotNull(it, "no side panel toggle") }
 
     private fun tabs(view: PdfFileView) =
@@ -100,7 +104,7 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
         view: PdfFileView,
         title: String,
     ): TreeCell<OutlineItem> =
-        fx {
+        settled {
             val tree = tree(view)
             tree.applyCss()
             tree.layout()
@@ -110,13 +114,23 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
                 .firstOrNull { !it.isEmpty && it.isVisible && it.item?.title == title }
         }.let { assertNotNull(it, "no cell for $title") }
 
-    /** The laid-out cell of thumbnail [page], `null` while none shows it. */
+    /** [find] on the FX thread, again after up to 3 FX pulses (once on the FX thread): a cell may come a pulse late. */
+    private fun <T : Any> settled(find: () -> T?): T? {
+        repeat(3) {
+            fx(find)?.let { return it }
+            if (Platform.isFxApplicationThread()) return null
+            WaitForAsyncUtils.waitForFxEvents()
+        }
+        return fx(find)
+    }
+
+    /** The laid-out cell of thumbnail [page], `null` if none shows it within 3 pulses. */
     @Suppress("UNCHECKED_CAST")
     private fun thumbnail(
         view: PdfFileView,
         page: Int,
     ): ListCell<Int>? =
-        fx {
+        settled {
             val list = list(view)
             list.applyCss()
             list.layout()
@@ -499,7 +513,8 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
         assertEquals(13, fx { view.currentPage.get() })
         assertSame(view.pages, focusOwner())
         fx { list(view).requestFocus() }
-        fx { Event.fireEvent(checkNotNull(thumbnail(view, 14)), click()) }
+        val clicked = checkNotNull(thumbnail(view, 14))
+        fx { Event.fireEvent(clicked, click()) }
         assertEquals(14, fx { view.currentPage.get() })
         assertEquals(14, fx { list(view).selectionModel.selectedIndex })
         assertSame(view.pages, focusOwner())
@@ -515,7 +530,8 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
         paint()
         val last = PanelPdfs.SIDE_PAGES - 1
         fx { list(view).scrollTo(last) }
-        fx { Event.fireEvent(checkNotNull(thumbnail(view, last)), click()) }
+        val clicked = checkNotNull(thumbnail(view, last))
+        fx { Event.fireEvent(clicked, click()) }
         val current = fx { view.currentPage.get() }
         assertTrue(current < last, "current page $current")
         assertEquals(last, fx { list(view).selectionModel.selectedIndex })
@@ -527,7 +543,8 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
         assertEquals(fx { view.currentPage.get() }, fx { list(view).selectionModel.selectedIndex })
         // Picked again, then the pages move by another way than the user's scroll (the page field, a link, a hit).
         fx { list(view).scrollTo(last) }
-        fx { Event.fireEvent(checkNotNull(thumbnail(view, last)), click()) }
+        val clickedLast = checkNotNull(thumbnail(view, last))
+        fx { Event.fireEvent(clickedLast, click()) }
         assertEquals(last, fx { list(view).selectionModel.selectedIndex })
         fx { view.scrollTo(PageTarget(2)) }
         val moved = fx { view.currentPage.get() }

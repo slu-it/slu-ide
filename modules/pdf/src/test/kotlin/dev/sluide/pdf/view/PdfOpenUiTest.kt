@@ -121,8 +121,7 @@ internal class PdfOpenUiTest : PdfViewUiFixture() {
             view.toolbar.pageField.text,
             view.toolbar.pageCount.text,
             (
-                view.toolbar.node.trailing[1]
-                    .lookup(".zoom-level") as Label
+                zoomControls(view).lookup(".zoom-level") as Label
             ).text,
         )
 
@@ -145,8 +144,7 @@ internal class PdfOpenUiTest : PdfViewUiFixture() {
         assertTrue(
             fx {
                 view.toolbar.pageField.isDisable &&
-                    view.toolbar.node.trailing[1]
-                        .isDisable
+                    zoomControls(view).isDisable
             },
         )
         opening.countDown()
@@ -157,8 +155,7 @@ internal class PdfOpenUiTest : PdfViewUiFixture() {
         assertFalse(
             fx {
                 view.toolbar.pageField.isDisable ||
-                    view.toolbar.node.trailing[1]
-                        .isDisable
+                    zoomControls(view).isDisable
             },
         )
     }

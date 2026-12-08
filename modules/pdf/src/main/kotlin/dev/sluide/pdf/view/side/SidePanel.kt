@@ -56,7 +56,7 @@ internal class SidePanel private constructor(
     private var started = false
 
     init {
-        view.toolbar.sidePanelSlot.children += toggle
+        view.toolbar.addSidePanelToggle(toggle)
         view.split.left.children += tabs
         toggle.selectedProperty().subscribe { selected -> view.split.showLeft(selected) }
         view.split.leftShown.subscribe { shown ->

@@ -1,8 +1,8 @@
 package dev.sluide.pdf.view
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.value.ObservableIntegerValue
-import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
@@ -10,22 +10,18 @@ import javafx.scene.control.TextField
 import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
-import javafx.scene.layout.HBox
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignO
 import java.math.BigInteger
 
 /**
- * The toolbar above the pages (ADR 0192, ADR 0135). Leading: the side panel's slot, the page field ("12" and "/ 340"),
- * the search's slot (both empty slots for other features). Trailing: Open in Default App and the [zoom] group. No
- * control is focus-traversable.
+ * The toolbar above the pages as feature groups (ADR 0192, ADR 0207). Leading: the side panel's toggle
+ * ([addSidePanelToggle]), the page field ("12" and "/ 340") and the search's toggle ([addSearchToggle]), each a group.
+ * Trailing: Open in Default App and the [zoom] group. No control is focus-traversable.
  */
 internal class PdfToolbar(
     zoom: Node,
 ) {
-    /** For the side panel's toggle. */
-    val sidePanelSlot = slot()
-
     /** The current page, 1-based; editable to jump. */
     val pageField =
         TextField().apply {
@@ -35,9 +31,6 @@ internal class PdfToolbar(
 
     /** "/ N", the page count. */
     val pageCount = Label().apply { styleClass += "pdf-page-count" }
-
-    /** For the search's toggle. */
-    val searchSlot = slot()
 
     val openExternally =
         Button(null, FontIcon(MaterialDesignO.OPEN_IN_NEW)).apply {
@@ -50,9 +43,16 @@ internal class PdfToolbar(
 
     init {
         node.styleClass += "pdf-toolbar"
-        val page = HBox(pageField, pageCount).apply { alignment = Pos.CENTER_LEFT }
-        node.leading.setAll(sidePanelSlot, page, searchSlot)
-        node.trailing.setAll(openExternally, zoom)
+        node.leading.setAll(ToolbarGroup(listOf(pageField, pageCount)))
+        node.trailing.setAll(ToolbarGroup(listOf(openExternally)), ToolbarGroup(listOf(zoom)))
+    }
+
+    /** Puts the side panel's [toggle] in a group of its own before the page field. */
+    fun addSidePanelToggle(toggle: Node) = node.leading.add(0, ToolbarGroup(listOf(toggle)))
+
+    /** Puts the search's [toggle] in a group of its own after the page field. */
+    fun addSearchToggle(toggle: Node) {
+        node.leading.add(ToolbarGroup(listOf(toggle)))
     }
 
     /** Shows the current page in the page field again, or nothing while there are no pages. */
@@ -94,13 +94,6 @@ internal class PdfToolbar(
         pageField.requestFocus()
         pageField.selectAll()
     }
-
-    /** A slot for another feature's buttons; it centres them, as the toolbar row stretches it to the row's height. */
-    private fun slot() =
-        HBox().apply {
-            styleClass += "pdf-slot"
-            alignment = Pos.CENTER_LEFT
-        }
 }
 
 /**
