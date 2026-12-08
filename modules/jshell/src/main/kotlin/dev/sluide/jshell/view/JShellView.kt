@@ -10,6 +10,7 @@ import dev.sluide.editors.core.TextEditableView
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
 import dev.sluide.jshell.Completions
 import dev.sluide.jshell.JShellFileView
 import dev.sluide.jshell.JShellJdk
@@ -22,6 +23,7 @@ import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
+import javafx.scene.control.MenuButton
 import javafx.scene.control.MenuItem
 import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.TextInputControl
@@ -94,12 +96,12 @@ internal class JShellView(
      * width of the widest regular text and an ellipsis for a longer one (ADR 0207), and the tooltip has the details.
      */
     val jdkButton =
-        FixedTextMenuButton(JdkChoices.buttonText(null), JdkChoices.WIDEST_TEXT).apply {
+        MenuButton(JdkChoices.buttonText(null)).apply {
             styleClass += "jshell-jdk"
-            // JAVA_HOME and a home path with an underscore are drawn as they are, not as a mnemonic.
-            isMnemonicParsing = false
             isFocusTraversable = false
-            minWidth = 0.0
+            // Also turns mnemonic parsing off for it and its items: JAVA_HOME and a home path with an underscore are
+            // drawn as they are. The tooltip with the path and the problem is ours, not the text.
+            cutAtWidth(JdkChoices.WIDEST_TEXT, textTooltip = false)
             tooltip = Tooltip(JdkChoices.tooltip(null))
             setOnShowing { loadJdkItems() }
         }
@@ -299,7 +301,6 @@ internal class JShellView(
         val group = ToggleGroup()
         return choices.map { choice ->
             RadioMenuItem(choice.label).apply {
-                isMnemonicParsing = false
                 toggleGroup = group
                 isSelected = choice.selected
                 setOnAction { choose(choice.home) }

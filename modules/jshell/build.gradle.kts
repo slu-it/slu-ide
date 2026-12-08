@@ -47,6 +47,8 @@ dependencies {
 
     // Generic test helpers: LogCapture (ADR 0186).
     testImplementation(project(":modules:test-support"))
+    // The toolbar probe groupContents from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }

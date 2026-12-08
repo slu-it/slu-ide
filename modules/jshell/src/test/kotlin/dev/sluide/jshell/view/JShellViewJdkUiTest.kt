@@ -1,5 +1,6 @@
 package dev.sluide.jshell.view
 
+import dev.sluide.editors.core.groupContents
 import dev.sluide.jshell.FakeAgent
 import javafx.application.ColorScheme
 import javafx.scene.Node
