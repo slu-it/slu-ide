@@ -8,6 +8,7 @@ import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
+import javafx.scene.control.CustomMenuItem
 import javafx.scene.control.Label
 import javafx.scene.control.MenuButton
 import javafx.scene.control.RadioMenuItem
@@ -293,6 +294,34 @@ class WrappingToolbarUiTest {
         assertEquals(0.0, fx { empty.width })
         assertFalse(fx { empty.compactProperty.get() }, "a hidden feature is not compacted")
         assertEquals(6.0 + 100.0 + 6.0, fx { toolbar.minWidth(-1.0) }, "its compact form counts neither")
+
+        robot.interact {
+            hidden.isManaged = true
+            root.layout()
+        }
+        assertTrue(fx { empty.width } > 0.0, "shown, it takes room")
+        robot.interact {
+            hidden.isManaged = false
+            root.layout()
+        }
+        assertEquals(0.0, fx { empty.width }, "hidden again, it keeps no stale width")
+    }
+
+    @Test
+    fun `controls take the system font, also inside a view that sets the editor's monospace font`(robot: FxRobot) {
+        val button = Button("Format")
+        val itemLabel = Label("Bold")
+        val menu = MenuButton("Menu").apply { items += CustomMenuItem(itemLabel) }
+        val toolbar = toolbar(listOf(ToolbarGroup(listOf(button, menu))))
+        val view = VBox(toolbar).apply { style = "-fx-font-family: monospace;" }
+
+        show(robot, view, 300.0)
+        robot.interact { menu.show() }
+
+        assertEquals(Font.getDefault().family, fx { button.font.family })
+        // The Format menu's rows are CustomMenuItems: their labels take the font through the menu's owner.
+        assertEquals(Font.getDefault().family, fx { itemLabel.font.family }, "in the menu's popup too")
+        robot.interact { menu.hide() }
     }
 
     @Test

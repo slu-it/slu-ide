@@ -216,6 +216,9 @@ class WrappingToolbar : Region() {
             val nodeY = top + margin.top + (inner - height) / 2
             node.resizeRelocate(snapPositionX(left + place.x), snapPositionY(nodeY), place.width, height)
         }
+        // A group whose shown form has no managed node takes no room: it keeps no width from when it was shown.
+        val placed = rows.placed.mapTo(HashSet()) { it.first }
+        (leading + trailing).filterIsInstance<ToolbarGroup>().filter { it !in placed }.forEach { it.resize(0.0, 0.0) }
         children.filter { !it.isManaged }.forEach { it.pseudoClassStateChanged(ROW_EDGE, false) }
     }
 

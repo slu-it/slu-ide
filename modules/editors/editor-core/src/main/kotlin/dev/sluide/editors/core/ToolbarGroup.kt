@@ -180,6 +180,15 @@ private class GroupForm(
         children.setAll(nodes)
     }
 
+    /**
+     * A hidden form is unmanaged, so JavaFX would not pass its layout requests on; the toolbar measures both forms and
+     * must hear when one changes (the zoom hidden in Source while the group shows its compact form).
+     */
+    override fun requestLayout() {
+        super.requestLayout()
+        if (!isManaged) parent?.requestLayout()
+    }
+
     private fun managed() = children.filter { it.isManaged }
 
     private fun offsets(nodes: List<Node>) =

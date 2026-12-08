@@ -75,7 +75,8 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   font there) with `-fx-icon-color: -fx-text-background-color`, which follows the highlighted item
   (`FILE_ACTION_ICON_STYLE` in the explorer's `ExplorerMenu.kt`).
 - Fonts: a file view inherits the editor's (monospace) font. Its UI parts that are not text to edit — toolbars, side
-  panels, lists, notices, overlays — set `-fx-font-family: "System";` in the module's stylesheet, as `code-view.css`
+  panels, lists, notices, overlays — set `-fx-font-family: "System";` in the module's stylesheet (a `WrappingToolbar`
+  does it itself, ADR 0207), as `code-view.css`
   does for the toolbar, banners and find bar (the ebook reader's Contents and Search panels showed in the code font
   until they did). Plain `Text` nodes in a cell (a `TextFlow`) get no `.text` style class: give them a class of their
   own to colour them, or they stay black in the dark theme.

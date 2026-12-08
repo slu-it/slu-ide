@@ -6,6 +6,14 @@
  * shown. Opacity rather than visibility, so the callers' bindings of visible and managed stay theirs.
  */
 
+/*
+ * A toolbar is UI, not text to edit: it and its controls' menus take the system font, also in a view that inherits the
+ * editor's monospace font (ui-conventions "Fonts"; the Markdown Format menu showed in monospace).
+ */
+.wrapping-toolbar {
+    -fx-font-family: "System";
+}
+
 .separator:row-edge {
     -fx-opacity: 0;
 }

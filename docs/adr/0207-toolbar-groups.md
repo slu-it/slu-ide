@@ -55,8 +55,10 @@ After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) 
 - **One control height.** Every `Button`, `ToggleButton`, `MenuButton`, `ComboBox` (`.combo-box-base`) and `TextField`
   inside a `WrappingToolbar` is 24 px high: the toolbar's user-agent stylesheet (`wrapping-toolbar.css`, which JavaFX
   applies to the toolbar and its whole subtree) sets `-fx-min-height`, `-fx-pref-height` and `-fx-max-height` to 24 and
-  the font size to 0.9em, and for the three button kinds the shared look the modules copied (padding `2 10`, square
-  corners, icons in `-fx-text-base-color`, a `MenuButton`'s label and arrow without vertical padding). Author
+  the font size to 0.9em, the toolbar itself takes the system font (`-fx-font-family: "System"`, so its controls and
+  their menus do not inherit an editor view's monospace font), and for the three button kinds the shared look the
+  modules copied (padding `2 10`, square corners, icons in `-fx-text-base-color`, a `MenuButton`'s label and arrow
+  without vertical padding). Author
   stylesheets (the modules', the scene's) win over a user-agent stylesheet property by property, so a module that
   still sets padding or font changes neither height: min, preferred and maximum height are all fixed and no module sets
   them. Module stylesheets never set these heights; this, not an extra resize in the layout, keeps the height robust,
