@@ -6,6 +6,7 @@ import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SplitMode
 import dev.sluide.editors.core.ViewActivity
+import dev.sluide.editors.core.groupContents
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore
