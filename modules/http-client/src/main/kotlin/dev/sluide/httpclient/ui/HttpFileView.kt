@@ -6,6 +6,7 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.curl.PrivateValuesAnswer
 import dev.sluide.httpclient.env.Environment
@@ -40,7 +41,6 @@ import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.Region
 import javafx.scene.layout.VBox
-import javafx.scene.text.Text
 import javafx.stage.Window
 import javafx.util.Duration
 import org.kordamp.ikonli.javafx.FontIcon
@@ -51,7 +51,6 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignS
 import java.nio.file.Path
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.ceil
 import java.time.Duration as JavaDuration
 
 private val log = System.getLogger(HttpFileView::class.java.name)
@@ -145,15 +144,8 @@ internal class HttpFileView(
         Label().apply {
             styleClass += "http-message"
             isWrapText = false
-            minWidth = 0.0
-
-            fun fixWidth() {
-                val widest = Text(WIDEST_MESSAGE).also { it.font = font }
-                prefWidth = ceil(widest.layoutBounds.width + insets.left + insets.right)
-            }
-            // The font does not change with the padding alone (a pseudo-class keeps the style helper), so follow both.
-            fontProperty().subscribe { _ -> fixWidth() }
-            insetsProperty().subscribe { _ -> fixWidth() }
+            // The tooltip is [fullMessage], which has more than the cut text, not the text itself.
+            cutAtWidth(WIDEST_MESSAGE, textTooltip = false)
         }
 
     private val fullMessage = Tooltip()

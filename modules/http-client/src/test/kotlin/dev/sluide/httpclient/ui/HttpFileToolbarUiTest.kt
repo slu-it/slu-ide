@@ -4,9 +4,9 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.TestHighlighters
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.editors.core.groupContents
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.HttpFileViewer
-import dev.sluide.httpclient.groupContents
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
@@ -118,7 +118,7 @@ class HttpFileToolbarUiTest {
                     javafx.scene.text
                         .Text("Token 'default' acquired (expires in 59 min)")
                         .also { it.font = view.message.font }
-                Math.ceil(widest.layoutBounds.width + view.message.insets.left + view.message.insets.right)
+                Math.ceil(widest.layoutBounds.width + view.message.insets.left + view.message.insets.right + 1)
             }
         assertEquals(expected, fx { view.message.prefWidth })
     }

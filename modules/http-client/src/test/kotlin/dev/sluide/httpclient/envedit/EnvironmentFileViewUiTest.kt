@@ -1,6 +1,6 @@
 package dev.sluide.httpclient.envedit
 
-import dev.sluide.httpclient.groupContents
+import dev.sluide.editors.core.groupContents
 import javafx.event.ActionEvent
 import javafx.scene.Node
 import javafx.scene.control.Button
