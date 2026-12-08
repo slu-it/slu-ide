@@ -8,6 +8,8 @@ import dev.sluide.barcodes.engine.DecodedCode
 import dev.sluide.barcodes.engine.Layout
 import dev.sluide.barcodes.model.BarcodeModel
 import dev.sluide.barcodes.model.Source
+import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.event.ActionEvent
 import javafx.event.Event
@@ -18,10 +20,12 @@ import javafx.scene.SnapshotParameters
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
+import javafx.scene.control.Labeled
 import javafx.scene.control.Spinner
 import javafx.scene.control.TextArea
 import javafx.scene.image.WritableImage
 import javafx.scene.input.Clipboard
+import javafx.scene.input.ClipboardContent
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.paint.Color
@@ -187,9 +191,8 @@ class BarcodesViewUiTest {
 
         fun shown(id: String) =
             fx {
-                view.root
-                    .lookup(id)
-                    .parent
+                generateSequence(view.root.lookup(id)) { it.parent }
+                    .first { it is ToolbarGroup }
                     .let { it.isVisible && it.isManaged }
             }
 
@@ -311,6 +314,82 @@ class BarcodesViewUiTest {
         assertEquals(4096, fx { model.options.sizePx })
         val updates = fx { seen.toList() }
         assertFalse(updates.any { it > 4096 }, "$updates")
+    }
+
+    /** The toolbar above the control [id], found as its ancestor. */
+    private fun toolbarOf(id: String): WrappingToolbar =
+        fx { generateSequence(view.root.lookup(id)) { it.parent }.filterIsInstance<WrappingToolbar>().first() }
+
+    /** The full-form nodes of each toolbar group, as the id of a node or the text of a label or button. */
+    private fun groupsOf(toolbar: WrappingToolbar): List<List<String>> =
+        fx {
+            (toolbar.leading + toolbar.trailing).map { group ->
+                assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
+                val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
+                (full as Parent).childrenUnmodifiable.map { it.id ?: (it as Labeled).text }
+            }
+        }
+
+    @Test
+    fun `the options toolbar is one group per labelled option and one for the Template menu`() {
+        val toolbar = toolbarOf("#barcodes-format")
+
+        assertEquals(
+            listOf(
+                listOf("Format", "barcodes-format"),
+                listOf("ECC", "barcodes-qr-ecc"),
+                listOf("ECC %", "barcodes-aztec"),
+                listOf("Level", "barcodes-pdf417"),
+                listOf("Size", "barcodes-size"),
+                listOf("Quiet zone", "barcodes-quiet"),
+                listOf("Foreground", "barcodes-foreground"),
+                listOf("Background", "barcodes-background"),
+                listOf("barcodes-template"),
+            ),
+            groupsOf(toolbar),
+        )
+        assertEquals(1, fx { toolbar.trailing.size })
+    }
+
+    @Test
+    fun `the text side's toolbar has the title, Open in Browser and then Copy with Clear`() {
+        val toolbar = toolbarOf("#barcodes-clear")
+
+        assertEquals(
+            listOf(listOf("Text"), listOf("barcodes-open-browser"), listOf("barcodes-copy-text", "barcodes-clear")),
+            groupsOf(toolbar),
+        )
+        assertEquals(2, fx { toolbar.leading.size })
+    }
+
+    @Test
+    fun `the text side's title is bold, and Copy puts the text on the clipboard`(robot: FxRobot) {
+        type(robot, "hello")
+        val title =
+            fx { generateSequence<Node>(node<Button>("#barcodes-clear")) { it.parent }.first { it is WrappingToolbar } }
+        assertTrue(fx { (title.lookup(".barcodes-side-title") as Label).font.style.contains("Bold") })
+
+        // A sentinel, so that a text left on the clipboard by an earlier run cannot pass for this copy.
+        robot.interact { Clipboard.getSystemClipboard().setContent(ClipboardContent().apply { putString("before") }) }
+        robot.interact { node<Button>("#barcodes-copy-text").fire() }
+
+        assertEquals("hello", fx { Clipboard.getSystemClipboard().string })
+        for (id in listOf("#barcodes-copy-text", "#barcodes-clear")) {
+            assertFalse(fx { node<Button>(id).isFocusTraversable }, "$id stays out of the focus order")
+        }
+    }
+
+    @Test
+    fun `the image side's toolbar has Paste Image with Open, then Copy with Save as`() {
+        val toolbar = toolbarOf("#barcodes-paste-image")
+
+        assertEquals(
+            listOf(
+                listOf("barcodes-paste-image", "barcodes-open-image"),
+                listOf("barcodes-copy-image", "barcodes-save-image"),
+            ),
+            groupsOf(toolbar),
+        )
     }
 
     private fun click() =

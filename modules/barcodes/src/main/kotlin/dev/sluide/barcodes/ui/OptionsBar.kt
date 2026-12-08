@@ -6,9 +6,9 @@ import dev.sluide.barcodes.engine.GenerateOptions
 import dev.sluide.barcodes.engine.QrEcc
 import dev.sluide.barcodes.model.BarcodeModel
 import dev.sluide.barcodes.model.quietZoneToKeep
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.event.ActionEvent
-import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.ChoiceBox
 import javafx.scene.control.ColorPicker
@@ -16,7 +16,6 @@ import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
 import javafx.scene.control.Spinner
 import javafx.scene.control.SpinnerValueFactory
-import javafx.scene.layout.HBox
 import javafx.util.StringConverter
 
 /**
@@ -54,13 +53,9 @@ internal class OptionsBar(
     private val aztecGroup = group("ECC %", aztec)
     private val pdf417Group = group("Level", pdf417)
 
-    /** The trailing group, empty here: the Template menu goes into it. */
-    internal val trailingGroup = HBox(6.0).apply { alignment = Pos.CENTER_LEFT }
-
     val node =
         WrappingToolbar().apply {
             styleClass += "barcodes-options"
-            hgap = 12.0
             leading.setAll(
                 group("Format", format),
                 qrGroup,
@@ -71,7 +66,6 @@ internal class OptionsBar(
                 group("Foreground", foregroundPicker),
                 group("Background", backgroundPicker),
             )
-            trailing.setAll(trailingGroup)
         }
 
     init {
@@ -164,7 +158,7 @@ internal class OptionsBar(
     private fun group(
         label: String,
         control: Node,
-    ) = HBox(6.0, Label(label), control).apply { alignment = Pos.CENTER_LEFT }
+    ) = ToolbarGroup(listOf(Label(label), control))
 
     private fun <T> titles(title: (T) -> String) =
         object : StringConverter<T>() {

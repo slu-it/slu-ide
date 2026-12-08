@@ -6,10 +6,10 @@ import dev.sluide.barcodes.engine.grouped
 import dev.sluide.barcodes.model.BarcodeModel
 import dev.sluide.barcodes.model.Source
 import dev.sluide.barcodes.payload.Payloads
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.binding.Bindings
 import javafx.geometry.Insets
-import javafx.geometry.Pos
 import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.MenuButton
@@ -28,7 +28,6 @@ import javafx.scene.input.KeyCombination
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.TransferMode
 import javafx.scene.layout.BorderPane
-import javafx.scene.layout.HBox
 import javafx.scene.layout.Priority
 import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
@@ -106,9 +105,6 @@ internal class BarcodesView(
             setOnAction { chooseImageFile(root.scene?.window)?.let { input.readFile(it) } }
         }
 
-    private val imageButtons =
-        HBox(6.0, pasteImage, openImage, copyImage, saveImage).apply { alignment = Pos.CENTER_LEFT }
-
     /** Shows the Wi-Fi template dialog; true when the user chose Insert. Tests replace it. */
     internal var askWifi: (Window?, WifiForm) -> Boolean = TemplateDialogs::wifi
 
@@ -143,8 +139,6 @@ internal class BarcodesView(
             setOnAction { browserUri?.let(openUrl) }
         }
 
-    private val textToolbarSlot = HBox(6.0, openInBrowser).apply { alignment = Pos.CENTER_LEFT }
-
     /** Below the text: the structured view goes here; takes no room while empty. */
     internal val structuredSlot =
         VBox(6.0).apply { managedProperty().bind(Bindings.isNotEmpty(children)) }
@@ -173,7 +167,7 @@ internal class BarcodesView(
     private val removeListener: () -> Unit
 
     init {
-        options.trailingGroup.children += template
+        options.node.trailing += ToolbarGroup(listOf(template))
         // A listener, not subscribe: that would report the current text as an edit.
         area.textProperty().addListener { _, _, text ->
             if (!updating) model.editText(text)
@@ -200,19 +194,25 @@ internal class BarcodesView(
     private fun textSide(): VBox {
         val header =
             WrappingToolbar().apply {
-                hgap = 6.0
-                leading.setAll(Label("Text").apply { styleClass += "barcodes-side-title" }, textToolbarSlot)
+                leading.setAll(
+                    ToolbarGroup(listOf(Label("Text").apply { styleClass += "barcodes-side-title" })),
+                    ToolbarGroup(listOf(openInBrowser)),
+                )
                 trailing.setAll(
-                    Button("Copy").apply {
-                        id = "barcodes-copy-text"
-                        isFocusTraversable = false
-                        setOnAction { copyText() }
-                    },
-                    Button("Clear").apply {
-                        id = "barcodes-clear"
-                        isFocusTraversable = false
-                        setOnAction { model.editText("") }
-                    },
+                    ToolbarGroup(
+                        listOf(
+                            Button("Copy").apply {
+                                id = "barcodes-copy-text"
+                                isFocusTraversable = false
+                                setOnAction { copyText() }
+                            },
+                            Button("Clear").apply {
+                                id = "barcodes-clear"
+                                isFocusTraversable = false
+                                setOnAction { model.editText("") }
+                            },
+                        ),
+                    ),
                 )
             }
         VBox.setVgrow(area, Priority.ALWAYS)
@@ -224,7 +224,10 @@ internal class BarcodesView(
     }
 
     private fun imageSide(): VBox {
-        val bar = WrappingToolbar().apply { leading.setAll(imageButtons) }
+        val bar =
+            WrappingToolbar().apply {
+                leading.setAll(ToolbarGroup(listOf(pasteImage, openImage)), ToolbarGroup(listOf(copyImage, saveImage)))
+            }
         val pane =
             StackPane(codeCanvas, hint).apply {
                 setOnDragOver(::dragOver)
