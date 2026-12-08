@@ -4,28 +4,32 @@ import dev.sluide.codereview.ResolvedReview
 import dev.sluide.codereview.ReviewBase
 import dev.sluide.codereview.ReviewScope
 import dev.sluide.codereview.model.ReviewSelection
+import dev.sluide.editors.core.ToolbarGroup
 import javafx.beans.property.ObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
 import javafx.geometry.Bounds
-import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
+import javafx.scene.control.Labeled
 import javafx.scene.control.ListCell
 import javafx.scene.control.ListView
 import javafx.scene.control.MenuButton
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
+import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
+import javafx.scene.text.Text
 import javafx.stage.Popup
 import java.time.Clock
+import kotlin.math.ceil
 
 /**
- * The toolbar's leading nodes (ADR 0168): the bold title, the base picker (branch scopes) and the commit picker. The
- * pickers only set what the window owns: [changeBase] and [selection]; the loader loads.
+ * The toolbar's leading groups (ADR 0168, 0207): the bold title, the base picker (branch scopes) and the commit
+ * picker. The pickers only set what the window owns: [changeBase] and [selection]; the loader loads.
  */
 internal class ReviewPickers(
     private val scope: ReviewScope,
@@ -35,13 +39,18 @@ internal class ReviewPickers(
     private val changeBase: (String) -> Unit,
     private val clock: Clock = Clock.systemDefaultZone(),
 ) {
-    internal val title = Label().apply { styleClass += "review-title" }
+    internal val title =
+        Label().apply {
+            styleClass += "review-title"
+            fixWidth(WIDEST_TITLE)
+        }
 
     internal val baseButton =
         MenuButton().apply {
             styleClass += "review-picker"
             isFocusTraversable = false
             isMnemonicParsing = false
+            fixWidth(WIDEST_BASE, ARROW_WIDTH)
         }
 
     internal val commitButton =
@@ -49,6 +58,7 @@ internal class ReviewPickers(
             styleClass += "review-picker"
             isFocusTraversable = false
             isMnemonicParsing = false
+            fixWidth(WIDEST_COMMIT, tooltipWithout = " ▾")
             setOnAction { showCommitPopup() }
         }
 
@@ -74,7 +84,8 @@ internal class ReviewPickers(
     /** The commit rows a Shift+Up/Down range covers, shown highlighted; `null` without one. */
     private var rangeRows: IntRange? = null
 
-    val nodes: List<Node> = listOf(title, baseButton, commitButton)
+    /** The toolbar groups: the title, then the base and commit pickers (a hidden picker takes no room). */
+    val groups: List<ToolbarGroup> = listOf(ToolbarGroup(listOf(title)), ToolbarGroup(listOf(baseButton, commitButton)))
 
     init {
         entries.stylesheets += REVIEW_WINDOW_CSS
@@ -258,9 +269,53 @@ internal class ReviewPickers(
         }
     }
 
-    private companion object {
+    internal companion object {
         const val POPUP_WIDTH = 520.0
         const val POPUP_HEIGHT = 300.0
         const val CELL_HEIGHT = 24.0
+
+        /** The title at a long but plausible text, in its bold font; a longer one is cut (ADR 0207). */
+        const val WIDEST_TITLE = "feature/PROJ-1234-long-branch into origin/main"
+
+        /** The base button at a long but plausible branch name (36 characters), the width of the widest regular text. */
+        const val WIDEST_BASE = "into: feature/PROJ-1234-long-branch"
+
+        /** The commit button at the longest range text, the arrow included. */
+        const val WIDEST_COMMIT = "abc1234..def5678 (999 commits) ▾"
+
+        /** What a menu button's arrow takes beyond its text. */
+        const val ARROW_WIDTH = 28.0
+    }
+}
+
+/**
+ * Fixes the width of a toolbar control whose text changes (ADR 0207) at that of [widest] in the control's font and
+ * padding, plus [extra] for an arrow. A longer text is cut with an ellipsis; the whole text, without [tooltipWithout]
+ * at its end, is in a tooltip while there is one.
+ */
+private fun Labeled.fixWidth(
+    widest: String,
+    extra: Double = 0.0,
+    tooltipWithout: String = "",
+) {
+    fun measure() {
+        val text = Text(widest).also { it.font = font }
+        prefWidth = ceil(text.layoutBounds.width + insets.left + insets.right + extra)
+    }
+    minWidth = 0.0
+    // Each subscribe calls its consumer at once, so the width is measured here as well as on later changes.
+    fontProperty().subscribe { _ -> measure() }
+    insetsProperty().subscribe { _ -> measure() }
+    val full =
+        Tooltip().also {
+            it.textProperty().bind(
+                textProperty().map { text ->
+                    text.removeSuffix(tooltipWithout)
+                },
+            )
+        }
+    textProperty().subscribe { text ->
+        val wanted = if (text.isNullOrEmpty()) null else full
+        if (tooltip !== wanted) tooltip = wanted
     }
 }

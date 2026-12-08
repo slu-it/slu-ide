@@ -10,6 +10,8 @@ import dev.sluide.codereview.model.ReviewLayout
 import dev.sluide.codereview.model.ReviewRow
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
@@ -17,12 +19,16 @@ import dev.sluide.settings.SettingsStore
 import javafx.beans.property.ReadOnlyObjectProperty
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.event.Event
+import javafx.geometry.Insets
 import javafx.geometry.Rectangle2D
 import javafx.scene.Node
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.Region
+import javafx.scene.text.Font
+import javafx.scene.text.Text
 import javafx.stage.Screen
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
@@ -200,6 +206,124 @@ class ReviewWindowUiTest {
 
         assertTrue(cancelled.await(10, TimeUnit.SECONDS), "the load is cancelled")
         robot.interact { assertFalse(window.stage.isShowing) }
+    }
+
+    /** The full-form nodes of each group of [side] of the toolbar, in order. */
+    private fun groups(
+        window: ReviewWindow,
+        trailing: Boolean,
+    ): List<List<Node>> =
+        fx {
+            val toolbar =
+                window.stage.scene.root
+                    .lookup(".review-toolbar") as WrappingToolbar
+            (if (trailing) toolbar.trailing else toolbar.leading).map { group ->
+                assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
+                val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
+                (full as Parent).childrenUnmodifiable.toList()
+            }
+        }
+
+    @Test
+    fun `the toolbar has the title and the pickers, then Hide whitespace and the layout toggles as groups`(
+        robot: FxRobot,
+    ) {
+        val window = window(robot)
+
+        assertEquals(
+            listOf(
+                listOf<Node>(window.pickers.title),
+                listOf<Node>(window.pickers.baseButton, window.pickers.commitButton),
+            ),
+            groups(window, trailing = false),
+        )
+        val trailing = groups(window, trailing = true)
+        assertEquals(
+            listOf(listOf<Node>(window.hideWhitespace), window.layoutButtons.values.toList()),
+            trailing,
+        )
+    }
+
+    @Test
+    fun `the title, the base and the commit picker keep the toolbar's width whatever their text, with a tooltip`(
+        robot: FxRobot,
+    ) {
+        val window = window(robot)
+        val bar =
+            fx {
+                window.stage.scene.root
+                    .lookup(".review-toolbar") as WrappingToolbar
+            }
+        val pickers = window.pickers
+        val long = "a very long subject of a commit that goes on and on and on and on and on and on and on and on"
+        val cases =
+            listOf(
+                Triple("the title", pickers.title, listOf("short", "$long $long")),
+                Triple("the base", pickers.baseButton, listOf("into: main", "into: feature/$long")),
+                Triple("the commit", pickers.commitButton, listOf("All changes ▾", "abc1234 $long ▾")),
+            )
+        for ((name, control, texts) in cases) {
+            val width = fx { bar.prefWidth(-1.0) }
+            for (text in texts) {
+                fx {
+                    control.text = text
+                    assertEquals(width, bar.prefWidth(-1.0), "the toolbar's width with $name '$text'")
+                    assertEquals(text.removeSuffix(" ▾"), control.tooltip?.text, "the tooltip of $name")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the widest regular text of each picker is drawn whole, and an empty one has no tooltip`(robot: FxRobot) {
+        val window = window(robot)
+        val pickers = window.pickers
+        val root = window.stage.scene.root
+        val cases =
+            listOf(
+                pickers.title to ReviewPickers.WIDEST_TITLE,
+                pickers.baseButton to ReviewPickers.WIDEST_BASE,
+                pickers.commitButton to ReviewPickers.WIDEST_COMMIT,
+            )
+        for ((control, widest) in cases) {
+            val drawn =
+                fx {
+                    control.text = widest
+                    root.applyCss()
+                    root.layout()
+                    (control.lookup(".text") as Text).text
+                }
+            assertEquals(widest, drawn, "${control.styleClass} shows its widest text whole")
+            fx {
+                assertEquals(0.0, control.minWidth(-1.0), "${control.styleClass} may shrink below its text")
+                for (none in listOf("", null)) {
+                    control.text = none
+                    assertNull(control.tooltip, "no tooltip for the text '$none' of ${control.styleClass}")
+                }
+            }
+        }
+        assertTrue(
+            fx {
+                pickers.title.font.style
+                    .contains("Bold")
+            },
+            "the title is bold",
+        )
+    }
+
+    @Test
+    fun `the width of each picker follows its font and its padding`(robot: FxRobot) {
+        val pickers = window(robot).pickers
+        for (control in listOf(pickers.title, pickers.baseButton, pickers.commitButton)) {
+            fx {
+                val before = control.prefWidth(-1.0)
+                control.padding = Insets(0.0, control.padding.right, 0.0, control.padding.left + 10.0)
+                assertEquals(before + 10.0, control.prefWidth(-1.0), "${control.styleClass} with 10 px more padding")
+                val padded = control.prefWidth(-1.0)
+                control.font = Font.font(control.font.size * 2)
+                assertTrue(control.prefWidth(-1.0) > padded, "${control.styleClass} with a bigger font")
+            }
+        }
     }
 
     @Test

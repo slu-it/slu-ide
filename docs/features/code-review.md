@@ -38,7 +38,9 @@ all changed files in one long scroll beside a filterable file tree, without push
   one entry, Shift+click the range from the last clicked commit; Up/Down move, Shift+Up/Down extend a range, Enter
   picks, Escape or a click outside closes. A merge commit alone is shown against its first parent. A single-commit
   review has no picker. The base picker is a menu button (the default bases first, marked "(default)", then the rest);
-  the toolbar starts with the review's title in bold.
+  the toolbar starts with the review's title in bold. The title, the base picker and the commit picker have a fixed
+  width (the title about 30 characters, the others the widest regular text) so that the toolbar does not change with
+  what they show; a longer text is cut with an ellipsis and shown whole in a tooltip.
 - Empty scopes say so ("No changes in feature-x into origin/main." with the scope's title); git failures show "Could
   not read the review: …" with a **Reload** button that tries again.
 
@@ -56,7 +58,8 @@ all changed files in one long scroll beside a filterable file tree, without push
   stay closed when the tree is built again (a reload, a filter keystroke).
 
 ## Diff
-- **Split** (the default) or **Unified**, toggled at the right end of the toolbar; **Hide whitespace** next to them.
+- **Split** (the default) or **Unified**, toggled at the right end of the toolbar (a narrow toolbar shows them as one dropdown, [ADR 0207](../adr/0207-toolbar-groups.md));
+  **Hide whitespace** next to them.
   Both choices are remembered for the next review (`shared.json`, field `review`: only values other than Split and
   off are written). Switching the layout keeps the line at the top of the diff; Hide whitespace reads the diffs again
   (not the file list) and resets the revealed lines; the file at the top stays at the top (its header).

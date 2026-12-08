@@ -14,7 +14,9 @@ import dev.sluide.codereview.model.ReviewLineSource
 import dev.sluide.codereview.model.ReviewRow
 import dev.sluide.codereview.model.ReviewSelection
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.modeGroup
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.FontSpec
@@ -155,7 +157,7 @@ internal class ReviewWindow(
         wireDiffView(fonts)
         wireToolbar()
         pickers = ReviewPickers(scope, resolved, bases, selection, ::changeBase)
-        toolbarLeading.setAll(pickers.nodes)
+        toolbarLeading.setAll(pickers.groups)
         filesPane.children += files.node
         stage = createStage(ideWindow, bounds)
     }
@@ -220,7 +222,7 @@ internal class ReviewWindow(
             savePrefs { prefs.write(layout = layout) }
         }
         document.ignoreWhitespace.addListener { _, _, hide -> savePrefs { prefs.write(hideWhitespace = hide) } }
-        toolbar.trailing.setAll(hideWhitespace, *layoutButtons.values.toTypedArray())
+        toolbar.trailing.setAll(ToolbarGroup(listOf(hideWhitespace)), modeGroup(layoutButtons.values.toList()))
 
         reloadButton.setOnAction { reload() }
         noticeBar.children += reloadButton
