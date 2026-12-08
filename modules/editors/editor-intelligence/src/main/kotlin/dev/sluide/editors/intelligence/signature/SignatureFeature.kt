@@ -41,8 +41,9 @@ internal class SignatureFeature(
                 editor.onTextChange(model::textChanged),
                 AutoCloseable { caret.unsubscribe() },
                 editor.addKeyBinding(KeyCodeCombination(KeyCode.P, KeyCombination.SHORTCUT_DOWN)) { model.invoke() },
-                // First, like the completion's Escape and its popup's keys (ADR 0206): registered after the completion's
-                // and before a shown popup's, so the first Escape closes the signature, the next the completion.
+                // First, like the completion's Escape and its popup's keys (ADR 0206): BuiltInFeatures attaches it after
+                // the completion, and a popup adds its keys when shown, so the first Escape closes the signature, the next
+                // the completion. Reordering the features in BuiltInFeatures changes this.
                 editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE), first = true) {
                     if (model.isOpen) {
                         model.close()

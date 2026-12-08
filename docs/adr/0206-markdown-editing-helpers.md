@@ -34,8 +34,10 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   the view is wiped.
 - **Key-binding priority:** `addKeyBinding(keys, first, action)`. All bindings are one key-press filter of the text area
   over two ordered lists (`KeyBindings`): those added `first` before all others, each group in the order added. Popup
-  keys are `first` (`CaretPopup`, the hover's and the completion's Escape), so an open completion keeps Enter, Tab and
-  Escape whatever attached first. The filter comes before the filters of `addEventFilter`; before, a binding and such a
+  keys are `first` (`CaretPopup`, the completion's, the signature help's and the hover's Escape), so an open completion
+  keeps Enter, Tab and Escape whatever attached first. Among them the order is the features' order in `BuiltInFeatures`
+  (completion's note, then signature help, then hover) before a shown popup's keys, so the first Escape still closes the
+  signature help, the next the completion. The filter comes before the filters of `addEventFilter`; before, a binding and such a
   filter were asked in the order added. Consumed presses are skipped, a handled press consumes its key typed, a throwing
   action counts as not handled, as before.
 - **Paste handlers:** `addPasteHandler(PasteHandler)`. Every paste the user starts (Shortcut+V, Shift+Insert and the
