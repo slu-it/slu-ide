@@ -11,6 +11,9 @@ javafx {
 }
 
 dependencies {
+    // Deliberate module API dependency: the game beans take the shared GameZoomPreferences and use the shared clock,
+    // session and views (ADR 0208).
+    api(project(":modules:games:game-core"))
     // Deliberate module API dependency: a game is shown as an EditorTab (ADR 0110).
     api(project(":modules:editors:editor-area"))
     // Deliberate module dependency: the game views use the editors' shared pieces FocusWhenShown (focus once shown) and
@@ -30,6 +33,8 @@ dependencies {
 
     // The toolbar probes (drawnText, widthsWith) from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
+    // The press, key and zoom events and the toolbar shape of the view tests.
+    testImplementation(testFixtures(project(":modules:games:game-core")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }

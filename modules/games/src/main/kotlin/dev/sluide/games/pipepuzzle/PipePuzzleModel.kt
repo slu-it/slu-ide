@@ -1,8 +1,8 @@
 package dev.sluide.games.pipepuzzle
 
 import dev.sluide.games.common.GameClock
+import dev.sluide.games.common.HINT_PENALTY_MILLIS
 import dev.sluide.games.common.formatTime
-import dev.sluide.games.sudoku.HINT_PENALTY_MILLIS
 import java.util.concurrent.Executor
 
 /**

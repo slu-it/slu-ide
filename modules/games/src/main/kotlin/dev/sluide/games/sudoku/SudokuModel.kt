@@ -1,6 +1,7 @@
 package dev.sluide.games.sudoku
 
 import dev.sluide.games.common.GameClock
+import dev.sluide.games.common.HINT_PENALTY_MILLIS
 import dev.sluide.games.common.formatTime
 import java.util.concurrent.Executor
 
@@ -18,9 +19,6 @@ sealed interface Flash {
         val cell: Cell,
     ) : Flash
 }
-
-/** Time added to the clock for every hint. */
-internal const val HINT_PENALTY_MILLIS = 30_000L
 
 /**
  * The game of one window: the puzzle (generated off the FX thread, the next one in advance), the clock, the selection
