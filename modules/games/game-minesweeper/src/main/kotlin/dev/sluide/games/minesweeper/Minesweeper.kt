@@ -1,9 +1,7 @@
-package dev.sluide.games
+package dev.sluide.games.minesweeper
 
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.minesweeper.MinesweeperModel
-import dev.sluide.games.minesweeper.MinesweeperPreferences
 import dev.sluide.games.minesweeper.ui.MinesweeperTab
 import dev.sluide.games.minesweeper.ui.MinesweeperView
 import dev.sluide.games.minesweeper.ui.minesweeperLogo

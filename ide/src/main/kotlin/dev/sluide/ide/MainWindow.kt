@@ -27,8 +27,8 @@ import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.fileexplorer.FolderAction
 import dev.sluide.fileexplorer.FolderActionResult
 import dev.sluide.games.Doubles
-import dev.sluide.games.Minesweeper
 import dev.sluide.games.blockbreaker.BlockBreaker
+import dev.sluide.games.minesweeper.Minesweeper
 import dev.sluide.games.minigolf.MiniGolf
 import dev.sluide.games.orbitguard.OrbitGuard
 import dev.sluide.games.pipepuzzle.PipePuzzle
