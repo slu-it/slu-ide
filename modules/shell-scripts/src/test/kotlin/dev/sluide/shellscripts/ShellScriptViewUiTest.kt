@@ -370,8 +370,10 @@ class ShellScriptViewUiTest {
     fun `Soft Wrap is the first toolbar button, toggles, and hides while only the second side shows`(robot: FxRobot) {
         val view = open(robot, script())
         robot.interact {
-            val button = view.toolbar.leading.first() as ToggleButton
-            assertEquals("soft-wrap-toggle", button.styleClass.last())
+            val button =
+                view.toolbar.leading
+                    .first()
+                    .lookup(".soft-wrap-toggle") as ToggleButton
             assertTrue(button.isVisible && button.isManaged)
             button.fire()
             assertTrue(button.isSelected)
@@ -380,6 +382,17 @@ class ShellScriptViewUiTest {
             assertFalse(button.isManaged)
             view.split.mode.set(SplitMode.SPLIT)
             assertTrue(button.isVisible)
+        }
+    }
+
+    @Test
+    fun `the toolbar is a Soft Wrap group, a Run group and a mode group`(robot: FxRobot) {
+        val view = open(robot, script())
+        robot.interact {
+            assertEquals(
+                listOf(listOf("soft-wrap-toggle"), listOf("script-run"), listOf("script-mode")),
+                view.toolbar.groupContents("soft-wrap-toggle", "script-run", "script-mode"),
+            )
         }
     }
 }

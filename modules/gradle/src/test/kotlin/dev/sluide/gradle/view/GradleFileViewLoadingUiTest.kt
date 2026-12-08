@@ -1,11 +1,13 @@
 package dev.sluide.gradle.view
 
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.projecttrust.ProjectTrustState
 import dev.sluide.projecttrust.TrustFinding
 import javafx.scene.control.Button
 import javafx.scene.control.ToggleButton
 import javafx.stage.Stage
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
@@ -40,9 +42,22 @@ class GradleFileViewLoadingUiTest : GradleFileViewUiFixture() {
         robot.interact {
             assertTrue(view.toolbar.isVisible)
             assertTrue(view.split.modeButtons.all { it.isVisible && it.isManaged })
+            view.toolbar.layout()
+            assertTrue(
+                view.toolbar.trailing
+                    .last()
+                    .layoutBounds.width > 0.0,
+                "the found modes take room",
+            )
+            assertEquals(
+                listOf(listOf("soft-wrap-toggle"), listOf("gradle-mode")),
+                view.toolbar.groupContents("soft-wrap-toggle", "gradle-mode"),
+            )
             assertEquals(SplitMode.SPLIT, view.split.mode.get())
-            val wrap = view.toolbar.leading.first() as ToggleButton
-            assertEquals("soft-wrap-toggle", wrap.styleClass.last())
+            val wrap =
+                view.toolbar.leading
+                    .first()
+                    .lookup(".soft-wrap-toggle") as ToggleButton
             wrap.fire()
             assertTrue(wrap.isSelected)
             view.split.mode.set(SplitMode.OTHER)
@@ -104,9 +119,17 @@ class GradleFileViewLoadingUiTest : GradleFileViewUiFixture() {
         assertEquals(1, globalChecks.get())
         robot.interact {
             assertTrue(view.toolbar.isVisible, "the toolbar shows for Soft Wrap")
-            val wrap = view.toolbar.leading.first()
+            val wrap =
+                view.toolbar.leading
+                    .first()
+                    .lookup(".soft-wrap-toggle")
             assertTrue(wrap.isVisible && wrap.isManaged)
             assertTrue(view.split.modeButtons.none { it.isVisible || it.isManaged })
+            val modes =
+                assertInstanceOf(ToolbarGroup::class.java, view.toolbar.trailing.last(), "the modes are a group")
+            view.toolbar.applyCss()
+            view.toolbar.layout()
+            assertEquals(0.0, modes.layoutBounds.width, "the hidden modes take no room")
             assertEquals(SplitMode.SOURCE, view.split.mode.get())
             assertNull(view.installation)
         }

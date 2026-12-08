@@ -12,6 +12,7 @@ import dev.sluide.editors.core.RunnableFileView
 import dev.sluide.editors.core.SourceSplit
 import dev.sluide.editors.core.SplitMode
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.Platform
@@ -70,8 +71,8 @@ internal class ShellScriptView(
     val toolbar =
         WrappingToolbar().apply {
             styleClass += "script-toolbar"
-            leading.setAll(editor.softWrapButton, runButton)
-            trailing.setAll(split.modeButtons)
+            leading.setAll(ToolbarGroup(listOf(editor.softWrapButton)), ToolbarGroup(listOf(runButton)))
+            trailing.setAll(split.modeGroup)
         }
 
     private val root =

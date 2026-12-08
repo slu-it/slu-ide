@@ -10,6 +10,7 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SourceSplit
 import dev.sluide.editors.core.SplitMode
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.gradle.GradleSession
@@ -62,8 +63,9 @@ internal class GradleFileView(
     val toolbar =
         WrappingToolbar().apply {
             styleClass += "gradle-toolbar"
-            leading.setAll(editor.softWrapButton)
-            trailing.setAll(split.modeButtons)
+            leading.setAll(ToolbarGroup(listOf(editor.softWrapButton)))
+            // The buttons are hidden until Gradle is found; the group then takes no room (ADR 0207).
+            trailing.setAll(split.modeGroup)
         }
 
     private val root =
