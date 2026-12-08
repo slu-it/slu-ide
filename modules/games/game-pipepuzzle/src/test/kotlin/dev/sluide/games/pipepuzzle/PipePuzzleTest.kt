@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executor
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -18,7 +19,7 @@ class PipePuzzleTest {
     lateinit var dir: Path
 
     @Test
-    fun `every tab shows the one game of the window`() {
+    fun `every tab shows the one game of the window and the game is titled Pipe Puzzle with a new logo per call`() {
         val store = ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())
         val preferences = PipePuzzlePreferences(store, Duration.ZERO, Executor { it.run() })
         val sync = Executor { it.run() }
@@ -29,6 +30,9 @@ class PipePuzzleTest {
                 models += shown
                 FakeTab()
             }
+
+        assertEquals("Pipe Puzzle", pipePuzzle.title)
+        assertNotSame(pipePuzzle.logo(), pipePuzzle.logo())
 
         val first = pipePuzzle.createTab()
         val second = pipePuzzle.createTab()

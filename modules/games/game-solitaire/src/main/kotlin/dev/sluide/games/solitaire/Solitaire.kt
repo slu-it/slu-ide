@@ -10,6 +10,7 @@ import dev.sluide.games.solitaire.ui.SolitaireView
 import dev.sluide.games.solitaire.ui.solitaireLogo
 import javafx.animation.PauseTransition
 import javafx.application.Platform
+import dev.sluide.games.Game
 import javafx.scene.Node
 import javafx.util.Duration
 import org.springframework.beans.factory.annotation.Autowired
@@ -27,7 +28,9 @@ class Solitaire internal constructor(
     /** The game of the window; outlives the tab. */
     internal val model: SolitaireModel,
     private val tabFactory: (SolitaireModel) -> EditorTab,
-) {
+) : Game {
+    override val title = "Solitaire"
+
     @Autowired
     constructor(
         preferences: SolitairePreferences,
@@ -38,13 +41,13 @@ class Solitaire internal constructor(
     )
 
     /** Shows the Solitaire tab of the window (opening it if needed); set by ide. */
-    var showTab: () -> Unit = {}
+    override var showTab: () -> Unit = {}
 
     /** A new Solitaire tab on the window's game, which outlives the tab. */
-    fun createTab(): EditorTab = tabFactory(model)
+    override fun createTab(): EditorTab = tabFactory(model)
 
     /** A new logo node for the Games menu item and the tab header: a 16 by 16 vector drawing. */
-    fun logo(): Node = solitaireLogo()
+    override fun logo(): Node = solitaireLogo()
 
     private companion object {
         fun modelOf(preferences: SolitairePreferences): SolitaireModel {

@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executor
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -18,7 +19,7 @@ class MiniGolfTest {
     lateinit var dir: Path
 
     @Test
-    fun `every tab shows the one round of the window`() {
+    fun `every tab shows the one round of the window and the game is titled Mini Golf with a new logo per call`() {
         val store = ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())
         val preferences = MiniGolfPreferences(store, Duration.ZERO, Executor { it.run() })
         val models = mutableListOf<MiniGolfModel>()
@@ -27,6 +28,9 @@ class MiniGolfTest {
                 models += model
                 FakeTab()
             }
+
+        assertEquals("Mini Golf", miniGolf.title)
+        assertNotSame(miniGolf.logo(), miniGolf.logo())
 
         val first = miniGolf.createTab()
         val second = miniGolf.createTab()

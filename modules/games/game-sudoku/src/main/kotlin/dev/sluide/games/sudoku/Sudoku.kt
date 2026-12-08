@@ -7,6 +7,7 @@ import dev.sluide.games.sudoku.ui.SudokuTab
 import dev.sluide.games.sudoku.ui.SudokuView
 import dev.sluide.games.sudoku.ui.sudokuLogo
 import javafx.application.Platform
+import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
@@ -23,7 +24,9 @@ class Sudoku internal constructor(
     /** The game of the window; outlives the tab. */
     internal val model: SudokuModel,
     private val tabFactory: (SudokuModel) -> EditorTab,
-) {
+) : Game {
+    override val title = "Sudoku"
+
     @Autowired
     constructor(
         preferences: SudokuPreferences,
@@ -39,11 +42,11 @@ class Sudoku internal constructor(
     )
 
     /** Shows the Sudoku tab of the window (opening it if needed); set by ide. */
-    var showTab: () -> Unit = {}
+    override var showTab: () -> Unit = {}
 
     /** A new Sudoku tab on the window's game, which outlives the tab. */
-    fun createTab(): EditorTab = tabFactory(model)
+    override fun createTab(): EditorTab = tabFactory(model)
 
     /** A new logo node for the Games menu item and the tab header: a 16 by 16 vector drawing. */
-    fun logo(): Node = sudokuLogo()
+    override fun logo(): Node = sudokuLogo()
 }

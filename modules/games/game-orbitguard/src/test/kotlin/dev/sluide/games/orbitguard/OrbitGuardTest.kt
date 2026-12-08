@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executor
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -18,7 +19,7 @@ class OrbitGuardTest {
     lateinit var dir: Path
 
     @Test
-    fun `every tab shows the one game of the window`() {
+    fun `every tab shows the one game of the window and the game is titled Orbit Guard with a new logo per call`() {
         val store = ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())
         val preferences = OrbitGuardPreferences(store, Duration.ZERO, Executor { it.run() })
         val models = mutableListOf<OrbitGuardModel>()
@@ -27,6 +28,9 @@ class OrbitGuardTest {
                 models += model
                 FakeTab()
             }
+
+        assertEquals("Orbit Guard", orbitGuard.title)
+        assertNotSame(orbitGuard.logo(), orbitGuard.logo())
 
         val first = orbitGuard.createTab()
         val second = orbitGuard.createTab()

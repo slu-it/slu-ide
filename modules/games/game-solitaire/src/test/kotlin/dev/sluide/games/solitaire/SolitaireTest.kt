@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executor
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -18,7 +19,7 @@ class SolitaireTest {
     lateinit var dir: Path
 
     @Test
-    fun `every tab shows the one game of the window`() {
+    fun `every tab shows the one game of the window and the game is titled Solitaire with a new logo per call`() {
         val store = ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())
         val preferences = SolitairePreferences(store, Duration.ZERO, Executor { it.run() })
         val direct = Executor { it.run() }
@@ -39,6 +40,9 @@ class SolitaireTest {
                 models += it
                 FakeTab()
             }
+
+        assertEquals("Solitaire", solitaire.title)
+        assertNotSame(solitaire.logo(), solitaire.logo())
 
         val first = solitaire.createTab()
         val second = solitaire.createTab()

@@ -16,6 +16,8 @@ javafx {
 }
 
 dependencies {
+    // Deliberate module API dependency: Game.createTab returns an EditorTab, so every game and ide see its type.
+    api(project(":modules:editors:editor-area"))
     // Deliberate module dependency: the shared toolbar pieces ToolbarGroup and fixedWidth (the zoom controls); no
     // public signature has its types.
     implementation(project(":modules:editors:editor-core"))

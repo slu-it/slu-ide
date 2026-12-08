@@ -5,6 +5,7 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.doubles.ui.DoublesTab
 import dev.sluide.games.doubles.ui.DoublesView
 import dev.sluide.games.doubles.ui.doublesLogo
+import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
@@ -20,7 +21,9 @@ import org.springframework.stereotype.Component
 class Doubles internal constructor(
     preferences: DoublesPreferences,
     private val tabFactory: (DoublesModel) -> EditorTab,
-) {
+) : Game {
+    override val title = "Doubles"
+
     @Autowired
     constructor(
         preferences: DoublesPreferences,
@@ -28,14 +31,14 @@ class Doubles internal constructor(
     ) : this(preferences, { DoublesTab(DoublesView(it, zoomPreferences)) })
 
     /** Shows the Doubles tab of the window (opening it if needed); set by ide. */
-    var showTab: () -> Unit = {}
+    override var showTab: () -> Unit = {}
 
     /** The game of the window; outlives the tab. */
     internal val model = DoublesModel(preferences)
 
     /** A new Doubles tab on the window's game, which outlives the tab. */
-    fun createTab(): EditorTab = tabFactory(model)
+    override fun createTab(): EditorTab = tabFactory(model)
 
     /** A new logo node for the Games menu item and the tab header: a 16 by 16 vector drawing. */
-    fun logo(): Node = doublesLogo()
+    override fun logo(): Node = doublesLogo()
 }

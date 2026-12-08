@@ -5,6 +5,7 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.orbitguard.ui.OrbitGuardTab
 import dev.sluide.games.orbitguard.ui.OrbitGuardView
 import dev.sluide.games.orbitguard.ui.orbitGuardLogo
+import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
@@ -20,7 +21,9 @@ import org.springframework.stereotype.Component
 class OrbitGuard internal constructor(
     preferences: OrbitGuardPreferences,
     private val tabFactory: (OrbitGuardModel) -> EditorTab,
-) {
+) : Game {
+    override val title = "Orbit Guard"
+
     @Autowired
     constructor(
         preferences: OrbitGuardPreferences,
@@ -28,14 +31,14 @@ class OrbitGuard internal constructor(
     ) : this(preferences, { OrbitGuardTab(OrbitGuardView(it, zoomPreferences)) })
 
     /** Shows the Orbit Guard tab of the window (opening it if needed); set by ide. */
-    var showTab: () -> Unit = {}
+    override var showTab: () -> Unit = {}
 
     /** The game of the window; outlives the tab. */
     internal val model = OrbitGuardModel(preferences)
 
     /** A new Orbit Guard tab on the window's game, which outlives the tab. */
-    fun createTab(): EditorTab = tabFactory(model)
+    override fun createTab(): EditorTab = tabFactory(model)
 
     /** A new logo node for the Games menu item and the tab header: a 16 by 16 vector drawing. */
-    fun logo(): Node = orbitGuardLogo()
+    override fun logo(): Node = orbitGuardLogo()
 }

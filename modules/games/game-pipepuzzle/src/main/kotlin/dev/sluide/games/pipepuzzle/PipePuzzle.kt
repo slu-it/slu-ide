@@ -7,6 +7,7 @@ import dev.sluide.games.pipepuzzle.ui.PipePuzzleTab
 import dev.sluide.games.pipepuzzle.ui.PipePuzzleView
 import dev.sluide.games.pipepuzzle.ui.pipePuzzleLogo
 import javafx.application.Platform
+import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
@@ -24,7 +25,9 @@ class PipePuzzle internal constructor(
     /** The game of the window; outlives the tab. */
     internal val model: PipePuzzleModel,
     private val tabFactory: (PipePuzzleModel) -> EditorTab,
-) {
+) : Game {
+    override val title = "Pipe Puzzle"
+
     @Autowired
     constructor(
         preferences: PipePuzzlePreferences,
@@ -40,11 +43,11 @@ class PipePuzzle internal constructor(
     )
 
     /** Shows the Pipe Puzzle tab of the window (opening it if needed); set by ide. */
-    var showTab: () -> Unit = {}
+    override var showTab: () -> Unit = {}
 
     /** A new Pipe Puzzle tab on the window's game, which outlives the tab. */
-    fun createTab(): EditorTab = tabFactory(model)
+    override fun createTab(): EditorTab = tabFactory(model)
 
     /** A new logo node for the Games menu item and the tab header: a 16 by 16 vector drawing. */
-    fun logo(): Node = pipePuzzleLogo()
+    override fun logo(): Node = pipePuzzleLogo()
 }

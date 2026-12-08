@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executor
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -18,7 +19,7 @@ class MinesweeperTest {
     lateinit var dir: Path
 
     @Test
-    fun `every tab shows the one game of the window`() {
+    fun `every tab shows the one game of the window and the game is titled Minesweeper with a new logo per call`() {
         val store = ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())
         val preferences = MinesweeperPreferences(store, Duration.ZERO, Executor { it.run() })
         val models = mutableListOf<MinesweeperModel>()
@@ -27,6 +28,9 @@ class MinesweeperTest {
                 models += model
                 FakeTab()
             }
+
+        assertEquals("Minesweeper", minesweeper.title)
+        assertNotSame(minesweeper.logo(), minesweeper.logo())
 
         val first = minesweeper.createTab()
         val second = minesweeper.createTab()

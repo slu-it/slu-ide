@@ -5,6 +5,7 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.wordguess.ui.WordGuessTab
 import dev.sluide.games.wordguess.ui.WordGuessView
 import dev.sluide.games.wordguess.ui.wordGuessLogo
+import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
@@ -20,7 +21,9 @@ import org.springframework.stereotype.Component
 class WordGuess internal constructor(
     preferences: WordGuessPreferences,
     private val tabFactory: (WordGuessModel) -> EditorTab,
-) {
+) : Game {
+    override val title = "Word Guess"
+
     @Autowired
     constructor(
         preferences: WordGuessPreferences,
@@ -28,14 +31,14 @@ class WordGuess internal constructor(
     ) : this(preferences, { WordGuessTab(WordGuessView(it, zoomPreferences)) })
 
     /** Shows the Word Guess tab of the window (opening it if needed); set by ide. */
-    var showTab: () -> Unit = {}
+    override var showTab: () -> Unit = {}
 
     /** The game of the window; outlives the tab. */
     internal val model = WordGuessModel(preferences)
 
     /** A new Word Guess tab on the window's game, which outlives the tab. */
-    fun createTab(): EditorTab = tabFactory(model)
+    override fun createTab(): EditorTab = tabFactory(model)
 
     /** A new logo node for the Games menu item and the tab header: a 16 by 16 vector drawing. */
-    fun logo(): Node = wordGuessLogo()
+    override fun logo(): Node = wordGuessLogo()
 }
