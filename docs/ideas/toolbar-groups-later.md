@@ -11,7 +11,7 @@ Aloud, Markdown editing, document zoom and the mode toggles got compact forms; e
   document zoom's, with the fitted size as its first item.
 - **Database bars** (the console's toolbar, the result's paging bar): Run, Stop, the transaction controls and paging
   are each a group. A compact form would have to keep Run and Stop as buttons, since they are the most used.
-- **PDF and ebook zoom** follow the document zoom's form once the shared `ZoomControls` has it.
+- **PDF zoom** (`PdfZoom`, its own controls) has no compact form yet; the ebook reader's zoom has the document zoom's.
 
 ## Other
 - **Ranks for the remaining groups.** Only four ranks exist; a toolbar with two compactable groups of one rank

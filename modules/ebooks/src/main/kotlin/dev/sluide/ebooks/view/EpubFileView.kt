@@ -20,7 +20,6 @@ import javafx.scene.control.Label
 import javafx.scene.control.SplitPane
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.BorderPane
-import javafx.scene.layout.HBox
 import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
 import javafx.scene.web.WebView
@@ -62,7 +61,7 @@ internal class EpubFileView(
     private val engine = webView.engine
     private val textMarks = TextMarks(engine) { webView.zoom }
     private val zoom = DocumentZoom(webView).also { it.install() }
-    private val toolbar = EbookToolbar(zoom.node)
+    private val toolbar = EbookToolbar(zoom.node, zoom.compactNode)
     private val contentsPanel = ContentsPanel { item -> jumpFromContents(item) }
     private val noticeBar = NoticeBar()
     private val reader = BorderPane()
@@ -72,8 +71,12 @@ internal class EpubFileView(
     private val pendingFocus = FocusWhenShown()
     private val scrollTimer = PauseTransition(config.scrollDelay)
 
-    internal val readAloudSlot: HBox get() = toolbar.readAloudSlot
-    internal val searchSlot: HBox get() = toolbar.searchSlot
+    /** Puts Read Aloud's controls in the toolbar. */
+    internal fun showReadAloud(controls: Node) = toolbar.showReadAloud(controls)
+
+    /** Puts the search's toggle in the toolbar. */
+    internal fun addSearchToggle(toggle: Node) = toolbar.addSearchToggle(toggle)
+
     internal val rightPane = StackPane()
 
     /** The page and what floats over it (Back to reading), apart from the side panels. */

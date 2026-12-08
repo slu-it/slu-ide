@@ -51,7 +51,7 @@ class EbookReadAloudUiTest {
     private val executors = mutableListOf<java.util.concurrent.ExecutorService>()
 
     private class FakeControls : ReaderControls {
-        override val toolbar: Node = Label("fake toolbar")
+        override val toolbar: Node = Label("fake toolbar").apply { styleClass += "fake-read-aloud" }
         override val notice: Node = Label("fake notice")
         override val activity: ObservableValue<ViewActivity> = SimpleObjectProperty(ViewActivity.RUNNING)
         override var reading = false
@@ -131,7 +131,7 @@ class EbookReadAloudUiTest {
                     stage.scene.root = it.node as Parent
                 }
             }
-        await { view.page != null && view.readAloudSlot.children.isNotEmpty() }
+        await { view.page != null && view.bar.node.lookup(".fake-read-aloud") != null }
         return Opened(view, controls, surface as BookReadingSurface)
     }
 
@@ -159,7 +159,12 @@ class EbookReadAloudUiTest {
     fun `the controls sit in the toolbar and the page shows what they highlight`() {
         val (view, controls, surface) = open().let { Triple(it.view, it.controls, it.surface) }
         fx {
-            assertSame(controls.toolbar, view.readAloudSlot.children.single())
+            assertSame(
+                controls.toolbar,
+                view.bar.node.leading
+                    .last()
+                    .lookup(".fake-read-aloud"),
+            )
             assertSame(controls.notice, view.bannerSlot.children.single())
             assertEquals(ViewActivity.RUNNING, view.activity.value)
         }

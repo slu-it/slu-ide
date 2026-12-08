@@ -42,7 +42,7 @@ internal object ReaderReadAloud {
                 if (surface.controls == null) {
                     factory(surface)?.let { controls ->
                         surface.controls = controls
-                        view.readAloudSlot.children.setAll(controls.toolbar)
+                        view.showReadAloud(controls.toolbar)
                         view.bannerSlot.children.setAll(controls.notice)
                         view.activity.bind(controls.activity)
                         view.onDispose += {

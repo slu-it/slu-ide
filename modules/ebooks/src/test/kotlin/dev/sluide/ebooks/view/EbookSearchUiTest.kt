@@ -115,7 +115,12 @@ class EbookSearchUiTest {
             "(CSS.highlights.get('mark-search') ? Array.from(CSS.highlights.get('mark-search')).map(String).join('|') : null)",
         )
 
-    private fun toggleOf(v: EpubFileView) = fx { v.searchSlot.children.single() as ToggleButton }
+    private fun toggleOf(v: EpubFileView) =
+        fx {
+            v.bar.node.trailing
+                .last()
+                .lookup(".toggle-button") as ToggleButton
+        }
 
     private fun search(
         panel: SearchPanel,
@@ -214,7 +219,10 @@ class EbookSearchUiTest {
     }
 
     private class ReadingControls : ReaderControls {
-        override val toolbar: Node = javafx.scene.control.Label("toolbar")
+        override val toolbar: Node =
+            javafx.scene.control
+                .Label("toolbar")
+                .apply { styleClass += "fake-read-aloud" }
         override val notice: Node = javafx.scene.control.Label("notice")
         override val activity: ObservableValue<ViewActivity> = SimpleObjectProperty(ViewActivity.RUNNING)
         override var reading = true
@@ -235,7 +243,7 @@ class EbookSearchUiTest {
     fun `a hit activated while Read Aloud follows stops the following, offers Back to reading and stays at the hit`() {
         var surface: ReadAloudSurface? = null
         val (v, panel) = open { s -> ReadingControls().also { surface = s } }
-        await { v.readAloudSlot.children.isNotEmpty() }
+        await { v.bar.node.lookup(".fake-read-aloud") != null }
         val reading = surface as BookReadingSurface
         fx {
             reading.lock(true)

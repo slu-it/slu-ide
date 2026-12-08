@@ -7,6 +7,11 @@
 `.epub` files (EPUB 2 and 3, no DRM) open in a reader tab: the whole book as one scrolling page, a Contents panel on
 the left and a toolbar above. Nothing is fetched from the network.
 
+The toolbar is feature groups (ADR 0207), wrapping as a whole with a divider between them: on the left Contents,
+Previous and Next (large books only), Read Aloud; on the right the progress, Book Style, the zoom and Search. The
+progress has one width (a longer text gets an ellipsis and a tooltip with the whole text). The zoom group
+shows the "100% ▾" menu instead of its buttons when the toolbar is too narrow for one row.
+
 ## Opening
 - Opening a book returns at once; the file is read and the page built in the background, "Loading…" shows meanwhile.
   Closing the tab ignores a result that arrives late.

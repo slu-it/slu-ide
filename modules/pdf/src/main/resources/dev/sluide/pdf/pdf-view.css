@@ -21,7 +21,6 @@
 }
 
 /* UI parts use the system font, not the editor's monospace font. */
-.pdf-toolbar,
 .pdf-notice,
 .pdf-page-failure {
     -fx-font-family: "System";

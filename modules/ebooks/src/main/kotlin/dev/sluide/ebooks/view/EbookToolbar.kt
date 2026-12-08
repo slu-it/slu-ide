@@ -1,34 +1,41 @@
 package dev.sluide.ebooks.view
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
-import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.Tooltip
-import javafx.scene.layout.HBox
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignB
 import org.kordamp.ikonli.materialdesign2.MaterialDesignC
 import org.kordamp.ikonli.materialdesign2.MaterialDesignF
 
+/** The widest progress text the label makes room for ("Chapter title · 100 %"); a longer one gets an ellipsis. */
+private const val WIDEST_PROGRESS = "A chapter title of this length · 100 %"
+
 /**
- * The toolbar above the book (ADR 0165, ADR 0135). Leading: Contents, Previous and Next (large books only), the Read
- * Aloud slot. Trailing: progress, Book Style, document zoom, the Search slot. No control is focus-traversable.
+ * The toolbar above the book as feature groups (ADR 0165, ADR 0207). Leading: Contents; Previous and Next (large
+ * books only, a group that takes no room otherwise); Read Aloud ([showReadAloud]). Trailing: progress, Book Style, the
+ * document zoom (a menu while the toolbar is narrow), Search ([addSearchToggle]). No control is focus-traversable.
  */
 internal class EbookToolbar(
     zoom: Node,
+    compactZoom: Node,
 ) {
     val contents = toggle(MaterialDesignF.FORMAT_LIST_BULLETED, "Contents").apply { isSelected = true }
     val previous = button(MaterialDesignC.CHEVRON_LEFT, "Previous Chapter")
     val next = button(MaterialDesignC.CHEVRON_RIGHT, "Next Chapter")
-    val readAloudSlot = slot()
-    val progress = Label().apply { styleClass += "ebook-progress" }
+    val progress =
+        Label().apply {
+            styleClass += "ebook-progress"
+            fixWidthTo(WIDEST_PROGRESS)
+        }
     val bookStyle = toggle(MaterialDesignB.BOOK_OPEN_PAGE_VARIANT, "Book Style (the book's own formatting)")
-    val searchSlot = slot()
     val node = WrappingToolbar()
+    private var readAloud: Node? = null
 
     init {
         node.styleClass += "ebook-toolbar"
@@ -36,8 +43,25 @@ internal class EbookToolbar(
         previous.isManaged = false
         next.isVisible = false
         next.isManaged = false
-        node.leading.setAll(contents, previous, next, readAloudSlot)
-        node.trailing.setAll(progress, bookStyle, zoom, searchSlot)
+        node.leading.setAll(ToolbarGroup(listOf(contents)), ToolbarGroup(listOf(previous, next)))
+        node.trailing.setAll(
+            ToolbarGroup(listOf(progress)),
+            ToolbarGroup(listOf(bookStyle)),
+            ToolbarGroup(listOf(zoom), listOf(compactZoom), ToolbarGroup.Rank.ZOOM),
+        )
+    }
+
+    /** Puts Read Aloud's [controls] after the chapter buttons, in place of earlier ones. */
+    fun showReadAloud(controls: Node) {
+        readAloud?.let { node.leading.remove(it) }
+        val group = controls as? ToolbarGroup ?: ToolbarGroup(listOf(controls))
+        readAloud = group
+        node.leading.add(group)
+    }
+
+    /** Puts the search's [toggle] in a group of its own, last in the trailing groups. */
+    fun addSearchToggle(toggle: Node) {
+        node.trailing.add(ToolbarGroup(listOf(toggle)))
     }
 
     /** Shows Previous and Next for a large book, which is shown one chapter at a time. */
@@ -47,13 +71,6 @@ internal class EbookToolbar(
             button.isManaged = show
         }
     }
-
-    /** A slot for another feature's buttons; it centres them, as the toolbar row stretches it to the row's height. */
-    private fun slot() =
-        HBox().apply {
-            styleClass += "ebook-slot"
-            alignment = Pos.CENTER_LEFT
-        }
 
     private fun toggle(
         icon: Ikon,

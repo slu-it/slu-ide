@@ -1,20 +1,8 @@
 /* Ebook reader (EpubFileView): toolbar, notices, loading placeholder. Only looked-up colours. */
 .ebook-toolbar {
     -fx-padding: 2 6 2 6;
-    -fx-hgap: 2;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
-}
-
-/* Keep in sync with the zoom controls beside them (zoom-controls.css in editor-core) and preview-view.css. */
-.ebook-button {
-    -fx-padding: 2 10 2 10;
-    -fx-font-size: 0.9em;
-    -fx-background-radius: 0;
-}
-
-.ebook-button .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
 }
 
 .ebook-progress {
@@ -27,6 +15,16 @@
     -fx-padding: 2 6 2 8;
     -fx-alignment: center-left;
     -fx-background-color: derive(-fx-background, -6%);
+}
+
+/* The notice bar is not in a toolbar, so its close button has the toolbar buttons' look from here. */
+.ebook-notice-bar .button {
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 0;
+}
+
+.ebook-notice-bar .button .ikonli-font-icon {
+    -fx-icon-color: -fx-text-base-color;
 }
 
 .ebook-overlay {
@@ -52,7 +50,6 @@
 }
 
 /* UI parts use the system font, not the editor's monospace font; the page in the WebView has its own CSS. */
-.ebook-toolbar,
 .ebook-notice-bar,
 .ebook-overlay,
 .ebook-back-to-reading,
