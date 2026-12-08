@@ -1,9 +1,7 @@
-package dev.sluide.games
+package dev.sluide.games.minigolf
 
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.minigolf.MiniGolfModel
-import dev.sluide.games.minigolf.MiniGolfPreferences
 import dev.sluide.games.minigolf.ui.MiniGolfTab
 import dev.sluide.games.minigolf.ui.MiniGolfView
 import dev.sluide.games.minigolf.ui.miniGolfLogo

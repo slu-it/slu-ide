@@ -1,6 +1,6 @@
 # Mini Golf
 
-**Modules:** `modules/games` (window bean `MiniGolf` in `dev.sluide.games`; package `dev.sluide.games.minigolf`: the pure engine in `MiniGolfGame`, `BallPhysics`, `Hole`, `Obstacles`, `Course*`, the FX-free `MiniGolfModel`, `KeyAction`, `MiniGolfPreferences`, painters and the tab, view and canvas in `ui`; `RealtimeSession` in `dev.sluide.games.common`, `RealtimeLoop`, `FieldLayout` and `PauseOverlay` in `dev.sluide.games.common.ui`); menu in `ide` (`ToolsMenu`, `WindowTools`);
+**Modules:** `modules/games/game-minigolf` (window bean `MiniGolf` in `dev.sluide.games.minigolf`; package `dev.sluide.games.minigolf`: the pure engine in `MiniGolfGame`, `BallPhysics`, `Hole`, `Obstacles`, `Course*`, the FX-free `MiniGolfModel`, `KeyAction`, `MiniGolfPreferences`, painters and the tab, view and canvas in `ui`; `RealtimeSession` in `dev.sluide.games.common` (`modules/games/game-core`), `RealtimeLoop`, `FieldLayout` and `PauseOverlay` in `dev.sluide.games.common.ui`); menu in `ide` (`ToolsMenu`, `WindowTools`);
 decisions in [ADR 0152](../adr/0152-mini-golf.md)
 
 A solo mini golf course of 18 holes for the minutes of a build, seen from above. It is a tab of the editor area with a
