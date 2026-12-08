@@ -1,7 +1,10 @@
 package dev.sluide.games.sudoku.ui
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.ui.GameZoomControls
+import dev.sluide.games.common.ui.WIDEST_TIME
+import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.sudoku.Level
 import dev.sluide.games.sudoku.SudokuSize
 import javafx.scene.control.Button
@@ -32,8 +35,8 @@ internal class SudokuToolbar(
     actions: ToolbarActions,
     zoomControls: GameZoomControls,
 ) {
-    val sizeMenu = MenuButton()
-    val levelMenu = MenuButton()
+    val sizeMenu = MenuButton().apply { id = "sdk-size" }
+    val levelMenu = MenuButton().apply { id = "sdk-level" }
     val newGameButton = button("mdi2r-refresh", "New Game (F2)", actions.newGame)
     val restartButton = button("mdi2r-restore", "Restart Puzzle", actions.restart)
     val undoButton = button("mdi2u-undo", "Undo (U)", actions.undo)
@@ -42,7 +45,12 @@ internal class SudokuToolbar(
     val fillNotesButton = button("mdi2p-pencil-plus-outline", "Fill Notes", actions.fillNotes)
     val hintButton = button("mdi2l-lightbulb-on-outline", "Hint (H)", actions.hint)
     val pauseButton = toggle("mdi2p-pause", "Pause (P)", actions.pause)
-    val timer = Label().apply { graphic = icon("mdi2t-timer-outline") }
+    val timer =
+        Label().apply {
+            graphic = icon("mdi2t-timer-outline")
+            id = "sdk-timer"
+            fixedWidth(WIDEST_TIME)
+        }
 
     private val sizeGroup = ToggleGroup()
     val sizeItems =
@@ -63,7 +71,6 @@ internal class SudokuToolbar(
 
     val node: WrappingToolbar =
         WrappingToolbar().apply {
-            hgap = 6.0
             sizeMenu.apply {
                 isFocusTraversable = false
                 items.setAll(sizeItems.values)
@@ -73,18 +80,13 @@ internal class SudokuToolbar(
                 items.setAll(levelItems.values)
             }
             leading.setAll(
-                sizeMenu,
-                levelMenu,
-                newGameButton,
-                restartButton,
-                undoButton,
-                redoButton,
-                notesButton,
-                fillNotesButton,
-                hintButton,
-                pauseButton,
+                ToolbarGroup(listOf(sizeMenu, levelMenu)),
+                ToolbarGroup(listOf(newGameButton, restartButton)),
+                ToolbarGroup(listOf(undoButton, redoButton)),
+                ToolbarGroup(listOf(notesButton, fillNotesButton)),
+                ToolbarGroup(listOf(hintButton, pauseButton)),
             )
-            trailing.setAll(timer, zoomControls.node)
+            trailing.setAll(ToolbarGroup(listOf(timer)), zoomControls.node)
             styleClass += "sdk-toolbar"
         }
 

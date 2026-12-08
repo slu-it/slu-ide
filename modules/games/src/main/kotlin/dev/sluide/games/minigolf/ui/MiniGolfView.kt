@@ -1,6 +1,7 @@
 package dev.sluide.games.minigolf.ui
 
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.SessionState
@@ -138,8 +139,7 @@ internal class MiniGolfView(
             }
         }
         return WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(newGameButton, pauseButton)
+            leading.setAll(ToolbarGroup(listOf(newGameButton, pauseButton)))
             trailing.setAll(zoomControls.node)
             styleClass += "mg-toolbar"
         }

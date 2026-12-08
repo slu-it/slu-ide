@@ -23,7 +23,7 @@ on-screen keyboard and a status line. It is endless: a new word follows every ro
   until all of the language's answers have been used.
 
 ## Languages
-The toolbar menu offers **English** and **Deutsch**. Choosing the other language starts a new word at once; choosing
+The toolbar groups are [Language], [Next Word] and zoom. The menu offers **English** and **Deutsch**. Choosing the other language starts a new word at once; choosing
 the current one does nothing. In German, Ä, Ö and Ü are letters of their own, and ß is written SS. The on-screen
 keyboard is QWERTZ with Ü, Ö, Ä for German, which also serves keyboards without umlauts.
 

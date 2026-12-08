@@ -49,7 +49,7 @@ fall at a time. Catching one with the paddle gives 50 points.
 The times only run while the game is playing. Losing the last ball or clearing a level ends all effects and removes the falling capsules.
 
 ## Difficulty
-The toolbar's menu button shows the difficulty:
+The toolbar groups are [New Game, Difficulty, Pause] and zoom; the menu button shows the difficulty:
 
 | Difficulty | Ball speed | Paddle | Lives | Capsule chance |
 |---|---|---|---|---|

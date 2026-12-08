@@ -87,15 +87,15 @@ below) and is remembered.
   4:12 is lost.", the verb as button and Cancel, which is the default. Closing the dialog counts as Cancel.
 
 ## Timer and pause
-The timer in the toolbar shows m:ss (h:mm:ss from an hour), hint penalties included. It starts when the puzzle
+The timer in the toolbar shows m:ss (h:mm:ss from an hour), hint penalties included, at a fixed width. It starts when the puzzle
 appears, not while it is made. It pauses by itself while the tab is hidden or the window is iconified. P or the Pause
 button pauses by hand (the button then shows Resume) and covers the board with the "Paused" overlay, which hides the
 digits; clicking the overlay resumes. While paused or solved, input and the buttons that change the puzzle are off.
 
 ## Layout and look
-- The toolbar (a wrapping toolbar): Size, Level, New Game ("New Game (F2)"), Restart ("Restart Puzzle"), Undo
-  ("Undo (U)"), Redo ("Redo (Shift+U)"), Notes ("Notes (N)"), Fill Notes, Hint ("Hint (H)"), Pause ("Pause (P)") and
-  the timer at the end. The tab's tooltip is "Fill every row, column and box with each digit once".
+- The toolbar (a wrapping toolbar of groups): [Size, Level], [New Game ("New Game (F2)"), Restart ("Restart Puzzle")],
+  [Undo ("Undo (U)"), Redo ("Redo (Shift+U)")], [Notes ("Notes (N)"), Fill Notes], [Hint ("Hint (H)"), Pause
+  ("Pause (P)")] and at the end the timer and the zoom group. The tab's tooltip is "Fill every row, column and box with each digit once".
 - The board is square and fills the tab; a cell is between 28 and 64 pixels (below that the tab scrolls). Lines between
   boxes are thick.
 - The **number pad** sits beside the board, or below it when that gives larger cells (a tab that is taller than wide).

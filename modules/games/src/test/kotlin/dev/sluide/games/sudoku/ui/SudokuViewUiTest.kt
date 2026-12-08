@@ -5,6 +5,11 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.firePress
 import dev.sluide.games.common.ui.keyPress
+import dev.sluide.games.common.ui.labelIn
+import dev.sluide.games.common.ui.renderedText
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
+import dev.sluide.games.common.ui.widthsWith
 import dev.sluide.games.sudoku.Cell
 import dev.sluide.games.sudoku.Generator
 import dev.sluide.games.sudoku.Grid
@@ -32,6 +37,7 @@ import javafx.util.Duration
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.kordamp.ikonli.javafx.FontIcon
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -105,6 +111,34 @@ class SudokuViewUiTest {
         )
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `the timer text does not change the toolbar's width`() {
+        val widths =
+            fx {
+                val toolbar = toolbarIn(view.node, "sdk-toolbar")
+                widthsWith(toolbar, labelIn(view.node, "sdk-timer"), listOf("0:00", "9:59", "1:23:45"))
+            }
+        assertEquals(1, widths.distinct().size, "$widths")
+    }
+
+    @Test
+    fun `the timer is not cut at its widest value`() {
+        assertEquals("23:59:59", fx { renderedText(labelIn(view.node, "sdk-timer"), "23:59:59") })
+    }
+
+    @Test
+    fun `the timer has its icon`() {
+        assertEquals("mdi2t-timer-outline", fx { (labelIn(view.node, "sdk-timer").graphic as FontIcon).iconLiteral })
+    }
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "#sdk-size, #sdk-level | New Game, Restart Puzzle | Undo, Redo | Notes, Fill Notes | Hint, Pause || #sdk-timer | zoom",
+            fx { toolbarShape(toolbarIn(view.node, "sdk-toolbar")) },
+        )
+    }
 
     private fun press(
         robot: FxRobot,

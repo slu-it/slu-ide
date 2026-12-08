@@ -1,6 +1,9 @@
 package dev.sluide.games.pipepuzzle.ui
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.games.common.ui.WIDEST_TIME
+import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.pipepuzzle.BoardSize
 import dev.sluide.games.pipepuzzle.Look
 import dev.sluide.games.pipepuzzle.Mode
@@ -36,9 +39,9 @@ internal class PipePuzzleToolbar(
     actions: ToolbarActions,
     zoom: Node,
 ) {
-    val modeMenu = MenuButton()
-    val sizeMenu = MenuButton()
-    val lookMenu = MenuButton()
+    val modeMenu = MenuButton().apply { id = "pp-mode" }
+    val sizeMenu = MenuButton().apply { id = "pp-size" }
+    val lookMenu = MenuButton().apply { id = "pp-look" }
     val newGameButton = button("mdi2r-refresh", "New Game (F2)", actions.newGame)
     val restartButton = button("mdi2r-restore", "Restart Puzzle (R)", actions.restart)
     val hintButton = button("mdi2l-lightbulb-on-outline", "Hint (H)", actions.hint)
@@ -48,7 +51,12 @@ internal class PipePuzzleToolbar(
             tooltip = Tooltip("Pause (P)")
             setOnAction { actions.pause() }
         }
-    val timer = Label().apply { graphic = icon("mdi2t-timer-outline") }
+    val timer =
+        Label().apply {
+            graphic = icon("mdi2t-timer-outline")
+            id = "pp-timer"
+            fixedWidth(WIDEST_TIME)
+        }
 
     val modeItems = radioItems(Mode.entries, Mode::label, actions.chooseMode)
     val sizeItems = radioItems(BoardSize.entries, BoardSize::label, actions.chooseSize)
@@ -56,13 +64,15 @@ internal class PipePuzzleToolbar(
 
     val node: WrappingToolbar =
         WrappingToolbar().apply {
-            hgap = 6.0
             for ((menu, items) in listOf(modeMenu to modeItems, sizeMenu to sizeItems, lookMenu to lookItems)) {
                 menu.isFocusTraversable = false
                 menu.items.setAll(items.values)
             }
-            leading.setAll(modeMenu, sizeMenu, lookMenu, newGameButton, restartButton, hintButton, pauseButton)
-            trailing.setAll(timer, zoom)
+            leading.setAll(
+                ToolbarGroup(listOf(modeMenu, sizeMenu, lookMenu)),
+                ToolbarGroup(listOf(newGameButton, restartButton, hintButton, pauseButton)),
+            )
+            trailing.setAll(ToolbarGroup(listOf(timer)), zoom)
             styleClass += "pp-toolbar"
         }
 

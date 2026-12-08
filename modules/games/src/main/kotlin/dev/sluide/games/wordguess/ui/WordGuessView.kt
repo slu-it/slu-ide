@@ -1,6 +1,7 @@
 package dev.sluide.games.wordguess.ui
 
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
@@ -47,7 +48,7 @@ internal class WordGuessView(
             onEnter = ::submit,
             onBackspace = { model.backspace().also { grid.requestFocus() } },
         )
-    val languageMenu = MenuButton()
+    val languageMenu = MenuButton().apply { id = "wg-language" }
     val nextWordButton = Button()
     private val languageGroup = ToggleGroup()
     private val languageItems =
@@ -136,8 +137,7 @@ internal class WordGuessView(
             }
         }
         return WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(languageMenu, nextWordButton)
+            leading.setAll(ToolbarGroup(listOf(languageMenu)), ToolbarGroup(listOf(nextWordButton)))
             trailing.setAll(zoomControls.node)
             styleClass += "wg-toolbar"
         }

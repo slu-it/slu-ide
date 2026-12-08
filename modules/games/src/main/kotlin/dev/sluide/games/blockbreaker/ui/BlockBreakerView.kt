@@ -1,6 +1,7 @@
 package dev.sluide.games.blockbreaker.ui
 
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.blockbreaker.BlockBreakerModel
 import dev.sluide.games.blockbreaker.Difficulty
@@ -45,7 +46,7 @@ internal class BlockBreakerView(
 ) {
     val canvas = FieldCanvas(model)
     val newGameButton = Button("New Game")
-    val difficultyMenu = MenuButton()
+    val difficultyMenu = MenuButton().apply { id = "bb-difficulty" }
     val pauseButton = Button()
     val status = Label().apply { styleClass += "bb-status" }
 
@@ -154,8 +155,7 @@ internal class BlockBreakerView(
             }
         }
         return WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(newGameButton, difficultyMenu, pauseButton)
+            leading.setAll(ToolbarGroup(listOf(newGameButton, difficultyMenu, pauseButton)))
             trailing.setAll(zoomControls.node)
             styleClass += "bb-toolbar"
         }

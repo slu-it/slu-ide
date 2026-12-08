@@ -75,7 +75,7 @@ Three toolbar menus, each showing the current choice:
   Closing the dialog counts as Cancel. R asks the restart question and F2 the abandon question.
 
 ## Timer and pause
-The timer in the toolbar shows m:ss, hint penalties included. It starts with the first turn and pauses by itself while
+The timer in the toolbar shows m:ss, hint penalties included, at a fixed width. It starts with the first turn and pauses by itself while
 the tab is hidden or the window is iconified; hiding also ends a running animation at once. P or the Pause button pauses
 by hand (the button then shows Resume) and covers the board with the "Paused" overlay; clicking the overlay resumes.
 While paused or generating, Restart and Hint are off, and so is Hint once solved; Restart stays available after a win,
@@ -83,8 +83,8 @@ to replay the puzzle for a better time. While paused, solved or generating, clic
 paused does nothing and asks nothing.
 
 ## Layout
-- The toolbar (a wrapping toolbar): Mode, Size, Look, New Game ("New Game (F2)"), Restart ("Restart Puzzle (R)"), Hint
-  ("Hint (H)"), Pause ("Pause (P)"), and at the end the timer and the zoom group. The tab's tooltip is "Turn the tiles
+- The toolbar (a wrapping toolbar of groups): [Mode, Size, Look], [New Game ("New Game (F2)"), Restart ("Restart
+  Puzzle (R)"), Hint ("Hint (H)"), Pause ("Pause (P)")], and at the end the timer and the zoom group. The tab's tooltip is "Turn the tiles
   to connect the flow".
 - The board is centred in the tab; a tile is between 28 and 72 pixels at Fit.
 

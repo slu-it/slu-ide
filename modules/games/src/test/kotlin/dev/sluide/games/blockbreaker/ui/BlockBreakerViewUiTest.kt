@@ -13,6 +13,8 @@ import dev.sluide.games.common.SessionState
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.FieldLayout
 import dev.sluide.games.common.ui.firePress
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.event.Event
 import javafx.scene.Cursor
@@ -95,6 +97,14 @@ class BlockBreakerViewUiTest {
     }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "New Game, #bb-difficulty, Pause or resume || zoom",
+            fx { toolbarShape(toolbarIn(view.node, "bb-toolbar")) },
+        )
+    }
 
     private fun press(
         robot: FxRobot,

@@ -4,6 +4,8 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.firePress
 import dev.sluide.games.common.ui.keyPress
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
 import dev.sluide.games.wordguess.KeyboardKey
 import dev.sluide.games.wordguess.Language
 import dev.sluide.games.wordguess.WordGuessModel
@@ -73,6 +75,14 @@ class WordGuessViewUiTest {
     }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "#wg-language | Next Word || zoom",
+            fx { toolbarShape(toolbarIn(view.node, "wg-toolbar")) },
+        )
+    }
 
     private fun typeKeys(
         robot: FxRobot,

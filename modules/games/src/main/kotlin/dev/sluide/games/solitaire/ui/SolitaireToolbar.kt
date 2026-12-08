@@ -1,6 +1,12 @@
 package dev.sluide.games.solitaire.ui
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.games.common.ui.WIDEST_MOVES
+import dev.sluide.games.common.ui.WIDEST_SCORE
+import dev.sluide.games.common.ui.WIDEST_TIME
+import dev.sluide.games.common.ui.cutAtWidth
+import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.solitaire.Mode
 import dev.sluide.games.solitaire.Variant
 import javafx.scene.Node
@@ -46,9 +52,22 @@ internal class SolitaireToolbar(
             tooltip = Tooltip("Pause (P)")
             setOnAction { actions.pause() }
         }
-    val score = Label()
-    val moves = Label()
-    val timer = Label().apply { graphic = icon("mdi2t-timer-outline") }
+    val score =
+        Label().apply {
+            id = "sol-score"
+            cutAtWidth(WIDEST_SCORE)
+        }
+    val moves =
+        Label().apply {
+            id = "sol-moves"
+            cutAtWidth(WIDEST_MOVES)
+        }
+    val timer =
+        Label().apply {
+            id = "sol-timer"
+            graphic = icon("mdi2t-timer-outline")
+            fixedWidth(WIDEST_TIME)
+        }
 
     val gameItems = Variant.entries.associateWith { choice(it.label) { actions.chooseVariant(it) } }
     val drawItems = modeItems(actions, Mode.KLONDIKE_DRAW_1 to "Draw 1", Mode.KLONDIKE_DRAW_3 to "Draw 3")
@@ -57,23 +76,16 @@ internal class SolitaireToolbar(
 
     val node: WrappingToolbar =
         WrappingToolbar().apply {
-            hgap = 6.0
             gameMenu.setup(gameItems.values, "Game")
             drawMenu.setup(drawItems.values, "Draw")
             suitsMenu.setup(suitsItems.values, "Suits")
             leading.setAll(
-                gameMenu,
-                drawMenu,
-                suitsMenu,
-                newGameButton,
-                restartButton,
-                dealNumberButton,
-                undoButton,
-                redoButton,
-                hintButton,
-                pauseButton,
+                ToolbarGroup(listOf(gameMenu, drawMenu, suitsMenu)),
+                ToolbarGroup(listOf(newGameButton, restartButton, dealNumberButton)),
+                ToolbarGroup(listOf(undoButton, redoButton)),
+                ToolbarGroup(listOf(hintButton, pauseButton)),
             )
-            trailing.setAll(score, moves, timer, zoom)
+            trailing.setAll(ToolbarGroup(listOf(score, moves, timer)), zoom)
             styleClass += "sol-toolbar"
         }
 

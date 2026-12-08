@@ -29,7 +29,7 @@ It is a tab of the editor area with a toolbar, the field and a status line.
   (up to 32 px more) and shoots more often (up to 50 % more).
 
 ## Difficulty
-The toolbar's menu button shows the level: Easy (4 lives, fleet ×0.8, fire ×0.6), Normal (3 lives) and Hard (3 lives,
+The toolbar groups are [New Game, Level, Pause] and zoom; the menu button shows the level: Easy (4 lives, fleet ×0.8, fire ×0.6), Normal (3 lives) and Hard (3 lives,
 fleet ×1.25, fire ×1.5, 4 enemy shots). Choosing another level starts a new game. When a game with a score is under
 way, New Game and a change of level ask "Abandon this game?" (Cancel is the default); the best score is kept.
 

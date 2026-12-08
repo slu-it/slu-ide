@@ -13,10 +13,6 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.pp-toolbar .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
-}
-
 .pp-status-bar {
     -fx-padding: 2 8 2 8;
 }

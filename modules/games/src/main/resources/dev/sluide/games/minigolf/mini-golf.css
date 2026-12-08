@@ -13,10 +13,6 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.mg-toolbar .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
-}
-
 /* Keep in sync with MiniGolfPalette.SURROUND. */
 .mg-board {
     -fx-background-color: #14191f;

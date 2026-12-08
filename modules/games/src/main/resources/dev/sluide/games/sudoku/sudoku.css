@@ -15,10 +15,6 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.sdk-toolbar .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
-}
-
 .sdk-pad .ikonli-font-icon {
     -fx-icon-color: -fx-text-base-color;
 }

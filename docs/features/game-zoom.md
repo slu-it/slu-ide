@@ -8,7 +8,8 @@ Every game of the Games menu can be shown smaller or larger than the size it pic
 the zoom is a percentage of it.
 
 ## Controls
-At the far right of the game's toolbar, after the game's own controls:
+At the far right of the game's toolbar, after the game's own controls, as its last `ToolbarGroup` (ADR 0207). It has
+no compact form: its level menu already is the compact zoom control.
 
 | Control | Action |
 |---|---|

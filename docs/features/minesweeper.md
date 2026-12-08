@@ -15,6 +15,9 @@ A game to pass the time while a build runs. It is a tab of the editor area with 
 The size control in the toolbar is a menu button labelled with the current size ("Beginner", "Custom 20×12/40").
 Choosing any size, also the current one, starts a new game without asking.
 
+Toolbar groups: [Size], [New Game, Pause], at the right [mines counter, timer] and zoom. The counter and the timer have
+a fixed width (the counter fits "-8888", the timer 5 digits of seconds), so the groups do not move while they change.
+
 | Size | Width × height | Mines |
 |---|---|---|
 | Beginner | 9 × 9 | 10 |

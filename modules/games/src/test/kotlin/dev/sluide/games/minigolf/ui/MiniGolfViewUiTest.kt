@@ -4,6 +4,8 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.SessionState
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.firePress
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
 import dev.sluide.games.minigolf.MiniGolfGame
 import dev.sluide.games.minigolf.MiniGolfModel
 import dev.sluide.games.minigolf.MiniGolfPreferences
@@ -98,6 +100,14 @@ class MiniGolfViewUiTest {
     }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "New Game, Pause or resume || zoom",
+            fx { toolbarShape(toolbarIn(view.node, "mg-toolbar")) },
+        )
+    }
 
     private fun key(
         robot: FxRobot,

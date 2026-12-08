@@ -13,10 +13,6 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.og-toolbar .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
-}
-
 /* Keep in sync with Palette.BACKGROUND in FieldPainter.kt. */
 .og-board {
     -fx-background-color: #070a14;

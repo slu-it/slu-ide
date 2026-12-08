@@ -3,6 +3,11 @@ package dev.sluide.games.pipepuzzle.ui
 import dev.sluide.games.common.GameClock
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
+import dev.sluide.games.common.ui.labelIn
+import dev.sluide.games.common.ui.renderedText
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
+import dev.sluide.games.common.ui.widthsWith
 import dev.sluide.games.pipepuzzle.BoardSize
 import dev.sluide.games.pipepuzzle.Generator
 import dev.sluide.games.pipepuzzle.Look
@@ -26,6 +31,7 @@ import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.kordamp.ikonli.javafx.FontIcon
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -90,6 +96,34 @@ class PipePuzzleViewUiTest {
     }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `the timer text does not change the toolbar's width`() {
+        val widths =
+            fx {
+                val toolbar = toolbarIn(view.node, "pp-toolbar")
+                widthsWith(toolbar, labelIn(view.node, "pp-timer"), listOf("0:00", "9:59", "1:23:45"))
+            }
+        assertEquals(1, widths.distinct().size, "$widths")
+    }
+
+    @Test
+    fun `the timer is not cut at its widest value`() {
+        assertEquals("23:59:59", fx { renderedText(labelIn(view.node, "pp-timer"), "23:59:59") })
+    }
+
+    @Test
+    fun `the timer has its icon`() {
+        assertEquals("mdi2t-timer-outline", fx { (labelIn(view.node, "pp-timer").graphic as FontIcon).iconLiteral })
+    }
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "#pp-mode, #pp-size, #pp-look | New Game, Restart Puzzle, Hint, Pause || #pp-timer | zoom",
+            fx { toolbarShape(toolbarIn(view.node, "pp-toolbar")) },
+        )
+    }
 
     private fun tiles(): List<Openings> =
         fx {

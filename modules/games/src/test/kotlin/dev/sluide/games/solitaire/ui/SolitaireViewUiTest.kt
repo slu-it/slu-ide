@@ -5,6 +5,11 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.fireMouse
 import dev.sluide.games.common.ui.firePress
+import dev.sluide.games.common.ui.labelIn
+import dev.sluide.games.common.ui.renderedText
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
+import dev.sluide.games.common.ui.widthsWith
 import dev.sluide.games.solitaire.Cancellable
 import dev.sluide.games.solitaire.Deals
 import dev.sluide.games.solitaire.KeyAction
@@ -37,6 +42,7 @@ import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.kordamp.ikonli.javafx.FontIcon
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -120,6 +126,83 @@ class SolitaireViewUiTest {
         }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `a longer score is cut, and its whole text is the tooltip while it has one`() {
+        val (cutBy, tip, emptyTip) =
+            fx {
+                val score = labelIn(view.node, "sol-score")
+                score.text = "Score: 1,234,567,890"
+                val shown = score.tooltip?.text
+                score.text = ""
+                Triple(score.minWidth, shown, score.tooltip)
+            }
+        assertEquals(0.0, cutBy)
+        assertEquals("Score: 1,234,567,890", tip)
+        assertEquals(null, emptyTip)
+    }
+
+    @Test
+    fun `the score text does not change the toolbar's width`() {
+        val widths =
+            fx {
+                val toolbar = toolbarIn(view.node, "sol-toolbar")
+                widthsWith(
+                    toolbar,
+                    labelIn(view.node, "sol-score"),
+                    listOf("Score: 0", "Score: 4,210", "Score: 1,234,567"),
+                )
+            }
+        assertEquals(1, widths.distinct().size, "$widths")
+    }
+
+    @Test
+    fun `the score is not cut at its widest value`() {
+        assertEquals("Score: 88,888", fx { renderedText(labelIn(view.node, "sol-score"), "Score: 88,888") })
+    }
+
+    @Test
+    fun `the moves text does not change the toolbar's width`() {
+        val widths =
+            fx {
+                val toolbar = toolbarIn(view.node, "sol-toolbar")
+                widthsWith(toolbar, labelIn(view.node, "sol-moves"), listOf("Moves: 0", "Moves: 987", "Moves: 123456"))
+            }
+        assertEquals(1, widths.distinct().size, "$widths")
+    }
+
+    @Test
+    fun `the moves is not cut at its widest value`() {
+        assertEquals("Moves: 8888", fx { renderedText(labelIn(view.node, "sol-moves"), "Moves: 8888") })
+    }
+
+    @Test
+    fun `the timer text does not change the toolbar's width`() {
+        val widths =
+            fx {
+                val toolbar = toolbarIn(view.node, "sol-toolbar")
+                widthsWith(toolbar, labelIn(view.node, "sol-timer"), listOf("0:00", "9:59", "1:23:45"))
+            }
+        assertEquals(1, widths.distinct().size, "$widths")
+    }
+
+    @Test
+    fun `the timer is not cut at its widest value`() {
+        assertEquals("23:59:59", fx { renderedText(labelIn(view.node, "sol-timer"), "23:59:59") })
+    }
+
+    @Test
+    fun `the timer has its icon`() {
+        assertEquals("mdi2t-timer-outline", fx { (labelIn(view.node, "sol-timer").graphic as FontIcon).iconLiteral })
+    }
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "Game, Draw, Suits | New Game, Restart Deal, Deal Number… | Undo, Redo | Hint, Pause || #sol-score, #sol-moves, #sol-timer | zoom",
+            fx { toolbarShape(toolbarIn(view.node, "sol-toolbar")) },
+        )
+    }
 
     private fun press(
         robot: FxRobot,
@@ -242,13 +325,17 @@ class SolitaireViewUiTest {
         null,
     )
 
+    /** The stock's centre in scene coordinates: an event is delivered relative to the table, wherever it sits. */
     private fun stockCentre(): Pair<Double, Double> =
         fx {
-            view.table
-                .layoutNow()
-                .slots
-                .getValue(stock)
-        }.let { it.x + it.w / 2 to it.y + it.h / 2 }
+            val slot =
+                view.table
+                    .layoutNow()
+                    .slots
+                    .getValue(stock)
+            val at = view.table.localToScene(slot.x + slot.w / 2, slot.y + slot.h / 2)
+            at.x to at.y
+        }
 
     @Test
     fun `a card drag delivered to another node stays with the table`(robot: FxRobot) {

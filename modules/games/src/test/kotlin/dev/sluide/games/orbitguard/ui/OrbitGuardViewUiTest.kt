@@ -5,6 +5,8 @@ import dev.sluide.games.common.PauseReason
 import dev.sluide.games.common.SessionState
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.firePress
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
 import dev.sluide.games.orbitguard.Difficulty
 import dev.sluide.games.orbitguard.OrbitGuardGame
 import dev.sluide.games.orbitguard.OrbitGuardModel
@@ -95,6 +97,14 @@ class OrbitGuardViewUiTest {
     }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "New Game, #og-difficulty, Pause or resume || zoom",
+            fx { toolbarShape(toolbarIn(view.node, "og-toolbar")) },
+        )
+    }
 
     /** Fires the key press at the board; true when the view consumed it (it never reached the tab's root). */
     private fun press(

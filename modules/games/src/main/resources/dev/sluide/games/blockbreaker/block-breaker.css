@@ -13,10 +13,6 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.bb-toolbar .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
-}
-
 /* Keep in sync with Palette.BACKGROUND in FieldPainter.kt. */
 .bb-board {
     -fx-background-color: #0a0d18;

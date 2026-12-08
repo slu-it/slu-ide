@@ -4,6 +4,8 @@ import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.firePress
 import dev.sluide.games.common.ui.keyPress
+import dev.sluide.games.common.ui.toolbarIn
+import dev.sluide.games.common.ui.toolbarShape
 import dev.sluide.games.doubles.BoardSize
 import dev.sluide.games.doubles.Cell
 import dev.sluide.games.doubles.Direction
@@ -88,6 +90,14 @@ class DoublesViewUiTest {
     }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx(block).get()
+
+    @Test
+    fun `the toolbar is one group per feature, the zoom group last`() {
+        assertEquals(
+            "#dbl-size | New Game, Undo || zoom",
+            fx { toolbarShape(toolbarIn(view.node, "dbl-toolbar")) },
+        )
+    }
 
     private fun press(
         robot: FxRobot,

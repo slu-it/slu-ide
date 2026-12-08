@@ -4,7 +4,7 @@
 decisions in [ADR 0152](../adr/0152-mini-golf.md)
 
 A solo mini golf course of 18 holes for the minutes of a build, seen from above. It is a tab of the editor area with a
-toolbar (New Game, Pause), the field and a status line.
+toolbar ([New Game, Pause] and zoom), the field and a status line.
 
 ## Opening
 - **Games → Mini Golf** opens the tab. There is one per window: choosing the item again selects the open tab.

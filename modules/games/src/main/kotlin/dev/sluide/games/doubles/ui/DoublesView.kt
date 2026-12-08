@@ -1,6 +1,7 @@
 package dev.sluide.games.doubles.ui
 
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
@@ -51,7 +52,7 @@ internal class DoublesView(
     zoomPreferences: GameZoomPreferences,
 ) {
     val board = BoardView()
-    val sizeMenu = MenuButton()
+    val sizeMenu = MenuButton().apply { id = "dbl-size" }
     val newGameButton = Button()
     val undoButton = Button()
     val scoreValue = Label().apply { styleClass += "dbl-score-value" }
@@ -172,8 +173,10 @@ internal class DoublesView(
             setOnAction { undo() }
         }
         return WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(sizeMenu, newGameButton, undoButton)
+            leading.setAll(
+                ToolbarGroup(listOf(sizeMenu)),
+                ToolbarGroup(listOf(newGameButton, undoButton)),
+            )
             trailing.setAll(zoomControls.node)
             styleClass += "dbl-toolbar"
         }

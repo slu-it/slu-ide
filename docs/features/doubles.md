@@ -66,8 +66,8 @@ sends; it is not checked in the sandbox.
 ## Look
 Own colours, not the original's beige and orange: a ramp from cool to warm. Small tiles are slate and teal, then blues
 and violets, then magenta to gold; from 4096 up: dark tiles with gold text. Light and dark variants
-follow the theme (`prefers-color-scheme`). The font shrinks with the number of digits. Toolbar buttons: New Game
-(tooltip "New Game (F2)") and Undo (tooltip "Undo (U)"). The tab's tooltip is "Slide and merge tiles to reach the
+follow the theme (`prefers-color-scheme`). The font shrinks with the number of digits. Toolbar groups: [Size], [New Game
+(tooltip "New Game (F2)"), Undo (tooltip "Undo (U)")], zoom. The tab's tooltip is "Slide and merge tiles to reach the
 goal".
 
 ## Scaling

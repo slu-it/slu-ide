@@ -1,6 +1,7 @@
 package dev.sluide.games.orbitguard.ui
 
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.SessionState
@@ -41,7 +42,7 @@ internal class OrbitGuardView(
 ) {
     val canvas = FieldCanvas(model)
     val newGameButton = Button("New Game")
-    val difficultyMenu = MenuButton()
+    val difficultyMenu = MenuButton().apply { id = "og-difficulty" }
     val pauseButton = Button()
     val status = Label().apply { styleClass += "og-status" }
 
@@ -126,8 +127,7 @@ internal class OrbitGuardView(
             }
         }
         return WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(newGameButton, difficultyMenu, pauseButton)
+            leading.setAll(ToolbarGroup(listOf(newGameButton, difficultyMenu, pauseButton)))
             trailing.setAll(zoomControls.node)
             styleClass += "og-toolbar"
         }

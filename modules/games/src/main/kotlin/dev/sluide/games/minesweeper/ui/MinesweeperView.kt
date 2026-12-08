@@ -1,12 +1,16 @@
 package dev.sluide.games.minesweeper.ui
 
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.GameZoomControls
 import dev.sluide.games.common.ui.PauseOverlay
 import dev.sluide.games.common.ui.TabVisibility
+import dev.sluide.games.common.ui.WIDEST_COUNTER
+import dev.sluide.games.common.ui.WIDEST_SECONDS
+import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.common.ui.focusBoardOnPress
 import dev.sluide.games.minesweeper.BoardSize
 import dev.sluide.games.minesweeper.MinesweeperModel
@@ -54,12 +58,22 @@ internal class MinesweeperView(
         GameZoomControls(ZoomRange.ABOVE_FIT, zoomPreferences.zoom(GAME_ID, ZoomRange.ABOVE_FIT)) {
             zoomPreferences.setZoom(GAME_ID, it)
         }
-    internal val sizeMenu = MenuButton()
+    internal val sizeMenu = MenuButton().apply { id = "ms-size" }
     private val pauseButton = ToggleButton()
     private val pauseIcon = icon("mdi2p-pause")
     private val pauseTip = Tooltip("Pause (P)")
-    private val counter = Label().apply { graphic = icon("mdi2b-bomb") }
-    private val timer = Label().apply { graphic = icon("mdi2t-timer-outline") }
+    private val counter =
+        Label().apply {
+            graphic = icon("mdi2b-bomb")
+            id = "ms-counter"
+            fixedWidth(WIDEST_COUNTER)
+        }
+    private val timer =
+        Label().apply {
+            graphic = icon("mdi2t-timer-outline")
+            id = "ms-timer"
+            fixedWidth(WIDEST_SECONDS)
+        }
     private val status = Label().apply { styleClass += "ms-status" }
     private val pauseOverlay =
         PauseOverlay {
@@ -139,9 +153,8 @@ internal class MinesweeperView(
         }
         counter.contentDisplay = ContentDisplay.LEFT
         return WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(sizeMenu, newGame, pauseButton)
-            trailing.setAll(counter, timer, zoomControls.node)
+            leading.setAll(ToolbarGroup(listOf(sizeMenu)), ToolbarGroup(listOf(newGame, pauseButton)))
+            trailing.setAll(ToolbarGroup(listOf(counter, timer)), zoomControls.node)
             styleClass += "ms-toolbar"
         }
     }

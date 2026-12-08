@@ -1,5 +1,6 @@
 package dev.sluide.games.common.ui
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.games.common.ZoomRange
 import javafx.beans.property.ReadOnlyDoubleProperty
 import javafx.beans.property.ReadOnlyDoubleWrapper
@@ -18,7 +19,6 @@ import javafx.scene.input.KeyCombination
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.ScrollEvent
 import javafx.scene.input.ZoomEvent
-import javafx.scene.layout.HBox
 import javafx.scene.text.Text
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.javafx.FontIcon
@@ -100,14 +100,8 @@ internal class GameZoomControls(
             setOnAction { fit() }
         }
 
-    val node: Node =
-        HBox(zoomOutButton, levelMenu, zoomInButton, fitButton).apply {
-            styleClass += "game-zoom"
-            alignment = Pos.CENTER_LEFT
-            stylesheets +=
-                checkNotNull(GameZoomControls::class.java.getResource("/dev/sluide/games/common/game-zoom.css"))
-                    .toExternalForm()
-        }
+    val node: ToolbarGroup =
+        ToolbarGroup(listOf(zoomOutButton, levelMenu, zoomInButton, fitButton)).apply { styleClass += "game-zoom" }
 
     init {
         show()

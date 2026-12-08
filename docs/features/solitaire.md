@@ -144,10 +144,11 @@ button then shows Resume) and covers the table with the "Paused" overlay, which 
 resumes. While paused or won, input and the buttons that change the game are off; New Game, Deal Number… and the menus stay on.
 
 ## Layout and look
-- The toolbar (a wrapping toolbar), in this order: Game, Draw or Suits, New Game ("New Game (F2)"), Restart ("Restart
-  Deal"), Deal Number… ("Deal Number…"), Undo ("Undo (U)"), Redo ("Redo (Shift+U)"), Hint ("Hint (H)"), Pause ("Pause
-  (P)"), and at the end the score ("Score: 320"), the moves ("Moves: 12"), the timer and the zoom group. The menus'
-  tooltips are "Game", "Draw" and "Suits". The tab's tooltip is "Move every card to the foundations".
+- The toolbar (a wrapping toolbar of groups), in this order: [Game, Draw, Suits], [New Game ("New Game (F2)"), Restart
+  ("Restart Deal"), Deal Number… ("Deal Number…")], [Undo ("Undo (U)"), Redo ("Redo (Shift+U)")], [Hint ("Hint (H)"),
+  Pause ("Pause (P)")], and at the end the score ("Score: 320"), the moves ("Moves: 12"), the timer and the zoom group. The
+  timer has a fixed width, so the groups do not move; a score or move count longer than the usual width is cut with an
+  ellipsis and shown whole as a tooltip. The menus' tooltips are "Game", "Draw" and "Suits". The tab's tooltip is "Move every card to the foundations".
 - The **table** is felt green in both themes, darker in the dark theme. Empty piles show a rounded outline. The status
   line below shows "Deal #48213 · High score: 4,210" (without the high score when there is none), or the hint and
   result texts.
