@@ -19,7 +19,8 @@ import kotlin.math.ceil
  * The width counts the control's font, insets, graphic and graphic-text gap (a graphic beside the text), for a
  * `MenuButton` or `SplitMenuButton` also the padding of its skin's label and its arrow button, plus 1 px for snapping,
  * and follows each of them as CSS or code changes it. Not measured: `-fx-label-padding`, a font that CSS gives a menu
- * button's inner label apart from the button, and a change of the render scale. Turns mnemonic parsing off, since an
+ * button's inner label apart from the button, a width that CSS sets on a menu button's arrow or arrow button, and a
+ * change of the render scale. Turns mnemonic parsing off, since an
  * underscore would be measured but not drawn; a menu button's items too, also those added later (not the items of a
  * submenu).
  */
