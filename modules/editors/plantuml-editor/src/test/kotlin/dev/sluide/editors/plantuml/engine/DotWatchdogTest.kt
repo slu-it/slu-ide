@@ -41,6 +41,9 @@ class DotWatchdogTest {
 
     private var fake: Path? = null
 
+    /** Created by the fake once it runs a layout, not a `-V`. */
+    private val layoutStarted: Path get() = temp.resolve("layout-started")
+
     private fun runsFake(process: ProcessHandle): Boolean {
         val command = process.info().command().getOrNull() ?: return false
         val dot = fake ?: return false
@@ -104,7 +107,10 @@ class DotWatchdogTest {
 
         val warmUpTimers = timers.held.size
         val hung = engine.render("@startuml\nclass A\nA --> B\n@enduml\n@startuml\nclass C\nC --> D\n@enduml\n")
-        awaitNotNull { fakes().firstOrNull() }
+        // Not any fake: PlantUML runs `dot -V` twice right before the layout, and a timer fired while one of those
+        // runs or just after it ended (on the macOS runner) finds no dot to kill, so the layout's dot hangs for good.
+        awaitNotNull { Files.exists(layoutStarted).takeIf { it } }
+        assertTrue(fakes().isNotEmpty(), "the layout's dot is not running")
         assertEquals(warmUpTimers + 1, timers.held.size)
         assertFalse(hung.isDone)
         timers.held.last().run()
@@ -120,8 +126,8 @@ class DotWatchdogTest {
     }
 
     /**
-     * A `dot` that prints a version for `-V`, and otherwise reads its input to the end and then sleeps with its output
-     * open, as a `dot` hung on the layout does; `null` without a C compiler.
+     * A `dot` that prints a version for `-V`, and otherwise creates [layoutStarted], reads its input to the end and then
+     * sleeps with its output open, as a `dot` hung on the layout does; `null` without a C compiler.
      */
     private fun compiledFake(): Path? {
         val source =
@@ -136,6 +142,7 @@ class DotWatchdogTest {
                         fprintf(stderr, "dot - graphviz version 2.42.4 (0)\n");
                         return 0;
                     }
+                    fclose(fopen("$layoutStarted", "w"));
                     while (getchar() != EOF) {}
                     for (;;) pause();
                 }

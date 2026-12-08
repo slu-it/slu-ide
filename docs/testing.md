@@ -277,6 +277,12 @@ CI once.
   macOS runner was still preparing a class diagram when the 2 s timer ran out. Hand the code a held-timer executor
   and fire the timer once the step is seen (`DotWatchdogTest`, `HeldTimers`). Reproduce with a `Thread.sleep`
   before the step.
+- **Seeing the wrong run of a stand-in:** code that starts the same executable several times (PlantUML runs `dot -V`
+  twice right before each layout `dot`) shows a short-lived run first. Here the gap to the next run is 3 ms; on the
+  macOS runner a test that waited for "a fake `dot` runs" caught a `-V` and fired the watchdog before the layout
+  started, so there was nothing to kill and the render hung. Let the stand-in mark the run the test means (a file it
+  creates in that branch) and wait for the mark. Reproduce by making the other runs slow (`usleep`) and acting once
+  the caught process ended (`onExit().join()`).
 - **Git encodings:** git converts commit messages to `i18n.commitEncoding` differently per OS (iconv). Tests read
   messages with `--encoding=UTF-8`, as the app does.
 - **File watching:** the macOS JDK polls (every 2 s, by path, mtime per entry): late events, no events for a folder
