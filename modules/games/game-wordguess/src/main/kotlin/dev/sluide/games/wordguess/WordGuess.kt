@@ -1,11 +1,11 @@
 package dev.sluide.games.wordguess
 
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.games.Game
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.wordguess.ui.WordGuessTab
 import dev.sluide.games.wordguess.ui.WordGuessView
 import dev.sluide.games.wordguess.ui.wordGuessLogo
-import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope

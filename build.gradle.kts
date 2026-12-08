@@ -20,11 +20,18 @@ plugins {
 // Targets name the source folders only. With `**/*.kt` plus a `build/` exclude, spotlessKotlin failed twice under
 // parallel execution with "Could not read path …/build/…" while other tasks wrote build/; naming the source folders
 // avoids that walk. A new top-level source folder (e.g. buildSrc/) must be added to the targets. Modules sit at two
-// depths, `modules/<name>` and the nested `modules/editors/<leaf>` (ADR 0203). The nested depth is named through
-// `modules/editors/*`, so no pattern ever enters the build/ folder of a depth-1 module (`modules/*/*/src` would).
+// depths, `modules/<name>` and the nested `modules/editors/<leaf>` (ADR 0203) and `modules/games/<leaf>` (ADR 0208).
+// The nested depth is named through `modules/editors/*` and `modules/games/*`, so no pattern ever enters the build/
+// folder of a depth-1 module (`modules/*/*/src` would).
 spotless {
     kotlin {
-        target("ide/src/**/*.kt", "modules/*/src/**/*.kt", "modules/editors/*/src/**/*.kt", "tools/*/src/**/*.kt")
+        target(
+            "ide/src/**/*.kt",
+            "modules/*/src/**/*.kt",
+            "modules/editors/*/src/**/*.kt",
+            "modules/games/*/src/**/*.kt",
+            "tools/*/src/**/*.kt",
+        )
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
@@ -33,6 +40,7 @@ spotless {
             "ide/*.gradle.kts",
             "modules/*/*.gradle.kts",
             "modules/editors/*/*.gradle.kts",
+            "modules/games/*/*.gradle.kts",
             "tools/*/*.gradle.kts",
         )
         ktlint(libs.versions.ktlint.get())

@@ -1,11 +1,11 @@
 package dev.sluide.games.minesweeper
 
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.games.Game
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.minesweeper.ui.MinesweeperTab
 import dev.sluide.games.minesweeper.ui.MinesweeperView
 import dev.sluide.games.minesweeper.ui.minesweeperLogo
-import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope

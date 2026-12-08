@@ -2,6 +2,7 @@ package dev.sluide.games.solitaire
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.games.Game
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.solitaire.solver.DealGenerator
 import dev.sluide.games.solitaire.solver.Solver
@@ -10,7 +11,6 @@ import dev.sluide.games.solitaire.ui.SolitaireView
 import dev.sluide.games.solitaire.ui.solitaireLogo
 import javafx.animation.PauseTransition
 import javafx.application.Platform
-import dev.sluide.games.Game
 import javafx.scene.Node
 import javafx.util.Duration
 import org.springframework.beans.factory.annotation.Autowired

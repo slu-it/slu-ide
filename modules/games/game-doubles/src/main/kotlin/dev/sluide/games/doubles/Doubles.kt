@@ -1,11 +1,11 @@
 package dev.sluide.games.doubles
 
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.games.Game
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.doubles.ui.DoublesTab
 import dev.sluide.games.doubles.ui.DoublesView
 import dev.sluide.games.doubles.ui.doublesLogo
-import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope

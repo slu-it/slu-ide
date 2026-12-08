@@ -2,12 +2,12 @@ package dev.sluide.games.sudoku
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.games.Game
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.sudoku.ui.SudokuTab
 import dev.sluide.games.sudoku.ui.SudokuView
 import dev.sluide.games.sudoku.ui.sudokuLogo
 import javafx.application.Platform
-import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope

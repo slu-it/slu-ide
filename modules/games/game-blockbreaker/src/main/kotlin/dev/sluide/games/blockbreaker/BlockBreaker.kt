@@ -1,11 +1,11 @@
 package dev.sluide.games.blockbreaker
 
 import dev.sluide.editors.area.EditorTab
+import dev.sluide.games.Game
 import dev.sluide.games.blockbreaker.ui.BlockBreakerTab
 import dev.sluide.games.blockbreaker.ui.BlockBreakerView
 import dev.sluide.games.blockbreaker.ui.blockBreakerLogo
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.Game
 import javafx.scene.Node
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
