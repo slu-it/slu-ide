@@ -75,7 +75,9 @@ class ReviewWindowFindUiTest {
                     dir.resolve("project"),
                     ReviewScope.Branch("HEAD"),
                     ide,
-                    Rectangle2D(0.0, 0.0, 800.0, 200.0),
+                    // Wide enough for the toolbar on one row (its pickers keep fixed widths, ADR 0207), so the diff
+                    // shows the same rows as the tests below expect.
+                    Rectangle2D(0.0, 0.0, 900.0, 200.0),
                     FakeSource(listOf(file("a.kt"))),
                     fonts,
                     ReviewPrefs(store),
