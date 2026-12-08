@@ -1,5 +1,7 @@
 package dev.sluide.editors.image
 
+import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
@@ -9,6 +11,7 @@ import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.event.Event
 import javafx.scene.Node
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Label
 import javafx.scene.control.TextField
@@ -203,6 +206,37 @@ class ImagePreviewUiTest {
         robot.interact { other.requestFocus() }
         robot.interact { view.focusText() }
         assertEquals(view.node, fx { container.scene.focusOwner })
+    }
+
+    @Test
+    fun `the toolbar is one group holding the full zoom controls, without a compact form`(robot: FxRobot) {
+        val view = fx { ImageFileViewer().open(png("photo.png", 400, 200)) as ImageFileView }
+        robot.interact { container.children.setAll(view.node) }
+
+        val leading = fx { (view.node.lookup(".preview-toolbar") as WrappingToolbar).leading.toList() }
+
+        assertEquals(1, leading.size)
+        assertTrue(leading[0] is ToolbarGroup)
+        assertEquals(
+            listOf<Node>(view.zoom.node),
+            fx {
+                (leading[0] as Parent)
+                    .childrenUnmodifiable
+                    .first {
+                        "toolbar-group-full" in it.styleClass
+                    }.let { (it as Parent).childrenUnmodifiable.toList() }
+            },
+        )
+        assertEquals(
+            emptyList(),
+            fx {
+                (leading[0] as Parent)
+                    .childrenUnmodifiable
+                    .first {
+                        "toolbar-group-compact" in it.styleClass
+                    }.let { (it as Parent).childrenUnmodifiable.toList() }
+            },
+        )
     }
 
     @Test

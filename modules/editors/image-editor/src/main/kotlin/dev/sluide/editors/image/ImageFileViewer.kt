@@ -3,6 +3,7 @@ package dev.sluide.editors.image
 import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.preview.PageZoom
 import dev.sluide.editors.preview.ZoomControls
@@ -87,7 +88,7 @@ internal class ImageFileView(
             top =
                 WrappingToolbar().apply {
                     styleClass += "preview-toolbar"
-                    leading.setAll(zoom.node)
+                    leading.setAll(ToolbarGroup(listOf(zoom.node)))
                 }
             bottom = status
             styleClass += "image-view"
