@@ -1,9 +1,11 @@
 package dev.sluide.editors.core
 
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.geometry.Insets
 import javafx.geometry.Orientation
 import javafx.scene.Node
 import javafx.scene.Scene
+import javafx.scene.control.Button
 import javafx.scene.control.Separator
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.ToggleGroup
@@ -11,6 +13,7 @@ import javafx.scene.layout.BorderPane
 import javafx.scene.layout.Region
 import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
+import javafx.scene.paint.Color
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -23,6 +26,7 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -197,5 +201,96 @@ class WrappingToolbarUiTest {
 
         show(robot, toolbar, 12.0 + total / 2)
         assertEquals(widths, toggles.map { it.width }, "not shrunk on a toolbar narrower than the group")
+    }
+
+    /** The toolbar's dividers that show. */
+    private fun dividers(toolbar: WrappingToolbar) =
+        toolbar.childrenUnmodifiable.filter { "toolbar-divider" in it.styleClass && it.isVisible }
+
+    @Test
+    fun `groups are the group gap apart with a divider centred in the gap, plain nodes keep the hgap`(robot: FxRobot) {
+        val first = ToolbarGroup(listOf(box(50.0)))
+        val second = ToolbarGroup(listOf(box(60.0)))
+        val plain = box(30.0)
+        val last = box(30.0)
+        val toolbar = toolbar(listOf(first, second, plain, last))
+
+        show(robot, toolbar, 400.0)
+
+        assertTrue("wrapping-toolbar" in toolbar.styleClass && "toolbar-group" in first.styleClass)
+        assertEquals(listOf(6.0, 72.0, 148.0, 178.0), listOf(first, second, plain, last).map { it.layoutX })
+        val shown = dividers(toolbar)
+        assertEquals(2, shown.size, "none between the plain nodes")
+        for ((divider, centre) in shown.zip(listOf(64.0, 140.0))) {
+            assertEquals(centre, divider.boundsInParent.centerX, 0.5, "in the middle of the gap, snapped to a pixel")
+        }
+        assertEquals(listOf(1.0, 12.0), listOf(shown[0].boundsInParent.width, shown[0].boundsInParent.height))
+        assertEquals(6.0, shown[0].boundsInParent.minY, "60% of the 20 px row, centred")
+        val divider = shown[0] as Region
+        val fill = divider.background?.fills?.singleOrNull()
+        assertEquals(Color.web("#333333"), fill?.fill, "Modena's -fx-text-base-color on its light base")
+        assertEquals(0.25, divider.opacity, "faint")
+
+        val sheet = dir.resolve("groups.css")
+        sheet.writeText(".wrapping-toolbar { -fx-group-gap: 10; }")
+        robot.interact { toolbar.stylesheets += sheet.toUri().toString() }
+        show(robot, toolbar, 400.0)
+        assertEquals(66.0, second.layoutX, "the group gap from the stylesheet")
+    }
+
+    @Test
+    fun `dividers hide at a row's end and a group without managed nodes takes no room`(robot: FxRobot) {
+        val empty = ToolbarGroup(listOf(box(40.0).apply { isManaged = false }))
+        val groups = List(3) { ToolbarGroup(listOf(box(100.0))) }
+        val toolbar = toolbar(listOf(groups[0], empty) + groups.drop(1))
+
+        show(robot, toolbar, 228.0)
+
+        assertEquals(listOf(6.0, 122.0, 6.0), groups.map { it.layoutX }, "two on the first row, one below")
+        assertEquals(1, dividers(toolbar).size, "only between the two groups of the first row")
+        assertEquals(0.0, empty.width)
+    }
+
+    @Test
+    fun `a group shows its compact form below the width that fits it full and its full form again when wider`(
+        robot: FxRobot,
+    ) {
+        val visible = SimpleBooleanProperty(true)
+        val full = box(200.0).apply { visibleProperty().bind(visible) }
+        val compact = Button("Compact")
+        val group = ToolbarGroup(listOf(full), listOf(compact), ToolbarGroup.Rank.ZOOM)
+        val toolbar = toolbar(listOf(box(100.0, minWidth = 10.0), group), listOf(ToolbarGroup(listOf(box(40.0)))))
+
+        // 100 + group gap 16 + 200, the sides 16 apart (the group gap), 40, insets 2 * 6.
+        show(robot, toolbar, 384.0)
+        assertFalse(group.compactProperty.get())
+        assertEquals(200.0, group.width)
+        val (minWidth, compactWidth) =
+            WaitForAsyncUtils
+                .asyncFx<Pair<Double, Double>> {
+                    toolbar.minWidth(-1.0) to toolbar.snapSizeX(compact.prefWidth(-1.0))
+                }.get()
+        assertEquals(6.0 + compactWidth + 6.0, minWidth, "the widest unit in its narrowest form")
+
+        show(robot, toolbar, 383.0)
+        assertTrue(group.compactProperty.get())
+        assertTrue(compact.width > 20.0, "measured with CSS while it was hidden: ${compact.width}")
+        assertEquals(compact.width, group.width)
+        assertEquals(122.0, group.layoutX)
+        assertTrue(full.isVisible && full.visibleProperty().isBound && full.isManaged, "the caller's own")
+        val height = WaitForAsyncUtils.asyncFx<Double> { toolbar.prefHeight(383.0) }.get()
+        assertTrue(height < 40.0, "one row: $height")
+
+        show(robot, toolbar, 384.0)
+        assertFalse(group.compactProperty.get(), "full again")
+        assertEquals(200.0, group.width)
+
+        show(robot, toolbar, 300.0)
+        assertTrue(group.compactProperty.get())
+        robot.interact {
+            toolbar.leading -= group
+            root.children.setAll(VBox(group))
+        }
+        assertFalse(group.compactProperty.get(), "full outside a toolbar")
     }
 }

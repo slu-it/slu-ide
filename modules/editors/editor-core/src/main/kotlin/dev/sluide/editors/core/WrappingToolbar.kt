@@ -79,11 +79,46 @@ class WrappingToolbar : Region() {
         get() = vgapStyleable.get()
         set(value) = vgapStyleable.set(value)
 
+    private val groupGapStyleable =
+        object : StyleableDoubleProperty(DEFAULT_GROUP_GAP) {
+            override fun invalidated() = requestLayout()
+
+            override fun getBean() = this@WrappingToolbar
+
+            override fun getName() = "groupGap"
+
+            override fun getCssMetaData(): CssMetaData<WrappingToolbar, Number> = GROUP_GAP
+        }
+
+    /**
+     * The gap between two neighbours of a row of which one is a [ToolbarGroup], with a divider in its middle (CSS
+     * `-fx-group-gap`, default 16; ADR 0207).
+     */
+    fun groupGapProperty(): StyleableDoubleProperty = groupGapStyleable
+
+    var groupGap: Double
+        get() = groupGapStyleable.get()
+        set(value) = groupGapStyleable.set(value)
+
+    /** The toolbar's own dividers, after [leading] and [trailing] in `children`: two per group, the unused hidden. */
+    private val dividers = mutableListOf<Region>()
+
     init {
+        styleClass += STYLE_CLASS
         val sync =
             ListChangeListener<Node> { change ->
                 while (change.next()) change.removed.forEach { it.pseudoClassStateChanged(ROW_EDGE, false) }
-                children.setAll(leading + trailing)
+                val wanted = 2 * (leading + trailing).count { it is ToolbarGroup }
+                while (dividers.size < wanted) {
+                    dividers +=
+                        Region().apply {
+                            styleClass += DIVIDER_STYLE_CLASS
+                            isManaged = false
+                            isVisible = false
+                        }
+                }
+                while (dividers.size > wanted) dividers.removeAt(dividers.lastIndex)
+                children.setAll(leading + trailing + dividers)
             }
         leading.addListener(sync)
         trailing.addListener(sync)
@@ -98,14 +133,25 @@ class WrappingToolbar : Region() {
     override fun computeMinWidth(height: Double): Double =
         snappedLeftInset() + snappedRightInset() +
             (
-                (leading + trailing).filter { it.isManaged }.maxOfOrNull { node ->
-                    snapSizeX(node.minWidth(-1.0)) + snapSpaceX((getMargin(node) ?: Insets.EMPTY).right)
-                } ?: 0.0
+                // Each node alone (a toggle run is not shrunk, but the widest single node bounds it), in its
+                // narrowest form: a group's compact one, a plain node's minimum width.
+                (leading + trailing)
+                    .filter { it.isManaged }
+                    .map { node ->
+                        entry(listOf(node)).narrowestWidth +
+                            snapSpaceX((getMargin(node) ?: Insets.EMPTY).right)
+                    }.maxOrNull() ?: 0.0
             )
 
     override fun computePrefWidth(height: Double): Double =
         snappedLeftInset() + snappedRightInset() +
-            toolbarPrefWidth(units(groups(leading)), units(groups(trailing)), snapSpaceX(hgap), groupGap())
+            toolbarPrefWidth(
+                runsOf(leading).mapNotNull { entry(it).full },
+                runsOf(trailing).mapNotNull { entry(it).full },
+                snapSpaceX(hgap),
+                sideGap(),
+                snapSpaceX(groupGap),
+            )
 
     override fun computeMinHeight(width: Double): Double = computePrefHeight(width)
 
@@ -118,11 +164,26 @@ class WrappingToolbar : Region() {
     override fun layoutChildren() {
         val left = snappedLeftInset()
         val rows = rowsFor(width - left - snappedRightInset())
+        for (node in leading + trailing) if (node is ToolbarGroup) node.setCompact(node in rows.compacted)
         var y = snappedTopInset()
         val tops =
             rows.heights.map { height ->
                 y.also { y += height + snapSpaceY(vgap) }
             }
+        for ((index, divider) in dividers.withIndex()) {
+            val place = rows.dividers.getOrNull(index)
+            divider.isVisible = place != null
+            if (place == null) continue
+            val rowHeight = rows.heights[place.row]
+            val dividerHeight = snapSizeY(rowHeight * DIVIDER_HEIGHT)
+            val dividerWidth = snapSizeX(DIVIDER_WIDTH)
+            divider.resizeRelocate(
+                snapPositionX(left + place.x - dividerWidth / 2),
+                snapPositionY(tops[place.row] + (rowHeight - dividerHeight) / 2),
+                dividerWidth,
+                dividerHeight,
+            )
+        }
         for ((node, place) in rows.placed) {
             val edge = node is Separator && !place.shown
             if (node.pseudoClassStates.contains(ROW_EDGE) != edge) {
@@ -147,13 +208,45 @@ class WrappingToolbar : Region() {
         children.filter { !it.isManaged }.forEach { it.pseudoClassStateChanged(ROW_EDGE, false) }
     }
 
-    /** The managed nodes with their places, and the height of each row, for an [available] content width. */
+    /**
+     * The managed nodes that take room with their places, the height of each row, the dividers and the groups shown
+     * compact, for an [available] content width.
+     */
     private fun rowsFor(available: Double): LaidOut {
-        val leadingGroups = groups(leading)
-        val trailingGroups = groups(trailing)
-        val rows = toolbarRows(available, units(leadingGroups), units(trailingGroups), snapSpaceX(hgap), groupGap())
+        val leadingRuns = runsOf(leading)
+        val trailingRuns = runsOf(trailing)
+        val leadingEntries = leadingRuns.map(::entry)
+        val trailingEntries = trailingRuns.map(::entry)
+        val hgapSnapped = snapSpaceX(hgap)
+        val groupGapSnapped = snapSpaceX(groupGap)
+        val compacted =
+            toolbarCompaction(available, leadingEntries, trailingEntries, hgapSnapped, sideGap(), groupGapSnapped)
+
+        fun shown(
+            runs: List<List<Node>>,
+            entries: List<ToolbarEntry>,
+        ) = runs.zip(entries).mapNotNull { (run, entry) -> entry.form(compacted)?.let { run to it } }
+
+        val left = shown(leadingRuns, leadingEntries)
+        val right = shown(trailingRuns, trailingEntries)
+        val rows =
+            toolbarRows(
+                available,
+                left.map { it.second },
+                right.map { it.second },
+                hgapSnapped,
+                sideGap(),
+                groupGapSnapped,
+            )
+        val compactGroups =
+            (leadingRuns + trailingRuns)
+                .zip(leadingEntries + trailingEntries)
+                .filter { (_, entry) -> entry in compacted }
+                .mapNotNull { (run, _) -> run.single() as? ToolbarGroup }
+                .toSet()
+        val runPlaces = left.map { it.first }.zip(rows.leading) + right.map { it.first }.zip(rows.trailing)
         val placed =
-            (leadingGroups.zip(rows.leading) + trailingGroups.zip(rows.trailing)).flatMap { (group, place) ->
+            runPlaces.flatMap { (group, place) ->
                 if (group.size == 1) {
                     listOf(group.single() to place)
                 } else {
@@ -166,34 +259,57 @@ class WrappingToolbar : Region() {
         for ((node, place) in placed) {
             if (!place.shown) continue
             val margin = getMargin(node) ?: Insets.EMPTY
-            heights[place.row] =
-                maxOf(heights[place.row], snapSizeY(node.prefHeight(place.width)) + margin.top + margin.bottom)
+            // A group in the form chosen for this width, which it shows only once laid out.
+            val height =
+                if (node is ToolbarGroup) node.formHeight(node in compactGroups) else node.prefHeight(place.width)
+            heights[place.row] = maxOf(heights[place.row], snapSizeY(height) + margin.top + margin.bottom)
         }
-        return LaidOut(placed, heights.toList())
+        return LaidOut(placed, heights.toList(), rows.dividers, compactGroups)
     }
 
     private inner class LaidOut(
         val placed: List<Pair<Node, UnitPlace>>,
         val heights: List<Double>,
+        val dividers: List<DividerPlace>,
+        val compacted: Set<ToolbarGroup>,
     ) {
         fun gaps() = if (heights.isEmpty()) 0.0 else snapSpaceY(vgap) * (heights.size - 1)
     }
 
-    private fun units(groups: List<List<Node>>): List<ToolbarUnit> =
-        groups.map { group ->
-            val width = offsets(group).last() + snapSizeX(group.last().prefWidth(-1.0))
-            val first = getMargin(group.first()) ?: Insets.EMPTY
-            val last = getMargin(group.last()) ?: Insets.EMPTY
-            ToolbarUnit(
-                prefWidth = width,
-                // A single node may shrink to its minimum. The nodes of a group are placed at their preferred widths
-                // (rowsFor), so the group's width is what they take.
-                minWidth = if (group.size == 1) snapSizeX(group.first().minWidth(-1.0)) else width,
-                leftMargin = snapSpaceX(first.left),
-                rightMargin = snapSpaceX(last.right),
-                separator = group.first() is Separator,
-            )
-        }
+    /** A [run] of nodes as an entry of the compaction: a group with both forms, any other run with its one unit. */
+    private fun entry(run: List<Node>): ToolbarEntry {
+        val group = run.singleOrNull() as? ToolbarGroup ?: return ToolbarEntry(unit(run))
+        val margin = getMargin(group) ?: Insets.EMPTY
+
+        fun form(compacted: Boolean) =
+            groupWidth(group, compacted)?.let { width ->
+                ToolbarUnit(width, width, snapSpaceX(margin.left), snapSpaceX(margin.right), group = true)
+            }
+
+        val compactable = group.hasCompactForm
+        return ToolbarEntry(form(false), if (compactable) form(true) else null, group.compactRank, compactable)
+    }
+
+    /** The width of [group] in one form, `null` when that form has no managed node and takes no room. */
+    private fun groupWidth(
+        group: ToolbarGroup,
+        compacted: Boolean,
+    ): Double? = if (group.formEmpty(compacted)) null else snapSizeX(group.formWidth(compacted))
+
+    private fun unit(run: List<Node>): ToolbarUnit {
+        val width = offsets(run).last() + snapSizeX(run.last().prefWidth(-1.0))
+        val first = getMargin(run.first()) ?: Insets.EMPTY
+        val last = getMargin(run.last()) ?: Insets.EMPTY
+        return ToolbarUnit(
+            prefWidth = width,
+            // A single node may shrink to its minimum. The nodes of a run are placed at their preferred widths
+            // (rowsFor), so the run's width is what they take.
+            minWidth = if (run.size == 1) snapSizeX(run.first().minWidth(-1.0)) else width,
+            leftMargin = snapSpaceX(first.left),
+            rightMargin = snapSpaceX(last.right),
+            separator = run.first() is Separator,
+        )
+    }
 
     /** The x of each node of a [group] (one node: 0) from the first node's left edge. */
     private fun offsets(group: List<Node>): List<Double> {
@@ -207,16 +323,31 @@ class WrappingToolbar : Region() {
     }
 
     /** The managed [nodes] as units: runs of toggle buttons of one group together, every other node alone. */
-    private fun groups(nodes: List<Node>): List<List<Node>> =
+    private fun runsOf(nodes: List<Node>): List<List<Node>> =
         runs(nodes.filter { it.isManaged }) { (it as? ToggleButton)?.toggleGroup }
 
-    private fun groupGap() = maxOf(2 * snapSpaceX(hgap), MIN_GROUP_DISTANCE)
+    /**
+     * The least distance between the leading and the trailing side: twice [hgap], at least 12 px, and at least the
+     * [groupGap] in a toolbar with groups, so that the sides are not closer than two groups of one side.
+     */
+    private fun sideGap(): Double {
+        val base = maxOf(2 * snapSpaceX(hgap), MIN_GROUP_DISTANCE)
+        val grouped = (leading + trailing).any { it is ToolbarGroup && it.isManaged }
+        return if (grouped) maxOf(base, snapSpaceX(groupGap)) else base
+    }
 
     companion object {
         /** The least distance between the leading and the trailing nodes on the first row. */
         private const val MIN_GROUP_DISTANCE = 12.0
 
         private const val DEFAULT_VGAP = 2.0
+        private const val DEFAULT_GROUP_GAP = 16.0
+        private const val STYLE_CLASS = "wrapping-toolbar"
+        private const val DIVIDER_STYLE_CLASS = "toolbar-divider"
+
+        /** A divider's height as a share of its row's. */
+        private const val DIVIDER_HEIGHT = 0.6
+        private const val DIVIDER_WIDTH = 1.0
         private const val MARGIN = "wrapping-toolbar-margin"
         private val ROW_EDGE: PseudoClass = PseudoClass.getPseudoClass("row-edge")
 
@@ -228,9 +359,11 @@ class WrappingToolbar : Region() {
         private val HGAP: CssMetaData<WrappingToolbar, Number> = gapMetaData("-fx-hgap", 0.0) { it.hgapProperty() }
         private val VGAP: CssMetaData<WrappingToolbar, Number> =
             gapMetaData("-fx-vgap", DEFAULT_VGAP) { it.vgapProperty() }
+        private val GROUP_GAP: CssMetaData<WrappingToolbar, Number> =
+            gapMetaData("-fx-group-gap", DEFAULT_GROUP_GAP) { it.groupGapProperty() }
 
         private val CSS_META_DATA: List<CssMetaData<out Styleable, *>> =
-            Region.getClassCssMetaData() + listOf(HGAP, VGAP)
+            Region.getClassCssMetaData() + listOf(HGAP, VGAP, GROUP_GAP)
 
         /** Sets [node]'s margin in its toolbar, as `HBox.setMargin` does; `null` removes it. */
         @JvmStatic
@@ -247,8 +380,8 @@ class WrappingToolbar : Region() {
         fun getMargin(node: Node): Insets? = node.properties[MARGIN] as? Insets
 
         /**
-         * The CSS properties of the toolbar: those of a [Region], `-fx-hgap` and `-fx-vgap`. Not `@JvmStatic`: it would
-         * clash with `Region.getClassCssMetaData()` on the JVM.
+         * The CSS properties of the toolbar: those of a [Region], `-fx-hgap`, `-fx-vgap` and `-fx-group-gap`. Not
+         * `@JvmStatic`: it would clash with `Region.getClassCssMetaData()` on the JVM.
          */
         fun getClassCssMetaData(): List<CssMetaData<out Styleable, *>> = CSS_META_DATA
 

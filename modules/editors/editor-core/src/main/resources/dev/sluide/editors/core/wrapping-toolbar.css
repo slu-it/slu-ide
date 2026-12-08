@@ -1,9 +1,17 @@
 /*
- * User-agent styles of WrappingToolbar (ADR 0135): a separator that the layout put at a row's start or end takes no
- * space and gets the pseudo-class row-edge; it is not shown. Opacity rather than visibility, so the callers' bindings
- * of visible and managed stay theirs.
+ * User-agent styles of WrappingToolbar (ADR 0135, 0207). They apply to the toolbar and everything in it, below the
+ * author stylesheets of the scene and the modules.
+ *
+ * A separator that the layout put at a row's start or end takes no space and gets the pseudo-class row-edge; it is not
+ * shown. Opacity rather than visibility, so the callers' bindings of visible and managed stay theirs.
  */
 
 .separator:row-edge {
     -fx-opacity: 0;
+}
+
+/* The divider between two feature groups (ToolbarGroup): faint, in the text colour, so it follows the theme. */
+.toolbar-divider {
+    -fx-background-color: -fx-text-base-color;
+    -fx-opacity: 0.25;
 }

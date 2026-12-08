@@ -207,6 +207,20 @@ class ToolbarRowsTest {
     }
 
     @Test
+    fun `the nodes of a group are the gap apart, a subgroup the subgroup gap from its neighbours`() {
+        val offsets =
+            groupOffsets(
+                listOf(10.0, 20.0, 30.0, 5.0, 5.0),
+                listOf(false, true, true, false, false),
+                gap = 2.0,
+                subgroupGap = 6.0,
+            )
+
+        assertEquals(listOf(0.0, 16.0, 42.0, 78.0, 85.0), offsets)
+        assertEquals(emptyList(), groupOffsets(emptyList(), emptyList(), 2.0, 6.0))
+    }
+
+    @Test
     fun `runs merge consecutive items of one non-null key only`() {
         val a = "a"
         val b = "b"
