@@ -1,6 +1,6 @@
 # 0207. Toolbar groups: one control height, visible feature groups, compact before wrapping
 
-- Status: accepted; amends [0135](0135-wrapping-toolbars.md), [0206](0206-markdown-editing-helpers.md)
+- Status: accepted; amends [0083](0083-zooming-document-previews.md), [0128](0128-read-aloud-in-editors.md), [0135](0135-wrapping-toolbars.md), [0192](0192-pdf-viewer.md), [0206](0206-markdown-editing-helpers.md)
 - Date: 2026-12-08
 
 ## Context
@@ -63,9 +63,9 @@ After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) 
   stylesheets (the modules', the scene's) win over a user-agent stylesheet property by property, so a module that
   still sets padding or font changes neither height: min, preferred and maximum height are all fixed and no module sets
   them. Module stylesheets never set these heights; this, not an extra resize in the layout, keeps the height robust,
-  and a test lays out every control kind under an author stylesheet with padding `6 10`. The copies in editor-core
-  (`view-toolbar.css`, `zoom-controls.css`, the deleted `soft-wrap.css`) are gone; the other modules drop theirs in
-  their own changes and keep them compatible until then.
+  and a test lays out every control kind under an author stylesheet with padding `6 10`. The copied rules are gone
+  from editor-core's `view-toolbar.css` and `zoom-controls.css` (and `soft-wrap.css` is deleted), and the toolbars of
+  every module have dropped their copies too.
 - **A group's width does not depend on changing text.** Compaction reads each form's preferred width, so a status or
   counter whose text changes while the toolbar is shown (Read Aloud's "Sentence 12 of 140", an error message) would flip
   groups between full and compact and back as it changes. A text whose values are all known (the zoom level) is fixed

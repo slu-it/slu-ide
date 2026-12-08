@@ -1,6 +1,6 @@
 # 0192. PDF viewer: PDFBox page images, one document per thread
 
-- Status: accepted
+- Status: accepted; amended by [0207](0207-toolbar-groups.md) (the toolbar: feature groups, compact forms, fixed widths)
 - Date: 2026-11-25
 
 ## Context
