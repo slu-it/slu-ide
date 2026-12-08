@@ -93,11 +93,11 @@ class EbookToolbarUiTest {
                         }.layoutBounds.width,
                 )
             bar.progress.padding = javafx.geometry.Insets(0.0, 20.0, 0.0, 10.0)
-            assertEquals(widest() + 30, bar.progress.prefWidth)
+            assertEquals(widest() + 31, bar.progress.prefWidth)
             bar.progress.font =
                 javafx.scene.text.Font
                     .font(30.0)
-            assertEquals(widest() + 30, bar.progress.prefWidth)
+            assertEquals(widest() + 31, bar.progress.prefWidth)
         }
     }
 

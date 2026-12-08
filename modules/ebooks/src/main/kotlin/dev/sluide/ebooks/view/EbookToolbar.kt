@@ -2,6 +2,7 @@ package dev.sluide.ebooks.view
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
@@ -31,7 +32,7 @@ internal class EbookToolbar(
     val progress =
         Label().apply {
             styleClass += "ebook-progress"
-            fixWidthTo(WIDEST_PROGRESS)
+            cutAtWidth(WIDEST_PROGRESS)
         }
     val bookStyle = toggle(MaterialDesignB.BOOK_OPEN_PAGE_VARIANT, "Book Style (the book's own formatting)")
     val node = WrappingToolbar()
