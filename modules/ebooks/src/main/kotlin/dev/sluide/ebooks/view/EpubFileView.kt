@@ -71,12 +71,6 @@ internal class EpubFileView(
     private val pendingFocus = FocusWhenShown()
     private val scrollTimer = PauseTransition(config.scrollDelay)
 
-    /** Puts Read Aloud's controls in the toolbar. */
-    internal fun showReadAloud(controls: Node) = toolbar.showReadAloud(controls)
-
-    /** Puts the search's toggle in the toolbar. */
-    internal fun addSearchToggle(toggle: Node) = toolbar.addSearchToggle(toggle)
-
     internal val rightPane = StackPane()
 
     /** The page and what floats over it (Back to reading), apart from the side panels. */
@@ -551,7 +545,10 @@ internal class EpubFileView(
 
     /** For tests: the Contents panel, the toolbar and the notices. */
     internal val contents: ContentsPanel get() = contentsPanel
+
+    /** The toolbar; Read Aloud and the search put their controls in it. */
     internal val bar: EbookToolbar get() = toolbar
+
     internal val fixedLayoutBar: Node get() = noticeBar
     internal val overlayLabel: Label get() = overlayText
     internal val overlayShown: Boolean get() = overlay.isVisible

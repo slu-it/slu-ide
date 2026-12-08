@@ -30,7 +30,7 @@ internal object ReaderSearch {
                 toggle.isSelected = false
                 view.webView.requestFocus()
             }, debounce = debounce)
-        view.addSearchToggle(toggle)
+        view.bar.addSearchToggle(toggle)
         toggle.selectedProperty().subscribe { selected ->
             val shown = view.rightPane.children.contains(panel.node)
             if (selected && !shown) {

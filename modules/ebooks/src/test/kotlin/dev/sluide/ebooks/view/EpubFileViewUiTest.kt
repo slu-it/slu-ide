@@ -351,8 +351,8 @@ class EpubFileViewUiTest {
         val search = ToggleButton(null, FontIcon(MaterialDesignM.MAGNIFY)).apply { styleClass += "ebook-button" }
         fx {
             // A taller item in the row, as Read Aloud's combo boxes are; and the Search toggle as ReaderSearch adds it.
-            view.showReadAloud(Region().apply { setMinSize(10.0, 40.0) })
-            view.addSearchToggle(search)
+            view.bar.showReadAloud(Region().apply { setMinSize(10.0, 40.0) })
+            view.bar.addSearchToggle(search)
         }
         WaitForAsyncUtils.waitForFxEvents()
         val heights =
