@@ -212,3 +212,66 @@ internal fun <T> runs(
     }
     return result
 }
+
+/**
+ * What the compaction of a [WrappingToolbar] knows of one of its units (ADR 0207): the unit in its [full] form and in
+ * its [compact] form, `null` for a form that takes no room (it has no managed node), whether it has a compact form at
+ * all ([compactable]) and its [rank]: the lower, the earlier it is compacted. A plain node is an entry without a
+ * compact form. Compared by identity.
+ */
+internal class ToolbarEntry(
+    val full: ToolbarUnit?,
+    val compact: ToolbarUnit? = null,
+    val rank: Int = Int.MAX_VALUE,
+    compactable: Boolean = compact != null,
+) {
+    /**
+     * Whether the compaction may choose the compact form: it has one and its full form takes room. A group whose full
+     * form has no managed node is a hidden feature (the zoom in Source) and stays without room in either form.
+     */
+    val compactable: Boolean = compactable && full != null
+
+    /** The unit in the form [compacted] chooses, `null` when that form takes no room. */
+    fun form(compacted: Set<ToolbarEntry>): ToolbarUnit? = if (this in compacted) compact else full
+
+    /** The least width the entry takes in any form it may show (the toolbar's minimum width is the widest of these). */
+    val narrowestWidth: Double
+        get() =
+            when {
+                full == null -> 0.0
+                compactable -> minOf(full.minWidth, compact?.minWidth ?: 0.0)
+                else -> full.minWidth
+            }
+}
+
+/**
+ * The entries of [leading] and [trailing] to show compact in a toolbar row [available] wide (ADR 0207): none when
+ * everything fits on one row in its full form; otherwise the compactable ones in ascending [ToolbarEntry.rank], the
+ * entries of one rank together, until the whole toolbar fits on one row ([toolbarPrefWidth] with the same gaps); when it
+ * never fits, all compactable entries, and the rows wrap. Depends only on the widths, so a layout cannot oscillate.
+ */
+internal fun toolbarCompaction(
+    available: Double,
+    leading: List<ToolbarEntry>,
+    trailing: List<ToolbarEntry>,
+    hgap: Double,
+    sideGap: Double,
+    groupGap: Double,
+): Set<ToolbarEntry> {
+    val compactable = (leading + trailing).filter { it.compactable }
+    var compacted = emptySet<ToolbarEntry>()
+    // First all full (no entry has the rank null), then one rank more at a time.
+    for (rank in listOf<Int?>(null) + compactable.map { it.rank }.distinct().sorted()) {
+        compacted = compacted + compactable.filter { it.rank == rank }
+        val width =
+            toolbarPrefWidth(
+                leading.mapNotNull { it.form(compacted) },
+                trailing.mapNotNull { it.form(compacted) },
+                hgap,
+                sideGap,
+                groupGap,
+            )
+        if (width <= available + EPSILON) break
+    }
+    return compacted
+}
