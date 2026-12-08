@@ -68,8 +68,8 @@ find_jar() { ls -t "$root"/ide/build/libs/ide-*.jar 2>/dev/null | grep -v -- '-p
 jar="$(find_jar)"
 stale() {
   [ -f "$jar" ] || return 0
-  [ -n "$(find "$root/ide/src" "$root"/modules/*/src "$root"/modules/editors/*/src -type f -newer "$jar" -print -quit 2>/dev/null)" ] && return 0
-  [ -n "$(find "$root"/*.gradle.kts "$root"/ide/*.gradle.kts "$root"/modules/*/*.gradle.kts "$root"/modules/editors/*/*.gradle.kts -newer "$jar" -print -quit 2>/dev/null)" ] && return 0
+  [ -n "$(find "$root/ide/src" "$root"/modules/*/src "$root"/modules/editors/*/src "$root"/modules/games/*/src -type f -newer "$jar" -print -quit 2>/dev/null)" ] && return 0
+  [ -n "$(find "$root"/*.gradle.kts "$root"/ide/*.gradle.kts "$root"/modules/*/*.gradle.kts "$root"/modules/editors/*/*.gradle.kts "$root"/modules/games/*/*.gradle.kts -newer "$jar" -print -quit 2>/dev/null)" ] && return 0
   [ "$root/gradle/libs.versions.toml" -nt "$jar" ]
 }
 if stale; then

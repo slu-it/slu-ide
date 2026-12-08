@@ -250,13 +250,18 @@ subprojects {
  * The test package pitest mutates by default: `dev.sluide.<name without hyphens>.*` for modules at `modules/<name>`, and
  * `dev.sluide.editors.<short>.*` for the nested `:modules:editors:<leaf>`, where `<short>` is the leaf without the
  * prefix `editor-` and the suffix `-editor` or `-editors`, hyphens dropped (`editor-core` is `core`, `json-yaml-editor`
- * is `jsonyaml`; ADR 0203).
+ * is `jsonyaml`; ADR 0203), and `dev.sluide.games.*` for `:modules:games:game-core` and
+ * `dev.sluide.games.<name>.*` for `:modules:games:game-<name>`, hyphens dropped (ADR 0208).
  */
 fun pitestTestPackages(
     path: String,
     name: String,
 ): String =
-    if (path.startsWith(":modules:editors:")) {
+    if (path == ":modules:games:game-core") {
+        "dev.sluide.games.*"
+    } else if (path.startsWith(":modules:games:game-")) {
+        "dev.sluide.games.${name.removePrefix("game-").replace("-", "")}.*"
+    } else if (path.startsWith(":modules:editors:")) {
         val short = name.removePrefix("editor-").removeSuffix("-editors").removeSuffix("-editor")
         "dev.sluide.editors.${short.replace("-", "")}.*"
     } else {

@@ -140,6 +140,8 @@ if ! git -C "$main" merge-base --is-ancestor master "$branch"; then
       case "$file" in
         # `modules/editors/<leaf>/...` is the nested project `:modules:editors:<leaf>` (ADR 0203)
         modules/editors/*/*) m=":modules:editors:$(cut -d/ -f3 <<<"$file")" ;;
+        # `modules/games/<leaf>/...` is the nested project `:modules:games:<leaf>` (ADR 0208)
+        modules/games/*/*) m=":modules:games:$(cut -d/ -f3 <<<"$file")" ;;
         modules/*/*) m=":modules:$(cut -d/ -f2 <<<"$file")" ;;
         ide/*) m=":ide" ;;
         *) continue ;;

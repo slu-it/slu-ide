@@ -149,9 +149,10 @@ for t in ${targets[@]+"${targets[@]}"}; do add_target "$t"; done
 if [ "$changed" -eq 1 ]; then
   # Unit tests of every module with changed files.
   # (also a module whose only change is a deleted file; modules that no longer exist are skipped)
-  # The module of a changed file: `modules/editors/<leaf>` for the nested editor modules (ADR 0203), otherwise
-  # `modules/<name>`; one without a build.gradle.kts (deleted or moved, the bare `modules/editors`) is skipped.
-  changed_paths | sed -nE 's|^(ide)/.*|\1|p; s|^(modules/editors/[^/]+)/.*|\1|p; s|^(modules/[^/]+)/.*|\1|p' | sort -u |
+  # The module of a changed file: `modules/editors/<leaf>` and `modules/games/<leaf>` for the nested modules (ADR
+  # 0203, 0208), otherwise `modules/<name>`; one without a build.gradle.kts (deleted or moved, the bare
+  # `modules/editors` or `modules/games`) is skipped.
+  changed_paths | sed -nE 's|^(ide)/.*|\1|p; s,^(modules/(editors|games)/[^/]+)/.*,\1,p; s|^(modules/[^/]+)/.*|\1|p' | sort -u |
     while IFS= read -r dir; do
       if [ -f "$dir/build.gradle.kts" ]; then printf '%s\ttest\t*\n' "$dir" >>"$work/specs"; fi
     done
