@@ -1,11 +1,8 @@
-package dev.sluide.games
+package dev.sluide.games.sudoku
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.sudoku.Generator
-import dev.sluide.games.sudoku.SudokuModel
-import dev.sluide.games.sudoku.SudokuPreferences
 import dev.sluide.games.sudoku.ui.SudokuTab
 import dev.sluide.games.sudoku.ui.SudokuView
 import dev.sluide.games.sudoku.ui.sudokuLogo

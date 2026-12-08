@@ -127,6 +127,8 @@ dependencies {
     implementation(project(":modules:games:game-pipepuzzle"))
     // The Solitaire game: a window bean and its tab in the Games menu (ADR 0138, ADR 0208).
     implementation(project(":modules:games:game-solitaire"))
+    // The Sudoku game: a window bean and its tab in the Games menu (ADR 0137, ADR 0208).
+    implementation(project(":modules:games:game-sudoku"))
     // The Minesweeper game: a tab opened from the Games menu, one per window (ADR 0131).
     implementation(project(":modules:games"))
     // Deliberate module dependency: the Block Breaker game's window bean and preferences (ADRs 0140, 0208).

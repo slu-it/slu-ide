@@ -1,6 +1,6 @@
 # Sudoku
 
-**Modules:** `modules/games` (window bean `Sudoku` in `dev.sluide.games`; package `dev.sluide.games.sudoku`: the engine
+**Modules:** `modules/games/game-sudoku` (window bean `Sudoku`, package `dev.sluide.games.sudoku`: the engine
 (`Solver`, `Grader`, `Generator`), the pure game in `SudokuGame`, the FX-free `SudokuModel`, `SudokuPreferences`, UI in
 `ui`; shared with Minesweeper: `GameClock` in `dev.sluide.games.common`, the pause's `TabVisibility` and `PauseOverlay`
 in `dev.sluide.games.common.ui`);
