@@ -95,12 +95,14 @@ private fun Labeled.followWidth(
             val parts = (skin as? SkinBase<*>)?.children.orEmpty()
             skinLabel = parts.firstOrNull { "label" in it.styleClass } as? Region
             arrowButton = parts.firstOrNull { "arrow-button" in it.styleClass } as? Region
-            // The arrow's own size is known only once the arrow button is laid out.
+            // The arrow inside the arrow button is as wide as its padding, which CSS gives it after the arrow button's:
+            // follow it, so the width is final before the first layout, not one layout pass late.
+            val arrow = arrowButton?.childrenUnmodifiable?.firstOrNull { "arrow" in it.styleClass } as? Region
             val followed =
                 listOfNotNull(
                     skinLabel?.insetsProperty(),
                     arrowButton?.insetsProperty(),
-                    arrowButton?.layoutBoundsProperty(),
+                    arrow?.insetsProperty(),
                 )
             skinParts = Subscription.combine(*followed.map { it.subscribe { _: Any? -> fix() } }.toTypedArray())
             fix()

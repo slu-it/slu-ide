@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.EnumSource
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignW
 import org.testfx.framework.junit5.ApplicationExtension
@@ -133,6 +134,22 @@ class ToolbarLabelsUiTest {
         val control = show(fx { kind.make().apply { width.apply(this, "1", widest) } })
 
         assertFixedAt(control, widest)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(names = ["MENU", "SPLIT"])
+    fun `a menu button has its final width before its first layout, which draws the widest whole`(kind: Kind) {
+        // One CSS pass and one layout pass, with no pulse between: the default arrow gets its padding from CSS after
+        // the arrow button does, and a width that comes only with the arrow button's layout is too late for this pass.
+        val drawn =
+            fx {
+                val control = kind.make().apply { fixedWidth("1600%") }
+                row.children.setAll(control)
+                control.text = "1600%"
+                control.drawnText()
+            }
+
+        assertEquals("1600%", drawn)
     }
 
     @Test

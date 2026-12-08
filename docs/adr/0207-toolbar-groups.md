@@ -78,7 +78,9 @@ After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) 
   measure the widest value as the control draws it: its font, insets, graphic and graphic-text gap, for a `MenuButton`
   or `SplitMenuButton` the padding of the skin's label and the arrow button read from the skin, plus 1 px for snapping
   to the render scale; they follow each of these as CSS changes it (a padding-only pseudo-class leaves the font alone,
-  an icon's size is final only after its CSS). They turn mnemonic parsing off on the control and a menu button's items,
+  an icon's size is final only after its CSS; the arrow inside the arrow button gets its padding after the arrow button
+  does, so that padding is followed too, and the width is final before the first layout instead of one pass late,
+  which drew `16...` for one frame). They turn mnemonic parsing off on the control and a menu button's items,
   since an underscore (`JAVA_HOME`) was measured but not drawn. `cutAtWidth`'s tooltip is bound to the text and set only
   while the text is not empty; `textTooltip = false` leaves the tooltip to the caller. Tests find a toolbar's groups and
   the drawn text with editor-core's test fixtures (`groupNodes`, `groupContents`, `toolbar`, `drawnText`, `widthsWith`).
