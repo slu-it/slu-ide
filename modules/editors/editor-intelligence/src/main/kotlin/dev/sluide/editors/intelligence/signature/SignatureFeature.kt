@@ -41,7 +41,9 @@ internal class SignatureFeature(
                 editor.onTextChange(model::textChanged),
                 AutoCloseable { caret.unsubscribe() },
                 editor.addKeyBinding(KeyCodeCombination(KeyCode.P, KeyCombination.SHORTCUT_DOWN)) { model.invoke() },
-                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE)) {
+                // First, like the completion's Escape and its popup's keys (ADR 0206): registered after the completion's
+                // and before a shown popup's, so the first Escape closes the signature, the next the completion.
+                editor.addKeyBinding(KeyCodeCombination(KeyCode.ESCAPE), first = true) {
                     if (model.isOpen) {
                         model.close()
                         true
