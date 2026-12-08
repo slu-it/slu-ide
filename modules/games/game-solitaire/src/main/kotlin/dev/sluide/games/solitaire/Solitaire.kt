@@ -1,11 +1,8 @@
-package dev.sluide.games
+package dev.sluide.games.solitaire
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.solitaire.Cancellable
-import dev.sluide.games.solitaire.SolitaireModel
-import dev.sluide.games.solitaire.SolitairePreferences
 import dev.sluide.games.solitaire.solver.DealGenerator
 import dev.sluide.games.solitaire.solver.Solver
 import dev.sluide.games.solitaire.ui.SolitaireTab

@@ -1,9 +1,6 @@
-package dev.sluide.games
+package dev.sluide.games.solitaire
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.solitaire.Cancellable
-import dev.sluide.games.solitaire.SolitaireModel
-import dev.sluide.games.solitaire.SolitairePreferences
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase

@@ -15,13 +15,13 @@ import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.Doubles
 import dev.sluide.games.Minesweeper
-import dev.sluide.games.Solitaire
 import dev.sluide.games.Sudoku
 import dev.sluide.games.WordGuess
 import dev.sluide.games.blockbreaker.BlockBreaker
 import dev.sluide.games.minigolf.MiniGolf
 import dev.sluide.games.orbitguard.OrbitGuard
 import dev.sluide.games.pipepuzzle.PipePuzzle
+import dev.sluide.games.solitaire.Solitaire
 import dev.sluide.ide.ProjectService
 import dev.sluide.ide.isMac
 import dev.sluide.speech.ReadAloud

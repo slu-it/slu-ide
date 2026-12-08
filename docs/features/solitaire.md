@@ -1,6 +1,6 @@
 # Solitaire
 
-**Modules:** `modules/games` (window bean `Solitaire` in `dev.sluide.games`; package `dev.sluide.games.solitaire`: the
+**Modules:** `modules/games/game-solitaire` (window bean `Solitaire`, package `dev.sluide.games.solitaire`: the
 cards and tables (`Cards`, `Table`, `Move`), the rules per game (`KlondikeRules`, `FreeCellRules`, `SpiderRules`),
 deals (`Deals`, `SplitMix64`, `Dealer`), the pure game in `SolitaireGame` with `Scoring`, the FX-free `SolitaireModel`,
 `SolitairePreferences`, `KeyAction`; `solitaire.solver` with the solver and the deal generator; UI in `solitaire.ui`;
