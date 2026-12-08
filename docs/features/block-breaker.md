@@ -1,6 +1,6 @@
 # Block Breaker
 
-**Modules:** `modules/games` (window bean `BlockBreaker` in `dev.sluide.games`; package `dev.sluide.games.blockbreaker`: the pure engine in `BlockBreakerGame`, `Ball`, `Bricks`, `Levels`, `PowerUps`, the FX-free `BlockBreakerModel`, `KeyAction`, `BlockBreakerPreferences`, UI in `ui`; the shared `RealtimeSession` and `DifficultyPreferences` are in `dev.sluide.games.common`, `RealtimeLoop`, `FieldLayout` and `PauseOverlay` in `dev.sluide.games.common.ui`); menu in `ide` (`ToolsMenu`, `WindowTools`);
+**Modules:** `modules/games/game-blockbreaker` (window bean `BlockBreaker` in `dev.sluide.games.blockbreaker`; package `dev.sluide.games.blockbreaker`: the pure engine in `BlockBreakerGame`, `Ball`, `Bricks`, `Levels`, `PowerUps`, the FX-free `BlockBreakerModel`, `KeyAction`, `BlockBreakerPreferences`, UI in `ui`; the shared `RealtimeSession` and `DifficultyPreferences` are in `dev.sluide.games.common` (`modules/games/game-core`), `RealtimeLoop`, `FieldLayout` and `PauseOverlay` in `dev.sluide.games.common.ui`); menu in `ide` (`ToolsMenu`, `WindowTools`);
 decisions in [ADR 0140](../adr/0140-block-breaker.md)
 
 A paddle-and-bricks game for the minutes of a build: you move a paddle along the bottom, bounce the ball and clear the

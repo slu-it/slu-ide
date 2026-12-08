@@ -1,8 +1,6 @@
-package dev.sluide.games
+package dev.sluide.games.blockbreaker
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.blockbreaker.BlockBreakerModel
-import dev.sluide.games.blockbreaker.BlockBreakerPreferences
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase

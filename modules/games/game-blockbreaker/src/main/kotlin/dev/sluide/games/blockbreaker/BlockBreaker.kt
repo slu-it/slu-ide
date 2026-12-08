@@ -1,8 +1,6 @@
-package dev.sluide.games
+package dev.sluide.games.blockbreaker
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.blockbreaker.BlockBreakerModel
-import dev.sluide.games.blockbreaker.BlockBreakerPreferences
 import dev.sluide.games.blockbreaker.ui.BlockBreakerTab
 import dev.sluide.games.blockbreaker.ui.BlockBreakerView
 import dev.sluide.games.blockbreaker.ui.blockBreakerLogo

@@ -41,7 +41,6 @@ import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
 import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.filewatcher.FileWatcher
-import dev.sluide.games.BlockBreaker
 import dev.sluide.games.Doubles
 import dev.sluide.games.Minesweeper
 import dev.sluide.games.MiniGolf
@@ -50,6 +49,7 @@ import dev.sluide.games.PipePuzzle
 import dev.sluide.games.Solitaire
 import dev.sluide.games.Sudoku
 import dev.sluide.games.WordGuess
+import dev.sluide.games.blockbreaker.BlockBreaker
 import dev.sluide.games.blockbreaker.BlockBreakerPreferences
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.doubles.DoublesPreferences
