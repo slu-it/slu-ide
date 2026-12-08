@@ -42,6 +42,8 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   or wrap the toolbar and back. A text whose values are all known (the zoom level) is fixed at its widest value:
   min = pref = max (`ZoomControls.level`). A text that can be longer (a status, an error) gets the width of its widest
   regular value (Read Aloud: "Sentence 999 of 999"), `minWidth` 0, an ellipsis, and the full text in a tooltip.
+  Use editor-core's `fixedWidth(widest...)` and `cutAtWidth(widest...)` on the `Labeled` (also a `MenuButton`); they
+  measure as the control draws and follow font, padding, graphic and skin. No module-local copies.
 - **One height:** every `Button`, `ToggleButton`, `MenuButton`, `ComboBox` and `TextField` in a `WrappingToolbar` is
   24 px high and gets the shared look (padding `2 10`, font 0.9em, square corners, icons in the text colour) from the
   toolbar's user-agent stylesheet (`wrapping-toolbar.css`). Module stylesheets never set these heights and need not

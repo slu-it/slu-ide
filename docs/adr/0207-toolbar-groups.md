@@ -73,6 +73,16 @@ After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) 
   regular value (Read Aloud: "Sentence 999 of 999", in both forms and in the tab's trailing side), `minWidth` 0, an
   ellipsis, and the full text in a tooltip.
 
+  Both are done by editor-core's `Labeled.fixedWidth(widest, vararg more)` and `Labeled.cutAtWidth(widest, vararg more)`
+  (`ToolbarLabels.kt`), which replace the copies the modules had built, which disagreed on what they counted. They
+  measure the widest value as the control draws it: its font, insets, graphic and graphic-text gap, for a `MenuButton`
+  or `SplitMenuButton` the padding of the skin's label and the arrow button read from the skin, plus 1 px for snapping
+  to the render scale; they follow each of these as CSS changes it (a padding-only pseudo-class leaves the font alone,
+  an icon's size is final only after its CSS). They turn mnemonic parsing off on the control and a menu button's items,
+  since an underscore (`JAVA_HOME`) was measured but not drawn. `cutAtWidth`'s tooltip is bound to the text and set only
+  while the text is not empty; `textTooltip = false` leaves the tooltip to the caller. Tests find a toolbar's groups and
+  the drawn text with editor-core's test fixtures (`groupNodes`, `groupContents`, `toolbar`, `drawnText`, `widthsWith`).
+
 Rejected:
 - a » overflow menu by priority, as JavaFX's `ToolBar` has: it hides controls behind a click (as ADR 0135 rejected);
 - compacting all groups at once: one narrow step would change the whole toolbar, though compacting the cheapest group
