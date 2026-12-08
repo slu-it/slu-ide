@@ -1,5 +1,6 @@
 package dev.sluide.editors.preview
 
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.event.Event
 import javafx.event.EventHandler
 import javafx.event.EventType
@@ -7,6 +8,7 @@ import javafx.geometry.Insets
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.MenuItem
 import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.layout.StackPane
@@ -47,7 +49,7 @@ class ZoomControlsUiTest {
         webView = WebView()
         source = TextField()
         zoom = ZoomControls(WebViewZoomTarget(webView)) { changes++ }.also { it.install(webView) }
-        container.children.setAll(VBox(zoom.node, webView, source))
+        container.children.setAll(VBox(WrappingToolbar().apply { leading += zoom.node }, webView, source))
         stage.scene = Scene(container, 600.0, 400.0)
         stage.show()
     }
@@ -183,6 +185,56 @@ class ZoomControlsUiTest {
         assertZoom(0.67, "67%")
     }
 
+    private fun MenuItem.runItem(robot: FxRobot) = robot.interact { fire() }
+
+    private fun item(text: String) = fx { zoom.compactNode.items.single { it.text == text } }
+
+    @Test
+    fun `the zoom menu zooms in, out and to actual size like the buttons`(robot: FxRobot) {
+        item("Zoom In").runItem(robot)
+        assertZoom(1.25, "125%")
+        item("Zoom In").runItem(robot)
+        assertZoom(1.5, "150%")
+        item("Actual size").runItem(robot)
+        assertZoom(1.0, "100%")
+        item("Zoom Out").runItem(robot)
+        item("Zoom Out").runItem(robot)
+        assertZoom(0.67, "67%")
+    }
+
+    @Test
+    fun `the zoom menu offers the levels from 50 to 200 percent and each sets its level`(robot: FxRobot) {
+        val levels =
+            fx {
+                zoom.compactNode.items
+                    .mapNotNull { it.text }
+                    .filter { it.endsWith("%") }
+            }
+        assertEquals(listOf("50%", "67%", "75%", "125%", "150%", "200%"), levels)
+
+        item("200%").runItem(robot)
+        assertZoom(2.0, "200%")
+        item("50%").runItem(robot)
+        assertZoom(0.5, "50%")
+    }
+
+    @Test
+    fun `the zoom menu reads the level, whoever changed it, and never takes the focus`() {
+        assertEquals("100%", fx { zoom.compactNode.text })
+        key(KeyCode.EQUALS)
+        assertEquals("125%", fx { zoom.compactNode.text })
+        fire(webView, pinchEvent(2.0))
+        assertEquals("250%", fx { zoom.compactNode.text })
+        assertFalse(fx { zoom.compactNode.isFocusTraversable })
+        assertEquals("Zoom", fx { zoom.compactNode.tooltip.text })
+    }
+
+    @Test
+    fun `the zoom menu items have no accelerators, which would fire twice`() {
+        assertTrue(fx { zoom.compactNode.items.size } > 4, "the items are there")
+        assertEquals(emptyList(), fx { zoom.compactNode.items.filter { it.accelerator != null } })
+    }
+
     @Test
     fun `documents have no Fit button and open at 100 percent`() {
         assertNull(zoom.fitButton)
@@ -251,7 +303,7 @@ class ZoomControlsUiTest {
     }
 
     @Test
-    fun `the controls carry their look into a toolbar without the previews' stylesheet`(robot: FxRobot) {
+    fun `the controls take the toolbar's look and the level its own, without the previews' stylesheet`(robot: FxRobot) {
         // The scene loads no preview-view.css, like the ebook reader's toolbar; a dark base makes the theme's text light.
         robot.interact {
             container.style = "-fx-base: #3c3f41;"

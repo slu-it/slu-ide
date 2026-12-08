@@ -12,7 +12,10 @@ import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
+import javafx.scene.control.MenuButton
+import javafx.scene.control.MenuItem
 import javafx.scene.control.OverrunStyle
+import javafx.scene.control.SeparatorMenuItem
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyCombination
@@ -96,9 +99,33 @@ class ZoomControls(
         HBox(*listOfNotNull(zoomOutButton, level, zoomInButton, actualSizeButton, fitButton).toTypedArray()).apply {
             styleClass += "zoom-controls"
             alignment = Pos.CENTER_LEFT
-            // It carries its look into the toolbars of other modules (the ebook reader's, through DocumentZoom).
+            // The level's own look; the buttons take theirs from the WrappingToolbar they sit in (ADR 0207).
             stylesheets += ZOOM_CONTROLS_STYLESHEET
         }
+
+    /**
+     * The compact form of the controls (ADR 0207): a menu button that reads the [level], with Zoom In, Zoom Out, Actual
+     * size and the levels from [MENU_MIN] to [MENU_MAX]. It does what the buttons do; it has no accelerators (the keys
+     * are the [node]'s and the web view's) and never takes the focus.
+     */
+    val compactNode: MenuButton by lazy {
+        MenuButton().apply {
+            isFocusTraversable = false
+            tooltip = Tooltip("Zoom")
+            textProperty().bind(level.textProperty())
+            items +=
+                listOf(
+                    MenuItem("Zoom In").apply { setOnAction { zoomIn() } },
+                    MenuItem("Zoom Out").apply { setOnAction { zoomOut() } },
+                    MenuItem("Actual size").apply { setOnAction { actualSize() } },
+                    SeparatorMenuItem(),
+                )
+            items +=
+                ZoomSteps.presets
+                    .filter { it in MENU_MIN..MENU_MAX && it != 1.0 }
+                    .map { preset -> MenuItem(ZoomSteps.label(preset)).apply { setOnAction { zoomTo(preset) } } }
+        }
+    }
 
     init {
         node.addEventFilter(KeyEvent.KEY_PRESSED, ::onKey)
@@ -202,5 +229,11 @@ class ZoomControls(
         isFocusTraversable = false
         this.tooltip = Tooltip("$tooltip (${key.displayText})")
         setOnAction { action() }
+    }
+
+    private companion object {
+        /** The levels the [compactNode] offers: the presets from 50% to 200%, besides actual size. */
+        const val MENU_MIN = 0.5
+        const val MENU_MAX = 2.0
     }
 }
