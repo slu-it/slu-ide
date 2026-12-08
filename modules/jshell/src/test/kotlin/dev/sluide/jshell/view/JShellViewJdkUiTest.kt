@@ -48,6 +48,7 @@ class JShellViewJdkUiTest : JShellViewUiFixture() {
         robot.interact { view.jdkButton.show() }
         waitUntil("the items") { view.jdkButton.items.size == 3 }
         val items = fx { view.jdkButton.items.toList() }
+        assertTrue(fx { items.none { it.isMnemonicParsing } }, "a home path's underscore is drawn, not a mnemonic")
         assertEquals("Project JDK (JDK 25 · project setting)", fx { items[0].text })
         assertTrue(fx { (items[0] as RadioMenuItem).isSelected })
         assertTrue(fx { view.jdkButton.tooltip.text }.startsWith("JDK 25.0.5 in "))
@@ -96,8 +97,26 @@ class JShellViewJdkUiTest : JShellViewUiFixture() {
             assertEquals("Looking for the JDK", view.jdkButton.tooltip.text)
             assertTrue("jshell-jdk" in view.jdkButton.styleClass)
             assertTrue(!view.jdkButton.isFocusTraversable)
-            assertEquals(javafx.scene.layout.Region.USE_PREF_SIZE, view.jdkButton.minWidth)
-            assertEquals(listOf<Node>(view.jdkButton) + view.split.modeButtons, view.toolbar.trailing.toList())
+            assertEquals(0.0, view.jdkButton.minWidth, "the JDK menu may shrink with the row")
+            assertEquals(
+                listOf(
+                    listOf("soft-wrap-toggle"),
+                    listOf("jshell-run", "jshell-run-all", "jshell-stop", "jshell-restart", "jshell-clear"),
+                    listOf("jshell-jdk"),
+                    listOf("jshell-mode"),
+                ),
+                view.toolbar.groupContents(
+                    "soft-wrap-toggle",
+                    "jshell-run",
+                    "jshell-run-all",
+                    "jshell-stop",
+                    "jshell-restart",
+                    "jshell-clear",
+                    "jshell-jdk",
+                    "jshell-mode",
+                ),
+                "Soft Wrap, the run buttons, the JDK menu and the modes are groups of their own, in that order",
+            )
             assertTrue(view.runButton.isDisable && view.runAllButton.isDisable && view.stopButton.isDisable)
             assertTrue("jshell-view" in view.node.styleClass)
             assertTrue(
@@ -157,6 +176,42 @@ class JShellViewJdkUiTest : JShellViewUiFixture() {
                 listOf("jshell-run", "jshell-run-all", "jshell-stop", "jshell-restart", "jshell-clear"),
                 tips.keys.map { b -> b.styleClass.single { it.startsWith("jshell-") } },
             )
+        }
+    }
+
+    @Test
+    fun `the JDK menu's text changing keeps the toolbar's width`(robot: FxRobot) {
+        // looking for the JDK, then a resolved one, then none
+        val looking = open(robot, "int x = 5;", withHost = false)
+        val width = fx { looking.toolbar.prefWidth(-1.0) }
+        projectSetting = jdkHome(25, "25.0.5")
+        val resolved = open(robot, "int x = 5;")
+        waitUntil("the JDK") { resolved.jdkButton.text == "JDK 25 · project setting" }
+        projectSetting = null
+        val none = open(robot, "int x = 5;")
+        waitUntil("no JDK") { none.jdkButton.text == "No JDK with JShell" }
+
+        assertEquals(width, fx { resolved.toolbar.prefWidth(-1.0) }, "the toolbar's width with a resolved JDK")
+        assertEquals(width, fx { none.toolbar.prefWidth(-1.0) }, "the toolbar's width without a JDK")
+        fx { resolved.jdkButton.text = "JDK 21 · a source that is far longer than any regular one" }
+        assertEquals(width, fx { resolved.toolbar.prefWidth(-1.0) }, "the toolbar's width with a long text")
+        // the longest source: an underscore is no mnemonic, it is drawn and measured
+        fx { resolved.jdkButton.text = "JDK 21 · JAVA_HOME (shell)" }
+        assertEquals(width, fx { resolved.toolbar.prefWidth(-1.0) }, "the toolbar's width with JAVA_HOME (shell)")
+    }
+
+    @Test
+    fun `the JDK menu draws its widest regular texts whole, underscores included`(robot: FxRobot) {
+        val view = open(robot, "int x = 5;", withHost = false)
+
+        for (text in listOf(JdkChoices.WIDEST_TEXT, "JDK 21 · JAVA_HOME (shell)")) {
+            robot.interact { view.jdkButton.text = text }
+            robot.interact {
+                view.toolbar.applyCss()
+                view.toolbar.layout()
+            }
+            val drawn = fx { (view.jdkButton.lookup(".text") as javafx.scene.text.Text).text }
+            assertEquals(text, drawn, "the text as drawn")
         }
     }
 

@@ -7,6 +7,7 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SourceSplit
 import dev.sluide.editors.core.SplitMode
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.jshell.Completions
@@ -21,7 +22,6 @@ import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.Label
-import javafx.scene.control.MenuButton
 import javafx.scene.control.MenuItem
 import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.TextInputControl
@@ -89,12 +89,17 @@ internal class JShellView(
         )
     val clearButton = toolbarButton("Clear", MaterialDesignD.DELETE_SWEEP, "jshell-clear", "Clear the transcript")
 
-    /** The JDK menu: its items are built on showing. */
+    /**
+     * The JDK menu: its items are built on showing. Its text changes with the lookup and the choice, so it has the
+     * width of the widest regular text and an ellipsis for a longer one (ADR 0207), and the tooltip has the details.
+     */
     val jdkButton =
-        MenuButton(JdkChoices.buttonText(null)).apply {
+        FixedTextMenuButton(JdkChoices.buttonText(null), JdkChoices.WIDEST_TEXT).apply {
             styleClass += "jshell-jdk"
+            // JAVA_HOME and a home path with an underscore are drawn as they are, not as a mnemonic.
+            isMnemonicParsing = false
             isFocusTraversable = false
-            minWidth = Region.USE_PREF_SIZE
+            minWidth = 0.0
             tooltip = Tooltip(JdkChoices.tooltip(null))
             setOnShowing { loadJdkItems() }
         }
@@ -102,8 +107,11 @@ internal class JShellView(
     val toolbar =
         WrappingToolbar().apply {
             styleClass += "jshell-toolbar"
-            leading.setAll(editor.softWrapButton, runButton, runAllButton, stopButton, restartButton, clearButton)
-            trailing.setAll(listOf<Node>(jdkButton) + split.modeButtons)
+            leading.setAll(
+                ToolbarGroup(listOf(editor.softWrapButton)),
+                ToolbarGroup(listOf(runButton, runAllButton, stopButton, restartButton, clearButton)),
+            )
+            trailing.setAll(ToolbarGroup(listOf(jdkButton)), split.modeGroup)
         }
 
     private val root =
@@ -291,6 +299,7 @@ internal class JShellView(
         val group = ToggleGroup()
         return choices.map { choice ->
             RadioMenuItem(choice.label).apply {
+                isMnemonicParsing = false
                 toggleGroup = group
                 isSelected = choice.selected
                 setOnAction { choose(choice.home) }

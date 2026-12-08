@@ -14,7 +14,8 @@ for later: [ideas/jshell-later.md](../ideas/jshell-later.md).
   the source. The modes **Source | Split | Output** are at the right end of the toolbar, before them the JDK menu.
 - The toolbar, left to right: [Soft Wrap](soft-wrap.md), **Run**, **Run All**, **Stop**, **Restart**, **Clear**; the
   buttons are not focus traversable and a click leaves the focus in the source. The toolbar wraps onto more rows when
-  the view is narrow.
+  the view is narrow: first the modes become one dropdown, then the groups (Soft Wrap; the run buttons; the JDK menu;
+  the modes) wrap as wholes ([ADR 0207](../adr/0207-toolbar-groups.md)).
 - **Run** (`Shortcut+Enter` in the source) evaluates the snippets of the selection, or the snippet at the caret (the
   one the caret is in, else the last one ending before it, else the first). **Run All** (`Shortcut+Shift+Enter`)
   restarts the session and evaluates the whole text. Run and Run All are disabled while a snippet runs (also while

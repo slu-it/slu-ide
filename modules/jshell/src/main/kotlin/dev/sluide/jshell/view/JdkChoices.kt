@@ -17,6 +17,9 @@ internal data class JdkChoice(
 internal object JdkChoices {
     private const val NONE = "No JDK with JShell"
 
+    /** The widest regular button text: the longest source's; it sets the button's width. */
+    const val WIDEST_TEXT = "JDK 25 · JAVA_HOME (shell)"
+
     // the sources JShellJdks gives: its own choice and the descriptions of the project's chain
     private val SHORT_SOURCES =
         mapOf(
