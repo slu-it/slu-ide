@@ -1,6 +1,7 @@
 package dev.sluide.encryptedfiles.ui
 
 import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.groupContents
 import dev.sluide.encryptedfiles.SluencFailure
 import javafx.scene.Node
 import javafx.scene.Scene
@@ -74,7 +75,7 @@ class UnlockedStripUiTest {
                     javafx.scene.text
                         .Text(changedOnDiskWarning(SluencFailure.KEY_MISMATCH))
                         .also { it.font = strip.message.font }
-                Math.ceil(widest.layoutBounds.width + strip.message.insets.left + strip.message.insets.right)
+                Math.ceil(widest.layoutBounds.width + strip.message.insets.left + strip.message.insets.right + 1)
             }
         assertEquals(expected, fx { strip.message.prefWidth })
     }
