@@ -90,6 +90,12 @@ Safety of file operations, runs, secrets and network: `safety.md`.
 - Tools menu (Coloring, Codecs, Converting, Read Aloud, Translate, Barcodes), Services menu (Databases, Docker) and Games menu
   (Block Breaker, Doubles, Minesweeper, Mini Golf, Orbit Guard, Pipe Puzzle, Solitaire, Sudoku, Word Guess; the Services and Games lists are sorted by title, so a new entry lands in place) after Docker Sandbox in the menu bar (ADR 0110, 0118, 0121, 0131, 0132, 0136, 0137, 0138, 0139, 0140, 0152, 0153, 0156), then Help (Resource Monitor, Capture Diagnostics, Reveal Diagnostics Folder, About Thoreau; ADR 0127, 0202) last; Resource Monitor is the one Help item that opens an own app-wide window instead of a tab or dialog (ADR 0202). A tool is a `WindowTool` in `ide` (`ide/.../tools/ToolsMenu.kt`), not a module API.
 - A game shows a self-drawn, coloured 16 px logo on its Games menu item and its tab header (`<Game>Logo.kt` in the game's `ui` package, fixed colours, vector shapes; `WindowTool.graphic` and `EditorTab.icon()`, a fresh node per call); a new game adds its logo (ADR 0156).
+- Adding a game: a module `modules/games/game-<name>` (ADR 0208) whose window bean (`@Component @Scope("window")`)
+  implements `Game` from `game-core` (title, `createTab`, `logo`, `showTab`); `include` it in `settings.gradle.kts` and
+  add it to `ide/build.gradle.kts`. `WindowTools` builds the Games menu from the `Game` beans, so no production code
+  in `ide` changes. The rest: the bean and its preferences in the window-types list of `SpringWiringTest` and in
+  `ProjectWindowsUiTest`'s bean list, the game in `MainWindowUiFixture`'s game list, the module and `ide` rows of
+  `docs/architecture.md`, a logo, and a feature page with its `docs/index.md` row.
 - One tab per window: the menu selects the open tab or creates one. Closes with Shortcut+W without a question and is
   not restored after a restart. Tools have no key binding; a service may get an Alt+N panel key (Docker: Alt+8,
   Databases: Alt+7).

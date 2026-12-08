@@ -2,7 +2,7 @@
 
 **Modules:** `modules/games/game-wordguess` (window bean `WordGuess` in `dev.sluide.games.wordguess`; package `dev.sluide.games.wordguess`: the pure round in
 `WordGuessGame`, the FX-free `WordGuessModel`, word lists, `WordGuessPreferences`, UI in `ui`); menu in `ide`
-(`ToolsMenu`, `WindowTools`); decisions in [ADR 0132](../adr/0132-word-guess.md) and
+(`ToolsMenu`, `WindowTools`, `GamesToolsMenu`); decisions in [ADR 0132](../adr/0132-word-guess.md) and
 [ADR 0131](../adr/0131-games-menu-minesweeper.md)
 
 A five-letter word game: guess the hidden word in six tries. A tab of the editor area with a toolbar, the grid, an

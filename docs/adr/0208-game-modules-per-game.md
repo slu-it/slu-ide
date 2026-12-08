@@ -37,7 +37,8 @@ interface Game {                 // a window-scoped Spring bean per game
 }
 ```
 `WindowTools` takes `List<Game>` and builds the Games menu from it, sorted by title. Adding a game needs its module,
-an `include` in `settings.gradle.kts` and a dependency in `ide/build.gradle.kts`, nothing else in `ide`.
+an `include` in `settings.gradle.kts` and a dependency in `ide/build.gradle.kts`, no production code in `ide` (the window-type lists of the `ide` wiring
+tests and the fixture's game list name it too).
 
 **Process.** The split moves code. A moved file whose diff (`git diff -M`) changes only `package` or `import` lines
 or a visibility modifier gets verify and review but no mutation run. Any other changed line in a production file

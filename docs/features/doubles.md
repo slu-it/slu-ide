@@ -1,7 +1,7 @@
 # Doubles
 
 **Modules:** `modules/games/game-doubles` (window bean `Doubles` in `dev.sluide.games.doubles`; package `dev.sluide.games.doubles`: the pure game in
-`DoublesGame`, the FX-free `DoublesModel`, `DoublesPreferences`, UI in `ui`); menu in `ide` (`ToolsMenu`, `WindowTools`);
+`DoublesGame`, the FX-free `DoublesModel`, `DoublesPreferences`, UI in `ui`); menu in `ide` (`ToolsMenu`, `WindowTools`, `GamesToolsMenu`);
 decisions in [ADR 0136](../adr/0136-doubles.md) and [ADR 0131](../adr/0131-games-menu-minesweeper.md)
 
 A sliding-tile merge game: slide all tiles, merge equal ones into their sum and reach the goal tile. A tab of the editor

@@ -5,7 +5,7 @@ cards and tables (`Cards`, `Table`, `Move`), the rules per game (`KlondikeRules`
 deals (`Deals`, `SplitMix64`, `Dealer`), the pure game in `SolitaireGame` with `Scoring`, the FX-free `SolitaireModel`,
 `SolitairePreferences`, `KeyAction`; `solitaire.solver` with the solver and the deal generator; UI in `solitaire.ui`;
 shared with the other games: `GameClock` in `dev.sluide.games.common`, the pause's `TabVisibility` and `PauseOverlay` in
-`dev.sluide.games.common.ui`); menu in `ide` (`ToolsMenu`, `WindowTools`); decisions in
+`dev.sluide.games.common.ui`); menu in `ide` (`ToolsMenu`, `WindowTools`, `GamesToolsMenu`); decisions in
 [ADR 0138](../adr/0138-solitaire.md) and [ADR 0131](../adr/0131-games-menu-minesweeper.md)
 
 The card games Klondike, FreeCell and Spider in one tab of the editor area: a toolbar, a green table and a status

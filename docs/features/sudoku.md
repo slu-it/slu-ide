@@ -4,7 +4,7 @@
 (`Solver`, `Grader`, `Generator`), the pure game in `SudokuGame`, the FX-free `SudokuModel`, `SudokuPreferences`, UI in
 `ui`; shared with Minesweeper: `GameClock` in `dev.sluide.games.common`, the pause's `TabVisibility` and `PauseOverlay`
 in `dev.sluide.games.common.ui`);
-menu in `ide` (`ToolsMenu`, `WindowTools`); decisions in [ADR 0137](../adr/0137-sudoku.md) and
+menu in `ide` (`ToolsMenu`, `WindowTools`, `GamesToolsMenu`); decisions in [ADR 0137](../adr/0137-sudoku.md) and
 [ADR 0131](../adr/0131-games-menu-minesweeper.md)
 
 The number puzzle: fill every row, column and box with each digit once. A tab of the editor area with a toolbar, the
