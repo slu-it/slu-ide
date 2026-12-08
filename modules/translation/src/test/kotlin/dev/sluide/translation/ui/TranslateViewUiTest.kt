@@ -3,6 +3,8 @@ package dev.sluide.translation.ui
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.groupNodes
 import dev.sluide.localmodels.InstallState
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.translation.TranslationPreferences
@@ -21,7 +23,6 @@ import dev.sluide.translation.session.swedish
 import javafx.beans.property.SimpleStringProperty
 import javafx.event.Event
 import javafx.geometry.Insets
-import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
@@ -220,11 +221,8 @@ class TranslateViewUiTest {
         val groups =
             fx {
                 val bar = toolbar()
-                (bar.leading + bar.trailing).map { group ->
-                    assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
-                    val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
-                    (full as Parent).childrenUnmodifiable.map { it.id }
-                }
+                assertTrue((bar.leading + bar.trailing).all { it is ToolbarGroup }, "every entry is a ToolbarGroup")
+                bar.groupNodes().map { group -> group.map { it.id } }
             }
 
         assertEquals(
@@ -263,9 +261,7 @@ class TranslateViewUiTest {
     private fun rendered(text: String): String =
         fx {
             node("translate-status", Label::class.java).text = text
-            view.node.applyCss()
-            (view.node as Parent).layout()
-            (node("translate-status", Label::class.java).lookup(".text") as Text).text
+            node("translate-status", Label::class.java).drawnText()
         }
 
     @Test
@@ -302,7 +298,7 @@ class TranslateViewUiTest {
             )
         fx {
             val widest = statuses.maxOf { Text(it).also { text -> text.font = status.font }.layoutBounds.width }
-            assertEquals(Math.ceil(widest + status.insets.left + status.insets.right), status.prefWidth(-1.0))
+            assertEquals(Math.ceil(widest + status.insets.left + status.insets.right + 1.0), status.prefWidth(-1.0))
             assertEquals(0.0, status.minWidth(-1.0))
 
             val before = status.prefWidth(-1.0)

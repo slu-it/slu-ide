@@ -2,6 +2,7 @@ package dev.sluide.translation.ui
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
 import dev.sluide.translation.engine.Language
 import dev.sluide.translation.engine.Quality
 import dev.sluide.translation.session.SourceChoice
@@ -14,11 +15,9 @@ import javafx.scene.control.ToggleButton
 import javafx.scene.control.Tooltip
 import javafx.scene.input.Clipboard
 import javafx.scene.input.ClipboardContent
-import javafx.scene.text.Text
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignC
 import org.kordamp.ikonli.materialdesign2.MaterialDesignF
-import kotlin.math.ceil
 
 /** What the source picker shows: `Detect`, `Detect (German)` once detected, or the picked language. */
 internal fun sourceLabel(
@@ -75,21 +74,16 @@ internal class TranslateToolbar(
         Label().apply {
             id = "translate-status"
             styleClass += "translate-status"
-            minWidth = 0.0
 
-            // A group's width must not depend on changing text (ADR 0207): the width of the widest regular status in
-            // the label's font; a longer text (a failure's message) is cut with an ellipsis and shown in the tooltip.
-            fun fixWidth() {
-                val widest = WIDEST_STATUSES.maxOf { Text(it).also { text -> text.font = font }.layoutBounds.width }
-                prefWidth = ceil(widest + insets.left + insets.right)
-            }
-            fontProperty().subscribe { _ -> fixWidth() }
-            insetsProperty().subscribe { _ -> fixWidth() }
-            val full = Tooltip().also { it.textProperty().bind(textProperty()) }
-            textProperty().subscribe { text ->
-                val wanted = if (text.isNullOrEmpty()) null else full
-                if (tooltip !== wanted) tooltip = wanted
-            }
+            // A group's width must not depend on changing text (ADR 0207): the width of the widest regular status,
+            // the fixed texts and the longest counter; a longer text (a failure's message, "Already <language>",
+            // `noRoute`'s "No translation from ... to ...") is cut with an ellipsis and shown in the tooltip.
+            cutAtWidth(
+                TranslateStatus.CHOOSE_TARGET,
+                TranslateStatus.NOT_DETECTED,
+                TranslateStatus.TOO_LARGE,
+                TranslateStatus.translating(999, 999),
+            )
         }
     private val copy =
         Button(null, FontIcon(MaterialDesignC.CONTENT_COPY)).apply {
@@ -138,18 +132,6 @@ internal class TranslateToolbar(
         status.text = statusText
         copy.isDisable = model.output.isEmpty()
         scratch.isDisable = model.output.isEmpty()
-    }
-
-    private companion object {
-        /** The regular statuses of fixed text and the longest counter; the others (a failure's message, "Already <language>",
-         * `noRoute`'s "No translation from … to …") may be longer and are cut. */
-        val WIDEST_STATUSES =
-            listOf(
-                TranslateStatus.CHOOSE_TARGET,
-                TranslateStatus.NOT_DETECTED,
-                TranslateStatus.TOO_LARGE,
-                TranslateStatus.translating(999, 999),
-            )
     }
 
     private class QualityCell : javafx.scene.control.ListCell<Quality>() {

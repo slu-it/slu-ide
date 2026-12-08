@@ -39,6 +39,8 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
+    // The UI tests read the toolbar's groups and the text a label draws from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // The UI tests read the sides' text areas.
     testImplementation(libs.richtextfx)
     testImplementation(libs.testfx.core)
