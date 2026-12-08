@@ -2,7 +2,8 @@ package dev.sluide.editors.core
 
 /**
  * What the row layout of a [WrappingToolbar] knows of one of its nodes: its preferred and minimum width, its left and
- * right margin and whether it is a [separator], which is not shown at a row's start or end.
+ * right margin, whether it is a [separator], which is not shown at a row's start or end, and whether it is a feature
+ * [group] ([ToolbarGroup], ADR 0207), which is set apart from its neighbours on a row by the group gap and a divider.
  */
 internal data class ToolbarUnit(
     val prefWidth: Double,
@@ -10,6 +11,7 @@ internal data class ToolbarUnit(
     val leftMargin: Double = 0.0,
     val rightMargin: Double = 0.0,
     val separator: Boolean = false,
+    val group: Boolean = false,
 )
 
 /**
@@ -23,30 +25,43 @@ internal data class UnitPlace(
     val shown: Boolean = true,
 )
 
-/** The places of the [leading] and [trailing] units, in their order, and the number of rows with a shown unit. */
+/** A divider between two units of a [row]: the [x] of the middle of the gap between them. */
+internal data class DividerPlace(
+    val row: Int,
+    val x: Double,
+)
+
+/**
+ * The places of the [leading] and [trailing] units, in their order, the number of rows with a shown unit and the
+ * [dividers] between neighbouring units of a row of which at least one is a group.
+ */
 internal data class ToolbarRows(
     val leading: List<UnitPlace>,
     val trailing: List<UnitPlace>,
     val count: Int,
+    val dividers: List<DividerPlace> = emptyList(),
 )
 
 /**
  * Lays out a toolbar's units in rows [available] wide (ADR 0135). The [trailing] units stay at the right end of the
- * first row; the [leading] units fill the first row from the left up to [groupGap] before them and continue on further
+ * first row; the [leading] units fill the first row from the left up to [sideGap] before them and continue on further
  * rows at full width. Only when the trailing units alone are wider than [available] do they wrap themselves, each of
  * their rows right-aligned; the leading units then fill the free space left of the last of those rows, up to
- * [groupGap] before its first unit, and continue on the rows below. Units on a row are [hgap] apart (plus
- * their margins, as in an `HBox`); a unit starting a row drops its left margin. A unit alone on a row and wider than it
- * gets the row's width, but not less than its minimum width.
+ * [sideGap] before its first unit, and continue on the rows below. Units on a row are [hgap] apart, or [groupGap] when
+ * one of the two is a group (plus their margins, as in an `HBox`); a unit starting a row drops its left margin. A unit
+ * alone on a row and wider than it gets the row's width, but not less than its minimum width. Between two shown units
+ * of one side on one row of which one is a group there is a divider (ADR 0207); none at a row's start or end and none
+ * between the two sides.
  */
 internal fun toolbarRows(
     available: Double,
     leading: List<ToolbarUnit>,
     trailing: List<ToolbarUnit>,
     hgap: Double,
-    groupGap: Double,
+    sideGap: Double,
+    groupGap: Double = hgap,
 ): ToolbarRows {
-    val right = flow(trailing, available, available, firstMayStayEmpty = false, hgap)
+    val right = flow(trailing, available, available, firstMayStayEmpty = false, hgap, groupGap)
     val trailingPlaces =
         right.places.map { place ->
             // Right-aligned; a unit wider than the row overflows on the right, where the toolbar clips it.
@@ -54,25 +69,50 @@ internal fun toolbarRows(
         }
     val left =
         if (right.count == 0) {
-            flow(leading, available, available, firstMayStayEmpty = false, hgap)
+            flow(leading, available, available, firstMayStayEmpty = false, hgap, groupGap)
         } else {
-            val beside = available - right.rowEnds[right.count - 1] - groupGap
-            flow(leading, beside, available, firstMayStayEmpty = true, hgap).shifted(right.count - 1)
+            val beside = available - right.rowEnds[right.count - 1] - sideGap
+            flow(leading, beside, available, firstMayStayEmpty = true, hgap, groupGap).shifted(right.count - 1)
         }
-    return ToolbarRows(left.places, trailingPlaces, maxOf(left.count, right.count))
+    return ToolbarRows(
+        left.places,
+        trailingPlaces,
+        maxOf(left.count, right.count),
+        dividers(leading, left.places) + dividers(trailing, trailingPlaces),
+    )
 }
 
-/** The width that shows [leading], [groupGap] and [trailing] on one row. */
+/** The dividers between neighbouring shown [units] of one side on one row of which one is a group. */
+private fun dividers(
+    units: List<ToolbarUnit>,
+    places: List<UnitPlace>,
+): List<DividerPlace> {
+    val result = mutableListOf<DividerPlace>()
+    var previous: Int? = null
+    for ((index, place) in places.withIndex()) {
+        if (!place.shown) continue
+        val before = previous?.takeIf { places[it].row == place.row }
+        if (before != null && (units[before].group || units[index].group)) {
+            val end = places[before].x + places[before].width
+            result += DividerPlace(place.row, (end + place.x) / 2)
+        }
+        previous = index
+    }
+    return result
+}
+
+/** The width that shows [leading], [sideGap] and [trailing] on one row, gaps as in [toolbarRows]. */
 internal fun toolbarPrefWidth(
     leading: List<ToolbarUnit>,
     trailing: List<ToolbarUnit>,
     hgap: Double,
-    groupGap: Double,
+    sideGap: Double,
+    groupGap: Double = hgap,
 ): Double {
     val unbounded = Double.POSITIVE_INFINITY
-    val left = flow(leading, unbounded, unbounded, firstMayStayEmpty = false, hgap)
-    val right = flow(trailing, unbounded, unbounded, firstMayStayEmpty = false, hgap)
-    val gap = if (left.count > 0 && right.count > 0) groupGap else 0.0
+    val left = flow(leading, unbounded, unbounded, firstMayStayEmpty = false, hgap, groupGap)
+    val right = flow(trailing, unbounded, unbounded, firstMayStayEmpty = false, hgap, groupGap)
+    val gap = if (left.count > 0 && right.count > 0) sideGap else 0.0
     return (left.rowEnds.firstOrNull() ?: 0.0) + gap + (right.rowEnds.firstOrNull() ?: 0.0)
 }
 
@@ -97,6 +137,7 @@ private const val EPSILON = 1e-6
 /**
  * Packs [units] left to right into rows: the first [firstWidth] wide, the others [width]. With [firstMayStayEmpty], a
  * unit that does not fit the first row even alone goes to the second; otherwise a unit alone on a row is shrunk to it.
+ * Neighbours are [hgap] apart, [groupGap] when one of them is a group.
  */
 private fun flow(
     units: List<ToolbarUnit>,
@@ -104,6 +145,7 @@ private fun flow(
     width: Double,
     firstMayStayEmpty: Boolean,
     hgap: Double,
+    groupGap: Double,
 ): Flow {
     val places = mutableListOf<UnitPlace>()
     val rowEnds = mutableListOf<Double>()
@@ -127,7 +169,8 @@ private fun flow(
 
     units.forEachIndexed { index, unit ->
         if (members.isNotEmpty()) {
-            val x = end + hgap + unit.leftMargin
+            val gap = if (unit.group || units[members.last()].group) groupGap else hgap
+            val x = end + gap + unit.leftMargin
             if (x + unit.prefWidth + unit.rightMargin <= rowWidth() + EPSILON) {
                 places += UnitPlace(row, x, unit.prefWidth)
                 members += index
