@@ -7,6 +7,8 @@ import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.KotlinSampleViewer
 import dev.sluide.editors.core.LineChange
 import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.code.MAX_SPANS_PER_LINE
 import dev.sluide.editors.core.press
 import dev.sluide.textediting.TextEncoding
@@ -181,6 +183,14 @@ class DiffFileViewUiTest {
         assertTrue(robot.navigationButton("Next").isDisable)
         assertEquals(1, robot.press("First", left, right))
         assertTrue(robot.navigationButton("Previous").isDisable)
+
+        val toolbar = robot.lookup(".diff-toolbar").queryAs(WrappingToolbar::class.java)
+        val groups = (toolbar.leading + toolbar.trailing).map { it as? ToolbarGroup }
+        assertEquals(
+            listOf(listOf("diff-back"), listOf("diff-counter"), listOf("diff-swap"), List(4) { "diff-nav" }),
+            groups.map { group -> group?.fullNodes?.map { it.styleClass.last() } },
+            "Edit, the counter, Swap Sides and the navigation are groups of their own",
+        )
     }
 
     @Test

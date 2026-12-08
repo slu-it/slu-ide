@@ -6,6 +6,7 @@ import dev.sluide.editors.core.DiffKind
 import dev.sluide.editors.core.DiffRow
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.alignDiff
 import dev.sluide.editors.core.code.codeStyleSpans
@@ -131,8 +132,12 @@ internal class SideBySideDiffView(
             top =
                 WrappingToolbar().apply {
                     styleClass += "diff-toolbar"
-                    leading.setAll(backButton, counter)
-                    trailing.setAll(swapButton, firstButton, previousButton, nextButton, lastButton)
+                    // One group per feature (ADR 0207); a hidden button's group takes no room.
+                    leading.setAll(ToolbarGroup(listOf(backButton)), ToolbarGroup(listOf(counter)))
+                    trailing.setAll(
+                        ToolbarGroup(listOf(swapButton)),
+                        ToolbarGroup(listOf(firstButton, previousButton, nextButton, lastButton)),
+                    )
                 }
             addEventFilter(KeyEvent.KEY_PRESSED) { event ->
                 val back = onBack
