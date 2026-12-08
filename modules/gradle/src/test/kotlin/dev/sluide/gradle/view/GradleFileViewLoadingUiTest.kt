@@ -2,6 +2,7 @@ package dev.sluide.gradle.view
 
 import dev.sluide.editors.core.SplitMode
 import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.groupContents
 import dev.sluide.projecttrust.ProjectTrustState
 import dev.sluide.projecttrust.TrustFinding
 import javafx.scene.control.Button
