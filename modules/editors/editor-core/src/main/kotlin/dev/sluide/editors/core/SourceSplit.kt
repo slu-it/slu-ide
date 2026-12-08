@@ -47,6 +47,12 @@ class SourceSplit(
             }
         }
 
+    /**
+     * The [modeButtons] as the toolbar's last group, compacted into one mode dropdown when space runs out (ADR 0207).
+     * Built on first use, as it takes the buttons in: a view places either the group or the buttons.
+     */
+    val modeGroup: ToolbarGroup by lazy { modeGroup(modeButtons) }
+
     /** Where the divider was when both sides last showed. */
     private var dividerPosition = DIVIDER_POSITION
 

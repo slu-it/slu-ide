@@ -2,6 +2,8 @@ package dev.sluide.editors.core
 
 import javafx.scene.Node
 import javafx.scene.Scene
+import javafx.scene.control.MenuButton
+import javafx.scene.control.RadioMenuItem
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -103,5 +106,21 @@ class SourceSplitUiTest {
         robot.interact { split.mode.set(SplitMode.SPLIT) }
 
         assertEquals(0.3, split.node.dividerPositions[0], 0.01)
+    }
+
+    @Test
+    fun `the mode group holds the buttons and its dropdown switches the mode`(robot: FxRobot) {
+        val split = shown(robot)
+
+        val group = WaitForAsyncUtils.asyncFx<ToolbarGroup> { split.modeGroup }.get()
+        assertEquals(split.modeButtons, group.fullNodes)
+        assertEquals(ToolbarGroup.Rank.MODES, group.compactRank)
+        val menu = group.compactNodes.single() as MenuButton
+        robot.interact {
+            // What the menu's skin does on a click on a radio item of a toggle group (ContextMenuContent): select, fire.
+            (menu.items.last() as RadioMenuItem).isSelected = true
+        }
+        assertEquals(SplitMode.OTHER, split.mode.get())
+        assertEquals("Gradle", menu.text)
     }
 }
