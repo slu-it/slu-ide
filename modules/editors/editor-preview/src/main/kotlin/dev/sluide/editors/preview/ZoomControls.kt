@@ -1,5 +1,6 @@
 package dev.sluide.editors.preview
 
+import dev.sluide.editors.core.fixedWidth
 import dev.sluide.editors.core.zoom.ACTUAL_SIZE_KEY
 import dev.sluide.editors.core.zoom.FIT_KEY
 import dev.sluide.editors.core.zoom.ZOOM_CONTROLS_STYLESHEET
@@ -113,6 +114,8 @@ class ZoomControls(
             isFocusTraversable = false
             tooltip = Tooltip("Zoom")
             textProperty().bind(level.textProperty())
+            // The same width for every level, so that the toolbar does not flip between buttons and menu on a zoom key.
+            fixedWidth(ZoomSteps.label(ZoomSteps.MAX))
             items +=
                 listOf(
                     MenuItem("Zoom In").apply { setOnAction { zoomIn() } },

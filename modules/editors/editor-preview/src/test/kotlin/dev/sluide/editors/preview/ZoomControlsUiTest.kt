@@ -1,6 +1,9 @@
 package dev.sluide.editors.preview
 
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.widthsWith
+import dev.sluide.editors.core.zoom.ZoomSteps
 import javafx.event.Event
 import javafx.event.EventHandler
 import javafx.event.EventType
@@ -227,6 +230,19 @@ class ZoomControlsUiTest {
         assertEquals("250%", fx { zoom.compactNode.text })
         assertFalse(fx { zoom.compactNode.isFocusTraversable })
         assertEquals("Zoom", fx { zoom.compactNode.tooltip.text })
+    }
+
+    @Test
+    fun `the zoom menu keeps one width whatever the level and draws the widest label whole`() {
+        val toolbar = fx { WrappingToolbar().apply { leading += zoom.compactNode } }
+        fx { container.children += toolbar }
+        // The menu's text follows the level; here the test sets the texts itself.
+        fx { zoom.compactNode.textProperty().unbind() }
+        val labels = listOf("50%", "125%", "1250%")
+        val widths = fx { toolbar.widthsWith(zoom.compactNode, labels) }
+        assertEquals(1, widths.distinct().size, "the widths for $labels: $widths")
+        fx { zoom.compactNode.text = ZoomSteps.label(ZoomSteps.MAX) }
+        assertEquals(ZoomSteps.label(ZoomSteps.MAX), fx { zoom.compactNode.drawnText() })
     }
 
     @Test
