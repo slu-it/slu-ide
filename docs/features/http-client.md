@@ -112,7 +112,10 @@ Content-Type: image/png
 - OAuth2 Client Credentials and Password grants from `Security.Auth.<id>`, used with `{{$auth.token("id")}}` (or
   `{{$auth.idToken("id")}}`). Tokens are acquired when first needed (unless `"Acquire Automatically": false`), kept in
   memory for the window, refreshed shortly before they expire. The Auth menu acquires or clears the token of each
-  configuration of the chosen environment, or clears all; the result shows next to the toolbar buttons.
+  configuration of the chosen environment, or clears all; the result shows in a group of its own after the toolbar
+  buttons, at a fixed width with an ellipsis, and the whole text in its tooltip ([ADR
+  0207](../adr/0207-toolbar-groups.md)); the toolbar is one group each for Soft Wrap, Run and Cancel, the environment
+  controls, and that result.
 - Client certificates (`SSLConfiguration`, private file only): PEM, PKCS#12 or DER; a passphrase is asked for once per
   window. Keys: RSA, EC, Ed25519, Ed448 and DSA as PKCS#8 (PEM `BEGIN PRIVATE KEY` or DER), also in the encrypted
   PKCS#8 form (`BEGIN ENCRYPTED PRIVATE KEY`), RSA as PKCS#1 (`BEGIN RSA PRIVATE KEY`, not encrypted), and any of them

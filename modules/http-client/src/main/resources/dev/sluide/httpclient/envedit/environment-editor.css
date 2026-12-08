@@ -5,17 +5,8 @@
 
 .env-toolbar {
     -fx-padding: 2 6 2 6;
-    -fx-hgap: 4;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
-}
-
-.env-toolbar .button, .env-toolbar .toggle-button {
-    -fx-font-size: 0.9em;
-}
-
-.env-toolbar .env-mode {
-    -fx-padding: 1 8 1 8;
 }
 
 .env-view .split-pane {

@@ -1,6 +1,8 @@
 package dev.sluide.httpclient.envedit
 
+import dev.sluide.httpclient.groupContents
 import javafx.event.ActionEvent
+import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.CheckBox
 import javafx.scene.control.TextField
@@ -259,18 +261,37 @@ internal class EnvironmentFileViewUiTest : EnvironmentFileViewUiFixture() {
     @Test
     fun `the soft wrap button is first, follows the source side and wraps the editor`(robot: FxRobot) {
         val view = open(robot, publicText, privateText)
-        val button = view.toolbar.leading.first()
+        val button =
+            WaitForAsyncUtils
+                .asyncFx<Node> {
+                    view.toolbar.leading
+                        .first()
+                        .lookup(".soft-wrap-toggle")
+                }.get()
+
+        fun shown() = WaitForAsyncUtils.asyncFx<Boolean> { button.isVisible && button.isManaged }.get()
         val (source, split, visual) = view.modeButtons
 
         assertIs<ToggleButton>(button)
-        assertTrue(button.isVisible && button.isManaged)
+        assertTrue(shown())
         robot.interact { visual.fire() }
-        assertFalse(button.isVisible || button.isManaged)
+        assertFalse(shown())
         robot.interact { source.fire() }
-        assertTrue(button.isVisible && button.isManaged)
+        assertTrue(shown())
         robot.interact { split.fire() }
         assertFalse(robot.area().isWrapText)
         robot.interact { button.fire() }
         assertTrue(robot.area().isWrapText)
+    }
+
+    @Test
+    fun `the toolbar is a group each for Soft Wrap, the environment controls and the modes`(robot: FxRobot) {
+        val view = open(robot, publicText, privateText)
+        val all = arrayOf("soft-wrap-toggle", "env-add-environment", "env-show-values", "env-mode")
+
+        assertEquals(
+            listOf(all.take(1), all.slice(1..2), all.drop(3)),
+            WaitForAsyncUtils.asyncFx<List<List<String>>> { view.toolbar.groupContents(*all) }.get(),
+        )
     }
 }

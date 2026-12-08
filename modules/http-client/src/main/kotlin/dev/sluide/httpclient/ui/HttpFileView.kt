@@ -4,6 +4,7 @@ import dev.sluide.editors.core.CodeEditor
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.curl.PrivateValuesAnswer
@@ -39,6 +40,7 @@ import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.Region
 import javafx.scene.layout.VBox
+import javafx.scene.text.Text
 import javafx.stage.Window
 import javafx.util.Duration
 import org.kordamp.ikonli.javafx.FontIcon
@@ -49,6 +51,7 @@ import org.kordamp.ikonli.materialdesign2.MaterialDesignS
 import java.nio.file.Path
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.ceil
 import java.time.Duration as JavaDuration
 
 private val log = System.getLogger(HttpFileView::class.java.name)
@@ -133,23 +136,38 @@ internal class HttpFileView(
             }
         }
 
-    /** What the last action of the toolbar did, e.g. that a token was acquired. */
+    /**
+     * What the last action of the toolbar did, e.g. that a token was acquired. A group's width must not depend on
+     * changing text (ADR 0207): the label has the width of the widest regular message and cuts a longer text short with
+     * an ellipsis; its tooltip ([fullMessage]) has the whole text.
+     */
     val message =
         Label().apply {
             styleClass += "http-message"
             isWrapText = false
+            minWidth = 0.0
+
+            fun fixWidth() {
+                val widest = Text(WIDEST_MESSAGE).also { it.font = font }
+                prefWidth = ceil(widest.layoutBounds.width + insets.left + insets.right)
+            }
+            // The font does not change with the padding alone (a pseudo-class keeps the style helper), so follow both.
+            fontProperty().subscribe { _ -> fixWidth() }
+            insetsProperty().subscribe { _ -> fixWidth() }
         }
+
+    private val fullMessage = Tooltip()
 
     val toolbar =
         WrappingToolbar().apply {
             styleClass += "http-toolbar"
-            leading.setAll(editor.softWrapButton, runButton, cancelButton, environments, auth, clearCookies, message)
-            // The controls keep their size; the message wraps to a row of its own first and is cut short only when it
-            // is wider than a whole row.
-            for (control in listOf(runButton, cancelButton, environments, auth, clearCookies)) {
-                control.minWidth = Region.USE_PREF_SIZE
-            }
-            message.minWidth = 0.0
+            // One group per feature (ADR 0207); the controls keep their size, a group takes their preferred widths.
+            leading.setAll(
+                ToolbarGroup(listOf(editor.softWrapButton)),
+                ToolbarGroup(listOf(runButton, cancelButton)),
+                ToolbarGroup(listOf(environments, auth, clearCookies)),
+                ToolbarGroup(listOf(message)),
+            )
         }
 
     /** The editor and, once a request ran, the response below it. */
@@ -435,7 +453,7 @@ internal class HttpFileView(
         }
     }
 
-    private fun showMessage(
+    internal fun showMessage(
         text: String,
         error: Boolean = false,
     ) {
@@ -443,7 +461,8 @@ internal class HttpFileView(
         message.text = truncated(text, MESSAGE_LENGTH)
         message.styleClass.remove("http-message-error")
         if (error) message.styleClass += "http-message-error"
-        message.tooltip = Tooltip(text)
+        fullMessage.text = text
+        if (message.tooltip == null) message.tooltip = fullMessage
     }
 
     private fun showResponsePane() {
@@ -489,6 +508,9 @@ internal class HttpFileView(
     private companion object {
         const val NO_ENVIRONMENT = "No environment"
         const val MESSAGE_LENGTH = 80
+
+        /** The widest regular message; it sets the message label's width. */
+        const val WIDEST_MESSAGE = "Token 'default' acquired (expires in 59 min)"
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
         val RUN_KEY = KeyCodeCombination(KeyCode.ENTER, KeyCombination.SHORTCUT_DOWN)
         val RUN_KEY_TEXT: String = RUN_KEY.displayText

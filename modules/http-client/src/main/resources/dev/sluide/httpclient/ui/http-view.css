@@ -5,13 +5,8 @@
 
 .http-toolbar {
     -fx-padding: 2 6 2 6;
-    -fx-hgap: 4;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
-}
-
-.http-toolbar .button, .http-toolbar .menu-button, .http-toolbar .combo-box {
-    -fx-font-size: 0.9em;
 }
 
 .http-view .split-pane {
@@ -19,7 +14,7 @@
     -fx-background-insets: 0;
 }
 
-.http-toolbar .ikonli-font-icon, .http-body-toolbar .ikonli-font-icon {
+.http-body-toolbar .ikonli-font-icon {
     -fx-icon-color: -fx-text-base-color;
 }
 
@@ -95,7 +90,6 @@
 /* What the last toolbar action did (HttpFileView.message), e.g. a token acquired. */
 .http-message {
     -fx-font-size: 0.9em;
-    -fx-padding: 0 0 0 8;
     -fx-opacity: 0.75;
 }
 

@@ -4,7 +4,9 @@ import dev.sluide.editors.core.CodeEditor
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.modeGroup
 import dev.sluide.editors.core.readTextFile
 import dev.sluide.httpclient.HttpClientSession
 import dev.sluide.httpclient.problemSummary
@@ -104,8 +106,11 @@ internal class EnvironmentFileView(
     val toolbar =
         WrappingToolbar().apply {
             styleClass += "env-toolbar"
-            leading.setAll(editor.softWrapButton, addEnvironment, showValues)
-            trailing.setAll(modeButtons)
+            leading.setAll(
+                ToolbarGroup(listOf(editor.softWrapButton)),
+                ToolbarGroup(listOf(addEnvironment, showValues)),
+            )
+            trailing.setAll(modeGroup(modeButtons))
         }
 
     val split = SplitPane(editor.node, form.node)

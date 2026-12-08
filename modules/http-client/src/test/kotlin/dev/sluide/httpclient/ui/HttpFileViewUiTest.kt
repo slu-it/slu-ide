@@ -492,7 +492,10 @@ class HttpFileViewUiTest {
         WaitForAsyncUtils.waitForFxEvents()
 
         assertTrue(view.warning.isVisible)
-        assertFalse(view.warning in view.toolbar.childrenUnmodifiable)
+        assertTrue(
+            generateSequence<Node>(view.warning) { it.parent }.none { it === view.toolbar },
+            "the warning has a row of its own below the toolbar",
+        )
         assertTrue(view.warning.height > 0)
 
         robot.interact { view.run(0) }
@@ -802,10 +805,15 @@ class HttpFileViewUiTest {
     @Test
     fun `the soft wrap button is first in the toolbar and wraps the editor`(robot: FxRobot) {
         val view = openHosted("GET ${server.base}/echo\n", robot)
-        val button = view.toolbar.leading.first()
+        val button =
+            fx {
+                view.toolbar.leading
+                    .first()
+                    .lookup(".soft-wrap-toggle")
+            }
 
         assertIs<ToggleButton>(button)
-        assertTrue(button.isVisible)
+        assertTrue(fx { button.isVisible })
         assertFalse(robot.area().isWrapText)
         robot.interact { button.fire() }
         assertTrue(robot.area().isWrapText)
