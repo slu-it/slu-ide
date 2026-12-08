@@ -35,6 +35,7 @@ dependencies {
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 
-    // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
+    // The registry of the core languages (syntaxHighlighters), and the toolbar probes (toolbar, groupNodes), from
+    // editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

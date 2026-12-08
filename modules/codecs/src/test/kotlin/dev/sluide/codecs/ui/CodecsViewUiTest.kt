@@ -6,7 +6,8 @@ import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Side
 import dev.sluide.codecs.conversion.TextContent
 import dev.sluide.editors.core.ToolbarGroup
-import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.groupNodes
+import dev.sluide.editors.core.toolbar
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -169,11 +170,10 @@ class CodecsViewUiTest {
     /** Each group of the toolbar holding [inside]: its full-form buttons by text, others by their last style class. */
     private fun groupsOf(inside: () -> Node): List<List<String>> =
         fx {
-            val toolbar = generateSequence(inside()) { it.parent }.filterIsInstance<WrappingToolbar>().first()
-            (toolbar.leading + toolbar.trailing).map { group ->
-                assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
-                val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
-                (full as Parent).childrenUnmodifiable.map { if (it is Button) it.text else it.styleClass.last() }
+            val toolbar = inside().toolbar()
+            assertTrue((toolbar.leading + toolbar.trailing).all { it is ToolbarGroup }, "every entry is a ToolbarGroup")
+            toolbar.groupNodes().map { group ->
+                group.map { if (it is Button) it.text else it.styleClass.last() }
             }
         }
 

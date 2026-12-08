@@ -10,6 +10,8 @@ import dev.sluide.barcodes.model.BarcodeModel
 import dev.sluide.barcodes.model.Source
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.groupNodes
+import dev.sluide.editors.core.toolbar
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.event.ActionEvent
 import javafx.event.Event
@@ -317,17 +319,13 @@ class BarcodesViewUiTest {
     }
 
     /** The toolbar above the control [id], found as its ancestor. */
-    private fun toolbarOf(id: String): WrappingToolbar =
-        fx { generateSequence(view.root.lookup(id)) { it.parent }.filterIsInstance<WrappingToolbar>().first() }
+    private fun toolbarOf(id: String): WrappingToolbar = fx { view.root.lookup(id).toolbar() }
 
     /** The full-form nodes of each toolbar group, as the id of a node or the text of a label or button. */
     private fun groupsOf(toolbar: WrappingToolbar): List<List<String>> =
         fx {
-            (toolbar.leading + toolbar.trailing).map { group ->
-                assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
-                val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
-                (full as Parent).childrenUnmodifiable.map { it.id ?: (it as Labeled).text }
-            }
+            assertTrue((toolbar.leading + toolbar.trailing).all { it is ToolbarGroup }, "every entry is a ToolbarGroup")
+            toolbar.groupNodes().map { group -> group.map { it.id ?: (it as Labeled).text } }
         }
 
     @Test
@@ -366,7 +364,7 @@ class BarcodesViewUiTest {
     fun `the text side's title is bold, and Copy puts the text on the clipboard`(robot: FxRobot) {
         type(robot, "hello")
         val title =
-            fx { generateSequence<Node>(node<Button>("#barcodes-clear")) { it.parent }.first { it is WrappingToolbar } }
+            fx { node<Button>("#barcodes-clear").toolbar() }
         assertTrue(fx { (title.lookup(".barcodes-side-title") as Label).font.style.contains("Bold") })
 
         // A sentinel, so that a text left on the clipboard by an earlier run cannot pass for this copy.

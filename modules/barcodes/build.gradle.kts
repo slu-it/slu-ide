@@ -30,6 +30,8 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
+    // The UI tests read the toolbar of a control and its groups from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // Hand-built image files and bomb headers (TestImages).
     testImplementation(testFixtures(project(":modules:image-limits")))
     testImplementation(libs.testfx.core)

@@ -7,7 +7,8 @@ import dev.sluide.converting.model.Pick
 import dev.sluide.converting.model.Side
 import dev.sluide.editors.core.TestHighlighters
 import dev.sluide.editors.core.ToolbarGroup
-import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.groupNodes
+import dev.sluide.editors.core.toolbar
 import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.event.Event
@@ -166,17 +167,13 @@ class ConvertingViewUiTest {
         for (side in Side.entries) {
             val groups =
                 fx {
-                    val toolbar =
-                        generateSequence(
-                            picker(side) as Node,
-                        ) { it.parent }.filterIsInstance<WrappingToolbar>().first()
-                    (toolbar.leading + toolbar.trailing).map { group ->
-                        assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
-                        val full =
-                            (group as Parent).childrenUnmodifiable.first {
-                                "toolbar-group-full" in it.styleClass
-                            }
-                        (full as Parent).childrenUnmodifiable.map {
+                    val toolbar = picker(side).toolbar()
+                    assertTrue(
+                        (toolbar.leading + toolbar.trailing).all { it is ToolbarGroup },
+                        "every entry is a ToolbarGroup",
+                    )
+                    toolbar.groupNodes().map { group ->
+                        group.map {
                             if (it is Button) it.text else it.styleClass.first { c -> c.startsWith("converting-") }
                         }
                     }
