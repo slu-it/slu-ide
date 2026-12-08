@@ -33,7 +33,7 @@ dependencies {
 
     // The toolbar probes (drawnText, widthsWith) from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
-    // The press, key and zoom events and the toolbar shape of the view tests.
+    // The press and key events and the toolbar probes of the view tests.
     testImplementation(testFixtures(project(":modules:games:game-core")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)

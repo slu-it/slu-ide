@@ -1,6 +1,6 @@
 # Game zoom
 
-**Modules:** `modules/games` (`ZoomRange` and `GameZoomPreferences` in `dev.sluide.games.common`, the toolbar group
+**Modules:** `modules/games/game-core` (`ZoomRange` and `GameZoomPreferences` in `dev.sluide.games.common`, the toolbar group
 and inputs in `GameZoomControls` in `dev.sluide.games.common.ui`); decisions in
 [ADR 0155](../adr/0155-zooming-games.md)
 

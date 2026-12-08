@@ -125,28 +125,22 @@ dependencies {
     implementation(project(":modules:databases"))
     // Deliberate module dependency: the Block Breaker game's window bean and preferences (ADRs 0140, 0208).
     implementation(project(":modules:games:game-blockbreaker"))
-    // Deliberate module dependency: the Doubles game's window bean (ADR 0136, ADR 0208).
+    // Deliberate module dependency: the Doubles game's window bean and preferences (ADRs 0136, 0208).
     implementation(project(":modules:games:game-doubles"))
-    // The games not yet in a module of their own: tabs opened from the Games menu, one per window (ADR 0131, ADR 0208).
-    implementation(project(":modules:games"))
-    // Deliberate module dependency: the Minesweeper game's window bean (ADR 0131, ADR 0208).
+    // Deliberate module dependency: the Minesweeper game's window bean and preferences (ADRs 0131, 0208).
     implementation(project(":modules:games:game-minesweeper"))
     // Deliberate module dependency: the Mini Golf game's window bean and preferences (ADRs 0152, 0208).
     implementation(project(":modules:games:game-minigolf"))
     // Deliberate module dependency: the Orbit Guard game's window bean and preferences (ADRs 0139, 0208).
     implementation(project(":modules:games:game-orbitguard"))
-    // The Pipe Puzzle game: a window bean and its tab in the Games menu (ADR 0153, ADR 0208).
+    // Deliberate module dependency: the Pipe Puzzle game's window bean and preferences (ADRs 0153, 0208).
     implementation(project(":modules:games:game-pipepuzzle"))
-    // The Solitaire game: a window bean and its tab in the Games menu (ADR 0138, ADR 0208).
+    // Deliberate module dependency: the Solitaire game's window bean and preferences (ADRs 0138, 0208).
     implementation(project(":modules:games:game-solitaire"))
-    // The Sudoku game: a window bean and its tab in the Games menu (ADR 0137, ADR 0208).
+    // Deliberate module dependency: the Sudoku game's window bean and preferences (ADRs 0137, 0208).
     implementation(project(":modules:games:game-sudoku"))
-    // The games not yet in a module of their own: tabs opened from the Games menu, one per window (ADR 0131, ADR 0208).
-    implementation(project(":modules:games"))
-    // Deliberate module dependency: the Word Guess game's window bean (ADR 0132, ADR 0208).
+    // Deliberate module dependency: the Word Guess game's window bean and preferences (ADRs 0132, 0208).
     implementation(project(":modules:games:game-wordguess"))
-    // The games not yet in a module of their own: tabs opened from the Games menu, one per window (ADR 0131, ADR 0208).
-    implementation(project(":modules:games"))
     // The Help menu's Capture Diagnostics and the JFR ring buffer started with the app (ADR 0127).
     implementation(project(":modules:diagnostics"))
     // The Resource Monitor's recorder of JVM and child process samples, started and stopped with the app.

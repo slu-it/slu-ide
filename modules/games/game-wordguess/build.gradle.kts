@@ -30,7 +30,7 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
-    // The press, key and zoom events and the toolbar shape of the view tests.
+    // The press and key events and the toolbar probes of the view tests.
     testImplementation(testFixtures(project(":modules:games:game-core")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
