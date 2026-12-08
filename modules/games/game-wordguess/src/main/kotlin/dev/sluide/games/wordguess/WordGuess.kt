@@ -1,9 +1,7 @@
-package dev.sluide.games
+package dev.sluide.games.wordguess
 
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.wordguess.WordGuessModel
-import dev.sluide.games.wordguess.WordGuessPreferences
 import dev.sluide.games.wordguess.ui.WordGuessTab
 import dev.sluide.games.wordguess.ui.WordGuessView
 import dev.sluide.games.wordguess.ui.wordGuessLogo

@@ -10,7 +10,7 @@ internal data class Tile(
 
 /**
  * The Word Guess round of one window and what the view shows of it. Outlives the tab (it is owned by
- * [dev.sluide.games.WordGuess]); the view that shows it owns [onChange] until it is disposed. FX thread.
+ * [dev.sluide.games.wordguess.WordGuess]); the view that shows it owns [onChange] until it is disposed. FX thread.
  *
  * The word lists of a language are read on first use, synchronously: they are small (a few ms), so a one-time read
  * on the FX thread is not noticeable, and the round needs them at once. Each language has its own [WordBag], so

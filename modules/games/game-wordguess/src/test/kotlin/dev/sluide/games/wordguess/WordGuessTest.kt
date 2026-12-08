@@ -1,8 +1,6 @@
-package dev.sluide.games
+package dev.sluide.games.wordguess
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.wordguess.WordGuessModel
-import dev.sluide.games.wordguess.WordGuessPreferences
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase

@@ -123,20 +123,22 @@ dependencies {
     implementation(project(":modules:docker"))
     // The Databases tab of the Services menu: JDBC connections, consoles, results and the object tree (ADR 0121).
     implementation(project(":modules:databases"))
-    // The Pipe Puzzle game: a window bean and its tab in the Games menu (ADR 0153, ADR 0208).
-    implementation(project(":modules:games:game-pipepuzzle"))
-    // The Solitaire game: a window bean and its tab in the Games menu (ADR 0138, ADR 0208).
-    implementation(project(":modules:games:game-solitaire"))
-    // The Sudoku game: a window bean and its tab in the Games menu (ADR 0137, ADR 0208).
-    implementation(project(":modules:games:game-sudoku"))
-    // The Minesweeper game: a tab opened from the Games menu, one per window (ADR 0131).
-    implementation(project(":modules:games"))
     // Deliberate module dependency: the Block Breaker game's window bean and preferences (ADRs 0140, 0208).
     implementation(project(":modules:games:game-blockbreaker"))
     // Deliberate module dependency: the Mini Golf game's window bean and preferences (ADRs 0152, 0208).
     implementation(project(":modules:games:game-minigolf"))
     // Deliberate module dependency: the Orbit Guard game's window bean and preferences (ADRs 0139, 0208).
     implementation(project(":modules:games:game-orbitguard"))
+    // The Pipe Puzzle game: a window bean and its tab in the Games menu (ADR 0153, ADR 0208).
+    implementation(project(":modules:games:game-pipepuzzle"))
+    // The Solitaire game: a window bean and its tab in the Games menu (ADR 0138, ADR 0208).
+    implementation(project(":modules:games:game-solitaire"))
+    // The Sudoku game: a window bean and its tab in the Games menu (ADR 0137, ADR 0208).
+    implementation(project(":modules:games:game-sudoku"))
+    // Deliberate module dependency: the Word Guess game's window bean (ADR 0132, ADR 0208).
+    implementation(project(":modules:games:game-wordguess"))
+    // The games not yet in a module of their own: tabs opened from the Games menu, one per window (ADR 0131, ADR 0208).
+    implementation(project(":modules:games"))
     // The Help menu's Capture Diagnostics and the JFR ring buffer started with the app (ADR 0127).
     implementation(project(":modules:diagnostics"))
     // The Resource Monitor's recorder of JVM and child process samples, started and stopped with the app.

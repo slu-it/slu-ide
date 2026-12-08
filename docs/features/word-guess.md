@@ -1,6 +1,6 @@
 # Word Guess
 
-**Modules:** `modules/games` (window bean `WordGuess` in `dev.sluide.games`; package `dev.sluide.games.wordguess`: the pure round in
+**Modules:** `modules/games/game-wordguess` (window bean `WordGuess` in `dev.sluide.games.wordguess`; package `dev.sluide.games.wordguess`: the pure round in
 `WordGuessGame`, the FX-free `WordGuessModel`, word lists, `WordGuessPreferences`, UI in `ui`); menu in `ide`
 (`ToolsMenu`, `WindowTools`); decisions in [ADR 0132](../adr/0132-word-guess.md) and
 [ADR 0131](../adr/0131-games-menu-minesweeper.md)
@@ -59,7 +59,7 @@ Four lists in the module's resources: allowed guesses and answers per language.
 | German, answers | 1,348 | picked from the allowed list by frequency (Leipzig Corpora Collection) |
 
 The answers are common base forms, trimmed by hand; offensive words are left out. Sources, steps, hashes and license
-texts: `modules/games/src/main/resources/dev/sluide/games/wordguess/NOTICE-word-lists.txt`.
+texts: `modules/games/game-wordguess/src/main/resources/dev/sluide/games/wordguess/NOTICE-word-lists.txt`.
 
 ## Scaling
 The tile side follows the tab between 24 and 60 px, the keys with it.
