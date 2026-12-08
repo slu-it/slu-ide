@@ -280,7 +280,7 @@ class ReadAloudToolbarUiTest {
                     .apply { font = status.font }
                     .layoutBounds.width
             assertEquals(30.0, status.insets.left)
-            assertEquals(Math.ceil(widest + 60), status.prefWidth(-1.0))
+            assertEquals(Math.ceil(widest + 60 + 1), status.prefWidth(-1.0))
         }
     }
 
@@ -307,7 +307,7 @@ class ReadAloudToolbarUiTest {
                     .apply { font = status.font }
                     .layoutBounds.width
             assertTrue(status.insets.left > 0, "the stylesheet's padding is applied")
-            assertEquals(Math.ceil(widest + status.insets.left + status.insets.right), status.prefWidth(-1.0))
+            assertEquals(Math.ceil(widest + status.insets.left + status.insets.right + 1), status.prefWidth(-1.0))
         }
     }
 

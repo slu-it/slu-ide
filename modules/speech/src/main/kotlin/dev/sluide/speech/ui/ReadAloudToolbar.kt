@@ -2,6 +2,7 @@ package dev.sluide.speech.ui
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
 import dev.sluide.media.PlaybackSpeeds
 import dev.sluide.speech.engine.Gender
 import javafx.scene.control.Button
@@ -13,12 +14,10 @@ import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.ToggleGroup
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.Region
-import javafx.scene.text.Text
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignP
 import org.kordamp.ikonli.materialdesign2.MaterialDesignS
 import kotlin.math.abs
-import kotlin.math.ceil
 
 /**
  * The toolbar of the Read Aloud tab: Play/Pause and Stop, the accent and gender pickers, the speed menu, and the status
@@ -185,20 +184,7 @@ internal class ReadAloudToolbar(
         Label().apply {
             id = labelId
             styleClass += "speech-status"
-            minWidth = 0.0
-
-            fun fixWidth() {
-                val widest = Text(WIDEST_STATUS).also { it.font = font }
-                prefWidth = ceil(widest.layoutBounds.width + insets.left + insets.right)
-            }
-            // The font does not change with the padding alone (a pseudo-class keeps the style helper), so follow both.
-            fontProperty().subscribe { _ -> fixWidth() }
-            insetsProperty().subscribe { _ -> fixWidth() }
-            val full = Tooltip().also { it.textProperty().bind(textProperty()) }
-            textProperty().subscribe { text ->
-                val wanted = if (text.isNullOrEmpty()) null else full
-                if (tooltip !== wanted) tooltip = wanted
-            }
+            cutAtWidth(WIDEST_STATUS)
         }
 
     private class NamedCell<T>(
