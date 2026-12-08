@@ -36,7 +36,8 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   Aloud, Markdown editing, document zoom, modes), until the toolbar fits on one row; only then do whole groups wrap.
   Nothing hides behind a » menu. A compact form is a non-focusable `MenuButton` bound to the same properties as the
   full controls, without accelerators (mode toggles: `toggleMenu`). Callers keep binding `visible`/`managed` of their
-  own nodes; a group whose shown form has no managed node takes no room.
+  own nodes; a group whose shown form has no managed node takes no room. To hide a whole group, bind the group's own
+  `visible`/`managed`.
 - **A group's width must not depend on changing text** (ADR 0207): otherwise pressing a button can compact
   or wrap the toolbar and back. A text whose values are all known (the zoom level) is fixed at its widest value:
   min = pref = max (`ZoomControls.level`). A text that can be longer (a status, an error) gets the width of its widest
