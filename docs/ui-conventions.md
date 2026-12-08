@@ -24,24 +24,36 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   spacer: what came before the spacer goes into `leading`, what came after it into `trailing`; `hgap` (`-fx-hgap`)
   replaces `HBox(n)`/`-fx-spacing`, `WrappingToolbar.setMargin` replaces `HBox.setMargin`. In a narrow view the
   trailing controls stay at the right end of the first row and the leading ones wrap onto further rows; a nested
-  `HBox` wraps as one group, and so do the toggle buttons of one `ToggleGroup` (the mode toggles). A wrapped
-  trailing group leaves its last row's free space to the leading controls. Docker logs keep their `ToolBar` with the »
+  `HBox` wraps as one unit, and so do the toggle buttons of one `ToggleGroup` (the mode toggles). A wrapped
+  trailing side leaves its last row's free space to the leading controls. Docker logs keep their `ToolBar` with the »
   overflow.
-- Order from left to right: Soft Wrap (`CodeEditor.softWrapButton`, ADR 0130) in a view that embeds a code editor,
-  the view's own left controls (Run, TOC, folds, Copy Formatted, Scripts or image zoom), then a preview's toggles
-  (`Preview.toggles`, e.g. YAML's Resolved), the items code editor extensions contribute
-  (`CodeEditor.toolbarItems`, e.g. Read Aloud; previews place them, in every mode; other views that embed a code
-  editor don't yet); then, trailing, the preview's own dropdowns (`choices`,
-  e.g. the PlantUML theme) and `actions` (e.g. the workflow's Fetch), Export (hidden in Source), document zoom
-  (ADR 0083) and the mode toggles at the far right. Images and diagrams keep their zoom with Fit on the left.
+- **Feature groups** (ADR 0207): each feature's controls go into one `ToolbarGroup` in `leading` or `trailing`; mode
+  toggles are their own last group (`modeGroup(toggles)`, `SourceSplit.modeGroup`). Inside a group nodes are 2 px
+  apart, a `toolbarSubgroup(...)` 6 px from its neighbours. Groups are `-fx-group-gap` (16 px) apart with a faint 1 px
+  divider in the middle (`.toolbar-divider`); none at a row's start or end and none between the two sides. Separators
+  and margins as group markers are replaced by groups. Plain nodes still work, without dividers between them.
+- **Narrow widths** (ADR 0207): groups with a compact form switch to it one rank at a time (`ToolbarGroup.Rank`: Read
+  Aloud, Markdown editing, document zoom, modes), until the toolbar fits on one row; only then do whole groups wrap.
+  Nothing hides behind a » menu. A compact form is a non-focusable `MenuButton` bound to the same properties as the
+  full controls, without accelerators (mode toggles: `toggleMenu`). Callers keep binding `visible`/`managed` of their
+  own nodes; a group whose shown form has no managed node takes no room.
+- **One height:** every `Button`, `ToggleButton`, `MenuButton`, `ComboBox` and `TextField` in a `WrappingToolbar` is
+  24 px high and gets the shared look (padding `2 10`, font 0.9em, square corners, icons in the text colour) from the
+  toolbar's user-agent stylesheet (`wrapping-toolbar.css`). Module stylesheets never set these heights and need not
+  copy the look.
+- Order from left to right: group 1 holds Soft Wrap (`CodeEditor.softWrapButton`, ADR 0130) in a view that embeds a
+  code editor, the view's own left controls (Run, TOC, folds, Copy Formatted, Scripts or image zoom), a preview's
+  toggles (`Preview.toggles`, e.g. YAML's Resolved) and, in a preview, Export in every mode (it exports the saved text
+  offscreen); then the groups code editor extensions contribute (`CodeEditor.toolbarItems`, e.g. Markdown editing and
+  Read Aloud; previews place them, in every mode; other views that embed a code editor don't yet); then, trailing,
+  the preview's own dropdowns (`choices`, e.g. the PlantUML theme) and `actions` (e.g. the workflow's Fetch), document
+  zoom (ADR 0083) and the mode toggles at the far right. Images and diagrams keep their zoom with Fit on the left.
   A preview's own dropdown (`PreviewChoice`) is a non-focusable `MenuButton` reading "Name: option" with one radio
   item per option and a tooltip; choosing leaves the focus where it was, it hides in Source like the actions and has
-  no key binding. It is as high as the buttons (`.preview-choice` in `preview-view.css`).
-  The extensions' items are a group of their own: previews set them apart by a 12 px gap (twice the gap within a
-  group); without items the gap goes too.
+  no key binding.
   Controls that only make sense for one side hide while it is hidden; Soft Wrap hides while the source is hidden (the
   embedding view decides, the editor never sets its visibility). A code view of its own (not embedded) always shows
-  its row: Soft Wrap, then the extensions' items.
+  its row: Soft Wrap as its first group, then the extensions' items and groups.
 - Toolbar controls are not focus-traversable. Icon-only buttons get a tooltip; one with a key binding says it:
   `"Zoom In (Shortcut++)"`. A `Slider` still takes the focus on a click (its behaviour asks for it regardless) and
   then eats the arrow keys: hand the focus back to the view (`MediaControlBar.install`).
@@ -50,10 +62,9 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   `-fx-icon-color` only for another colour (the game logos: fixed colours on purpose, ADR 0156).
   Style the toolbar like `preview-view.css`
   (`.preview-toolbar`): no new colours, small padding.
-  A control that other modules place in their toolbars carries its own stylesheet on its node (`soft-wrap.css` of
-  `SoftWrapToggle`, `zoom-controls.css` (editor-core) of `ZoomControls`/`DocumentZoom`): the embedding view does not
-  load the owning module's stylesheet, so its icons would lose their own colours and its buttons take Modena's
-  sizes (the ebook reader's zoom buttons did).
+  A control that other modules place in their toolbars carries what goes beyond the shared look in its own
+  stylesheet on its node (`zoom-controls.css` (editor-core) of `ZoomControls`/`DocumentZoom` for the level): the
+  embedding view does not load the owning module's stylesheet. The shared button look comes from the toolbar.
   Icons in a control's context menu (`Control.contextMenu`) are the exception: that menu is shown relative to the
   window, so only the scene root's stylesheets reach it, not the module's (`theme.css`'s default does, but it does not
   follow the highlighted item). Colour them inline by appending to the icon's own style (a `FontIcon` keeps its glyph

@@ -1,0 +1,79 @@
+# 0207. Toolbar groups: one control height, visible feature groups, compact before wrapping
+
+- Status: accepted; amends [0135](0135-wrapping-toolbars.md)
+- Date: 2026-12-08
+
+## Context
+After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) the Markdown toolbar showed what all
+~38 toolbars at the top of editor tabs share:
+- controls of different heights from group to group: icon buttons were small, Read Aloud's `ComboBox`es tall, and each
+  module copied its own padding and font size (`preview-view.css`, `markdown-editing.css`, `speech.css`,
+  `zoom-controls.css`, `soft-wrap.css`, ...);
+- feature groups that were hard to tell apart (Wrap and TOC, editing, Read Aloud, Export, zoom, the modes);
+- Export on the right, where the user wants it with the view's own controls;
+- no plan for narrow widths: `WrappingToolbar` ([ADR 0135](0135-wrapping-toolbars.md)) wrapped node by node.
+
+## Decision
+- **Feature groups.** `ToolbarGroup` (editor-core, style class `toolbar-group`) is one unit of a `WrappingToolbar`: it
+  wraps as a whole. Its nodes are 2 px apart; a `toolbarSubgroup(...)` (an `HBox`, style class `toolbar-subgroup`,
+  e.g. the editing group's inline styles, headings, lists, insert) is 6 px from its neighbours, without a divider.
+  `leading` and `trailing` take groups and plain nodes; consecutive plain nodes keep the behaviour of ADR 0135 (the
+  `hgap` between them, no divider), so a toolbar not yet migrated looks unchanged.
+- **Gap and divider.** Two neighbours of a row of which at least one is a group are the styleable `-fx-group-gap`
+  (default 16) apart, with a toolbar-owned 1 px `Region` (style class `toolbar-divider`) centred in the gap, 60% of the
+  row's height, coloured `-fx-text-base-color` at opacity 0.25, so it follows both themes. There is no divider at a
+  row's start or end and none between the leading and the trailing side, whose flexible space parts them; in a
+  toolbar with groups the sides are at least the group gap apart. The row layout (`toolbarRows`) returns the dividers'
+  places; the toolbar keeps two divider nodes per group, hidden when unused, after `leading` and `trailing` in
+  `children`.
+- **Two forms.** A group has a full form and optionally a compact one. It puts each into an inner container and shows
+  one by toggling only those containers' `visible` and `managed`; the callers keep binding their own nodes'
+  (`showOnlyIf`, the zoom hidden in Source). A form without a managed node takes no room and gets no divider. A group
+  whose full form has no managed node is a hidden feature: it is never compacted and takes no room in either form, so
+  its compact menu does not appear at narrow widths while the feature is hidden. Only the `WrappingToolbar` holding a
+  group writes its `compactProperty`; elsewhere a group is full. Both forms stay in the scene, so both widths are
+  measured with CSS applied.
+- **Narrow: compact first, then wrap.** `toolbarCompaction` (pure, next to `toolbarRows`, ADR 0084) takes the
+  available width and, per unit, the full width, the compact width and the rank. While everything does not fit on one
+  row, it compacts the groups with a compact form in ascending rank, the groups of one rank together. Only when every
+  compactable group is compact do the groups wrap, as whole units, by the rules of ADR 0135. The result depends only on
+  the widths, so the layout cannot oscillate; the preferred height for a width uses the same result. The preferred
+  width is everything full on one row; the minimum width is the widest unit in its narrowest form. A group wider than
+  a row is clipped; nothing is hidden behind a » menu.
+- **Ranks** (`ToolbarGroup.Rank`, low compacts first): Read Aloud 10, Markdown editing 20, document zoom 30, mode
+  toggles 40; a group without a rank compacts last.
+- **Compact forms** (built by the packages that own the groups): Markdown editing becomes one "Format" `MenuButton`
+  (inline styles, Heading, lists and quote, insert); Read Aloud keeps Play, Stop and its status and puts language,
+  voice and speed into one voice `MenuButton`; document zoom becomes one "100%" `MenuButton` (Zoom In, Zoom Out,
+  Reset, preset levels); the mode toggles become one dropdown, `toggleMenu(toggles)`, which reads the selected
+  toggle's text and has one radio item per toggle, following the `ToggleGroup` both ways. `modeGroup(toggles)` builds
+  that group; `SourceSplit.modeGroup` offers it for its mode buttons. Compact menus bind to the same properties as the
+  full controls, are not focus-traversable and add no accelerators, so no key fires twice. Other groups only wrap.
+- **Export in group 1.** Every preview's first group holds Soft Wrap, its own controls and Export, in every mode
+  (Export writes the saved text offscreen, ADR 0058). The code view's own row puts Soft Wrap into its first group and
+  contributed items after it; a contributed `ToolbarGroup` stays a group.
+- **One control height.** Every `Button`, `ToggleButton`, `MenuButton`, `ComboBox` (`.combo-box-base`) and `TextField`
+  inside a `WrappingToolbar` is 24 px high: the toolbar's user-agent stylesheet (`wrapping-toolbar.css`, which JavaFX
+  applies to the toolbar and its whole subtree) sets `-fx-min-height`, `-fx-pref-height` and `-fx-max-height` to 24 and
+  the font size to 0.9em, and for the three button kinds the shared look the modules copied (padding `2 10`, square
+  corners, icons in `-fx-text-base-color`, a `MenuButton`'s label and arrow without vertical padding). Author
+  stylesheets (the modules', the scene's) win over a user-agent stylesheet property by property, so a module that
+  still sets padding or font changes neither height: min, preferred and maximum height are all fixed and no module sets
+  them. Module stylesheets never set these heights; this, not an extra resize in the layout, keeps the height robust,
+  and a test lays out every control kind under an author stylesheet with padding `6 10`. The copies in editor-core
+  (`view-toolbar.css`, `zoom-controls.css`, the deleted `soft-wrap.css`) are gone; the other modules drop theirs in
+  their own changes and keep them compatible until then.
+
+Rejected:
+- a » overflow menu by priority, as JavaFX's `ToolBar` has: it hides controls behind a click (as ADR 0135 rejected);
+- compacting all groups at once: one narrow step would change the whole toolbar, though compacting the cheapest group
+  often suffices;
+- wrapping only: at about 650 px the Markdown toolbar took three rows of full-size controls.
+
+## Consequences
+- All toolbars at the top of editor tabs move to groups, module by module; until a module's change lands its toolbar
+  looks as before, apart from the shared height and look.
+- Tests that read a code view row's `leading` find Soft Wrap inside its first `ToolbarGroup`, not as the first node.
+- How wide each form is depends on the fonts, so macOS compacts at other widths than Linux; 24 px with macOS's system
+  font is checked there.
+- Compact forms for image and game zoom and the database bars are open: [toolbar-groups-later.md](../ideas/toolbar-groups-later.md).

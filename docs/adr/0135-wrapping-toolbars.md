@@ -1,6 +1,7 @@
 # 0135. Wrapping toolbars above views
 
-- Status: accepted
+- Status: accepted; amended by [0207](0207-toolbar-groups.md) (feature groups with a gap and divider, one control
+  height, compact forms before groups wrap)
 - Date: 2026-11-06
 
 ## Context
