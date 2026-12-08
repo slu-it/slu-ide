@@ -1,9 +1,14 @@
 package dev.sluide.editors.core
 
+import javafx.beans.binding.Bindings
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper
 import javafx.geometry.Pos
 import javafx.scene.Node
+import javafx.scene.control.MenuButton
+import javafx.scene.control.RadioMenuItem
+import javafx.scene.control.ToggleButton
+import javafx.scene.control.ToggleGroup
 import javafx.scene.layout.HBox
 import javafx.scene.layout.Region
 
@@ -114,6 +119,38 @@ fun toolbarSubgroup(vararg nodes: Node): HBox =
         styleClass += ToolbarGroup.SUBGROUP_STYLE_CLASS
         alignment = Pos.CENTER_LEFT
     }
+
+/**
+ * The compact form of one toggle group's [toggles] (the mode toggles, ADR 0207): a non-focus-traversable dropdown that
+ * reads the selected toggle's text, with one radio item per toggle. Choosing an item selects its toggle; selecting a
+ * toggle selects its item. No accelerators, so no key fires twice.
+ */
+fun toggleMenu(toggles: List<ToggleButton>): MenuButton {
+    val items = ToggleGroup()
+    val menu =
+        MenuButton().apply {
+            styleClass += "toggle-menu"
+            isFocusTraversable = false
+        }
+    for (toggle in toggles) {
+        menu.items +=
+            RadioMenuItem().apply {
+                textProperty().bind(toggle.textProperty())
+                toggleGroup = items
+                selectedProperty().subscribe { selected -> if (selected) toggle.isSelected = true }
+                toggle.selectedProperty().subscribe { selected -> isSelected = selected }
+            }
+    }
+    val observed = toggles.flatMap { listOf(it.selectedProperty(), it.textProperty()) }.toTypedArray()
+    menu.textProperty().bind(
+        Bindings.createStringBinding({ toggles.firstOrNull { it.isSelected }?.text.orEmpty() }, *observed),
+    )
+    return menu
+}
+
+/** The mode toggles as a group whose compact form is their [toggleMenu], compacted last ([ToolbarGroup.Rank.MODES]). */
+fun modeGroup(toggles: List<ToggleButton>): ToolbarGroup =
+    ToolbarGroup(toggles, listOf(toggleMenu(toggles)), ToolbarGroup.Rank.MODES)
 
 /**
  * The x of each of a group's nodes, [widths] wide, from the first node's left edge: [gap] apart, [subgroupGap] where one
