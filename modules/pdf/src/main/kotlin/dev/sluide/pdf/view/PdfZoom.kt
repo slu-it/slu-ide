@@ -1,5 +1,6 @@
 package dev.sluide.pdf.view
 
+import dev.sluide.editors.core.fixedWidth
 import dev.sluide.editors.core.zoom.ACTUAL_SIZE_KEY
 import dev.sluide.editors.core.zoom.FIT_KEY
 import dev.sluide.editors.core.zoom.ZOOM_CONTROLS_STYLESHEET
@@ -17,10 +18,8 @@ import javafx.scene.control.ToggleButton
 import javafx.scene.control.Tooltip
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.HBox
-import javafx.scene.text.Text
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignM
-import kotlin.math.ceil
 
 /**
  * The zoom group of the PDF view (the previews' look and keys, ADR 0192): zoom out, the level, zoom in, 100%, and the
@@ -37,15 +36,7 @@ internal class PdfZoom(
             textOverrun = OverrunStyle.CLIP
 
             // One width for every text, so that the buttons beside it stay in place: that of the widest, in any font.
-            fun fixWidth() {
-                val widest = Text(ZoomSteps.label(ZoomSteps.MAX)).also { it.font = font }
-                val width = ceil(widest.layoutBounds.width + insets.left + insets.right)
-                minWidth = width
-                prefWidth = width
-                maxWidth = width
-            }
-            fontProperty().subscribe { _ -> fixWidth() }
-            insetsProperty().subscribe { _ -> fixWidth() }
+            fixedWidth(ZoomSteps.label(ZoomSteps.MAX))
         }
     val zoomOutButton =
         button(FontIcon(MaterialDesignM.MAGNIFY_MINUS_OUTLINE), "Zoom Out (${ZOOM_OUT_KEY.displayText})")

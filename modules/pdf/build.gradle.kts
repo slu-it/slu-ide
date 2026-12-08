@@ -26,6 +26,8 @@ dependencies {
 
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    // The toolbar tests use drawnText, toolbar and widthsWith from editor-core's test fixtures (ADR 0207).
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }
 
 tasks.withType<Test>().configureEach {

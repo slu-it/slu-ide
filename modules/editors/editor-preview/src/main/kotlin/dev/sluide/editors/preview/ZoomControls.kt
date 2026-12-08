@@ -24,12 +24,10 @@ import javafx.scene.input.KeyEvent
 import javafx.scene.input.ScrollEvent
 import javafx.scene.input.ZoomEvent
 import javafx.scene.layout.HBox
-import javafx.scene.text.Text
 import javafx.scene.web.WebView
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignM
-import kotlin.math.ceil
 import kotlin.math.pow
 
 /**
@@ -61,15 +59,7 @@ class ZoomControls(
             textOverrun = OverrunStyle.CLIP
 
             // One width for every text, so that the buttons beside it stay in place: that of the widest, in any font.
-            fun fixWidth() {
-                val widest = Text(ZoomSteps.label(ZoomSteps.MAX)).also { it.font = font }
-                val width = ceil(widest.layoutBounds.width + insets.left + insets.right)
-                minWidth = width
-                prefWidth = width
-                maxWidth = width
-            }
-            fontProperty().subscribe { _ -> fixWidth() }
-            insetsProperty().subscribe { _ -> fixWidth() }
+            fixedWidth(ZoomSteps.label(ZoomSteps.MAX))
         }
     val zoomOutButton = button(MaterialDesignM.MAGNIFY_MINUS_OUTLINE, "Zoom out", ZOOM_OUT_KEY, ::zoomOut)
     val zoomInButton = button(MaterialDesignM.MAGNIFY_PLUS_OUTLINE, "Zoom in", ZOOM_IN_KEY, ::zoomIn)

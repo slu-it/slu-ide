@@ -2,11 +2,15 @@ package dev.sluide.pdf.view
 
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.toolbar
+import dev.sluide.editors.core.widthsWith
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.pdf.TestPdfs
 import dev.sluide.pdf.engine.PageTarget
 import javafx.event.Event
 import javafx.scene.Node
+import javafx.scene.control.Label
 import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
 import javafx.stage.Stage
@@ -181,6 +185,18 @@ internal class PdfToolbarUiTest : PdfViewUiFixture() {
         zoomKey(view, KeyCode.DIGIT9)
         assertEquals(fitted, scale(view), 1e-9)
         assertEquals(FitMode.PAGE, fx { view.pageColumn.zoom.fit })
+    }
+
+    @Test
+    fun `the zoom level keeps one width whatever the level and draws the widest label whole`() {
+        val view = open(TestPdfs.text)
+        // The page's layout settles first: it writes the level's text too.
+        awaitRendered(view, 0)
+        val level = fx { zoomControls(view).lookup(".zoom-level") as Label }
+        val labels = listOf("50%", "125%", ZoomSteps.label(ZoomSteps.MAX))
+        val widths = fx { level.toolbar().widthsWith(level, labels) }
+        assertEquals(1, widths.distinct().size, "the widths for $labels: $widths")
+        assertEquals(ZoomSteps.label(ZoomSteps.MAX), fx { level.drawnText() })
     }
 
     @Test

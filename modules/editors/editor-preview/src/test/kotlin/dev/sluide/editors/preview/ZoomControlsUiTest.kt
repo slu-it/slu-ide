@@ -2,6 +2,7 @@ package dev.sluide.editors.preview
 
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.toolbar
 import dev.sluide.editors.core.widthsWith
 import dev.sluide.editors.core.zoom.ZoomSteps
 import javafx.event.Event
@@ -233,12 +234,20 @@ class ZoomControlsUiTest {
     }
 
     @Test
+    fun `the level label keeps one width whatever the level and draws the widest label whole`() {
+        val labels = listOf("50%", "125%", ZoomSteps.label(ZoomSteps.MAX))
+        val widths = fx { zoom.node.toolbar().widthsWith(zoom.level, labels) }
+        assertEquals(1, widths.distinct().size, "the widths for $labels: $widths")
+        assertEquals(ZoomSteps.label(ZoomSteps.MAX), fx { zoom.level.drawnText() })
+    }
+
+    @Test
     fun `the zoom menu keeps one width whatever the level and draws the widest label whole`() {
         val toolbar = fx { WrappingToolbar().apply { leading += zoom.compactNode } }
         fx { container.children += toolbar }
         // The menu's text follows the level; here the test sets the texts itself.
         fx { zoom.compactNode.textProperty().unbind() }
-        val labels = listOf("50%", "125%", "1250%")
+        val labels = listOf("50%", "125%", ZoomSteps.label(ZoomSteps.MAX))
         val widths = fx { toolbar.widthsWith(zoom.compactNode, labels) }
         assertEquals(1, widths.distinct().size, "the widths for $labels: $widths")
         fx { zoom.compactNode.text = ZoomSteps.label(ZoomSteps.MAX) }
