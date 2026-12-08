@@ -13,6 +13,7 @@ import javafx.scene.control.Label
 import javafx.scene.control.MenuButton
 import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.Separator
+import javafx.scene.control.SplitMenuButton
 import javafx.scene.control.TextField
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.ToggleGroup
@@ -383,6 +384,8 @@ class WrappingToolbarUiTest {
                 button,
                 ToggleButton(null, icon),
                 MenuButton("Export"),
+                // Its style class is only split-menu-button, not menu-button (Compose's Up and Down).
+                SplitMenuButton().apply { text = "Up" },
                 ComboBox(observableArrayList("a")),
                 TextField("x"),
             )
@@ -390,7 +393,7 @@ class WrappingToolbarUiTest {
         if (authorPadding) {
             val sheet = dir.resolve("padding.css")
             sheet.writeText(
-                ".button, .toggle-button, .menu-button, .combo-box-base, .text-field { -fx-padding: 6 10; }",
+                ".button, .toggle-button, .menu-button, .split-menu-button, .combo-box-base, .text-field { -fx-padding: 6 10; }",
             )
             robot.interact { toolbar.stylesheets += sheet.toUri().toString() }
         }

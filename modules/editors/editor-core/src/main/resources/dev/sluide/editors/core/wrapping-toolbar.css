@@ -26,6 +26,7 @@
 .wrapping-toolbar .button,
 .wrapping-toolbar .toggle-button,
 .wrapping-toolbar .menu-button,
+.wrapping-toolbar .split-menu-button,
 .wrapping-toolbar .combo-box-base,
 .wrapping-toolbar .text-field {
     -fx-min-height: 24;
@@ -42,9 +43,27 @@
     -fx-background-radius: 0;
 }
 
+/*
+ * A split button (Compose's Up and Down) has two click areas, its label and its arrow, which carry its padding; its
+ * style class is only split-menu-button, not menu-button.
+ */
+.wrapping-toolbar .split-menu-button {
+    -fx-padding: 0;
+    -fx-background-radius: 0;
+}
+
+.wrapping-toolbar .split-menu-button > .label {
+    -fx-padding: 2 10 2 10;
+}
+
+.wrapping-toolbar .split-menu-button > .arrow-button {
+    -fx-padding: 2 6 2 6;
+}
+
 .wrapping-toolbar .button .ikonli-font-icon,
 .wrapping-toolbar .toggle-button .ikonli-font-icon,
-.wrapping-toolbar .menu-button .ikonli-font-icon {
+.wrapping-toolbar .menu-button .ikonli-font-icon,
+.wrapping-toolbar .split-menu-button .ikonli-font-icon {
     -fx-icon-color: -fx-text-base-color;
 }
 
