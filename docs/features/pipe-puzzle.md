@@ -1,6 +1,6 @@
 # Pipe Puzzle
 
-**Modules:** `modules/games` (window bean `PipePuzzle` in `dev.sluide.games`; package `dev.sluide.games.pipepuzzle`: the
+**Modules:** `modules/games/game-pipepuzzle` (window bean `PipePuzzle`, package `dev.sluide.games.pipepuzzle`: the
 pure engine (`Puzzle`, `PipePuzzleGame`, `Flow`, `NetworkSolver`, `NetworkGenerator`, `PathGenerator`, `Generator`), the
 FX-free `PipePuzzleModel`, `KeyAction`, `PipePuzzlePreferences`, and in `ui` the tab, view, toolbar, `BoardCanvas`, the
 timing in `BoardAnimation`, `BoardGeometry` and the painters; shared with the other turn-based games: `GameClock` in

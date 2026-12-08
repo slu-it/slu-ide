@@ -123,6 +123,8 @@ dependencies {
     implementation(project(":modules:docker"))
     // The Databases tab of the Services menu: JDBC connections, consoles, results and the object tree (ADR 0121).
     implementation(project(":modules:databases"))
+    // The Pipe Puzzle game: a window bean and its tab in the Games menu (ADR 0153, ADR 0208).
+    implementation(project(":modules:games:game-pipepuzzle"))
     // The Minesweeper game: a tab opened from the Games menu, one per window (ADR 0131).
     implementation(project(":modules:games"))
     // Deliberate module dependency: the Block Breaker game's window bean and preferences (ADRs 0140, 0208).

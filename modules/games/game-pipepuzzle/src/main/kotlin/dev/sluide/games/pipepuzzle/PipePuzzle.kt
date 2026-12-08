@@ -1,11 +1,8 @@
-package dev.sluide.games
+package dev.sluide.games.pipepuzzle
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.pipepuzzle.Generator
-import dev.sluide.games.pipepuzzle.PipePuzzleModel
-import dev.sluide.games.pipepuzzle.PipePuzzlePreferences
 import dev.sluide.games.pipepuzzle.ui.PipePuzzleTab
 import dev.sluide.games.pipepuzzle.ui.PipePuzzleView
 import dev.sluide.games.pipepuzzle.ui.pipePuzzleLogo

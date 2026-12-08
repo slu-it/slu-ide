@@ -1,8 +1,6 @@
-package dev.sluide.games
+package dev.sluide.games.pipepuzzle
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.pipepuzzle.PipePuzzleModel
-import dev.sluide.games.pipepuzzle.PipePuzzlePreferences
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase
