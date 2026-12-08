@@ -1,8 +1,6 @@
-package dev.sluide.games
+package dev.sluide.games.doubles
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.doubles.DoublesModel
-import dev.sluide.games.doubles.DoublesPreferences
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase

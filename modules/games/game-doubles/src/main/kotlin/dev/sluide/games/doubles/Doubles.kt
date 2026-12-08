@@ -1,9 +1,7 @@
-package dev.sluide.games
+package dev.sluide.games.doubles
 
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.doubles.DoublesModel
-import dev.sluide.games.doubles.DoublesPreferences
 import dev.sluide.games.doubles.ui.DoublesTab
 import dev.sluide.games.doubles.ui.DoublesView
 import dev.sluide.games.doubles.ui.doublesLogo

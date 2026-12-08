@@ -125,6 +125,10 @@ dependencies {
     implementation(project(":modules:databases"))
     // Deliberate module dependency: the Block Breaker game's window bean and preferences (ADRs 0140, 0208).
     implementation(project(":modules:games:game-blockbreaker"))
+    // Deliberate module dependency: the Doubles game's window bean (ADR 0136, ADR 0208).
+    implementation(project(":modules:games:game-doubles"))
+    // The games not yet in a module of their own: tabs opened from the Games menu, one per window (ADR 0131, ADR 0208).
+    implementation(project(":modules:games"))
     // Deliberate module dependency: the Minesweeper game's window bean (ADR 0131, ADR 0208).
     implementation(project(":modules:games:game-minesweeper"))
     // Deliberate module dependency: the Mini Golf game's window bean and preferences (ADRs 0152, 0208).
