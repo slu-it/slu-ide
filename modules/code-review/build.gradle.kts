@@ -35,6 +35,8 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
+    // fullNodes of a toolbar group (ADR 0207).
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }

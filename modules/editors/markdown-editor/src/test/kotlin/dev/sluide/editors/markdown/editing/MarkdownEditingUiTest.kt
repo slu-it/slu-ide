@@ -3,6 +3,8 @@ package dev.sluide.editors.markdown.editing
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.compactNodes
+import dev.sluide.editors.core.fullNodes
 import dev.sluide.editors.core.press
 import dev.sluide.editors.markdown.markdownEditingParts
 import dev.sluide.editors.markdown.markdownViewWith

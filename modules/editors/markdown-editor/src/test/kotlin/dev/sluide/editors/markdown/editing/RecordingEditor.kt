@@ -4,10 +4,8 @@ import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.core.PasteHandler
-import dev.sluide.editors.core.ToolbarGroup
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
-import javafx.scene.Parent
 import javafx.scene.control.IndexRange
 import javafx.scene.control.MenuItem
 import javafx.scene.input.KeyCombination
@@ -80,11 +78,3 @@ internal class RecordingEditor(
 
     override fun refreshGutter() {}
 }
-
-/** The full and the compact nodes of a group, found by the style classes of its two inner containers. */
-internal val ToolbarGroup.fullNodes: List<Node> get() = formNodes("toolbar-group-full")
-
-internal val ToolbarGroup.compactNodes: List<Node> get() = formNodes("toolbar-group-compact")
-
-private fun ToolbarGroup.formNodes(styleClass: String): List<Node> =
-    childrenUnmodifiable.single { styleClass in it.styleClass }.let { (it as Parent).childrenUnmodifiable }

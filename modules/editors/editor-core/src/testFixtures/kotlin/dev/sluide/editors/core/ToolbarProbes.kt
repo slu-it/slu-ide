@@ -30,6 +30,20 @@ fun WrappingToolbar.groupContents(vararg styleClasses: String): List<List<String
         styleClasses.filter { group.lookup(".$it") != null }
     }
 
+/**
+ * The nodes of the group's full form (the `toolbar-group-full` container) in order. FX thread. Inside editor-core the
+ * group's own internal member of that name wins; other modules see this one.
+ */
+@Suppress("EXTENSION_SHADOWED_BY_MEMBER")
+val ToolbarGroup.fullNodes: List<Node> get() = formNodes("toolbar-group-full")
+
+/** The nodes of the group's compact form (the `toolbar-group-compact` container) in order. FX thread. */
+@Suppress("EXTENSION_SHADOWED_BY_MEMBER")
+val ToolbarGroup.compactNodes: List<Node> get() = formNodes("toolbar-group-compact")
+
+private fun ToolbarGroup.formNodes(styleClass: String): List<Node> =
+    childrenUnmodifiable.single { styleClass in it.styleClass }.let { (it as Parent).childrenUnmodifiable.toList() }
+
 /** The nearest [WrappingToolbar] holding the node. FX thread. */
 fun Node.toolbar(): WrappingToolbar =
     generateSequence(parent) { it.parent }.filterIsInstance<WrappingToolbar>().firstOrNull()

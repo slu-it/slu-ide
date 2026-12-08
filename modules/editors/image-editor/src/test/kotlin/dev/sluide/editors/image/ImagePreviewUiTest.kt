@@ -2,6 +2,8 @@ package dev.sluide.editors.image
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.compactNodes
+import dev.sluide.editors.core.fullNodes
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
@@ -11,7 +13,6 @@ import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.event.Event
 import javafx.scene.Node
-import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.Label
 import javafx.scene.control.TextField
@@ -219,23 +220,11 @@ class ImagePreviewUiTest {
         assertTrue(leading[0] is ToolbarGroup)
         assertEquals(
             listOf<Node>(view.zoom.node),
-            fx {
-                (leading[0] as Parent)
-                    .childrenUnmodifiable
-                    .first {
-                        "toolbar-group-full" in it.styleClass
-                    }.let { (it as Parent).childrenUnmodifiable.toList() }
-            },
+            fx { (leading[0] as ToolbarGroup).fullNodes },
         )
         assertEquals(
             emptyList(),
-            fx {
-                (leading[0] as Parent)
-                    .childrenUnmodifiable
-                    .first {
-                        "toolbar-group-compact" in it.styleClass
-                    }.let { (it as Parent).childrenUnmodifiable.toList() }
-            },
+            fx { (leading[0] as ToolbarGroup).compactNodes },
         )
     }
 

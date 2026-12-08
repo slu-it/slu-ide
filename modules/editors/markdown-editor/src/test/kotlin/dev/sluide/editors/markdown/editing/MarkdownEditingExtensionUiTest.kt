@@ -3,6 +3,7 @@ package dev.sluide.editors.markdown.editing
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.fullNodes
 import dev.sluide.editors.markdown.applied
 import dev.sluide.editors.markdown.parseMarked
 import javafx.scene.Scene

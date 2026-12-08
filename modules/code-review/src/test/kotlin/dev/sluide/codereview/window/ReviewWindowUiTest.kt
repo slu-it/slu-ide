@@ -14,6 +14,7 @@ import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.fullNodes
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontArea
 import dev.sluide.settings.FontSettings
@@ -26,7 +27,6 @@ import javafx.event.Event
 import javafx.geometry.Insets
 import javafx.geometry.Rectangle2D
 import javafx.scene.Node
-import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
@@ -224,8 +224,7 @@ class ReviewWindowUiTest {
                     .lookup(".review-toolbar") as WrappingToolbar
             (if (trailing) toolbar.trailing else toolbar.leading).map { group ->
                 assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
-                val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
-                (full as Parent).childrenUnmodifiable.toList()
+                (group as ToolbarGroup).fullNodes
             }
         }
 

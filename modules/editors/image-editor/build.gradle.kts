@@ -34,6 +34,8 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // The tests read the source's RichTextFX area (sourceArea).
     testImplementation(libs.richtextfx)
+    // fullNodes and compactNodes of a toolbar group (ADR 0207).
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // SourceArea, KeyPresses, MouseEvents and ZoomEvents from the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }

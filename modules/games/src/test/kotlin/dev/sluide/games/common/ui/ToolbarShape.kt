@@ -2,14 +2,10 @@ package dev.sluide.games.common.ui
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.fullNodes
 import javafx.scene.Node
-import javafx.scene.Parent
 import javafx.scene.control.Control
 import javafx.scene.control.Label
-
-/** The nodes of a group's full form, in order. */
-internal fun groupNodes(group: ToolbarGroup): List<Node> =
-    (group.childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass } as Parent).childrenUnmodifiable
 
 /** The toolbar of [styleClass] in [root]. Call it on the FX thread. */
 internal fun toolbarIn(
@@ -42,7 +38,7 @@ internal fun toolbarShape(toolbar: WrappingToolbar): String {
             when {
                 node !is ToolbarGroup -> "!" + node.javaClass.simpleName
                 "game-zoom" in node.styleClass -> "zoom"
-                else -> groupNodes(node).joinToString(", ", transform = ::describe)
+                else -> node.fullNodes.joinToString(", ", transform = ::describe)
             }
         }
     return side(toolbar.leading) + " || " + side(toolbar.trailing)

@@ -50,7 +50,7 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // The tests read the source's RichTextFX area (SourceArea).
     testImplementation(libs.richtextfx)
-    // Highlighted, for the highlighting tests.
+    // Highlighted, for the highlighting tests; fullNodes and compactNodes of a toolbar group (ADR 0207).
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // SourceArea, FakeFenceRenderer and the rest of the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
