@@ -11,6 +11,7 @@ javafx {
 }
 
 dependencies {
+    // The game bean implements Game, the Games menu's extension point (ADR 0208).
     // Deliberate module API dependency: the Sudoku bean takes the shared GameZoomPreferences in its public constructor;
     // the views use GameClock, formatTime, PauseOverlay, TabVisibility, FitArea, GameZoomControls, focusBoardOnPress,
     // the WIDEST_* widths and HINT_PENALTY_MILLIS (ADR 0208).

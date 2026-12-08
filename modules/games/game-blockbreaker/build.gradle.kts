@@ -11,6 +11,7 @@ javafx {
 }
 
 dependencies {
+    // The game bean implements Game, the Games menu's extension point (ADR 0208).
     // Deliberate module API dependency: the game bean takes the shared GameZoomPreferences and uses the shared clock,
     // session and views (ADR 0208).
     api(project(":modules:games:game-core"))

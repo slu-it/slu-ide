@@ -11,6 +11,7 @@ javafx {
 }
 
 dependencies {
+    // The game bean implements Game, the Games menu's extension point (ADR 0208).
     // Deliberate module API dependency: the Solitaire bean takes the shared GameZoomPreferences in its public
     // constructor; the views use GameClock, formatTime, PauseOverlay, TabVisibility, FitArea, GameZoomControls,
     // focusBoardOnPress, the WIDEST_* widths and keepDragsOn (ADR 0208).

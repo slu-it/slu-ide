@@ -107,12 +107,12 @@ assembled from Gradle modules.
 | `library-code` | foundation | Whether a file is library code (Python, and Java classes fetched by a language server) by its path (`LibraryCode`: a virtual environment with `pyvenv.cfg`, `site-packages`/`dist-packages`, `__pypackages__`, the standard library, typeshed stubs, and files below the Java classes cache `~/.sluide/cache/java-classes`; `LibraryLocation` with its kind and description; the banner wording, the Java one included, lives in `editor-core`'s `bannerMessage`) and the setting "Open library code read-only" (`LibraryCodeSettings`, `editor.libraryCodeReadOnly`). | [0150](adr/0150-library-code-read-only.md) |
 | `ide` | app | Launcher, Spring Boot configuration, main window and its window parts; wires the modules together. | [0002](adr/0002-spring-inside-javafx.md), [0068](adr/0068-window-parts-in-ide.md) |
 
-Kinds: the games base (`game-core`) is what all game modules share (`modules/games/game-core`, [ADR 0208](adr/0208-game-modules-per-game.md));
-the other kinds are named by their row.
+Game modules ([ADR 0208](adr/0208-game-modules-per-game.md)): the games base `game-core` holds what all games share;
+each game module `game-<name>` holds one game.
 
 Feature modules are one IDE capability each. The editor modules under `modules/editors/` come first in the table
-(base, library, `simple-editors`, type modules; rules under [Module rules](#module-rules)), the game modules under
-`modules/games/` (`game-core` and one `game-<name>` per game, ADR 0208) follow with rules of their own. The editor family (`terminal`,
+(base, library, `simple-editors`, type modules; rules under [Module rules](#module-rules)); the game modules under
+`modules/games/` follow, with rules of their own. The editor family (`terminal`,
 `docker-sandbox`, `http-client`, `command-runs`, `gradle`, `shell-scripts`, `coloring`, `codecs`,
 `barcodes`, `converting`, `docker`, `databases`, `media`, `speech`, `translation`, `encrypted-files`, `ebooks`, `pdf`, `code-review`, `find-in-files`, `jshell`: what is shown as editor tabs or file views, and what works inside them) is one capability family, and so are `git` and `git-log` ([ADR 0047](adr/0047-module-dependencies-and-shared-modules.md), amended by
 [ADR 0071](adr/0071-editor-area-module.md) and [ADR 0069](adr/0069-previews-module.md)). A member of a family that
@@ -121,7 +121,7 @@ modules are small and meant for sharing; they may be plain libraries without Spr
 `github-actions-editor` uses).
 
 ## Module rules
-- Modules (`modules/*` and `modules/editors/*`) never depend on `ide`. `ide` depends on all feature modules and wires them together.
+- Modules (`modules/*`, `modules/editors/*` and `modules/games/*`) never depend on `ide`. `ide` depends on all feature modules and wires them together.
 - Modules may depend on other modules ([ADR 0047](adr/0047-module-dependencies-and-shared-modules.md)), without cycles
   (Gradle refuses cycles anyway), but only on a module of the same capability family (`git-log` -> `git`) or on a small
   foundation module meant for sharing (`settings`, `file-watcher`, `text-editing`, `text-types`, `json-yaml`, `github-actions`,
@@ -460,48 +460,61 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `game-core` | `editor-core` | `testFixturesImplementation` (`testFixtures`) | `ToolbarShape` reads the toolbar probes (`fullNodes`). | [0208](adr/0208-game-modules-per-game.md) |
 | `game-core` | `project-data` | `implementation` | `StoredField` keeps a game's field in the shared data file (`ProjectDataStore`). | [0101](adr/0101-shared-data-file.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-core` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0208](adr/0208-game-modules-per-game.md) |
+| `game-blockbreaker` | `game-core` | `api` | `BlockBreaker` implements `Game` and takes `GameZoomPreferences` in its public constructor and builds on the shared clock, session and views. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-blockbreaker` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-blockbreaker` | `editor-area` | `api` | The game tab is an `EditorTab` that `BlockBreaker.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-blockbreaker` | `editor-core` | `implementation` | The game view uses `FocusWhenShown`, `WrappingToolbar` and `ToolbarGroup` (its toolbar). | [0203](adr/0203-editor-modules-per-file-type.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-blockbreaker` | `game-core` | `testImplementation` (`testFixtures`) | The view test uses `firePress`, `toolbarIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-blockbreaker` | `project-data` | `implementation` | The preferences keep the game's data in the shared data file. | [0101](adr/0101-shared-data-file.md), [0140](adr/0140-block-breaker.md) |
+| `game-doubles` | `game-core` | `api` | The game bean implements `Game` and takes `GameZoomPreferences` in its public constructor and its view builds on the shared zoom pieces `ZoomRange`, `FitArea`, `GameZoomControls` and `focusBoardOnPress`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-doubles` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0136](adr/0136-doubles.md) |
 | `game-doubles` | `editor-area` | `api` | The Doubles tab is an `EditorTab` that `Doubles.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0136](adr/0136-doubles.md) |
 | `game-doubles` | `editor-core` | `implementation` | The game views use `FocusWhenShown`, `WrappingToolbar` and `ToolbarGroup`; no public signature has its types. | [0203](adr/0203-editor-modules-per-file-type.md) |
-| `game-doubles` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `keyPress` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
+| `game-doubles` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `keyPress`, `toolbarIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-doubles` | `project-data` | `implementation` | `DoublesPreferences` keeps the last size and the best score per size in the shared data file (field `doubles`). | [0101](adr/0101-shared-data-file.md), [0136](adr/0136-doubles.md) |
+| `game-minesweeper` | `editor-core` | `implementation` | The game views use `FocusWhenShown`, `WrappingToolbar`, `ToolbarGroup` and the fixed-width labels `fixedWidth`; no public signature has its types. | [0203](adr/0203-editor-modules-per-file-type.md) |
+| `game-minesweeper` | `game-core` | `api` | The game bean implements `Game` and takes `GameZoomPreferences` in its public constructor and its view builds on the shared clock (`GameClock`, `TabVisibility`, `PauseOverlay`) and the zoom pieces `ZoomRange`, `FitArea`, `GameZoomControls` and `focusBoardOnPress`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-minesweeper` | `editor-area` | `api` | The Minesweeper tab is an `EditorTab` that `Minesweeper.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0131](adr/0131-games-menu-minesweeper.md) |
 | `game-minesweeper` | `editor-core` | `testImplementation` (`testFixtures`) | The toolbar tests use `drawnText` and `widthsWith`. | [0207](adr/0207-toolbar-groups.md) |
-| `game-minesweeper` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `keyPress` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
+| `game-minesweeper` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `keyPress`, `toolbarIn`, `labelIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-minesweeper` | `project-data` | `implementation` | `MinesweeperPreferences` keeps the best times and the last size in the shared data file (field `minesweeper`). | [0101](adr/0101-shared-data-file.md), [0131](adr/0131-games-menu-minesweeper.md) |
 | `game-minesweeper` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0131](adr/0131-games-menu-minesweeper.md) |
+| `game-minigolf` | `game-core` | `api` | `MiniGolf` implements `Game` and takes `GameZoomPreferences` in its public constructor and builds on the shared clock, session and views. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-minigolf` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-minigolf` | `editor-area` | `api` | The game tab is an `EditorTab` that `MiniGolf.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-minigolf` | `editor-core` | `implementation` | The game view uses `FocusWhenShown`, `WrappingToolbar` and `ToolbarGroup` (its toolbar). | [0203](adr/0203-editor-modules-per-file-type.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-minigolf` | `game-core` | `testImplementation` (`testFixtures`) | The view test uses `firePress`, `toolbarIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-minigolf` | `project-data` | `implementation` | The preferences keep the game's data in the shared data file. | [0101](adr/0101-shared-data-file.md), [0152](adr/0152-mini-golf.md) |
+| `game-orbitguard` | `game-core` | `api` | `OrbitGuard` implements `Game` and takes `GameZoomPreferences` in its public constructor and builds on the shared clock, session and views. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-orbitguard` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-orbitguard` | `editor-area` | `api` | The game tab is an `EditorTab` that `OrbitGuard.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-orbitguard` | `editor-core` | `implementation` | The game view uses `FocusWhenShown`, `WrappingToolbar` and `ToolbarGroup` (its toolbar). | [0203](adr/0203-editor-modules-per-file-type.md), [0208](adr/0208-game-modules-per-game.md) |
 | `game-orbitguard` | `game-core` | `testImplementation` (`testFixtures`) | The view test uses `firePress`, `toolbarIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-orbitguard` | `project-data` | `implementation` | The preferences keep the game's data in the shared data file. | [0101](adr/0101-shared-data-file.md), [0139](adr/0139-orbit-guard.md) |
+| `game-pipepuzzle` | `editor-core` | `implementation` | The game view uses `FocusWhenShown`, `WrappingToolbar`, `ToolbarGroup` and the fixed-width labels `fixedWidth`. | [0203](adr/0203-editor-modules-per-file-type.md), [0153](adr/0153-pipe-puzzle.md) |
+| `game-pipepuzzle` | `game-core` | `api` | The `PipePuzzle` bean implements `Game` and takes `GameZoomPreferences` in its public constructor; the views use `GameClock`, `formatTime`, `PauseOverlay`, `TabVisibility`, `FitArea`, `GameZoomControls`, `focusBoardOnPress`, the `WIDEST_*` widths, `HINT_PENALTY_MILLIS` and `StoredField`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-pipepuzzle` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0153](adr/0153-pipe-puzzle.md) |
 | `game-pipepuzzle` | `editor-area` | `api` | The Pipe Puzzle tab is an `EditorTab` that `PipePuzzle.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0153](adr/0153-pipe-puzzle.md) |
 | `game-pipepuzzle` | `editor-core` | `testImplementation` (`testFixtures`) | The toolbar tests use `drawnText` and `widthsWith`. | [0207](adr/0207-toolbar-groups.md) |
 | `game-pipepuzzle` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `toolbarIn`, `labelIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-pipepuzzle` | `project-data` | `implementation` | `PipePuzzlePreferences` (shared data file): the last mode, size and look and the best time per mode and size (field `pipePuzzle`, over `common/StoredField`). | [0101](adr/0101-shared-data-file.md), [0153](adr/0153-pipe-puzzle.md) |
+| `game-solitaire` | `editor-core` | `implementation` | The game view uses `FocusWhenShown`, `WrappingToolbar`, `ToolbarGroup` and the fixed-width labels `fixedWidth` and `cutAtWidth`. | [0203](adr/0203-editor-modules-per-file-type.md), [0138](adr/0138-solitaire.md) |
+| `game-solitaire` | `game-core` | `api` | The `Solitaire` bean implements `Game` and takes `GameZoomPreferences` in its public constructor; the views use `GameClock`, `formatTime`, `PauseOverlay`, `TabVisibility`, `FitArea`, `GameZoomControls`, `focusBoardOnPress`, the `WIDEST_*` widths and `keepDragsOn`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-solitaire` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0138](adr/0138-solitaire.md) |
 | `game-solitaire` | `editor-area` | `api` | The Solitaire tab is an `EditorTab` that `Solitaire.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0138](adr/0138-solitaire.md) |
 | `game-solitaire` | `editor-core` | `testImplementation` (`testFixtures`) | The toolbar tests use `drawnText` and `widthsWith`. | [0207](adr/0207-toolbar-groups.md) |
 | `game-solitaire` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `fireMouse`, `toolbarIn`, `labelIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-solitaire` | `project-data` | `implementation` | `SolitairePreferences` (shared data file): the last game and options and the high score per mode (field `solitaire`). | [0101](adr/0101-shared-data-file.md), [0138](adr/0138-solitaire.md) |
+| `game-sudoku` | `editor-core` | `implementation` | The game view uses `FocusWhenShown`, `WrappingToolbar`, `ToolbarGroup` and the fixed-width labels `fixedWidth`. | [0203](adr/0203-editor-modules-per-file-type.md), [0137](adr/0137-sudoku.md) |
+| `game-sudoku` | `game-core` | `api` | The `Sudoku` bean implements `Game` and takes `GameZoomPreferences` in its public constructor; the views use `GameClock`, `formatTime`, `PauseOverlay`, `TabVisibility`, `FitArea`, `GameZoomControls`, `focusBoardOnPress`, the `WIDEST_*` widths and `HINT_PENALTY_MILLIS`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-sudoku` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0137](adr/0137-sudoku.md) |
 | `game-sudoku` | `editor-area` | `api` | The Sudoku tab is an `EditorTab` that `Sudoku.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0137](adr/0137-sudoku.md) |
 | `game-sudoku` | `editor-core` | `testImplementation` (`testFixtures`) | The toolbar tests use `drawnText` and `widthsWith`. | [0207](adr/0207-toolbar-groups.md) |
 | `game-sudoku` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `keyPress`, `toolbarIn`, `labelIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-sudoku` | `project-data` | `implementation` | `SudokuPreferences` (shared data file): the last size and level and the best time per combination (field `sudoku`). | [0101](adr/0101-shared-data-file.md), [0137](adr/0137-sudoku.md) |
+| `game-wordguess` | `game-core` | `api` | The game bean implements `Game` and takes `GameZoomPreferences` in its public constructor and its view builds on the shared zoom pieces `ZoomRange`, `FitArea`, `GameZoomControls` and `focusBoardOnPress`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-wordguess` | `background-tasks` | `implementation` | The preferences are written on a named, logged thread (`NamedThreads`). | [0060](adr/0060-logging-conventions.md), [0132](adr/0132-word-guess.md) |
-| `game-wordguess` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `keyPress` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
+| `game-wordguess` | `game-core` | `testImplementation` (`testFixtures`) | The view tests use `firePress`, `keyPress`, `toolbarIn` and `toolbarShape`. | [0208](adr/0208-game-modules-per-game.md) |
 | `game-wordguess` | `editor-area` | `api` | The Word Guess tab is an `EditorTab` that `WordGuess.createTab()` returns for the window's `EditorArea`. | [0110](adr/0110-tools-menu.md), [0132](adr/0132-word-guess.md) |
 | `game-wordguess` | `editor-core` | `implementation` | The game views use `FocusWhenShown`, `WrappingToolbar` and `ToolbarGroup`; no public signature has its types. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `game-wordguess` | `project-data` | `implementation` | `WordGuessPreferences` keeps the last language in the shared data file (field `wordGuess`). | [0101](adr/0101-shared-data-file.md), [0132](adr/0132-word-guess.md) |
@@ -673,6 +686,11 @@ test setup from the root build).
 Editor modules under `modules/editors/` use `dev.sluide.editors.<short>` ([ADR 0203](adr/0203-editor-modules-per-file-type.md)):
 `<short>` is the leaf without the prefix `editor-` and the suffix `-editor` or `-editors`, hyphens dropped
 (`editor-core` is `core`, `simple-editors` is `simple`, `json-yaml-editor` is `jsonyaml`, `xml-editor` is `xml`, `kql-editor` is `kql`, `plantuml-editor` is `plantuml`).
+
+Game modules under `modules/games/` ([ADR 0208](adr/0208-game-modules-per-game.md)): `game-core` holds
+`dev.sluide.games` (the `Game` extension point) and `dev.sluide.games.common`; `game-<name>` holds
+`dev.sluide.games.<name>`, the name without hyphens (`game-pipepuzzle` is `dev.sluide.games.pipepuzzle`). The mutation
+runs' test packages follow this (`pitestTestPackages` in the root `build.gradle.kts`).
 
 The root package of a module holds its API: what other modules' main code imports, plus launch points. Everything
 else lives in sub-packages of files that belong together, by feature or by layer, e.g. `dev.sluide.editors.simple.env`,
