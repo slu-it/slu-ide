@@ -3,6 +3,7 @@ package dev.sluide.codecs.ui
 import dev.sluide.codecs.codec.CodecId
 import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Side
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.geometry.Insets
 import javafx.geometry.Pos
@@ -40,11 +41,14 @@ internal class EncodedSide(
         VBox(
             6.0,
             WrappingToolbar().apply {
-                hgap = 6.0
-                leading.setAll(title)
+                leading.setAll(ToolbarGroup(listOf(title)))
                 trailing.setAll(
-                    Button("Copy").apply { setOnAction { copy() } },
-                    Button("Clear").apply { setOnAction { model.clear(Side.ENCODED) } },
+                    ToolbarGroup(
+                        listOf(
+                            Button("Copy").apply { setOnAction { copy() } },
+                            Button("Clear").apply { setOnAction { model.clear(Side.ENCODED) } },
+                        ),
+                    ),
                 )
             },
             StackPane(area, hashRows.node).apply { VBox.setVgrow(this, Priority.ALWAYS) },

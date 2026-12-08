@@ -4,6 +4,7 @@ import dev.sluide.codecs.binary.HexDump
 import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Status
 import dev.sluide.codecs.conversion.TextContent
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.scene.control.Button
 import javafx.scene.control.Label
@@ -24,17 +25,20 @@ internal class BinaryView(
         VBox(
             6.0,
             WrappingToolbar().apply {
-                hgap = 8.0
-                leading.setAll(title)
+                leading.setAll(ToolbarGroup(listOf(title)))
                 trailing.setAll(
-                    Button("Save as…").apply {
-                        id = "codecs-binary-save"
-                        setOnAction { save() }
-                    },
-                    Button("Edit as Text").apply {
-                        id = "codecs-binary-edit"
-                        setOnAction { model.editBytesAsText() }
-                    },
+                    ToolbarGroup(
+                        listOf(
+                            Button("Save as…").apply {
+                                id = "codecs-binary-save"
+                                setOnAction { save() }
+                            },
+                            Button("Edit as Text").apply {
+                                id = "codecs-binary-edit"
+                                setOnAction { model.editBytesAsText() }
+                            },
+                        ),
+                    ),
                 )
             },
             dump.also { VBox.setVgrow(it, Priority.ALWAYS) },

@@ -6,6 +6,7 @@ import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Side
 import dev.sluide.codecs.conversion.Status
 import dev.sluide.codecs.conversion.TextContent
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.geometry.Insets
 import javafx.scene.control.Button
@@ -69,13 +70,15 @@ internal class TextSide(
 
     private fun header() =
         WrappingToolbar().apply {
-            hgap = 6.0
-            leading.setAll(Label("Text").apply { styleClass += "codecs-side-title" })
+            leading.setAll(ToolbarGroup(listOf(Label("Text").apply { styleClass += "codecs-side-title" })))
             trailing.setAll(
-                Button("Open File…").apply { setOnAction { openFile() } },
-                saveButton,
-                Button("Copy").apply { setOnAction { copyText() } },
-                Button("Clear").apply { setOnAction { model.clear(Side.TEXT) } },
+                ToolbarGroup(listOf(Button("Open File…").apply { setOnAction { openFile() } }, saveButton)),
+                ToolbarGroup(
+                    listOf(
+                        Button("Copy").apply { setOnAction { copyText() } },
+                        Button("Clear").apply { setOnAction { model.clear(Side.TEXT) } },
+                    ),
+                ),
             )
         }
 

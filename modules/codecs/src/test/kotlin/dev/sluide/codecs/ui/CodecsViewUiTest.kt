@@ -5,6 +5,8 @@ import dev.sluide.codecs.codec.HashAlgorithm
 import dev.sluide.codecs.conversion.ConversionModel
 import dev.sluide.codecs.conversion.Side
 import dev.sluide.codecs.conversion.TextContent
+import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.WrappingToolbar
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -162,6 +164,41 @@ class CodecsViewUiTest {
         assertEquals("", text("Text"))
         assertEquals("", text("Encoded"))
         assertEquals(Side.ENCODED, model.source)
+    }
+
+    /** Each group of the toolbar holding [inside]: its full-form buttons by text, others by their last style class. */
+    private fun groupsOf(inside: () -> Node): List<List<String>> =
+        fx {
+            val toolbar = generateSequence(inside()) { it.parent }.filterIsInstance<WrappingToolbar>().first()
+            (toolbar.leading + toolbar.trailing).map { group ->
+                assertTrue(group is ToolbarGroup, "$group is a ToolbarGroup")
+                val full = (group as Parent).childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass }
+                (full as Parent).childrenUnmodifiable.map { if (it is Button) it.text else it.styleClass.last() }
+            }
+        }
+
+    @Test
+    fun `the text side's toolbar has the title, Open File with Save as, then Copy with Clear`() {
+        assertEquals(
+            listOf(listOf("codecs-side-title"), listOf("Open File…", "Save as…"), listOf("Copy", "Clear")),
+            groupsOf { view.node.lookup("#codecs-save") },
+        )
+    }
+
+    @Test
+    fun `the encoded side's toolbar has the title, then Copy with Clear`() {
+        assertEquals(
+            listOf(listOf("codecs-side-title"), listOf("Copy", "Clear")),
+            groupsOf { buttons("Copy")[1] },
+        )
+    }
+
+    @Test
+    fun `the binary view's toolbar has the title, then Save as with Edit as Text`() {
+        assertEquals(
+            listOf(listOf("codecs-binary-title"), listOf("Save as…", "Edit as Text")),
+            groupsOf { view.node.lookup("#codecs-binary-save") },
+        )
     }
 
     @Test
