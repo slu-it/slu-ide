@@ -42,8 +42,10 @@ nothing decided or built. Each needs a decision of its own before it is built.
   multi-pair mode**, a **timed flow countdown**, a **move limit**, a **daily puzzle**, **hexagonal tiles** and
   **resuming after a restart**.
 - **Previews and images could get the same zoom dropdown as the games** ([ADR 0155](../adr/0155-zooming-games.md)).
-- **Further games** in the `games` module, one package each, as items of the Games menu (Minesweeper, Word Guess,
-  Doubles, Sudoku, Solitaire, Orbit Guard, Block Breaker, Mini Golf and Pipe Puzzle exist; for example Pyramid or Mahjong solitaire).
+- **Further games**, each a module `modules/games/game-<name>` whose window bean implements `Game`
+  ([ADR 0208](../adr/0208-game-modules-per-game.md)), as items of the Games menu (Minesweeper, Word Guess, Doubles,
+  Sudoku, Solitaire, Orbit Guard, Block Breaker, Mini Golf and Pipe Puzzle exist; for example Pyramid or Mahjong
+  solitaire).
 - **The WebView variant**: a self-contained HTML, CSS and JS page in a WebView, portable to any web server and freer
   to style. Rejected for Minesweeper (it needs an exception to "Kotlin only", its logic is testable only through
   WebView UI tests); it could be reconsidered for a game that is mostly animation.

@@ -1,7 +1,8 @@
 # 0185. Mutation testing with pitest
 
 - Status: accepted, amended by [0189](0189-mutation-ui-stage-once-after-review.md) (when the stages run, `--ui-tests`,
-  accepted mutants), [0203](0203-editor-modules-per-file-type.md) (pure-move packages run no mutation check), [0208](0208-game-modules-per-game.md) (the same for the games split)
+  accepted mutants), [0203](0203-editor-modules-per-file-type.md) (pure-move packages run no mutation check),
+  [0208](0208-game-modules-per-game.md) (the same for the games split)
 - Date: 2026-11-18
 
 ## Context

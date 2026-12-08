@@ -92,10 +92,12 @@ Safety of file operations, runs, secrets and network: `safety.md`.
 - A game shows a self-drawn, coloured 16 px logo on its Games menu item and its tab header (`<Game>Logo.kt` in the game's `ui` package, fixed colours, vector shapes; `WindowTool.graphic` and `EditorTab.icon()`, a fresh node per call); a new game adds its logo (ADR 0156).
 - Adding a game: a module `modules/games/game-<name>` (ADR 0208) whose window bean (`@Component @Scope("window")`)
   implements `Game` from `game-core` (title, `createTab`, `logo`, `showTab`); `include` it in `settings.gradle.kts` and
-  add it to `ide/build.gradle.kts`. `WindowTools` builds the Games menu from the `Game` beans, so no production code
-  in `ide` changes. The rest: the bean and its preferences in the window-types list of `SpringWiringTest` and in
-  `ProjectWindowsUiTest`'s bean list, the game in `MainWindowUiFixture`'s game list, the module and `ide` rows of
-  `docs/architecture.md`, a logo, and a feature page with its `docs/index.md` row.
+  add it to `ide/build.gradle.kts`. `gamesToolsMenu` (`ide`) builds the Games menu from the `Game` beans, so no
+  production code in `ide` changes. The rest: the bean and its preferences in the window-types list of
+  `SpringWiringTest` and in `ProjectWindowsUiTest`'s bean list, the game in `MainWindowUiFixture`'s game list; in
+  `docs/architecture.md` the module row, one row per dependency of the new module (`game-core`, `editor-area`,
+  `editor-core`, `project-data`, `background-tasks`, test fixtures) and the `ide` row; a logo; and a feature page with
+  its `docs/index.md` row.
 - One tab per window: the menu selects the open tab or creates one. Closes with Shortcut+W without a question and is
   not restored after a restart. Tools have no key binding; a service may get an Alt+N panel key (Docker: Alt+8,
   Databases: Alt+7).

@@ -36,9 +36,10 @@ interface Game {                 // a window-scoped Spring bean per game
     var showTab: () -> Unit      // set by ide: opens or selects the game's tab
 }
 ```
-`WindowTools` takes `List<Game>` and builds the Games menu from it, sorted by title. Adding a game needs its module,
-an `include` in `settings.gradle.kts` and a dependency in `ide/build.gradle.kts`, no production code in `ide` (the window-type lists of the `ide` wiring
-tests and the fixture's game list name it too).
+`WindowTools` takes `List<Game>`; `gamesToolsMenu` (`ide`, `GamesToolsMenu.kt`) builds the Games menu from it,
+sorted by title, and sets each `showTab`. Adding a game needs its module, an `include` in `settings.gradle.kts` and a
+dependency in `ide/build.gradle.kts`, but no production code in `ide`; the window-type lists of the `ide` wiring tests
+and the fixture's game list name it too.
 
 **Process.** The split moves code. A moved file whose diff (`git diff -M`) changes only `package` or `import` lines
 or a visibility modifier gets verify and review but no mutation run. Any other changed line in a production file
@@ -48,4 +49,3 @@ gets a change-mode mutation run (UI stage with the game's UI tests). The `Game` 
 - A change to one game runs only that game's tests and mutation stages; `game-core` changes still run every game.
 - New games follow the layout above; a game that needs code of another game moves that code to `game-core` first.
 - `MainWindow` loses nine constructor parameters.
-- Add the ADR to [../index.md](../index.md).

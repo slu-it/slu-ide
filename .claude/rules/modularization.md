@@ -10,9 +10,10 @@ paths:
 The module table, the capability families and the foundation modules are in `docs/architecture.md` ("Modules",
 "Module rules"); that page is the one place that lists them.
 
-- One Gradle module per capability under `modules/` (editor modules nested in `modules/editors/`, ADR 0203); a new one is registered in `settings.gradle.kts` and applies
+- One Gradle module per capability under `modules/` (editor modules nested in `modules/editors/`, ADR 0203;
+  game modules in `modules/games/`, ADR 0208); a new one is registered in `settings.gradle.kts` and applies
   `kotlin-jvm` (plus `javafx` if it uses JavaFX).
-- Dependency direction: `ide` -> `modules/*` and `modules/editors/*`. Modules never depend on `ide`, and module dependencies never form a
+- Dependency direction: `ide` -> `modules/*`, `modules/editors/*` and `modules/games/*`. Modules never depend on `ide`, and module dependencies never form a
   cycle (ADR 0047).
 - A module may depend on a module of its own capability family (`git-log` -> `git`) or on a foundation module.
   Unrelated feature modules do not depend on each other; `ide` wires them through callbacks.

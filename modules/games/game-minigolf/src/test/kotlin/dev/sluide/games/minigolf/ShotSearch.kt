@@ -19,10 +19,10 @@ import kotlin.math.sqrt
  * Not run by the build: [ShotSearchTest] runs only with the environment variable `MINIGOLF_SEARCH` set to hole
  * numbers (`4,5,6`) or `all`, for example from the repository root:
  * ```
- * MINIGOLF_SEARCH=4,5 ./gradlew :modules:games:test --tests 'dev.sluide.games.minigolf.ShotSearchTest' --rerun
+ * MINIGOLF_SEARCH=4,5 ./gradlew :modules:games:game-minigolf:test --tests 'dev.sluide.games.minigolf.ShotSearchTest' --rerun
  * ```
- * It writes `RefShot` literals, ready to paste into the solutions map, to `modules/games/build/shot-search.txt` (and
- * to the test's standard output). A hole without moving obstacles takes a few seconds; one with them tries 12 wait
+ * It writes `RefShot` literals, ready to paste into the solutions map, to
+ * `modules/games/game-minigolf/build/shot-search.txt` (and to the test's standard output). A hole without moving obstacles takes a few seconds; one with them tries 12 wait
  * steps per shot and takes about ten times longer. `MINIGOLF_SEARCH_BEAM` sets a wider beam for a hard hole.
  */
 internal class ShotSearch(
