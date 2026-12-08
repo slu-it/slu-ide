@@ -1,6 +1,8 @@
 package dev.sluide.encryptedfiles.ui
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.encryptedfiles.SluencFailure
 import javafx.geometry.Pos
 import javafx.scene.control.Button
 import javafx.scene.control.Label
@@ -8,9 +10,11 @@ import javafx.scene.control.PasswordField
 import javafx.scene.control.Tooltip
 import javafx.scene.layout.HBox
 import javafx.scene.layout.VBox
+import javafx.scene.text.Text
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignK
 import org.kordamp.ikonli.materialdesign2.MaterialDesignL
+import kotlin.math.ceil
 
 /**
  * What a locked tab shows: a centred column with a large lock, "`<name>` is encrypted.", the password field, Unlock
@@ -81,7 +85,28 @@ internal class UnlockedStrip(
     onLock: () -> Unit,
     onChangePassword: () -> Unit,
 ) {
-    val message = Label().apply { styleClass += "encrypted-strip-message" }
+    /**
+     * A group's width must not depend on changing text (ADR 0207): the message has the width of the widest regular
+     * warning, cuts a longer text short with an ellipsis and shows the whole text in a tooltip.
+     */
+    val message =
+        Label().apply {
+            styleClass += "encrypted-strip-message"
+            minWidth = 0.0
+
+            fun fixWidth() {
+                val widest = Text(WIDEST_MESSAGE).also { it.font = font }
+                prefWidth = ceil(widest.layoutBounds.width + insets.left + insets.right)
+            }
+            // The font does not change with the padding alone (a pseudo-class keeps the style helper), so follow both.
+            fontProperty().subscribe { _ -> fixWidth() }
+            insetsProperty().subscribe { _ -> fixWidth() }
+            val full = Tooltip().also { it.textProperty().bind(textProperty()) }
+            textProperty().subscribe { text ->
+                val wanted = if (text.isNullOrEmpty()) null else full
+                if (tooltip !== wanted) tooltip = wanted
+            }
+        }
 
     val lockButton =
         Button("Lock", FontIcon(MaterialDesignL.LOCK_OUTLINE)).apply {
@@ -101,7 +126,8 @@ internal class UnlockedStrip(
     val node =
         WrappingToolbar().apply {
             styleClass += "encrypted-strip"
-            leading +=
+            // One group per feature (ADR 0207): the state, the message (no room while empty), the commands.
+            val state =
                 HBox(
                     FontIcon(MaterialDesignL.LOCK_OPEN_VARIANT_OUTLINE).apply { styleClass += "encrypted-strip-icon" },
                     Label(UNLOCKED_TEXT),
@@ -109,9 +135,8 @@ internal class UnlockedStrip(
                     styleClass += "encrypted-strip-state"
                     alignment = Pos.CENTER_LEFT
                 }
-            leading += message
-            trailing += changePasswordButton
-            trailing += lockButton
+            leading.setAll(ToolbarGroup(listOf(state)), ToolbarGroup(listOf(message)))
+            trailing.setAll(ToolbarGroup(listOf(changePasswordButton, lockButton)))
         }
 
     /** Shows [text] beside the state, or nothing. */
@@ -121,3 +146,6 @@ internal class UnlockedStrip(
         message.isManaged = message.isVisible
     }
 }
+
+/** The widest regular text of the strip's message; it sets the label's width. */
+private val WIDEST_MESSAGE = changedOnDiskWarning(SluencFailure.KEY_MISMATCH)

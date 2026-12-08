@@ -39,14 +39,12 @@
 
 .encrypted-strip {
     -fx-padding: 2 6 2 6;
-    -fx-hgap: 0;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
 .encrypted-strip-state {
     -fx-spacing: 4;
-    -fx-padding: 0 8 0 2;
 }
 
 .encrypted-strip-state .label, .encrypted-strip-message {
@@ -54,16 +52,9 @@
 }
 
 .encrypted-strip-message {
-    -fx-padding: 0 8 0 4;
     -fx-font-weight: bold;
 }
 
-.encrypted-strip-button {
-    -fx-padding: 2 10 2 10;
-    -fx-font-size: 0.9em;
-    -fx-background-radius: 0;
-}
-
-.encrypted-strip-icon, .encrypted-strip-button .ikonli-font-icon {
+.encrypted-strip-icon {
     -fx-icon-color: -fx-text-base-color;
 }

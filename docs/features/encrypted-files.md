@@ -31,7 +31,9 @@ The password is stored nowhere: **if it is forgotten, the content is lost**; not
 ## Unlocked tab
 - A strip above the content: the open lock, "Encrypted · unlocked", Change Password… and Lock at the right (Lock's
   tooltip "Lock (Shortcut+Shift+L)"). Below it the inner type's normal view: the plain-text code view, or the Markdown,
-  JSON or YAML preview with its modes. The header shows no lock icon.
+  JSON or YAML preview with its modes. The strip is groups ([ADR 0207](../adr/0207-toolbar-groups.md)): the state, the
+  message (no room while empty; the width of the widest regular warning, longer text cut with an ellipsis and whole in a
+  tooltip), and Change Password… with Lock. The header shows no lock icon.
 - The dirty marker and Save work as usual; Save encrypts and writes the file atomically (a temp file moved over it),
   so a crash never leaves a half-written file. A symbolic link at the file is replaced by a regular file then, not
   written through.
