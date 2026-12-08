@@ -1,12 +1,16 @@
 package dev.sluide.editors.core
 
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.collections.FXCollections.observableArrayList
 import javafx.geometry.Insets
 import javafx.geometry.Orientation
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.ComboBox
+import javafx.scene.control.MenuButton
 import javafx.scene.control.Separator
+import javafx.scene.control.TextField
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.ToggleGroup
 import javafx.scene.layout.BorderPane
@@ -14,10 +18,15 @@ import javafx.scene.layout.Region
 import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
 import javafx.scene.paint.Color
+import javafx.scene.text.Font
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import org.kordamp.ikonli.javafx.FontIcon
+import org.kordamp.ikonli.materialdesign2.MaterialDesignW
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -292,5 +301,40 @@ class WrappingToolbarUiTest {
             root.children.setAll(VBox(group))
         }
         assertFalse(group.compactProperty.get(), "full outside a toolbar")
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `every control kind is 24 px high, also under a module stylesheet that sets its padding`(
+        authorPadding: Boolean,
+        robot: FxRobot,
+    ) {
+        val icon = FontIcon(MaterialDesignW.WRAP)
+        val button = Button("Run")
+        val controls =
+            listOf(
+                button,
+                ToggleButton(null, icon),
+                MenuButton("Export"),
+                ComboBox(observableArrayList("a")),
+                TextField("x"),
+            )
+        val toolbar = toolbar(controls.take(2), listOf(ToolbarGroup(controls.drop(2))))
+        if (authorPadding) {
+            val sheet = dir.resolve("padding.css")
+            sheet.writeText(
+                ".button, .toggle-button, .menu-button, .combo-box-base, .text-field { -fx-padding: 6 10; }",
+            )
+            robot.interact { toolbar.stylesheets += sheet.toUri().toString() }
+        }
+
+        show(robot, BorderPane(Region()).apply { top = toolbar }, 400.0)
+
+        assertEquals(List(controls.size) { 24.0 }, controls.map { it.height }, "authorPadding=$authorPadding")
+        if (!authorPadding) {
+            assertEquals(Insets(2.0, 10.0, 2.0, 10.0), button.padding, "the shared look")
+            assertEquals(0.9 * Font.getDefault().size, button.font.size, 0.01)
+            assertEquals(Color.web("#333333"), icon.iconColor, "the text colour")
+        }
     }
 }

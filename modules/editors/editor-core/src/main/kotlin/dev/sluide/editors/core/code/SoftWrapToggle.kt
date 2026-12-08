@@ -39,11 +39,8 @@ internal class SoftWrapToggle(
     /** Icon-only and not focusable: a click leaves the focus where it was. */
     val button =
         ToggleButton(null, FontIcon(MaterialDesignW.WRAP)).apply {
+            // Its look comes from the WrappingToolbar it sits in (wrapping-toolbar.css, ADR 0207).
             styleClass += "soft-wrap-toggle"
-            // It carries its look into the toolbars of other views and modules.
-            stylesheets +=
-                checkNotNull(SoftWrapToggle::class.java.getResource("/dev/sluide/editors/core/soft-wrap.css"))
-                    .toExternalForm()
             tooltip = Tooltip("Soft Wrap (${KEY.displayText})")
             isFocusTraversable = false
             selectedProperty().bindBidirectional(wrapping)

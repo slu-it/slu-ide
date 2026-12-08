@@ -10,6 +10,45 @@
     -fx-opacity: 0;
 }
 
+/*
+ * One control height for every toolbar (ADR 0207): fixed, so that a module stylesheet setting padding or font changes
+ * neither. Module stylesheets never set these heights. Keep the button look below compatible with what the modules'
+ * stylesheets still copy (preview-view.css, markdown-editing.css, speech.css, ...) until each drops its copy.
+ */
+.wrapping-toolbar .button,
+.wrapping-toolbar .toggle-button,
+.wrapping-toolbar .menu-button,
+.wrapping-toolbar .combo-box-base,
+.wrapping-toolbar .text-field {
+    -fx-min-height: 24;
+    -fx-pref-height: 24;
+    -fx-max-height: 24;
+    -fx-font-size: 0.9em;
+}
+
+/* The shared look of toolbar buttons: compact padding, square corners. */
+.wrapping-toolbar .button,
+.wrapping-toolbar .toggle-button,
+.wrapping-toolbar .menu-button {
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 0;
+}
+
+.wrapping-toolbar .button .ikonli-font-icon,
+.wrapping-toolbar .toggle-button .ikonli-font-icon,
+.wrapping-toolbar .menu-button .ikonli-font-icon {
+    -fx-icon-color: -fx-text-base-color;
+}
+
+/* A dropdown is as high as the buttons: its label and arrow have no vertical padding. */
+.wrapping-toolbar .menu-button > .label {
+    -fx-padding: 0;
+}
+
+.wrapping-toolbar .menu-button > .arrow-button {
+    -fx-padding: 0 0 0 4;
+}
+
 /* The divider between two feature groups (ToolbarGroup): faint, in the text colour, so it follows the theme. */
 .toolbar-divider {
     -fx-background-color: -fx-text-base-color;

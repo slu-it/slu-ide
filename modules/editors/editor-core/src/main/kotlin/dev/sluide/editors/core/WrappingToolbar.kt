@@ -24,17 +24,28 @@ import javafx.scene.layout.Region
  * they wrap themselves, right-aligned, and the leading nodes fill the free space left of their last row and continue
  * below.
  *
- * Each node is a unit that wraps as a whole (a nested `HBox` moves as a group). Nodes on a row are [hgap] apart plus
- * their [margins][setMargin], as in an `HBox`; a node starting a row drops its left margin; the groups are at least
- * twice [hgap], and at least 12 px, apart (the group distance replaces the first trailing node's left margin). A node
- * belongs to at most one of [leading] and [trailing]: remove it from one before adding it to the other. A [Separator]
- * at a row's start or end takes no space and gets the pseudo-class `row-edge`, which hides it. Rows are [vgap] apart,
- * as tall as their tallest node, and centre their nodes. Unmanaged nodes are skipped. Consecutive managed
- * [ToggleButton]s of one non-null [ToggleGroup] in the same list (the Source/Split/Preview modes; grouped
- * `RadioButton`s too) are one unit, also across unmanaged nodes between them (a hidden node does not split them): they
- * wrap together, keep [hgap] between them and, in a row too narrow for them, their preferred widths, so the toolbar
- * clips them. The minimum width is the widest single node's,
- * so the toolbar never forces a wide view. FX thread.
+ * Feature groups (ADR 0207): a [ToolbarGroup] is one unit that wraps as a whole. Two neighbours of a row of which one
+ * is a group are [groupGap] (`-fx-group-gap`, 16) apart, with a toolbar-owned 1 px divider (style class
+ * `toolbar-divider`, 60% of the row's height) in the middle of the gap; there is none at a row's start or end and none
+ * between the two sides. When the toolbar does not fit on one row, the groups with a compact form show it, lowest
+ * [ToolbarGroup.compactRank] first and one rank at a time, until it fits ([toolbarCompaction]); only when all of them
+ * are compact do the rows wrap. The toolbar writes each group's compact state; a group whose full form has no managed
+ * node takes no room and is never compacted.
+ *
+ * Every other node is a unit of its own (a nested `HBox` moves as one). Plain nodes on a row are [hgap] apart plus
+ * their [margins][setMargin], as in an `HBox`, without a divider; a node starting a row drops its left margin. The two
+ * sides are at least twice [hgap] and at least 12 px apart, and in a toolbar with groups at least [groupGap] (the side
+ * gap replaces the first trailing node's left margin). A node belongs to at most one of [leading] and [trailing]:
+ * remove it from one before adding it to the other. A [Separator] at a row's start or end takes no space and gets the
+ * pseudo-class `row-edge`, which hides it. Rows are [vgap] apart, as tall as their tallest node, and centre their
+ * nodes. Unmanaged nodes are skipped. Consecutive managed [ToggleButton]s of one non-null [ToggleGroup] in the same
+ * list (grouped `RadioButton`s too) are one unit, also across unmanaged nodes between them: they wrap together, keep
+ * [hgap] between them and, in a row too narrow for them, their preferred widths, so the toolbar clips them.
+ *
+ * The preferred width puts every unit in its full form on one row; the minimum width is the widest unit in its
+ * narrowest form, so the toolbar never forces a wide view. The toolbar's user-agent stylesheet (`wrapping-toolbar.css`)
+ * gives every button, toggle button, menu button, combo box and text field inside it one height of 24 px and the
+ * shared button look. FX thread.
  */
 class WrappingToolbar : Region() {
     /** The nodes at the left, before the old spacer; modifiable. */

@@ -2,7 +2,8 @@
  * Toolbars of the views of the core (not the previews): the diff view (SideBySideDiffView), with buttons that jump
  * between changes and one back to the editor, and the row of Soft Wrap and the extensions' toolbar items of a code
  * view of its own (.code-editor-toolbar, ToolbarItems), e.g. Show values of .env files. Both are WrappingToolbars
- * (ADR 0135): -fx-hgap between nodes, rows -fx-vgap (default 2) apart.
+ * (ADR 0135): -fx-hgap between nodes, rows -fx-vgap (default 2) apart. Their buttons take the toolbar's shared look
+ * and height (wrapping-toolbar.css, ADR 0207).
  */
 
 .diff-toolbar, .code-editor-toolbar {
@@ -10,16 +11,6 @@
     -fx-hgap: 0;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
-}
-
-.diff-nav, .diff-back, .diff-swap {
-    -fx-padding: 2 10 2 10;
-    -fx-font-size: 0.9em;
-    -fx-background-radius: 0;
-}
-
-.diff-nav .ikonli-font-icon, .diff-back .ikonli-font-icon, .diff-swap .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
 }
 
 .diff-counter {
