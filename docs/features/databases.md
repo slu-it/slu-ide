@@ -77,7 +77,8 @@ connected; otherwise the middle says "Not connected" with a Connect button and t
   current schema. The toolbar is feature groups (ADR 0207): Run and Cancel, the transaction controls (Auto | Manual,
   Commit, Roll Back), History; the schema is at the right, one width for any name, cut with an ellipsis and shown
   in full in a tooltip. The paging bar above the grid has the same form: paging with the page label, the page size,
-  Reload, the actions (edit buttons, Transpose, Export), and at the right the status; the page label and the status have a fixed width.
+  Reload, the actions (edit buttons, Transpose, Export), and at the right the status; the page label and the status
+  are cut with a tooltip.
 - **What Run executes:** a selection runs as selected (several statements in it run one after the other); without one,
   a single statement runs; with several, a popup offers the statement at the caret or all statements. Statements are
   split at `;` outside strings, quoted names, comments and PostgreSQL dollar quotes; MariaDB's `/*! … */` comments

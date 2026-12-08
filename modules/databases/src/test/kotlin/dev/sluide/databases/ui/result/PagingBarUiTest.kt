@@ -90,6 +90,7 @@ class PagingBarUiTest {
             bar.node.applyCss()
             bar.node.layout()
             assertEquals("99501–100000 of 100000+ (limit)", label.text)
+            assertEquals(label.text, label.tooltip.text, "the page label shows its whole text in a tooltip")
             assertEquals(width, bar.node.prefWidth(-1.0))
             val text =
                 javafx.scene.text
@@ -113,11 +114,11 @@ class PagingBarUiTest {
                     .Text(text)
                     .apply { font = label.font }
                     .layoutBounds.width,
-            ) + 30
+            ) + 31
             for (label in listOf(status, page)) label.padding = javafx.geometry.Insets(0.0, 20.0, 0.0, 10.0)
             assertEquals(width(status, "99.9 s, re-executed, limit reached"), status.prefWidth)
             assertEquals(width(page, "99501–100000 of 100000+ (limit)"), page.prefWidth)
-            assertEquals(page.prefWidth, page.minWidth, "the page label keeps its width")
+            assertEquals(0.0, page.minWidth, "the page label may shrink")
             status.font =
                 javafx.scene.text.Font
                     .font(30.0)

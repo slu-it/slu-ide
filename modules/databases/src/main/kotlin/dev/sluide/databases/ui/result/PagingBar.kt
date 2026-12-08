@@ -1,9 +1,9 @@
 package dev.sluide.databases.ui.result
 
 import dev.sluide.databases.result.PageState
-import dev.sluide.databases.ui.fixWidthTo
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
 import javafx.geometry.Insets
 import javafx.scene.Node
 import javafx.scene.control.Button
@@ -49,8 +49,8 @@ internal class PagingBar(
     private val label =
         Label().apply {
             styleClass += "result-page-label"
-            // One width for every page, that of the widest label; the status at the end gives way first.
-            fixWidthTo(WIDEST_PAGE_LABEL, keepWidth = true)
+            // One width for every page, that of the widest label; a longer text is cut and shown in a tooltip.
+            cutAtWidth(WIDEST_PAGE_LABEL)
         }
     val pageField =
         TextField().apply {
@@ -63,7 +63,7 @@ internal class PagingBar(
     private val status =
         Label().apply {
             styleClass += "result-status"
-            fixWidthTo(WIDEST_STATUS)
+            cutAtWidth(WIDEST_STATUS)
         }
 
     val node =

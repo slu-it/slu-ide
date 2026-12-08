@@ -101,9 +101,9 @@ class ConsoleToolbarUiTest {
 
             fun widest() = ceil(Text("information_schema").apply { font = label.font }.layoutBounds.width)
             label.padding = Insets(0.0, 20.0, 0.0, 10.0)
-            assertEquals(widest() + 30, label.prefWidth)
+            assertEquals(widest() + 31, label.prefWidth)
             label.font = Font.font(30.0)
-            assertEquals(widest() + 30, label.prefWidth)
+            assertEquals(widest() + 31, label.prefWidth)
         }
     }
 

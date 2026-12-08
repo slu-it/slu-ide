@@ -3,9 +3,9 @@ package dev.sluide.databases.ui.console
 import dev.sluide.databases.connect.CommitMode
 import dev.sluide.databases.ui.ConnectionEntry
 import dev.sluide.databases.ui.DatabasesTabModel
-import dev.sluide.databases.ui.fixWidthTo
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
 import dev.sluide.editors.core.toolbarSubgroup
 import javafx.beans.InvalidationListener
 import javafx.beans.binding.Bindings
@@ -69,7 +69,7 @@ internal class ConsoleToolbar(
     private val schema =
         Label().apply {
             styleClass += "console-schema"
-            fixWidthTo(WIDEST_SCHEMA)
+            cutAtWidth(WIDEST_SCHEMA)
             textProperty().bind(defaultSchema)
         }
 
