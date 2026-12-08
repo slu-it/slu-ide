@@ -224,6 +224,14 @@ and `git branch -D`.
   two packages that each extend the same fake can merge without a textual conflict into duplicate members.
 - When several packages add entries to the same registry or list (file types, menus, a doc table), the brief names
   each package's anchor ("right after the Bicep rows"), so the inserts don't touch.
+- Several packages wiring into one bean (a window contribution) conflict at every merge, constructor and test
+  included: freeze the bean's shape up front (a testable `contribute(...)` taking each registration function, one
+  parts function per package), so each package adds a line instead of reshaping it (ADR 0206's round: three merges).
+- A claim in a plan about how another module behaves (what the preview decodes, which keys a library binds) is
+  checked in the code before briefs rest on it; ADR 0206's "the preview does not decode `%`" was wrong and cost a
+  check, a docs pass and a cross-package fix.
+- Recording an `--accept` for a file the last run did not cover needs a run on it, which is a UI stage when the file
+  has UI-only lines: it counts as one for "one UI stage at a time" (an overlapping one crashed another package's JVMs).
 - A file that several packages grow and that is near the 600-line limit (`MainWindow`) gets its split planned before
   the wave: each package alone stays under it, and the merge of the last one does not.
 - Worktrees (`isolation: "worktree"`) start at the session's first commit, not current master; `worktree-check.sh
