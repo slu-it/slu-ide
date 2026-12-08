@@ -238,13 +238,14 @@ internal class SourceSymbolsUiTest : EditorUiFixture() {
         val mac = "mac" in System.getProperty("os.name").lowercase()
         val button = if (type == MouseEvent.MOUSE_MOVED) MouseButton.NONE else MouseButton.PRIMARY
         robot.interact {
-            val local = area.screenToLocal(character.centerX, character.centerY)
+            // This constructor takes scene coordinates: the event's x and y are recomputed from them for the area.
+            val scene = area.localToScene(area.screenToLocal(character.centerX, character.centerY))
             Event.fireEvent(
                 area,
                 MouseEvent(
                     type,
-                    local.x,
-                    local.y,
+                    scene.x,
+                    scene.y,
                     character.centerX,
                     character.centerY,
                     button,
@@ -289,10 +290,10 @@ internal class SourceSymbolsUiTest : EditorUiFixture() {
         shortcutMouse(robot, editor, MouseEvent.MOUSE_PRESSED, 9)
         shortcutMouse(robot, editor, MouseEvent.MOUSE_RELEASED, 9)
         val clicked = fx { editor.caretOffset }
-        assertTrue(clicked != 0, "the press on `:` reached the editor, which moved the caret")
+        assertTrue(clicked in 9..10, "the press on `:` reached the editor, which put the caret at it, not $clicked")
 
         // No mouse move before: the source has not been asked about the second alias (at 18) yet. A plain click there
-        // would leave the caret on the line above (12), as the clicks fired here do.
+        // would leave the caret at 18 or 19.
         shortcutMouse(robot, editor, MouseEvent.MOUSE_PRESSED, 18)
         shortcutMouse(robot, editor, MouseEvent.MOUSE_RELEASED, 18)
         awaitTrue("the caret moved") { fx { editor.caretOffset } != clicked }

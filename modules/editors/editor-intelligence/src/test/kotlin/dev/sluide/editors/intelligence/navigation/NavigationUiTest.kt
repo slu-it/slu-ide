@@ -116,13 +116,14 @@ internal class NavigationUiTest : EditorUiFixture() {
         val mac = "mac" in System.getProperty("os.name").lowercase()
         val button = if (type == MouseEvent.MOUSE_MOVED) MouseButton.NONE else MouseButton.PRIMARY
         robot.interact {
-            val local = area.screenToLocal(character.centerX, character.centerY)
+            // This constructor takes scene coordinates: the event's x and y are recomputed from them for the area.
+            val scene = area.localToScene(area.screenToLocal(character.centerX, character.centerY))
             Event.fireEvent(
                 area,
                 MouseEvent(
                     type,
-                    local.x,
-                    local.y,
+                    scene.x,
+                    scene.y,
                     character.centerX,
                     character.centerY,
                     button,
@@ -182,7 +183,8 @@ internal class NavigationUiTest : EditorUiFixture() {
         robot.interact { editor.moveCaret(0) }
         mouse(robot, editor, MouseEvent.MOUSE_PRESSED, 23, shortcut = true)
         mouse(robot, editor, MouseEvent.MOUSE_RELEASED, 23, shortcut = true)
-        assertTrue(fx { editor.caretOffset } != 0, "the press moved the caret as a plain click does")
+        val caret = fx { editor.caretOffset }
+        assertTrue(caret in 23..24, "the press put the caret at the name as a plain click does, not at $caret")
         assertEquals(emptyList(), popups("caret-popup"), "no note about Go to Definition")
     }
 
