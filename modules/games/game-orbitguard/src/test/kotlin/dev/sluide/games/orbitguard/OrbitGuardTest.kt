@@ -1,8 +1,6 @@
-package dev.sluide.games
+package dev.sluide.games.orbitguard
 
 import dev.sluide.editors.area.EditorTab
-import dev.sluide.games.orbitguard.OrbitGuardModel
-import dev.sluide.games.orbitguard.OrbitGuardPreferences
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.beans.value.ObservableValue
 import javafx.beans.value.ObservableValueBase

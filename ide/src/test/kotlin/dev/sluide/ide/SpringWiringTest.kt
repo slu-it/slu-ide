@@ -76,7 +76,6 @@ import dev.sluide.fileexplorer.FileExplorerView
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.games.Doubles
 import dev.sluide.games.Minesweeper
-import dev.sluide.games.OrbitGuard
 import dev.sluide.games.PipePuzzle
 import dev.sluide.games.Solitaire
 import dev.sluide.games.Sudoku
@@ -88,6 +87,7 @@ import dev.sluide.games.doubles.DoublesPreferences
 import dev.sluide.games.minesweeper.MinesweeperPreferences
 import dev.sluide.games.minigolf.MiniGolf
 import dev.sluide.games.minigolf.MiniGolfPreferences
+import dev.sluide.games.orbitguard.OrbitGuard
 import dev.sluide.games.orbitguard.OrbitGuardPreferences
 import dev.sluide.games.pipepuzzle.PipePuzzlePreferences
 import dev.sluide.games.solitaire.SolitairePreferences

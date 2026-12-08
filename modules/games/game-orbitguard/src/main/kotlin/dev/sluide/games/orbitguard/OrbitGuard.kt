@@ -1,9 +1,7 @@
-package dev.sluide.games
+package dev.sluide.games.orbitguard
 
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.games.common.GameZoomPreferences
-import dev.sluide.games.orbitguard.OrbitGuardModel
-import dev.sluide.games.orbitguard.OrbitGuardPreferences
 import dev.sluide.games.orbitguard.ui.OrbitGuardTab
 import dev.sluide.games.orbitguard.ui.OrbitGuardView
 import dev.sluide.games.orbitguard.ui.orbitGuardLogo

@@ -129,6 +129,8 @@ dependencies {
     implementation(project(":modules:games:game-blockbreaker"))
     // Deliberate module dependency: the Mini Golf game's window bean and preferences (ADRs 0152, 0208).
     implementation(project(":modules:games:game-minigolf"))
+    // Deliberate module dependency: the Orbit Guard game's window bean and preferences (ADRs 0139, 0208).
+    implementation(project(":modules:games:game-orbitguard"))
     // The Help menu's Capture Diagnostics and the JFR ring buffer started with the app (ADR 0127).
     implementation(project(":modules:diagnostics"))
     // The Resource Monitor's recorder of JVM and child process samples, started and stopped with the app.
