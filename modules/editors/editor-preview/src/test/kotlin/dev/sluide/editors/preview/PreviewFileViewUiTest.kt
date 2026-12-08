@@ -3,6 +3,7 @@ package dev.sluide.editors.preview
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.ColorScheme
@@ -123,13 +124,19 @@ class PreviewFileViewUiTest {
         assertEquals<List<Node>>(listOf(view.source.node, view.previewPane), split.items)
     }
 
+    private fun toolbarOf(robot: FxRobot) = robot.lookup(".preview-toolbar").queryAs(WrappingToolbar::class.java)
+
+    /** The group of the toolbar that holds [node] in one of its forms. */
+    private fun groupOf(node: Node): ToolbarGroup? =
+        generateSequence(node) { it.parent }.filterIsInstance<ToolbarGroup>().firstOrNull()
+
     @Test
     fun `the soft wrap button comes first in the toolbar and hides in the preview`(robot: FxRobot) {
         val view = show(robot)
-        val toolbar = robot.lookup(".preview-toolbar").queryAs(WrappingToolbar::class.java)
+        val toolbar = toolbarOf(robot)
         val button = view.source.softWrapButton
 
-        assertSame(button, toolbar.leading.first())
+        assertSame(groupOf(button), toolbar.leading.first(), "in the first group")
         assertTrue(button.isVisible && button.isManaged, "visible in Split")
 
         robot.interact { robot.modeButton(PreviewMode.PREVIEW).fire() }
@@ -137,7 +144,7 @@ class PreviewFileViewUiTest {
 
         robot.interact { robot.modeButton(PreviewMode.SOURCE).fire() }
         assertTrue(button.isVisible && button.isManaged, "visible in Source")
-        assertSame(button, toolbar.leading.first())
+        assertSame(groupOf(button), toolbar.leading.first())
     }
 
     @Test

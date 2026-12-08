@@ -4,7 +4,7 @@
 `WebViewSvgRasterizer`, `ExportControls` (toolbar of the SVG preview).
 Decision in [ADR 0059](../adr/0059-svg-export-as-png.md).
 
-- The **Export** menu of an SVG file, after its zoom controls and before the mode toggles, has the items **PNG 100%**, **PNG 200%** and
+- The **Export** menu of an SVG file, last in the toolbar's first group (after its zoom controls), in every mode, has the items **PNG 100%**, **PNG 200%** and
   **PNG 300%**. Each writes one PNG beside the SVG: `logo.svg` gives `logo.png`, `logo@2x.png` or `logo@3x.png`, also
   for `Logo.SVG`.
 - **PNG Custom…** asks for a width and height in pixels, prefilled with the SVG's own size (what PNG 100% gives).

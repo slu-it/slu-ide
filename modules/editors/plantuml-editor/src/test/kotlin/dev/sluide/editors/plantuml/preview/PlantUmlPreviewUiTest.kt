@@ -319,12 +319,19 @@ class PlantUmlPreviewUiTest {
         assertEquals("Theme: Default", fx { button.text })
         assertEquals(listOf(true, false, false), fx { button.items.map { (it as RadioMenuItem).isSelected } })
         fx {
-            val trailing = (view.node.lookup(".preview-toolbar") as WrappingToolbar).trailing
+            val toolbar = view.node.lookup(".preview-toolbar") as WrappingToolbar
             val export = checkNotNull(view.export).button
-            assertEquals(trailing.indexOf(export) - 1, trailing.indexOf(button), "the dropdown is right before Export")
+
+            // The dropdown is in a group on the right; Export is in the first group on the left.
+            fun entry(node: Node) =
+                generateSequence(node) { it.parent }.first {
+                    it in toolbar.leading ||
+                        it in toolbar.trailing
+                }
+            assertTrue(entry(button) in toolbar.trailing, "the dropdown is on the right")
+            assertTrue(entry(export) in toolbar.leading, "Export is on the left")
             val toggle = view.node.lookup(".preview-mode") as Node
             assertEquals(toggle.boundsInParent.height, button.boundsInParent.height, 0.5, "as high as a mode toggle")
-            assertTrue(export.boundsInParent.minX - button.boundsInParent.maxX >= 6.0, "a gap before Export")
         }
         assertEquals("Diagram colours", fx { button.tooltip.text })
         assertEquals(false, fx { button.isFocusTraversable })

@@ -112,7 +112,9 @@ as in a browser (see
 ### Zooming documents
 - **Toolbar** (on the right, after the preview's own buttons and before Source / Split / Preview, only while the
   preview shows): zoom out, the scale in percent, zoom in and **100%**; no Fit. The left of the toolbar keeps the
-  preview's own buttons.
+  preview's own buttons. In a narrow view the controls become one **"100% ▾"** menu (it shows the level): Zoom In,
+  Zoom Out, Actual size and the levels 50, 67, 75, 125, 150 and 200%. It does what the buttons do, takes no focus and
+  has no keys of its own ([ADR 0207](../adr/0207-toolbar-groups.md)).
 - **Keys, wheel and pinch** as for images (while the preview or its zoom controls have the focus, never in the source
   beside it): Shortcut + `+` (also `=` and numpad `+`), Shortcut + `-`, Shortcut + `0`; Shortcut + `9` does nothing.
   **Shortcut+wheel** and **pinching** zoom without keeping the point under the pointer in place.
@@ -160,7 +162,7 @@ as in a browser (see
 - Opens in **Preview**: the image on a checkered background (transparency shows; light or dark with the theme),
   fitted to the view and zoomable (see above). Source is highlighted as XML.
 - The SVG is shown as an `<img>` (`data:` URI), so its scripts never run.
-- **Export** (on the right, before the mode toggles) writes the SVG as a PNG at 100 %, 200 % or 300 % beside it:
+- **Export** (last in the toolbar's first group, in every mode) writes the SVG as a PNG at 100 %, 200 % or 300 % beside it:
   [svg-png-export.md](svg-png-export.md).
 
 ## Images (png, jpg/jpeg, gif, webp, bmp, ico) — `ImageFileViewer`

@@ -1,13 +1,13 @@
 package dev.sluide.editors.preview
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
-import javafx.beans.binding.Bindings
+import dev.sluide.editors.core.modeGroup
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.collections.FXCollections
+import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
-import javafx.geometry.Insets
-import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.MenuButton
@@ -15,18 +15,19 @@ import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.ToggleGroup
 import javafx.scene.control.Tooltip
-import javafx.scene.layout.HBox
 import javafx.scene.web.WebView
 
 /**
- * The toolbar of a [PreviewFileView]: the mode buttons ([buttons], one per [PreviewMode], in [modes]) on the right and
- * on the left what the [preview] has: the scripts toggle, the table of contents' button, the zoom controls of an image
- * or diagram that [zooms][Preview.zooms], the fold controls and the Copy Formatted button. Items the source's editor
- * extensions add ([contributed]) sit right after them, in every mode. On the right, before the mode buttons, come the
- * preview's own [choices][Preview.choices] ([choiceButtons], dropdowns), [actions][Preview.actions] ([actionButtons]),
- * the Export button and, for every other preview, its [zoom] controls (a document's, ADR 0083). Choices, actions,
- * Export and zoom show like the zoom controls on the left only
- * while the preview shows, so not in Source. Everything runs on the FX thread.
+ * The toolbar of a [PreviewFileView] as feature groups (ADR 0207). On the left, the first group: Soft Wrap, what the
+ * [preview] has (the scripts toggle, the table of contents' button, the zoom controls of an image or diagram that
+ * [zooms][Preview.zooms], the fold controls and the Copy Formatted button), its own [toggles][Preview.toggles]
+ * ([toggleButtons]) and Export, which shows in every mode (it exports the saved text offscreen, ADR 0058). Then the
+ * groups the source's editor extensions added ([contributed], in every mode), as they are. On the right, the
+ * preview's own [choices][Preview.choices] ([choiceButtons], dropdowns) and [actions][Preview.actions]
+ * ([actionButtons]) as one group, for every other preview the [zoom] controls as a group of their own (a document's,
+ * ADR 0083) with a menu as compact form, and last the mode buttons ([buttons], one per [PreviewMode], in [modes]) as a
+ * group with a dropdown as compact form. Choices, actions and the zoom show only while the preview shows, so not in
+ * Source; a group without shown nodes takes no room. Everything runs on the FX thread.
  */
 internal class PreviewToolbar(
     preview: Preview,
@@ -59,7 +60,6 @@ internal class PreviewToolbar(
             choiceButton(choice).apply {
                 visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
                 managedProperty().bind(visibleProperty())
-                WrappingToolbar.setMargin(this, Insets(0.0, 6.0, 0.0, 0.0))
             }
         }
 
@@ -73,7 +73,6 @@ internal class PreviewToolbar(
                 visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
                 managedProperty().bind(visibleProperty())
                 setOnAction { action.run() }
-                WrappingToolbar.setMargin(this, Insets(0.0, 6.0, 0.0, 0.0))
             }
         }
 
@@ -91,30 +90,12 @@ internal class PreviewToolbar(
             }
         }
 
-    /**
-     * The items editor extensions added to the source ([contributed]), after the preview's own left controls. A group of
-     * its own, set apart by a wider gap; without items it takes no room.
-     */
-    private val contributedBox =
-        HBox().apply {
-            styleClass += "preview-contributed"
-            alignment = Pos.CENTER_LEFT
-            Bindings.bindContent(children, contributed)
-            visibleProperty().bind(Bindings.isNotEmpty(children))
-            managedProperty().bind(visibleProperty())
-            WrappingToolbar.setMargin(this, Insets(0.0, 0.0, 0.0, GROUP_GAP))
-        }
-
     val node: WrappingToolbar
 
     init {
-        export?.button?.let {
-            it.visibleProperty().bind(mode.map { m -> m != PreviewMode.SOURCE })
-            it.managedProperty().bind(it.visibleProperty())
-        }
         softWrap.visibleProperty().bind(mode.map { it != PreviewMode.PREVIEW })
         softWrap.managedProperty().bind(softWrap.visibleProperty())
-        val own: List<Node> =
+        val ownControls: List<Node> =
             if (preview.offersScripts) {
                 listOf(
                     ToggleButton("Scripts").apply {
@@ -138,8 +119,8 @@ internal class PreviewToolbar(
             } else {
                 emptyList()
             }
-        // The toggles of the preview come after its own controls, before the editor extensions' items.
-        val extras = listOf<Node>(softWrap) + own + toggleButtons + contributedBox
+        // The toggles of the preview come after its own controls, then Export.
+        val first = ToolbarGroup(listOf(softWrap) + ownControls + toggleButtons + listOfNotNull(export?.button))
         zoom.node.visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
         zoom.node.managedProperty().bind(zoom.node.visibleProperty())
         zoom.install(webView)
@@ -148,14 +129,21 @@ internal class PreviewToolbar(
             if (preview.zooms) {
                 emptyList()
             } else {
-                WrappingToolbar.setMargin(zoom.node, Insets(0.0, 6.0, 0.0, 0.0))
-                listOf(zoom.node)
+                listOf(ToolbarGroup(listOf(zoom.node), listOf(zoom.compactNode), ToolbarGroup.Rank.ZOOM))
             }
-        val right = choiceButtons + actionButtons + listOfNotNull(export?.button) + documentZoom + buttons
+        val own = choiceButtons + actionButtons
+        // Without choices and actions the group has no node and takes no room.
+        val right = listOf(ToolbarGroup(own)) + documentZoom + modeGroup(buttons)
         node =
             WrappingToolbar().apply {
                 styleClass += "preview-toolbar"
-                leading.setAll(extras)
+
+                // The contributed groups follow the first group as they are, as long as the source has them.
+                fun showLeading() {
+                    leading.setAll(listOf<Node>(first) + contributed)
+                }
+                showLeading()
+                contributed.addListener(ListChangeListener { showLeading() })
                 trailing.setAll(right)
             }
     }
@@ -178,10 +166,5 @@ internal class PreviewToolbar(
                 items += item
             }
         }
-    }
-
-    private companion object {
-        /** Between groups of left controls, e.g. the table of contents and Read Aloud; twice the gap within a group. */
-        const val GROUP_GAP = 12.0
     }
 }

@@ -33,7 +33,7 @@ for later: [plantuml-later.md](../ideas/plantuml-later.md).
   one of the theme, so a theme change draws nothing and keeps the zoom and scroll position. A `!theme` or `skinparam`
   in the source still wins. Known gap: PlantUML's dark mode turns default text white also on fills the source makes
   light.
-- **Theme dropdown:** "Theme: Default" on the right of the toolbar, before Export, while the preview shows (not in
+- **Theme dropdown:** "Theme: Default" on the right of the toolbar, before the mode toggles, while the preview shows (not in
   Source). Default follows Thoreau's theme, also when it changes; Light and Dark pin the diagrams to that variant
   whatever the theme (the page keeps the theme's background, only the images switch). A view opens on Default; the
   choice belongs to the view (kept across saves, reloads, theme changes and zoom), not stored. Switching shows the

@@ -1,6 +1,7 @@
 package dev.sluide.editors.image
 
 import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.editors.preview.PreviewFileView
@@ -179,8 +180,16 @@ class ZoomUiTest {
 
         val leading = fx { (view.node.lookup(".preview-toolbar") as WrappingToolbar).leading.toList() }
 
-        assertSame(view.source.softWrapButton, leading[0])
-        assertSame(view.zoom.node, leading[1])
+        // Both in the toolbar's first group, in this order.
+        val group = leading[0]
+        assertSame(group, fx { generateSequence<Node>(view.zoom.node) { it.parent }.first { it is ToolbarGroup } })
+        val form =
+            fx {
+                view.zoom.node.parent.childrenUnmodifiable
+                    .toList()
+            }
+        assertSame(view.source.softWrapButton, form[0])
+        assertSame(view.zoom.node, form[1])
     }
 
     @Test

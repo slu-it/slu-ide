@@ -2,6 +2,7 @@ package dev.sluide.editors.image
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.preview.ExportControls
@@ -35,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -89,41 +91,39 @@ class SvgExportUiTest {
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
 
-    private fun toolbarChildren(robot: FxRobot) =
+    @Test
+    fun `an SVG's Export is the last of the toolbar's first group, after its zoom controls`(robot: FxRobot) {
+        open(robot, "logo.svg", LOGO)
+        val first =
+            fx {
+                robot
+                    .lookup(".preview-toolbar")
+                    .query<WrappingToolbar>()
+                    .leading
+                    .first()
+            }
+        val export = robot.lookup(".preview-export").query<Node>()
+        val zoom = robot.lookup(".zoom-controls").query<Node>()
         fx {
-            robot
-                .lookup(".preview-toolbar")
-                .query<WrappingToolbar>()
-                .let { it.leading + it.trailing }
+            assertSame(first, generateSequence(export) { it.parent }.first { it is ToolbarGroup })
+            assertSame(export.parent, zoom.parent, "in the same form of the group")
+            assertEquals(
+                export.parent.childrenUnmodifiable.lastIndex,
+                export.parent.childrenUnmodifiable.indexOf(export),
+            )
+            assertTrue(
+                export.parent.childrenUnmodifiable.indexOf(zoom) < export.parent.childrenUnmodifiable.indexOf(export),
+            )
         }
-
-    @Test
-    fun `an SVG's Export follows its zoom controls, directly before the mode toggles`(robot: FxRobot) {
-        open(robot, "logo.svg", LOGO)
-        val children = toolbarChildren(robot)
-        val export = children.indexOf(robot.lookup(".preview-export").query<Node>())
-        assertTrue(children.indexOf(robot.lookup(".zoom-controls").query<Node>()) < export)
-        assertEquals(children.indexOf(robot.lookup(".preview-mode").query<Node>()) - 1, export)
     }
 
     @Test
-    fun `an SVG's Export button is as high as its neighbours, with a gap to the control after it`(robot: FxRobot) {
+    fun `an SVG's Export button is as high as its neighbours`(robot: FxRobot) {
         open(robot, "logo.svg", LOGO)
-        assertFits(robot, robot.lookup(".zoom-button").query(), robot.lookup(".preview-mode").query())
-    }
-
-    /** Asserts that the Export button is as high as [sameHeight] and has a gap before [after]. */
-    private fun assertFits(
-        robot: FxRobot,
-        sameHeight: Node,
-        after: Node,
-    ) {
         WaitForAsyncUtils.waitForFxEvents()
         val export = robot.lookup(".preview-export").query<MenuButton>()
-        fx {
-            assertEquals(sameHeight.boundsInParent.height, export.boundsInParent.height, 0.5)
-            assertTrue(after.boundsInParent.minX - export.boundsInParent.maxX >= 6.0, "a gap after Export")
-        }
+        val zoomButton = robot.lookup(".zoom-button").query<Node>()
+        fx { assertEquals(zoomButton.boundsInParent.height, export.boundsInParent.height, 0.5) }
     }
 
     @Test

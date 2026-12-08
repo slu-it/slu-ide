@@ -1,5 +1,6 @@
 package dev.sluide.editors.preview
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
@@ -176,23 +177,20 @@ class DocumentZoomUiTest {
             )
             assertZoom(view, 1.0, "100%")
 
-            // After the action buttons and directly before the mode toggles.
-            val children = fx { view.toolbar().trailing.toList() }
-            val modes = PreviewMode.entries.size
-            val index = children.indexOf(view.zoom.node)
-            assertEquals(children.size - modes - 1, index, "directly before the mode toggles")
+            // A group of its own after the actions' group, directly before the mode toggles' group.
+            val groups = fx { view.toolbar().trailing.toList() }
+            val zoomGroup = fx { groups.indexOf(groupOf(view.zoom.node)) }
+            assertEquals(groups.size - 2, zoomGroup, "directly before the mode toggles")
             assertEquals(
-                List(modes) { true },
-                children.takeLast(modes).map { it is ToggleButton && it.styleClass.contains("preview-mode") },
+                List(PreviewMode.entries.size) { groups.last() },
+                fx { view.node.lookupAll(".preview-mode").map { groupOf(it) } },
             )
-            for (action in view.actionButtons) assertTrue(children.indexOf(action) in 0 until index)
-            // Export follows the actions and sits directly before the zoom.
-            view.export?.let { export ->
-                assertEquals(index - 1, children.indexOf(export.button), "Export directly before the zoom")
-                for (action in view.actionButtons) assertTrue(children.indexOf(action) < index - 1)
-            }
+            for (action in view.actionButtons) assertTrue(fx { groups.indexOf(groupOf(action)) } in 0 until zoomGroup)
         }
     }
+
+    private fun groupOf(node: Node) =
+        generateSequence(node) { it.parent }.filterIsInstance<ToolbarGroup>().firstOrNull()
 
     @Test
     fun `a key, a button and the wheel zoom each preview, whose page sees the scale`(robot: FxRobot) {

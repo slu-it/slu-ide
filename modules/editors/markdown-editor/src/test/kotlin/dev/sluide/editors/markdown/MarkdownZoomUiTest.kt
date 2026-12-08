@@ -1,5 +1,6 @@
 package dev.sluide.editors.markdown
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
@@ -13,7 +14,6 @@ import javafx.event.EventHandler
 import javafx.event.EventType
 import javafx.scene.Node
 import javafx.scene.Scene
-import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
@@ -155,16 +155,17 @@ class MarkdownZoomUiTest {
 
         assertNull(view.zoom.fitButton, "documents have no Fit")
         assertEquals(3, fx { view.node.lookupAll(".zoom-button").size }, "zoom out, zoom in and 100%")
-        val children = fx { (view.node.lookup(".preview-toolbar") as WrappingToolbar).trailing.toList() }
-        val modes = PreviewMode.entries.size
-        val index = children.indexOf(view.zoom.node)
-        assertEquals(children.size - modes - 1, index, "directly before the mode toggles")
+        val toolbar = fx { view.node.lookup(".preview-toolbar") as WrappingToolbar }
+        val groups = fx { toolbar.trailing.toList() }
         assertEquals(
-            List(modes) { true },
-            children.takeLast(modes).map { it is ToggleButton && it.styleClass.contains("preview-mode") },
+            groups.size - 2,
+            fx { groups.indexOf(groupOf(view.zoom.node)) },
+            "directly before the mode toggles' group",
         )
-        val export = checkNotNull(view.export)
-        assertEquals(index - 1, children.indexOf(export.button), "Export directly before the zoom")
+        assertEquals(
+            List(PreviewMode.entries.size) { groups.last() },
+            fx { view.node.lookupAll(".preview-mode").map { groupOf(it) } },
+        )
     }
 
     @Test
@@ -198,14 +199,25 @@ class MarkdownZoomUiTest {
         }
     }
 
+    private fun groupOf(node: Node) =
+        generateSequence(node) { it.parent }.filterIsInstance<ToolbarGroup>().firstOrNull()
+
     @Test
     fun `the left of the toolbar has Soft Wrap and the table of contents`(robot: FxRobot) {
         val view = open(robot, "README.md", "# Title\n")
         val leading = fx { (view.node.lookup(".preview-toolbar") as WrappingToolbar).leading.toList() }
 
-        assertEquals(3, leading.size, "Soft Wrap, the table of contents and the contributed items")
-        assertSame(view.source.softWrapButton, leading[0], "Soft Wrap first")
-        assertSame(view.toc!!.button, leading[1], "the table of contents after Soft Wrap")
+        assertEquals(1, leading.size, "the first group, without contributed ones")
+        assertSame(leading[0], fx { groupOf(view.source.softWrapButton) })
+        val form =
+            fx {
+                view.toc!!
+                    .button.parent.childrenUnmodifiable
+                    .toList()
+            }
+        assertSame(view.source.softWrapButton, form[0], "Soft Wrap first")
+        assertSame(view.toc!!.button, form[1], "the table of contents after Soft Wrap")
+        assertSame(checkNotNull(view.export).button, form[2], "Export after them")
     }
 
     @Test

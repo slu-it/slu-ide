@@ -1,14 +1,14 @@
 /*
- * Preview view (PreviewFileView): the toolbar with the Source / Split / Preview toggles above source and preview,
- * for images and diagrams with the zoom controls (ZoomControls) on its left, for Markdown with the button of the table
- * of contents (TableOfContents) and the Export menu (ExportControls) there, for pages with foldable sections the
- * Collapse All and Expand All buttons (FoldControls) and, after them, Copy Formatted with its message
- * (CopyFormattedControls); a preview's own dropdowns (PreviewChoice, e.g. the PlantUML theme) and buttons
- * (PreviewAction, e.g. Fetch References) sit before the toggles, and
- * for every other preview after them the document zoom controls (ZoomControls with DocumentZoom, no Fit); the
- * overlay of the table of contents floats over the top left of the view. The image view (ImageFileView) has a toolbar
- * with only the zoom controls. The toolbars of the core's views (the diff and .env views) are styled by
- * view-toolbar.css in editor-core. The zoom controls carry their own look (zoom-controls.css in editor-core).
+ * Preview view (PreviewFileView): the toolbar above source and preview, built from feature groups (ADR 0207). The first
+ * group: Soft Wrap, for Markdown the button of the table of contents (TableOfContents), for pages with foldable sections
+ * the Collapse All and Expand All buttons (FoldControls) and, after them, Copy Formatted with its message
+ * (CopyFormattedControls), and Export (ExportControls). On the right: a preview's own dropdowns (PreviewChoice, e.g. the PlantUML theme) and buttons
+ * (PreviewAction, e.g. Fetch References), for every other preview the document zoom controls (ZoomControls with
+ * DocumentZoom, no Fit) and the Source / Split / Preview toggles on the right; for images and diagrams the zoom controls
+ * are on the left. The overlay of the table of contents floats over the top left of the view. The image view
+ * (ImageFileView) has a toolbar with only the zoom controls. The toolbars of the core's views (the diff and .env views)
+ * are styled by view-toolbar.css in editor-core. The buttons' look and height come from the toolbar itself
+ * (wrapping-toolbar.css in editor-core); the zoom level's own look is in zoom-controls.css there.
  */
 
 /* Keep in sync with view-toolbar.css in editor-core, which styles the same toolbar for the .env view. */
@@ -17,17 +17,6 @@
     -fx-hgap: 0;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
-}
-
-/* Keep in sync with zoom-controls.css (editor-core), soft-wrap.css in editor-core and ebook-view.css in ebooks. */
-.preview-mode, .toc-button, .preview-export, .fold-button, .preview-action, .preview-choice {
-    -fx-padding: 2 10 2 10;
-    -fx-font-size: 0.9em;
-    -fx-background-radius: 0;
-}
-
-.fold-button .ikonli-font-icon, .toc-button .ikonli-font-icon, .preview-export .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
 }
 
 /* Copy Formatted (CopyFormattedControls): the message beside the button, muted, red when nothing was copied. */
@@ -45,24 +34,6 @@
 .preview-view .split-pane {
     -fx-padding: 0;
     -fx-background-insets: 0;
-}
-
-/* The Export menu is as high as the other buttons: its icon and arrow have no padding of their own. */
-.preview-export > .label {
-    -fx-padding: 0;
-}
-
-.preview-export > .arrow-button {
-    -fx-padding: 0 0 0 4;
-}
-
-/* A dropdown (PreviewChoice) is as high as the buttons too: its label and arrow have no vertical padding. */
-.preview-choice > .label {
-    -fx-padding: 0;
-}
-
-.preview-choice > .arrow-button {
-    -fx-padding: 0 0 0 4;
 }
 
 /* Table of contents (TableOfContents) over the source and preview. */

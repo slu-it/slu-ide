@@ -4,8 +4,8 @@
 `ExportControls` (toolbar of `PreviewFileView`), `runOffscreen` (the offscreen page both use).
 Decision in [ADR 0058](../adr/0058-markdown-html-export.md).
 
-- **Export → HTML** in the toolbar of the Markdown preview (on the right, before the zoom and mode
-  toggles; hidden in Source mode) writes `<name>.html` next to `<name>.md` (or `<name>.markdown`). It exports the saved
+- **Export → HTML** in the toolbar of the Markdown preview (in the toolbar's first group after
+  Soft Wrap and the table of contents, in every mode) writes `<name>.html` next to `<name>.md` (or `<name>.markdown`). It exports the saved
   text, which is what the preview shows. PDF is to follow in the same menu. Export is not created at all for
   confidential content (`FileContent.confidential`, e.g. a decrypted file shown in memory): it would write that content
   to disk.

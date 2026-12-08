@@ -1,6 +1,5 @@
 package dev.sluide.editors.jsonyaml.yaml
 
-import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.sourceArea
@@ -193,8 +192,12 @@ class YamlPreviewUiTest {
         assertEquals("Show aliases and << merges expanded", toggle.tooltip.text)
         assertEquals(false, toggle.isSelected)
         assertEquals(false, toggle.isFocusTraversable)
-        val leading = robot.lookup(".preview-toolbar").queryAs(WrappingToolbar::class.java).leading
-        assertEquals(leading.indexOf(checkNotNull(view.copyFormatted).node) + 1, leading.indexOf(toggle))
+        val copy = checkNotNull(view.copyFormatted).node
+        val form =
+            WaitForAsyncUtils
+                .asyncFx<List<javafx.scene.Node>> { toggle.parent.childrenUnmodifiable.toList() }
+                .get()
+        assertEquals(form.indexOf(copy) + 1, form.indexOf(toggle), "right after Copy Formatted, in one group")
         assertTrue(WaitForAsyncUtils.asyncFx<Boolean> { toggle.isVisible }.get())
         // The fold buttons and Copy Formatted show with the toggle while the preview does.
         for (node in listOf(checkNotNull(view.folds).node, checkNotNull(view.copyFormatted).node)) {

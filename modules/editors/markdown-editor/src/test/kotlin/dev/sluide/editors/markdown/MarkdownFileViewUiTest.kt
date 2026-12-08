@@ -21,7 +21,6 @@ import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
 import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
-import javafx.scene.layout.HBox
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
 import javafx.util.Subscription
@@ -287,26 +286,21 @@ class MarkdownFileViewUiTest {
         val editor = editors.single()
         val toolbar = robot.lookup(".preview-toolbar").query<WrappingToolbar>()
         val item = Label("Read")
-        val handle = WaitForAsyncUtils.asyncFx<AutoCloseable> { editor.addToolbarItems(listOf(item)) }.get()
+        WaitForAsyncUtils.asyncFx<AutoCloseable> { editor.addToolbarItems(listOf(item)) }.get()
         WaitForAsyncUtils.waitForFxEvents()
 
         val toc = robot.lookup(".toc-button").query<Node>()
-        val box = robot.lookup(".preview-contributed").query<HBox>()
-        fx {
-            assertEquals(toolbar.leading.indexOf(toc) + 1, toolbar.leading.indexOf(box), "right after the TOC button")
-            assertEquals(listOf<Node>(item), box.children.toList())
-            // A group of its own: set apart from the table of contents by a wider gap.
-            val gap = box.boundsInParent.minX - toc.boundsInParent.maxX
-            assertTrue(gap >= 12.0, "gap after the TOC button: $gap")
-        }
-        robot.interact { view.mode.value = PreviewMode.SOURCE }
-        fx {
-            assertTrue(box.isVisible && box.isManaged && item.scene != null, "shown in Source too")
-            assertTrue(item.layoutBounds.width > 0.0, "laid out")
-        }
 
-        robot.interact { handle.close() }
-        assertTrue(fx { box.children.isEmpty() && !box.isManaged }, "no items, no gap")
+        // The leading entry that holds a node: the node itself or the group around it.
+        fun entry(node: Node) = generateSequence(node) { it.parent }.first { it in toolbar.leading }
+        fx {
+            assertEquals(
+                toolbar.leading.indexOf(entry(toc)) + 1,
+                toolbar.leading.indexOf(entry(item)),
+                "after the first group",
+            )
+            assertTrue(item.layoutBounds.width > 0.0 && item.localToScene(0.0, 0.0).x > toc.localToScene(0.0, 0.0).x)
+        }
 
         assertEquals(ViewActivity.NONE, fx { view.activity.value })
         val running = SimpleObjectProperty(ViewActivity.RUNNING)

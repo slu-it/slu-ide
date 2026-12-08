@@ -138,11 +138,27 @@ class HtmlZoomUiTest {
     @Test
     fun `the left of the toolbar has Scripts after Soft Wrap`(robot: FxRobot) {
         val html = show(robot)
-        val first = fx { html.toolbar().leading[1] }
-        assertTrue(first is ToggleButton && first.text == "Scripts", "Scripts after Soft Wrap")
+        val scripts = fx { html.node.lookup(".preview-scripts") as ToggleButton }
+        assertEquals("Scripts", scripts.text)
+        fx {
+            // Beside Soft Wrap in the first group of the toolbar, after it.
+            val form = scripts.parent.childrenUnmodifiable
+            assertTrue(
+                html.toolbar().leading.first().let { first ->
+                    generateSequence(scripts as Node) { it.parent }.any {
+                        it ===
+                            first
+                    }
+                },
+            )
+            assertTrue(
+                form.indexOf(html.source.softWrapButton) in 0 until form.indexOf(scripts),
+                "Scripts after Soft Wrap",
+            )
+        }
         assertEquals(
             "Run the page's scripts. They can read the files served with the page.",
-            fx { (first as ToggleButton).tooltip.text },
+            fx { scripts.tooltip.text },
         )
         assertFalse(html.scripts.get(), "scripts are off by default")
     }

@@ -45,7 +45,7 @@ After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) 
 - **Compact forms** (built by the packages that own the groups): Markdown editing becomes one "Format" `MenuButton`
   (inline styles, Heading, lists and quote, insert); Read Aloud keeps Play, Stop and its status and puts language,
   voice and speed into one voice `MenuButton`; document zoom becomes one "100%" `MenuButton` (Zoom In, Zoom Out,
-  Reset, preset levels); the mode toggles become one dropdown, `toggleMenu(toggles)`, which reads the selected
+  Actual size, preset levels); the mode toggles become one dropdown, `toggleMenu(toggles)`, which reads the selected
   toggle's text and has one radio item per toggle, following the `ToggleGroup` both ways. `modeGroup(toggles)` builds
   that group; `SourceSplit.modeGroup` offers it for its mode buttons. Compact menus bind to the same properties as the
   full controls, are not focus-traversable and add no accelerators, so no key fires twice. Other groups only wrap.

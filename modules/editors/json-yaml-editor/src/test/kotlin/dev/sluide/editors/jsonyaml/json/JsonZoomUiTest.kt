@@ -30,7 +30,6 @@ import kotlin.io.path.writeText
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The zoom of the JSON preview: its toolbar and the alignment with the source after a zoom. Needs a display, see the `uiTest` Gradle task. */
@@ -131,10 +130,21 @@ class JsonZoomUiTest {
         val file = dir.resolve("data.json").apply { writeText("""{"a": 1}""") }
         val json = fx { JsonFileViewer().open(file) as PreviewFileView }
         robot.interact { container.children.setAll(json.node) }
-        val children = fx { json.toolbar().leading.toList() }
-        assertSame(json.source.softWrapButton, children[0], "Soft Wrap first")
-        assertSame(json.folds!!.node, children[1], "then Collapse and Expand")
-        assertSame(json.copyFormatted!!.node, children[2], "then Copy Formatted")
+        fx {
+            // All in the first group's form, in this order.
+            val form = json.source.softWrapButton.parent.childrenUnmodifiable
+            assertTrue(form.indexOf(json.source.softWrapButton) == 0, "Soft Wrap first")
+            assertTrue(form.indexOf(json.folds!!.node) == 1, "then Collapse and Expand")
+            assertTrue(form.indexOf(json.copyFormatted!!.node) == 2, "then Copy Formatted")
+            assertTrue(
+                json.toolbar().leading.first().let { first ->
+                    generateSequence(form[0].parent) { it.parent }.any {
+                        it ===
+                            first
+                    }
+                },
+            )
+        }
     }
 
     @Test

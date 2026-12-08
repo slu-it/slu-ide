@@ -4,9 +4,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.CodeEditor
 import dev.sluide.editors.core.FileContent
-import dev.sluide.editors.core.WrappingToolbar
 import javafx.application.Platform
-import javafx.geometry.Insets
 import javafx.scene.control.Alert
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBar
@@ -48,8 +46,6 @@ class ExportControls(
             tooltip = Tooltip("Export")
             // A click leaves the focus where it is.
             isFocusTraversable = false
-            // Apart from the document zoom or the mode toggles after it in the toolbar.
-            WrappingToolbar.setMargin(this, Insets(0.0, GAP, 0.0, 0.0))
             items += exports.map { item -> MenuItem(item.label).apply { setOnAction { export(item) } } }
         }
 
@@ -178,7 +174,6 @@ class ExportControls(
 
     private companion object {
         const val ICON_SIZE = 14
-        const val GAP = 6.0
     }
 }
 

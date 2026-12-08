@@ -4,7 +4,6 @@ import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewFileView
-import dev.sluide.editors.preview.PreviewMode
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.MenuButton
@@ -25,6 +24,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The Export menu of the Markdown preview. Needs a display, see the `uiTest` Gradle task. */
@@ -69,37 +69,32 @@ class MarkdownExportUiTest {
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
 
-    private fun toolbarChildren(robot: FxRobot) =
-        fx {
-            robot
-                .lookup(".preview-toolbar")
-                .query<WrappingToolbar>()
-                .let { it.leading + it.trailing }
-        }
-
     @Test
-    fun `Export is right of the TOC button and goes in Source`(robot: FxRobot) {
-        val view = open(robot, "# Hi")
-        val children = toolbarChildren(robot)
+    fun `Export is right of the TOC button, in the same group`(robot: FxRobot) {
+        open(robot, "# Hi")
         val export = robot.lookup(".preview-export").query<MenuButton>()
-        assertTrue(children.indexOf(robot.lookup(".toc-button").query<Node>()) < children.indexOf(export))
-        robot.interact { view.mode.value = PreviewMode.SOURCE }
-        assertTrue(fx { !export.isVisible && !export.isManaged }, "hidden in Source")
-        robot.interact { view.mode.value = PreviewMode.PREVIEW }
-        assertTrue(fx { export.isVisible && export.isManaged })
+        val toc = robot.lookup(".toc-button").query<Node>()
+        fx {
+            assertSame(export.parent, toc.parent, "in one group")
+            val form = toc.parent.childrenUnmodifiable
+            assertTrue(form.indexOf(toc) < form.indexOf(export), "right of the TOC button")
+            val first =
+                robot
+                    .lookup(".preview-toolbar")
+                    .query<WrappingToolbar>()
+                    .leading
+                    .first()
+            assertTrue(generateSequence(export as Node) { it.parent }.any { it === first }, "the first group")
+        }
     }
 
     @Test
-    fun `the Export button is as high as its neighbours, with a gap to the control after it`(robot: FxRobot) {
+    fun `the Export button is as high as its neighbours`(robot: FxRobot) {
         open(robot, "# Hi")
         WaitForAsyncUtils.waitForFxEvents()
         val export = robot.lookup(".preview-export").query<MenuButton>()
         val sameHeight = robot.lookup(".toc-button").query<Node>()
-        val after = robot.lookup(".zoom-controls").query<Node>()
-        fx {
-            assertEquals(sameHeight.boundsInParent.height, export.boundsInParent.height, 0.5)
-            assertTrue(after.boundsInParent.minX - export.boundsInParent.maxX >= 6.0, "a gap after Export")
-        }
+        fx { assertEquals(sameHeight.boundsInParent.height, export.boundsInParent.height, 0.5) }
     }
 
     @Test

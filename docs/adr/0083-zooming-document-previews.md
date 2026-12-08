@@ -1,6 +1,6 @@
 # 0083. Zooming document previews
 
-- Status: accepted
+- Status: accepted; amended by [0207](0207-toolbar-groups.md)
 - Date: 2026-10-24
 
 ## Context
@@ -20,6 +20,8 @@ smaller to see more of a long JSON or table at once.
 - **Controls on the right**, before the Source / Split / Preview toggles and after the preview's own action buttons,
   shown only while the preview shows: the left of the toolbar already holds each preview's own buttons (Scripts, table
   of contents and Export, Collapse / Expand All and Copy Formatted with its message), which stay where they are.
+  Amended by [ADR 0207](0207-toolbar-groups.md): the controls are a group of their own with a "100% ▾" menu as compact
+  form, and Export moved into the first group on the left, shown in every mode.
 - **Same input as images:** zoom out, the percentage, zoom in and 100% in the toolbar; Shortcut + `+`/`-`/`0`,
   Shortcut+wheel and pinch only on the web view and the zoom controls, never in the source beside it. Wheel and pinch
   zoom without keeping the point under the pointer in place: `WebView.zoom` has no anchor, and the page reflows anyway.

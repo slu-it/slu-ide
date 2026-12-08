@@ -66,12 +66,15 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
   in Preview mode it scrolls to the heading. The overlay closes on choosing, Escape, the toggle and a click elsewhere
   in the view; Escape and the toggle give the focus back to the source (the preview in Preview mode). The preview shows
   the saved text, so with unsaved edits above a heading it may land a little off, as the scroll sync does.
-- Toolbar layout: the Soft Wrap toggle (first, hidden in Preview mode; [soft-wrap.md](soft-wrap.md)), the table of
-  contents toggle, then, after a wider gap, items that code editor extensions add to the source (the Markdown
-  formatting group of [markdown-editing.md](markdown-editing.md), shown while the source shows, then Read Aloud's
-  controls, shown in every mode), Export and the zoom and mode toggles on the right. Export is hidden while only the
-  source shows. In a narrow view the toolbar wraps: the right group stays at the top right and the left
-  controls continue on rows below ([ADR 0135](../adr/0135-wrapping-toolbars.md)).
+- Toolbar layout (feature groups, [ADR 0207](../adr/0207-toolbar-groups.md)): the first group is the Soft Wrap
+  toggle (hidden in Preview mode; [soft-wrap.md](soft-wrap.md)), the table of contents toggle and **Export**, which
+  shows in every mode (it exports the saved text offscreen, so it needs no preview). Then the groups that code editor
+  extensions add to the source: the Markdown formatting group of [markdown-editing.md](markdown-editing.md) (shown
+  while the source shows), then Read Aloud's controls (every mode). On the right: the zoom (hidden in Source) and the
+  Source / Split / Preview toggles. In a narrow view the groups compact one by one (the zoom becomes a "100% ▾" menu
+  with Zoom In, Zoom Out, Actual size and the levels from 50% to 200%; the mode toggles become one dropdown that shows
+  the selected mode); only when all are compact do whole groups wrap, the right side staying at the top right
+  ([ADR 0135](../adr/0135-wrapping-toolbars.md)).
 - Read Aloud ([read-aloud.md](read-aloud.md#in-the-editor)) highlights the spoken sentence and word in the rendered
   preview as in the source, in the colours of the source, in Split and Preview mode. Side by side the preview follows
   the source by the scroll sync; shown alone it scrolls the word into view when it leaves the view. The page's texts
@@ -80,7 +83,7 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
   removed) have none and are not marked, even where they are read aloud. As the preview shows the saved text, nothing is
   marked while the file has unsaved changes. After the preview renders again, the marks come back. The source's
   other overlay layers are not mirrored. Decision: [ADR 0166](../adr/0166-read-aloud-highlight-in-markdown-preview.md).
-- Export: the toolbar's export menu (on the right, before the zoom) writes the document as a self-contained
+- Export: the toolbar's export menu (in the first group, every mode) writes the document as a self-contained
   HTML file beside it: [markdown-export.md](markdown-export.md).
 - Known gaps: the diff of a modified file ([git-diff.md](git-diff.md)) has no preview, it is highlighted as Markdown.
   Scroll sync goes from source to preview only.

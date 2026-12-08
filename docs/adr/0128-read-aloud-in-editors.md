@@ -1,6 +1,6 @@
 # 0128. Read Aloud inside the plain-text and Markdown editors
 
-- Status: accepted; amends [0108](0108-code-editor-extensions-and-context-menu.md), [0124](0124-read-aloud-speech.md); amended by [0130](0130-soft-wrap.md), [0166](0166-read-aloud-highlight-in-markdown-preview.md); see [0110](0110-tools-menu.md), [0084](0084-testability-logic-out-of-controls.md), [0083](0083-zooming-document-previews.md)
+- Status: accepted; amends [0108](0108-code-editor-extensions-and-context-menu.md), [0124](0124-read-aloud-speech.md); amended by [0130](0130-soft-wrap.md), [0166](0166-read-aloud-highlight-in-markdown-preview.md), [0207](0207-toolbar-groups.md); see [0110](0110-tools-menu.md), [0084](0084-testability-logic-out-of-controls.md), [0083](0083-zooming-document-previews.md)
 - Date: 2026-11-05
 
 ## Context
@@ -67,6 +67,7 @@ Read Aloud in the editors:
   (The rendered Markdown preview highlights too since [ADR 0166](0166-read-aloud-highlight-in-markdown-preview.md).)
 - **Export moves right** in every preview that has it (before the zoom and the mode toggles) and is hidden in Source,
   to make room for the items on the left ([ADR 0083](0083-zooming-document-previews.md); [ui-conventions](../ui-conventions.md)).
+  Amended by [ADR 0207](0207-toolbar-groups.md): Export is in the first group on the left, in every mode.
 
 ## Consequences
 - Other views that embed a code editor (Compose, Dockerfile, Gradle, HTTP, the env editor) don't place `toolbarItems`
