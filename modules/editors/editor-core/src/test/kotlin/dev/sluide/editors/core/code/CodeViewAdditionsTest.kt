@@ -1,5 +1,6 @@
 package dev.sluide.editors.core.code
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
@@ -9,6 +10,8 @@ import org.junit.jupiter.params.provider.CsvSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The locks and activities that extensions add to a code view; how the view shows them is `CodeEditorExtensionsUiTest`'s. */
@@ -44,21 +47,39 @@ class CodeViewAdditionsTest {
         val last = Region()
         val farRight = Region()
         val row = checkNotNull(toolbar.row)
-        assertEquals(listOf<Node>(wrap), row.leading.toList(), "the view's own controls before any item")
+        val own = row.leading.single() as? ToolbarGroup
+        assertEquals(listOf<Node>(wrap), own?.fullNodes, "the view's own controls as group 1, before any item")
 
         toolbar.add(listOf(first))
         val trailing = toolbar.add(listOf(right), trailing = true)
         toolbar.add(listOf(last))
         toolbar.add(listOf(farRight), trailing = true)
 
-        assertEquals(listOf<Node>(wrap, first, last), row.leading.toList())
+        assertEquals(listOf<Node>(checkNotNull(own), first, last), row.leading.toList())
         assertEquals(listOf<Node>(right, farRight), row.trailing.toList())
         assertEquals(listOf<Node>(first, right, last, farRight), toolbar.items.toList())
         trailing.close()
         assertEquals(listOf<Node>(farRight), row.trailing.toList())
-        assertEquals(listOf<Node>(wrap, first, last), row.leading.toList())
+        assertEquals(listOf<Node>(checkNotNull(own), first, last), row.leading.toList())
         toolbar.add(listOf(right))
-        assertEquals(listOf<Node>(wrap, first, last, right), row.leading.toList(), "added again, not trailing")
+        assertEquals(
+            listOf<Node>(checkNotNull(own), first, last, right),
+            row.leading.toList(),
+            "added again, not trailing",
+        )
+        val contributed = ToolbarGroup(listOf(Region()))
+        toolbar.add(listOf(contributed))
+        assertSame(contributed, row.leading.last(), "a contributed group goes into the row as it is, a group")
+    }
+
+    @Test
+    fun `an embedded view has no row and leaves its own controls to the embedding view's toolbar`() {
+        val wrap = Region()
+
+        val toolbar = ToolbarItems(ownRow = false, own = listOf(wrap))
+
+        assertNull(toolbar.row)
+        assertNull(wrap.parent, "not taken into a group")
     }
 
     @Test

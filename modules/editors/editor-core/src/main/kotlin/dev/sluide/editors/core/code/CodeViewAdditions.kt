@@ -2,6 +2,7 @@ package dev.sluide.editors.core.code
 
 import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.TextChange
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.beans.property.ReadOnlyBooleanWrapper
@@ -95,13 +96,20 @@ internal class StatusBar : HBox() {
 
 /**
  * The toolbar items of a code view, in the order added; with [ownRow], shown in [row] at the top of the view after the
- * view's [own] controls (Soft Wrap, ADR 0130), the trailing ones at the row's right end. The row always shows, without
- * items too.
+ * view's [own] controls (Soft Wrap, ADR 0130), which form its first group (ADR 0207), the trailing ones at the row's
+ * right end. Contributed [ToolbarGroup]s go into the row as they are, as groups. The row always shows, without items
+ * too.
  */
 internal class ToolbarItems(
     ownRow: Boolean,
-    private val own: List<Node> = emptyList(),
+    own: List<Node> = emptyList(),
 ) {
+    /**
+     * The view's own controls as the row's first group; one without nodes takes no room. Only with a row of its own:
+     * an embedding view places the controls in its own toolbar.
+     */
+    private val ownGroup = if (ownRow) ToolbarGroup(own) else null
+
     private val added = FXCollections.observableArrayList<Node>()
 
     /** The items added as trailing ones. */
@@ -151,7 +159,7 @@ internal class ToolbarItems(
     /** Shows the items in the [row]: the leading ones after the view's own controls, the trailing ones at its end. */
     private fun WrappingToolbar.show() {
         val (end, start) = added.partition { it in trailingItems }
-        leading.setAll(own + start)
+        leading.setAll(listOfNotNull(ownGroup) + start)
         trailing.setAll(end)
     }
 }

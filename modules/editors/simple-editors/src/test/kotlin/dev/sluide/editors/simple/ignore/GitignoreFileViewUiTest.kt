@@ -136,7 +136,7 @@ class GitignoreFileViewUiTest {
 
         val row = robot.lookup(".code-editor-toolbar").queryAs(WrappingToolbar::class.java)
         assertTrue(row.isVisible, "a toolbar of its own")
-        assertSame(view.softWrapButton, row.leading.first())
+        assertSame(view.softWrapButton, row.leading.first().lookup(".soft-wrap-toggle"), "Soft Wrap in the first group")
     }
 
     @Test

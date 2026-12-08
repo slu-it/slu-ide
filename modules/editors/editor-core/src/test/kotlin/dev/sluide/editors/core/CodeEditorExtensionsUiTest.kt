@@ -443,11 +443,12 @@ class CodeEditorExtensionsUiTest {
         val view = shown(robot, DefaultTextFileViewer(), file("notes.txt"))
         val row = robot.lookup(".code-editor-toolbar").queryAs(WrappingToolbar::class.java)
         assertTrue(row.isVisible && row.isManaged, "shown without items too")
-        assertEquals(listOf(view.softWrapButton), row.leading.toList())
+        val own = row.leading.single() as ToolbarGroup
+        assertEquals(listOf(view.softWrapButton), own.fullNodes, "Soft Wrap as the first group")
 
         val items = listOf(Label("a"), Label("b"))
         val handle = WaitForAsyncUtils.asyncFx<AutoCloseable> { view.extensible.addToolbarItems(items) }.get()
-        assertEquals(listOf(view.softWrapButton) + items, row.leading.toList())
+        assertEquals(listOf<Node>(own) + items, row.leading.toList())
         assertEquals(items, view.toolbarItems.toList())
         assertSame(row, ((view.node as BorderPane).top as VBox).children.first(), "at the very top")
 
@@ -455,12 +456,12 @@ class CodeEditorExtensionsUiTest {
             handle.close()
             handle.close()
         }
-        assertEquals(listOf(view.softWrapButton), row.leading.toList())
+        assertEquals(listOf<Node>(own), row.leading.toList())
         assertTrue(view.toolbarItems.isEmpty())
         val right = Label("right")
         robot.interact { view.extensible.addToolbarItems(listOf(right), trailing = true) }
         assertEquals(listOf<Node>(right), row.trailing.toList(), "trailing: at the right end")
-        assertEquals(listOf(view.softWrapButton), row.leading.toList())
+        assertEquals(listOf<Node>(own), row.leading.toList())
 
         val python = shown(robot, PythonSampleViewer(), file("main.py"))
         assertNotNull(python.node.lookup(".code-editor-toolbar"), "code viewers have the row too")

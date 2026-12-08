@@ -3,12 +3,14 @@ package dev.sluide.editors.simple.env
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.TextChange
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.code.CodeFileViewer
 import dev.sluide.editors.core.code.CodeViewDriver
 import dev.sluide.editors.core.code.codeView
 import dev.sluide.editors.core.code.openCodeView
 import dev.sluide.editors.core.press
 import dev.sluide.textediting.CommentSyntax
+import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ToggleButton
@@ -82,6 +84,12 @@ class EnvFileViewUiTest {
         return view
     }
 
+    /** The nearest [WrappingToolbar] holding [node], also inside a toolbar group. */
+    private fun toolbarOf(node: Node): WrappingToolbar =
+        checkNotNull(generateSequence(node.parent) { it.parent }.filterIsInstance<WrappingToolbar>().firstOrNull()) {
+            "$node is in no toolbar"
+        }
+
     private fun CodeViewDriver.isMasked(snippet: String): Boolean {
         val start = area.text.indexOf(snippet)
         return (start until start + snippet.length).all { "masked" in area.getStyleOfChar(it) }
@@ -112,9 +120,11 @@ class EnvFileViewUiTest {
         assertFalse(toggle.isSelected)
         assertEquals("Show the values of all lines, not only the one with the caret", toggle.tooltip?.text)
         val wrap = view.softWrapButton
-        assertSame(toggle.parent, wrap.parent, "in the same toolbar")
-        assertEquals(0.0, wrap.boundsInParent.minX, 10.0, "Soft Wrap on the far left")
-        assertTrue(wrap.boundsInParent.maxX < toggle.boundsInParent.minX)
+        val toolbar = toolbarOf(toggle)
+        assertSame(toolbar, toolbarOf(wrap), "in the same toolbar")
+        val wrapBounds = toolbar.sceneToLocal(wrap.localToScene(wrap.boundsInLocal))
+        assertEquals(0.0, wrapBounds.minX, 10.0, "Soft Wrap on the far left")
+        assertTrue(wrapBounds.maxX < toggle.boundsInParent.minX)
     }
 
     @Test
