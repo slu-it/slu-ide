@@ -88,6 +88,9 @@ Sonnet does well with a precise brief and guesses without one. Every implementer
    changes, and the test classes of the names it reports as skipped. Run `related-tests.sh <files the package
    will change>` while planning; `verify.sh --changed` refuses above 12 UI test classes, so give the class list
    instead when there are more.
+   A change to shared CSS or layout in a foundation module (a user-agent stylesheet, a toolbar's height) reaches
+   views `related-tests.sh` cannot see: name the UI tests of every module that embeds those views (ADR 0207's 24 px
+   height broke a click test in editor-intelligence that only the final gate ran).
 6. Docs to update: feature page, ADR, `docs/index.md`; `docs/features/keyboard-shortcuts.md` when key bindings change.
 7. Docs to read (so the agent skips the index), with sections where useful; for UI work the matching sections of
    `docs/ui-conventions.md`. For large files, the classes or line ranges that matter. Not the rule files: they load

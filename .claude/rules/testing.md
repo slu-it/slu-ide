@@ -46,6 +46,11 @@ Details, examples and the stories behind these rules: `docs/testing.md`, ADR 008
 - Mouse events in a UI test are fired at the node a real pointer would hit (the cell, the page slot), never at a
   `ScrollPane`, `ListView` or other skinned control itself: firing at the control skips its skin's nodes, which may
   consume the press or drags (`docs/testing.md`, "Writing UI tests").
+- A `MouseEvent` built by hand takes scene coordinates in its first x/y pair (JavaFX recomputes the target's local
+  ones), then screen coordinates: passing the target's local x/y moves the press once the layout above it changes
+  (a taller toolbar put SourceSymbolsUiTest's click above the first line, ADR 0207).
+- pitest runs many mutants in one JVM: a test whose outcome reads shared state (the clipboard, a static) sets that
+  state to a sentinel right before the action, or the unmutated run's leftover passes it for every mutant.
 - Input on a WebView is tested with the JavaFX event a real pointer or key produces (a `ContextMenuEvent` or
   `MouseEvent` at the WebView), never a DOM event dispatched by `executeScript`: that skips WebKit's own handling
   (a real right-click fires no DOM `contextmenu` while the WebView's menu is off; ADR 0197).
