@@ -2,18 +2,23 @@ package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.markdown.applied
 import dev.sluide.editors.markdown.parseMarked
+import javafx.scene.Scene
 import javafx.scene.control.IndexRange
+import javafx.scene.control.Label
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 import javafx.scene.input.KeyCodeCombination
+import javafx.scene.layout.HBox
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,16 +59,52 @@ class MarkdownEditingExtensionUiTest {
         assertNotNull(extension().extend(editor))
 
         assertEquals(1, editor.toolbars.size)
-        assertEquals(
-            4,
+        val group =
             editor.toolbars
                 .single()
-                .item.size,
-        )
+                .item
+                .single() as ToolbarGroup
+        assertEquals(4, group.fullNodes.size)
+        assertTrue(group.fullNodes.all { it is HBox && "toolbar-subgroup" in it.styleClass })
+        assertEquals(ToolbarGroup.Rank.EDITING, group.compactRank)
         assertEquals(1, editor.menus.size)
         assertEquals(16, editor.keys.size)
         assertTrue(editor.keys.none { it.item.second }, "no key is added first: popups' keys come before")
         assertEquals(1, editor.pastes.size)
+    }
+
+    /** A row alone in its menu, shown in a scene with its styles applied (a control has no size before). */
+    private fun ownWidth(
+        label: String,
+        key: String,
+    ): Double {
+        val rows = mutableListOf<FormatRow>()
+        val row = FormatRow(rows, Label(label), Label(key)).also { rows += it }
+        Scene(row)
+        row.applyCss()
+        return row.prefWidth(-1.0)
+    }
+
+    @Test
+    fun `a Format row is as wide as the widest row of its menu`() {
+        WaitForAsyncUtils
+            .asyncFx<Unit> {
+                val shortOwn = ownWidth("a", "")
+                val longOwn = ownWidth("a rather long label", "Shortcut+Alt+X")
+                assertTrue(longOwn > shortOwn, "the rows differ")
+
+                val rows = mutableListOf<FormatRow>()
+                val short = FormatRow(rows, Label("a"), Label(""))
+                val long = FormatRow(rows, Label("a rather long label"), Label("Shortcut+Alt+X"))
+                rows += listOf(short, long)
+                listOf(short, long).forEach {
+                    Scene(it)
+                    it.applyCss()
+                    it.requestLayout() // a region caches its preferred width until a layout request
+                }
+                assertEquals(longOwn, short.prefWidth(-1.0), 0.01)
+                assertEquals(longOwn, long.prefWidth(-1.0), 0.01)
+            }.get()
     }
 
     @Test

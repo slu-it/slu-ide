@@ -1,6 +1,6 @@
 # 0207. Toolbar groups: one control height, visible feature groups, compact before wrapping
 
-- Status: accepted; amends [0135](0135-wrapping-toolbars.md)
+- Status: accepted; amends [0135](0135-wrapping-toolbars.md), [0206](0206-markdown-editing-helpers.md)
 - Date: 2026-12-08
 
 ## Context

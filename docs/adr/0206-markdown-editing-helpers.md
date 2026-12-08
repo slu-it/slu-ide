@@ -1,6 +1,6 @@
 # 0206. Markdown editing helpers
 
-- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0167](0167-paste-clipboard-image-in-the-explorer.md); see [0128](0128-read-aloud-in-editors.md)
+- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0167](0167-paste-clipboard-image-in-the-explorer.md); amended by [0207](0207-toolbar-groups.md) (the toolbar); see [0128](0128-read-aloud-in-editors.md)
 - Date: 2026-12-07
 
 ## Context
@@ -84,8 +84,9 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   there (`isBound`); the toolbar and the menus have the actions. The platform is a constructor seam.
 - **Order:** `ide` adds Read Aloud's extension after the contributed ones, so the Markdown group comes before its
   controls in a Markdown view's toolbar. The groups show only while the text shows (`textShownProperty`).
-- **Toolbar:** each subgroup is an `HBox` with `markdown-editing.css` on it (the toolbar is another module's); the
-  buttons are icon-only, never take the focus and have tooltips with the key.
+- **Toolbar:** one `ToolbarGroup` of four subgroups (amended by 0207: it took the look of the shared toolbar
+  stylesheet, `markdown-editing.css` is gone, and a narrow toolbar shows a "Format" dropdown instead); the buttons are
+  icon-only, never take the focus and have tooltips with the key.
 
 ## Tables
 - **Recognition:** a table is a commonmark `TableBlock` of the preview's own parse (`MarkdownRenderer.parse` with front

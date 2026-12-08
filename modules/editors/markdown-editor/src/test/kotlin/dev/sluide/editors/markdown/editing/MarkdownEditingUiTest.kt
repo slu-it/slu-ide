@@ -2,20 +2,25 @@ package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.press
 import dev.sluide.editors.markdown.markdownEditingParts
 import dev.sluide.editors.markdown.markdownViewWith
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import javafx.event.Event
-import javafx.geometry.Insets
-import javafx.geometry.Pos
+import javafx.geometry.Point2D
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ContextMenu
+import javafx.scene.control.CustomMenuItem
+import javafx.scene.control.Label
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuButton
+import javafx.scene.control.MenuItem
+import javafx.scene.control.SeparatorMenuItem
+import javafx.scene.control.TextField
 import javafx.scene.input.Clipboard
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.ContextMenuEvent
@@ -39,6 +44,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -244,20 +250,19 @@ class MarkdownEditingUiTest {
     }
 
     @Test
-    fun `the toolbar groups show in Source and Split mode and hide in Preview mode`(robot: FxRobot) {
+    fun `the toolbar group shows in Source and Split mode and hides in Preview mode`(robot: FxRobot) {
         val shown = show(robot, "x")
-        val groups = robot.lookup(".markdown-edit-group").queryAllAs(HBox::class.java).toList()
-        assertEquals(4, groups.size)
-        assertTrue(groups.all { it.isVisible && it.isManaged }, "Split")
+        val group = robot.lookup(".markdown-edit-group").queryAs(ToolbarGroup::class.java)
+        assertTrue(group.isVisible && group.isManaged, "Split")
 
         robot.interact { shown.view.mode.value = PreviewMode.PREVIEW }
-        assertTrue(groups.none { it.isVisible || it.isManaged }, "Preview")
+        assertFalse(group.isVisible || group.isManaged, "Preview")
 
         robot.interact { shown.view.mode.value = PreviewMode.SOURCE }
-        assertTrue(groups.all { it.isVisible && it.isManaged }, "Source")
+        assertTrue(group.isVisible && group.isManaged, "Source")
 
         robot.interact { shown.view.mode.value = PreviewMode.SPLIT }
-        assertTrue(groups.all { it.isVisible && it.isManaged }, "Split again")
+        assertTrue(group.isVisible && group.isManaged, "Split again")
     }
 
     @Test
@@ -396,18 +401,213 @@ class MarkdownEditingUiTest {
     }
 
     @Test
-    fun `the toolbar groups carry the stylesheet's look`(robot: FxRobot) {
+    fun `the toolbar buttons take the shared toolbar look`(robot: FxRobot) {
         show(robot, "x")
         WaitForAsyncUtils.waitForFxEvents()
 
-        val groups = robot.lookup(".markdown-edit-group").queryAllAs(HBox::class.java).toList()
-        assertTrue(groups.all { it.alignment == Pos.CENTER_LEFT })
-        assertTrue(groups.all { HBox.getMargin(it) == Insets(0.0, 6.0, 0.0, 0.0) })
-        // The stylesheet's padding (2 10) rather than the theme's button padding.
+        // The toolbar's padding (2 10) rather than the theme's button padding, and its 24 px height.
         assertEquals(10.0, robot.button("markdown-bold").padding.left)
+        assertEquals(24.0, robot.button("markdown-bold").height)
         val heading = robot.lookup("#markdown-heading").queryAs(MenuButton::class.java)
         assertEquals(10.0, heading.padding.left)
         assertFalse(heading.isFocusTraversable)
+        assertEquals("Heading", heading.accessibleText)
+    }
+
+    private fun FxRobot.format(): MenuButton = lookup("#markdown-format").queryAs(MenuButton::class.java)
+
+    /** The menu's items by text, a separator as "-", a submenu with its items in brackets. */
+    private fun outline(items: List<MenuItem>): List<String> =
+        items.map {
+            when (it) {
+                is SeparatorMenuItem -> "-"
+                is Menu -> "${it.text}[${outline(it.items).joinToString()}]"
+                else -> it.text
+            }
+        }
+
+    private fun allItems(items: List<MenuItem>): List<MenuItem> =
+        items.flatMap { if (it is Menu) allItems(it.items) else listOf(it) }
+
+    @Test
+    fun `the compact form is a Format dropdown with the sections of the toolbar`(robot: FxRobot) {
+        show(robot, "x", MarkdownEditingParts(insertImage = {}, insertTable = { _, _ -> }))
+        val group = robot.lookup(".markdown-edit-group").queryAs(ToolbarGroup::class.java)
+
+        assertEquals(listOf(robot.format()), group.compactNodes)
+        assertEquals("Format", robot.format().text)
+        assertFalse(robot.format().isFocusTraversable)
+        assertEquals(
+            listOf(
+                "Bold",
+                "Italic",
+                "Strikethrough",
+                "Inline Code",
+                "-",
+                "Heading[Heading 1, Heading 2, Heading 3, Heading 4, Heading 5, Heading 6, Paragraph]",
+                "-",
+                "Bullet List",
+                "Numbered List",
+                "Task List",
+                "Quote",
+                "-",
+                "Link",
+                "Image",
+                "Table",
+            ),
+            outline(robot.format().items),
+        )
+    }
+
+    @Test
+    fun `each Format item does what the button of the same name does`(robot: FxRobot) {
+        val shown = show(robot, "w")
+        val group = robot.lookup(".markdown-edit-group").queryAs(ToolbarGroup::class.java)
+        val buttons =
+            group.fullNodes
+                .flatMap { (it as HBox).children }
+                .filterIsInstance<Button>()
+                .filter { it.isManaged }
+        assertEquals(9, buttons.size)
+
+        fun textAfter(fire: () -> Unit): String {
+            robot.interact {
+                shown.area.replaceText("w")
+                shown.area.selectAll()
+                fire()
+            }
+            return shown.area.text
+        }
+        buttons.forEach { button ->
+            val item = allItems(robot.format().items).single { it.text == button.accessibleText }
+            val byButton = textAfter { button.fire() }
+            assertNotEquals("w", byButton, "the button ${button.accessibleText} does something")
+            assertEquals(byButton, textAfter { item.fire() }, button.accessibleText)
+        }
+    }
+
+    @Test
+    fun `the Format menu's heading items set the level of a heading line or make it a paragraph`(robot: FxRobot) {
+        val shown = show(robot, "## w")
+        listOf("Heading 3" to "### w", "Heading 1" to "# w", "Paragraph" to "w").forEach { (label, expected) ->
+            robot.interact {
+                shown.area.replaceText("## w")
+                shown.area.selectAll()
+                allItems(robot.format().items).single { it.text == label }.fire()
+            }
+            assertEquals(expected, shown.area.text, label)
+        }
+    }
+
+    @Test
+    fun `the Format menu is disabled while the editor is locked`(robot: FxRobot) {
+        val shown = show(robot, "x")
+        assertFalse(robot.format().isDisabled, "enabled before")
+
+        val lock = fx { shown.editor.lock() }
+        assertTrue(robot.format().isDisabled)
+
+        robot.interact { lock.close() }
+        assertFalse(robot.format().isDisabled)
+    }
+
+    @Test
+    fun `the Image and Table items of the Format menu follow the hooks and the Table popup anchors to the menu`(
+        robot: FxRobot,
+    ) {
+        show(robot, "x")
+        val hidden = robot.format().items.filter { it.text == "Image" || it.text == "Table" }
+        assertEquals(2, hidden.size)
+        assertTrue(hidden.none { it.isVisible }, "no hooks, no items")
+
+        var imageFor: ExtensibleCodeEditor? = null
+        var anchor: Node? = null
+        val set =
+            show(
+                robot,
+                "x",
+                MarkdownEditingParts(insertImage = { imageFor = it }, insertTable = { _, node -> anchor = node }),
+            )
+        val items = robot.format().items.filter { it.text == "Image" || it.text == "Table" }
+        assertTrue(items.all { it.isVisible })
+        robot.interact { items.forEach { it.fire() } }
+
+        assertSame(set.editor, imageFor)
+        assertSame(robot.format(), anchor)
+    }
+
+    /** The key text a Format item shows at its right edge, null when it shows none. */
+    private fun keyShown(item: MenuItem): String? =
+        ((item as? CustomMenuItem)?.content as? HBox)
+            ?.children
+            ?.filterIsInstance<Label>()
+            ?.singleOrNull { "format-key" in it.styleClass }
+            ?.text
+
+    @Test
+    fun `Format items show their keys, and on Windows none of the unbound ones`(robot: FxRobot) {
+        show(robot, "x")
+        val items = allItems(robot.format().items)
+        assertEquals(MarkdownKeys.BOLD.displayText, keyShown(items.single { it.text == "Bold" }))
+        assertEquals(MarkdownKeys.LINK.displayText, keyShown(items.single { it.text == "Link" }))
+        assertEquals(MarkdownKeys.heading(2).displayText, keyShown(items.single { it.text == "Heading 2" }))
+        assertNull(keyShown(items.single { it.text == "Quote" }))
+
+        show(robot, "x", windows = true)
+        val onWindows = allItems(robot.format().items)
+        assertEquals(MarkdownKeys.BOLD.displayText, keyShown(onWindows.single { it.text == "Bold" }))
+        assertNull(keyShown(onWindows.single { it.text == "Link" }))
+    }
+
+    private fun rowOf(
+        robot: FxRobot,
+        label: String,
+    ): HBox = (allItems(robot.format().items).single { it.text == label } as CustomMenuItem).content as HBox
+
+    @Test
+    fun `the rows of the open Format menu span it, keys at the right edge, and a click at a row's right end applies it`(
+        robot: FxRobot,
+    ) {
+        val shown = show(robot, "a word b")
+        robot.select(shown, 2, 6)
+        robot.interact { robot.format().show() }
+
+        val bold = rowOf(robot, "Bold")
+        val strike = rowOf(robot, "Strikethrough")
+
+        fun keyEnd(row: HBox) = row.children.last().let { it.localToScreen(it.boundsInLocal).maxX }
+        assertEquals(keyEnd(strike), keyEnd(bold), 0.5, "the keys end at the same x")
+        assertEquals(strike.width, bold.width, 0.5, "the rows are equally wide")
+        listOf(bold, strike).flatMap { it.children.filterIsInstance<Label>() }.forEach {
+            assertTrue(it.width >= it.prefWidth(-1.0) - 0.5, "'${it.text}' is not cut short")
+        }
+
+        // The x is the long row's right end, the y the short one's middle.
+        val x = strike.localToScreen(strike.boundsInLocal).maxX - 4
+        val boldBounds = bold.localToScreen(bold.boundsInLocal)
+        val y = (boldBounds.minY + boldBounds.maxY) / 2
+        robot.clickOn(Point2D(x, y)) // which node a real pointer hits is the point
+
+        assertEquals("a **word** b", shown.area.text)
+        assertFalse(robot.format().isShowing, "the menu hides")
+    }
+
+    @Test
+    fun `a Format item sets no scene accelerator, so Shortcut+B fires once in the text and not outside it`(
+        robot: FxRobot,
+    ) {
+        val shown = show(robot, "a word b")
+        val outside = TextField()
+        robot.interact { container.children += outside }
+        robot.select(shown, 2, 6)
+
+        assertTrue(allItems(robot.format().items).all { it.accelerator == null })
+        robot.press(shown.area, KeyCode.B, shortcut = true)
+        assertEquals("a **word** b", shown.area.text, "once: twice would take the stars off again")
+
+        robot.interact { outside.requestFocus() }
+        robot.press(outside, KeyCode.B, shortcut = true)
+        assertEquals("a **word** b", shown.area.text, "a key outside the text is not the editor's")
     }
 
     @Test

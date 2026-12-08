@@ -7,7 +7,6 @@ import dev.sluide.editors.core.PasteHandler
 import dev.sluide.editors.core.press
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
-import javafx.scene.Parent
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 import javafx.scene.image.WritableImage
@@ -111,9 +110,9 @@ class MainWindowMarkdownEditingUiTest : MainWindowUiFixture() {
             }.get()
         val editor = extended("README.md")
 
-        val buttons = editor.toolbarItems.flatMap { (it as? Parent)?.childrenUnmodifiable.orEmpty() }
+        val image = editor.toolbarItems.firstNotNullOfOrNull { it.lookup("#markdown-image") }
         assertTrue(
-            buttons.any { it.id == "markdown-image" && it.isVisible },
+            image?.isVisible == true,
             "the Image button needs the insertImage hook",
         )
         // The URL paste of the editing extension and the image paste of the image extension.
@@ -144,8 +143,8 @@ class MainWindowMarkdownEditingUiTest : MainWindowUiFixture() {
     @Test
     fun `a Markdown editor is extended with the formatting toolbar, other files are not`() {
         val groups = markdownGroups("README.md")
-        assertTrue(groups.size == 4, "four groups for a Markdown file")
-        val table = groups.flatMap { (it as Parent).childrenUnmodifiable }.single { it.id == "markdown-table" }
+        assertTrue(groups.size == 1, "one group for a Markdown file")
+        val table = checkNotNull(groups.single().lookup("#markdown-table"))
         assertTrue(table.isManaged, "the Table button shows: the contribution passes the table parts")
         assertTrue(markdownGroups("notes.txt").isEmpty(), "none for a text file")
     }

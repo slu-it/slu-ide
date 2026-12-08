@@ -49,7 +49,7 @@ internal class MarkdownEditingExtension(
         val menus = MarkdownMenus(editor, actions, parts, toolbar.tableButton, windows)
         var closed = false
         val handles = mutableListOf<AutoCloseable>()
-        handles += editor.addToolbarItems(toolbar.groups)
+        handles += editor.addToolbarItems(listOf(toolbar.group))
         editor.addContextMenuItems { target ->
             if (closed) emptyList() else menus.items() + parts.extraMenuItems(editor, target)
         }

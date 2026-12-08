@@ -7,11 +7,20 @@ edit: it marks the file as changed, is one undo step and keeps the caret in view
 locked (Read Aloud) the buttons are disabled, the menus say "(not editable)" and the keys do nothing.
 
 ## Toolbar
-Items of the preview toolbar, after the table of contents toggle and before Read Aloud's controls, shown in Source and
-Split mode and hidden in Preview mode, as groups that wrap together in a narrow view: **Bold, Italic, Strikethrough,
-Code** | **Heading** (a drop-down: Heading 1 to 6, Paragraph) | **Bullet List, Numbered List, Task List, Quote** |
-**Link**, **Image**, **Table** (opens the Insert Table popup, see [Tables](#tables)). The buttons are icon-only, never
-take the focus (a click leaves it in the text) and have tooltips that name the key.
+Items of the preview toolbar, after the first group (Soft Wrap, the table of contents toggle, Export) and before Read
+Aloud's controls, shown in Source and Split mode and hidden in Preview mode, as one group (ADR 0207) of four subgroups,
+6 px apart: **Bold, Italic, Strikethrough, Code** | **Heading** (a drop-down: Heading 1 to 6, Paragraph) | **Bullet
+List, Numbered List, Task List, Quote** | **Link**, **Image**, **Table** (opens the Insert Table popup, see
+[Tables](#tables)). The buttons are icon-only, never take the focus (a click leaves it in the text) and have tooltips
+that name the key.
+
+When the toolbar is too narrow for the buttons the group is the first after Read Aloud to give way: it shrinks to one
+**Format** drop-down (icon and the text "Format"), before any group wraps. Its sections are separated by lines: Bold,
+Italic, Strikethrough, Inline Code; Heading (submenu: 1 to 6, Paragraph); Bullet List, Numbered List, Task List, Quote;
+Link, Image, Table. The items do what the buttons do, show their keys at the right edge (as text, not as accelerators,
+so a key works only in the text, as before), and the menu is disabled while the editor is not editable. Image and Table
+show only while their hooks exist; the Insert Table popup opens below the Format button. The rows span the menu (all as
+wide as the widest) so a click anywhere along one applies it.
 
 ## Context menu
 After the editor's own items: **Format** with Bold, Italic, Strikethrough, Inline Code, Link, Heading (1 to 6,

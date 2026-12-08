@@ -3,6 +3,7 @@ package dev.sluide.editors.markdown
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.EditorMenuTarget
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.FormatSource
@@ -11,6 +12,7 @@ import dev.sluide.editors.markdown.checks.WordCountExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownKeys
 import dev.sluide.editors.markdown.editing.RecordingEditor
+import dev.sluide.editors.markdown.editing.fullNodes
 import dev.sluide.editors.markdown.editing.images.ImageEditorExtension
 import dev.sluide.editors.markdown.editing.links.MarkdownLinkCompletionSource
 import dev.sluide.editors.markdown.tables.ui.MarkdownTableFormatSource
@@ -94,6 +96,7 @@ class MarkdownEditingContributionUiTest {
             editor.toolbars
                 .single()
                 .item
+                .flatMap { (it as ToolbarGroup).fullNodes }
                 .flatMap { (it as Parent).childrenUnmodifiable }
         assertTrue(buttons.single { it.id == "markdown-table" }.isManaged, "the Table button: Insert Table is set")
         assertTrue(buttons.single { it.id == "markdown-image" }.isManaged, "the Image button: Insert Image is set")
