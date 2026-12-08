@@ -48,6 +48,8 @@ dependencies {
 
     // Generic test helpers: LogCapture, collidingWith (ADR 0186).
     testImplementation(project(":modules:test-support"))
+    // The toolbar probe groupContents from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
     // The UI tests read the style classes of the code views, which are RichTextFX code areas.

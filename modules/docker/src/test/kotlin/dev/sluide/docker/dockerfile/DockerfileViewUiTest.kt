@@ -8,11 +8,11 @@ import dev.sluide.docker.cli.DockerConnection
 import dev.sluide.docker.cli.FakeDockerCli
 import dev.sluide.docker.cli.ResolvedDocker
 import dev.sluide.docker.events.ManualScheduler
-import dev.sluide.docker.groupContents
 import dev.sluide.docker.hasHighlightedText
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.groupContents
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore
