@@ -13,15 +13,6 @@
     -fx-background-color: derive(-fx-background, 4%);
 }
 
-.result-button {
-    -fx-padding: 2 8 2 8;
-    -fx-background-radius: 0;
-}
-
-.result-button .ikonli-font-icon {
-    -fx-icon-color: -fx-text-base-color;
-}
-
 .result-page-label, .result-status {
     -fx-padding: 0 8 0 4;
     -fx-font-size: 0.9em;

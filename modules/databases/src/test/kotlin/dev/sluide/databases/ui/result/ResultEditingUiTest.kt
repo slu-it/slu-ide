@@ -4,6 +4,7 @@ import dev.sluide.databases.session.ColumnInfo
 import javafx.application.Platform
 import javafx.event.ActionEvent
 import javafx.event.Event
+import javafx.scene.Node
 import javafx.scene.control.Label
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuButton
@@ -56,17 +57,28 @@ class ResultEditingUiTest : ResultEditingUiFixture() {
     }
 
     @Test
-    fun `added actions follow Reload in the leading group and the status stays trailing`(robot: FxRobot) {
+    fun `the edit actions, transpose and export form a group after Reload's and the status stays trailing`(
+        robot: FxRobot,
+    ) {
         showRows(robot)
         val bar = fx(robot) { tab().view.pagingBar.node }
-        val leading = fx(robot) { bar.leading.toList() }
-        val reload = fx(robot) { button("Reload") }
-        val index = leading.indexOf(reload)
-        assertTrue(index >= 0)
-        val actions = leading.drop(index + 1)
-        assertEquals(8, actions.size, "six edit actions, transpose and export follow Reload")
-        assertSame(fx(robot) { button("Add Row") }, actions.first(), "the first edit action follows Reload")
-        assertEquals(listOf(true), fx(robot) { bar.trailing.map { "result-status" in it.styleClass } })
+
+        fun inside(
+            node: Node,
+            group: Node,
+        ) = generateSequence(node) { it.parent }.any { it === group }
+        fx(robot) {
+            val groups = bar.leading
+            val reload = groups.indexOfFirst { inside(button("Reload"), it) }
+            assertEquals(groups.size - 2, reload, "Reload's group is followed by the actions' only")
+            val actions = groups.last()
+            val tips = listOf("Add Row", "Delete Rows", "Set NULL", "Revert", "Submit (Shortcut+Enter)")
+            assertEquals(List(5) { true }, tips.map { inside(button(it), actions) })
+            assertTrue(inside(tab().content.lookup(".result-lock"), actions))
+            assertTrue(inside(bar.lookup(".toggle-button"), actions), "Transpose")
+            assertTrue(inside(bar.lookup(".menu-button"), actions), "Export")
+            assertTrue(inside(bar.trailing.single().lookup(".result-status"), bar.trailing.single()))
+        }
     }
 
     @Test

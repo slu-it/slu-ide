@@ -198,9 +198,7 @@ internal class ResultView(
     }
 
     init {
-        editing.actions.forEach(bar::addAction)
-        bar.addAction(transpose.node)
-        bar.addAction(export.button)
+        bar.addActions(editing.actions + transpose.node + export.button)
         grid.contextMenu.items += Menu("Copy as").apply { items.setAll(export.copyMenus()) }
         grid.contextMenu.items += export.scratchMenu("Open as Scratch File")
         refreshBar()
