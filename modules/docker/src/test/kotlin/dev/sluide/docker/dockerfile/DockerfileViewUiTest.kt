@@ -8,6 +8,7 @@ import dev.sluide.docker.cli.DockerConnection
 import dev.sluide.docker.cli.FakeDockerCli
 import dev.sluide.docker.cli.ResolvedDocker
 import dev.sluide.docker.events.ManualScheduler
+import dev.sluide.docker.groupContents
 import dev.sluide.docker.hasHighlightedText
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.editors.core.FileViewHost
@@ -320,8 +321,10 @@ class DockerfileViewUiTest {
     fun `Soft Wrap is the first toolbar button, toggles, and hides while only the second side shows`(robot: FxRobot) {
         val view = open(robot)
         robot.interact {
-            val button = view.toolbar.leading.first() as ToggleButton
-            assertEquals("soft-wrap-toggle", button.styleClass.last())
+            val button =
+                view.toolbar.leading
+                    .first()
+                    .lookup(".soft-wrap-toggle") as ToggleButton
             assertTrue(button.isVisible && button.isManaged)
             button.fire()
             assertTrue(button.isSelected)
@@ -330,6 +333,17 @@ class DockerfileViewUiTest {
             assertFalse(button.isManaged)
             view.split.mode.set(SplitMode.SPLIT)
             assertTrue(button.isVisible)
+        }
+    }
+
+    @Test
+    fun `the toolbar is a Soft Wrap group and a mode group`(robot: FxRobot) {
+        val view = open(robot)
+        robot.interact {
+            assertEquals(
+                listOf(listOf("soft-wrap-toggle"), listOf("dockerfile-mode")),
+                view.toolbar.groupContents("soft-wrap-toggle", "dockerfile-mode"),
+            )
         }
     }
 

@@ -15,7 +15,10 @@ Compose files open as YAML source beside a Compose pane that starts, stops and w
 - Highlighted as YAML; Shortcut+/ comments with `#`.
 
 ## The view
-- [Soft Wrap](soft-wrap.md) is the first button of the toolbar, left of the modes, and hidden while only the Compose pane shows.
+- [Soft Wrap](soft-wrap.md) is the first button of the toolbar, left of the modes, and hidden while only the Compose
+  pane shows. The modes are the last group and become one dropdown when space runs short ([ADR
+  0207](../adr/0207-toolbar-groups.md)). The Compose pane's own toolbar has two groups: Up with Detached, then Down,
+  Build, Pull and Restart.
 - The toolbar has the modes **Source | Split | Compose**; the file opens in **Split**. Compose is the pane:
   1. **Toolbar:** **Up** with **Detached** (on by default, stored per file), **Down** (its menu also has **Down and
      Remove Volumes…**), **Build**, **Pull**, **Restart**. They are disabled while the engine is not available or the

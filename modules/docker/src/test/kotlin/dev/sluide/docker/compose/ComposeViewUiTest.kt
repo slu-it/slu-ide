@@ -10,12 +10,14 @@ import dev.sluide.docker.cli.DockerException
 import dev.sluide.docker.cli.FakeDockerCli
 import dev.sluide.docker.cli.ResolvedDocker
 import dev.sluide.docker.events.ManualScheduler
+import dev.sluide.docker.groupContents
 import dev.sluide.docker.hasHighlightedText
 import dev.sluide.docker.model.container
 import dev.sluide.docker.run.DockerRunStore
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsStore
@@ -399,8 +401,10 @@ class ComposeViewUiTest {
     fun `Soft Wrap is the first toolbar button, toggles, and hides while only the second side shows`(robot: FxRobot) {
         val view = open(robot)
         robot.interact {
-            val button = view.toolbar.leading.first() as ToggleButton
-            assertEquals("soft-wrap-toggle", button.styleClass.last())
+            val button =
+                view.toolbar.leading
+                    .first()
+                    .lookup(".soft-wrap-toggle") as ToggleButton
             assertTrue(button.isVisible && button.isManaged)
             button.fire()
             assertTrue(button.isSelected)
@@ -409,6 +413,33 @@ class ComposeViewUiTest {
             assertFalse(button.isManaged)
             view.split.mode.set(SplitMode.SPLIT)
             assertTrue(button.isVisible)
+        }
+    }
+
+    @Test
+    fun `the view toolbar and the compose toolbar are feature groups in order`(robot: FxRobot) {
+        val view = open(robot)
+        robot.interact {
+            assertEquals(
+                listOf(listOf("soft-wrap-toggle"), listOf("compose-mode")),
+                view.toolbar.groupContents("soft-wrap-toggle", "compose-mode"),
+            )
+            val commands =
+                view.pane.toolbar.node
+                    .lookup(".compose-toolbar") as WrappingToolbar
+            val all =
+                arrayOf(
+                    "compose-up",
+                    "compose-detached",
+                    "compose-down",
+                    "compose-build",
+                    "compose-pull",
+                    "compose-restart",
+                )
+            assertEquals(
+                listOf(all.take(2), all.drop(2)),
+                commands.groupContents(*all),
+            )
         }
     }
 }

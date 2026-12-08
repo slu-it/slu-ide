@@ -1,5 +1,6 @@
 package dev.sluide.docker.compose
 
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.geometry.Pos
 import javafx.scene.control.Button
@@ -8,7 +9,6 @@ import javafx.scene.control.CheckMenuItem
 import javafx.scene.control.Label
 import javafx.scene.control.MenuButton
 import javafx.scene.control.MenuItem
-import javafx.scene.control.Separator
 import javafx.scene.control.SplitMenuButton
 import javafx.scene.control.TextField
 import javafx.scene.control.Tooltip
@@ -73,15 +73,8 @@ internal class ComposeToolbar {
         VBox(
             WrappingToolbar().apply {
                 styleClass += "compose-toolbar"
-                leading.setAll(
-                    up,
-                    detached,
-                    Separator(javafx.geometry.Orientation.VERTICAL),
-                    down,
-                    build,
-                    pull,
-                    restart,
-                )
+                // One group per feature (ADR 0207): Up with its flag, then the other commands.
+                leading.setAll(ToolbarGroup(listOf(up, detached)), ToolbarGroup(listOf(down, build, pull, restart)))
             },
             note,
             // Wraps in a narrow pane instead of cutting the flags.

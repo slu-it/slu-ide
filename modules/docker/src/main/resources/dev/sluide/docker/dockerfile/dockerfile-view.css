@@ -10,17 +10,8 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.dockerfile-view-toolbar {
-    -fx-hgap: 4;
-}
-
 .docker-build-toolbar {
     -fx-spacing: 4;
-}
-
-.dockerfile-view-toolbar .toggle-button {
-    -fx-font-size: 0.9em;
-    -fx-padding: 1 8 1 8;
 }
 
 .docker-build-toolbar .button {

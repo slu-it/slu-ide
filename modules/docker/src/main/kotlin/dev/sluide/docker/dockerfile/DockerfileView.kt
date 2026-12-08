@@ -15,6 +15,7 @@ import dev.sluide.editors.core.RunnableFileView
 import dev.sluide.editors.core.SourceSplit
 import dev.sluide.editors.core.SplitMode
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
 import javafx.animation.PauseTransition
@@ -65,8 +66,8 @@ internal class DockerfileView(
     val toolbar =
         WrappingToolbar().apply {
             styleClass += "dockerfile-view-toolbar"
-            leading.setAll(editor.softWrapButton)
-            trailing.setAll(split.modeButtons)
+            leading.setAll(ToolbarGroup(listOf(editor.softWrapButton)))
+            trailing.setAll(split.modeGroup)
         }
 
     private val root =

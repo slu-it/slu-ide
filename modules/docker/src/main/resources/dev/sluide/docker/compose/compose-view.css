@@ -6,17 +6,11 @@
  */
 .compose-view-toolbar, .compose-toolbar {
     -fx-padding: 2 6 2 6;
-    -fx-hgap: 4;
     -fx-background-color: derive(-fx-background, 4%);
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
-.compose-view-toolbar .toggle-button {
-    -fx-font-size: 0.9em;
-    -fx-padding: 1 8 1 8;
-}
-
-.compose-toolbar .button, .compose-toolbar .split-menu-button, .compose-service-action {
+.compose-service-action {
     -fx-font-size: 0.9em;
 }
 
