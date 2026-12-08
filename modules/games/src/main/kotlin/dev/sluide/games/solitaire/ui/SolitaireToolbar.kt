@@ -2,11 +2,11 @@ package dev.sluide.games.solitaire.ui
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.cutAtWidth
+import dev.sluide.editors.core.fixedWidth
 import dev.sluide.games.common.ui.WIDEST_MOVES
 import dev.sluide.games.common.ui.WIDEST_SCORE
 import dev.sluide.games.common.ui.WIDEST_TIME
-import dev.sluide.games.common.ui.cutAtWidth
-import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.solitaire.Mode
 import dev.sluide.games.solitaire.Variant
 import javafx.scene.Node

@@ -1,15 +1,15 @@
 package dev.sluide.games.solitaire.ui
 
+import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.widthsWith
 import dev.sluide.games.common.GameClock
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.fireMouse
 import dev.sluide.games.common.ui.firePress
 import dev.sluide.games.common.ui.labelIn
-import dev.sluide.games.common.ui.renderedText
 import dev.sluide.games.common.ui.toolbarIn
 import dev.sluide.games.common.ui.toolbarShape
-import dev.sluide.games.common.ui.widthsWith
 import dev.sluide.games.solitaire.Cancellable
 import dev.sluide.games.solitaire.Deals
 import dev.sluide.games.solitaire.KeyAction
@@ -147,8 +147,7 @@ class SolitaireViewUiTest {
         val widths =
             fx {
                 val toolbar = toolbarIn(view.node, "sol-toolbar")
-                widthsWith(
-                    toolbar,
+                toolbar.widthsWith(
                     labelIn(view.node, "sol-score"),
                     listOf("Score: 0", "Score: 4,210", "Score: 1,234,567"),
                 )
@@ -158,7 +157,10 @@ class SolitaireViewUiTest {
 
     @Test
     fun `the score is not cut at its widest value`() {
-        assertEquals("Score: 88,888", fx { renderedText(labelIn(view.node, "sol-score"), "Score: 88,888") })
+        assertEquals(
+            "Score: 88,888",
+            fx { labelIn(view.node, "sol-score").also { it.text = "Score: 88,888" }.drawnText() },
+        )
     }
 
     @Test
@@ -166,14 +168,14 @@ class SolitaireViewUiTest {
         val widths =
             fx {
                 val toolbar = toolbarIn(view.node, "sol-toolbar")
-                widthsWith(toolbar, labelIn(view.node, "sol-moves"), listOf("Moves: 0", "Moves: 987", "Moves: 123456"))
+                toolbar.widthsWith(labelIn(view.node, "sol-moves"), listOf("Moves: 0", "Moves: 987", "Moves: 123456"))
             }
         assertEquals(1, widths.distinct().size, "$widths")
     }
 
     @Test
     fun `the moves is not cut at its widest value`() {
-        assertEquals("Moves: 8888", fx { renderedText(labelIn(view.node, "sol-moves"), "Moves: 8888") })
+        assertEquals("Moves: 8888", fx { labelIn(view.node, "sol-moves").also { it.text = "Moves: 8888" }.drawnText() })
     }
 
     @Test
@@ -181,14 +183,14 @@ class SolitaireViewUiTest {
         val widths =
             fx {
                 val toolbar = toolbarIn(view.node, "sol-toolbar")
-                widthsWith(toolbar, labelIn(view.node, "sol-timer"), listOf("0:00", "9:59", "1:23:45"))
+                toolbar.widthsWith(labelIn(view.node, "sol-timer"), listOf("0:00", "9:59", "1:23:45"))
             }
         assertEquals(1, widths.distinct().size, "$widths")
     }
 
     @Test
     fun `the timer is not cut at its widest value`() {
-        assertEquals("23:59:59", fx { renderedText(labelIn(view.node, "sol-timer"), "23:59:59") })
+        assertEquals("23:59:59", fx { labelIn(view.node, "sol-timer").also { it.text = "23:59:59" }.drawnText() })
     }
 
     @Test

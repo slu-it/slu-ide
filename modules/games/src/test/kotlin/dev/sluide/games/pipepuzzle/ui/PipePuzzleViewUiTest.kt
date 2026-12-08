@@ -1,13 +1,13 @@
 package dev.sluide.games.pipepuzzle.ui
 
+import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.widthsWith
 import dev.sluide.games.common.GameClock
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.labelIn
-import dev.sluide.games.common.ui.renderedText
 import dev.sluide.games.common.ui.toolbarIn
 import dev.sluide.games.common.ui.toolbarShape
-import dev.sluide.games.common.ui.widthsWith
 import dev.sluide.games.pipepuzzle.BoardSize
 import dev.sluide.games.pipepuzzle.Generator
 import dev.sluide.games.pipepuzzle.Look
@@ -102,14 +102,14 @@ class PipePuzzleViewUiTest {
         val widths =
             fx {
                 val toolbar = toolbarIn(view.node, "pp-toolbar")
-                widthsWith(toolbar, labelIn(view.node, "pp-timer"), listOf("0:00", "9:59", "1:23:45"))
+                toolbar.widthsWith(labelIn(view.node, "pp-timer"), listOf("0:00", "9:59", "1:23:45"))
             }
         assertEquals(1, widths.distinct().size, "$widths")
     }
 
     @Test
     fun `the timer is not cut at its widest value`() {
-        assertEquals("23:59:59", fx { renderedText(labelIn(view.node, "pp-timer"), "23:59:59") })
+        assertEquals("23:59:59", fx { labelIn(view.node, "pp-timer").also { it.text = "23:59:59" }.drawnText() })
     }
 
     @Test

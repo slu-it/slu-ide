@@ -2,8 +2,8 @@ package dev.sluide.games.pipepuzzle.ui
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.fixedWidth
 import dev.sluide.games.common.ui.WIDEST_TIME
-import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.pipepuzzle.BoardSize
 import dev.sluide.games.pipepuzzle.Look
 import dev.sluide.games.pipepuzzle.Mode

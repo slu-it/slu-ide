@@ -1,13 +1,13 @@
 package dev.sluide.games.common.ui
 
 import dev.sluide.editors.core.ToolbarGroup
+import dev.sluide.editors.core.fixedWidth
 import dev.sluide.games.common.ZoomRange
 import javafx.beans.property.ReadOnlyDoubleProperty
 import javafx.beans.property.ReadOnlyDoubleWrapper
 import javafx.geometry.Pos
 import javafx.scene.Node
 import javafx.scene.control.Button
-import javafx.scene.control.Label
 import javafx.scene.control.MenuButton
 import javafx.scene.control.OverrunStyle
 import javafx.scene.control.RadioMenuItem
@@ -19,11 +19,9 @@ import javafx.scene.input.KeyCombination
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.ScrollEvent
 import javafx.scene.input.ZoomEvent
-import javafx.scene.text.Text
 import org.kordamp.ikonli.Ikon
 import org.kordamp.ikonli.javafx.FontIcon
 import org.kordamp.ikonli.materialdesign2.MaterialDesignM
-import kotlin.math.ceil
 import kotlin.math.pow
 
 /** What a zoom key does in a game. */
@@ -90,7 +88,9 @@ internal class GameZoomControls(
             // A value between presets ("188%") can be a pixel wider than the widest preset in proportional fonts.
             textOverrun = OverrunStyle.CLIP
             items.setAll(levelItems.values)
-            skinProperty().subscribe { skin -> if (skin != null) fixLabelWidth(this) }
+            // One width for every text of the menu, so that the buttons beside it stay in place.
+            val labels = range.presets.map(range::label)
+            fixedWidth(labels.first(), *labels.drop(1).toTypedArray())
         }
     val zoomInButton = button(MaterialDesignM.MAGNIFY_PLUS_OUTLINE, "Zoom In", ZOOM_IN_KEY, ::zoomIn)
     val fitButton =
@@ -165,28 +165,6 @@ internal class GameZoomControls(
         levelGroup.selectToggle(range.preset(value)?.let(levelItems::get))
         zoomOutButton.isDisable = value <= range.min
         zoomInButton.isDisable = value >= range.max
-    }
-
-    /**
-     * One width for every text of the menu's label, so that the buttons beside it stay in place: that of the widest
-     * preset, in any font.
-     */
-    private fun fixLabelWidth(menu: MenuButton) {
-        val label = menu.lookup(".label") as? Label ?: return
-        val labels = range.presets.map(range::label)
-
-        fun fix() {
-            val widest = labels.maxOf { text -> Text(text).also { it.font = label.font }.layoutBounds.width }
-            // The label lays its text out within its insets snapped to the render scale, each at most 0.5 px over the
-            // fractional one at any scale of at least 1 (8.7 px of padding takes 9 px at 1.0): 1 px covers both sides,
-            // also after the window moves to a screen with another scale.
-            val width = ceil(widest + label.insets.left + label.insets.right + 1.0)
-            label.minWidth = width
-            label.prefWidth = width
-            label.maxWidth = width
-        }
-        label.fontProperty().subscribe { _ -> fix() }
-        label.insetsProperty().subscribe { _ -> fix() }
     }
 
     private fun button(

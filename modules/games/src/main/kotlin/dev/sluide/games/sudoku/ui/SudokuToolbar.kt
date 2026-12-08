@@ -2,9 +2,9 @@ package dev.sluide.games.sudoku.ui
 
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.fixedWidth
 import dev.sluide.games.common.ui.GameZoomControls
 import dev.sluide.games.common.ui.WIDEST_TIME
-import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.sudoku.Level
 import dev.sluide.games.sudoku.SudokuSize
 import javafx.scene.control.Button

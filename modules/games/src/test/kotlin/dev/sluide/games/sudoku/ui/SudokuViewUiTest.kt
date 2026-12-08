@@ -1,15 +1,15 @@
 package dev.sluide.games.sudoku.ui
 
+import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.widthsWith
 import dev.sluide.games.common.GameClock
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.firePress
 import dev.sluide.games.common.ui.keyPress
 import dev.sluide.games.common.ui.labelIn
-import dev.sluide.games.common.ui.renderedText
 import dev.sluide.games.common.ui.toolbarIn
 import dev.sluide.games.common.ui.toolbarShape
-import dev.sluide.games.common.ui.widthsWith
 import dev.sluide.games.sudoku.Cell
 import dev.sluide.games.sudoku.Generator
 import dev.sluide.games.sudoku.Grid
@@ -117,14 +117,14 @@ class SudokuViewUiTest {
         val widths =
             fx {
                 val toolbar = toolbarIn(view.node, "sdk-toolbar")
-                widthsWith(toolbar, labelIn(view.node, "sdk-timer"), listOf("0:00", "9:59", "1:23:45"))
+                toolbar.widthsWith(labelIn(view.node, "sdk-timer"), listOf("0:00", "9:59", "1:23:45"))
             }
         assertEquals(1, widths.distinct().size, "$widths")
     }
 
     @Test
     fun `the timer is not cut at its widest value`() {
-        assertEquals("23:59:59", fx { renderedText(labelIn(view.node, "sdk-timer"), "23:59:59") })
+        assertEquals("23:59:59", fx { labelIn(view.node, "sdk-timer").also { it.text = "23:59:59" }.drawnText() })
     }
 
     @Test

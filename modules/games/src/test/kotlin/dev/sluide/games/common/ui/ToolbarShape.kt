@@ -6,11 +6,10 @@ import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.control.Control
 import javafx.scene.control.Label
-import javafx.scene.text.Text
 
 /** The nodes of a group's full form, in order. */
 internal fun groupNodes(group: ToolbarGroup): List<Node> =
-    (group.childrenUnmodifiable.first() as Parent).childrenUnmodifiable
+    (group.childrenUnmodifiable.first { "toolbar-group-full" in it.styleClass } as Parent).childrenUnmodifiable
 
 /** The toolbar of [styleClass] in [root]. Call it on the FX thread. */
 internal fun toolbarIn(
@@ -23,21 +22,6 @@ internal fun labelIn(
     root: Node,
     id: String,
 ): Label = root.lookup("#$id") as Label
-
-/**
- * The text a laid-out [label] paints for [text]: the label's own `.text` node, which an overrun cuts to an ellipsis.
- * Call it on the FX thread, with the label in a shown scene.
- */
-internal fun renderedText(
-    label: Label,
-    text: String,
-): String {
-    label.text = text
-    val root = label.scene.root
-    root.applyCss()
-    root.layout()
-    return (label.lookup(".text") as Text).text
-}
 
 /**
  * The structure of [toolbar] as text: its leading groups, then " || " and its trailing ones; groups are divided by
@@ -63,17 +47,3 @@ internal fun toolbarShape(toolbar: WrappingToolbar): String {
         }
     return side(toolbar.leading) + " || " + side(toolbar.trailing)
 }
-
-/**
- * The toolbar's preferred width with each of [texts] in [label] (a status of the toolbar). Call it on the FX thread.
- */
-internal fun widthsWith(
-    toolbar: WrappingToolbar,
-    label: Label,
-    texts: List<String>,
-): List<Double> =
-    texts.map { text ->
-        label.text = text
-        toolbar.applyCss()
-        toolbar.prefWidth(-1.0)
-    }

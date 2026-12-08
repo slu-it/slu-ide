@@ -1,14 +1,14 @@
 package dev.sluide.games.minesweeper.ui
 
+import dev.sluide.editors.core.drawnText
+import dev.sluide.editors.core.widthsWith
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.firePress
 import dev.sluide.games.common.ui.keyPress
 import dev.sluide.games.common.ui.labelIn
-import dev.sluide.games.common.ui.renderedText
 import dev.sluide.games.common.ui.toolbarIn
 import dev.sluide.games.common.ui.toolbarShape
-import dev.sluide.games.common.ui.widthsWith
 import dev.sluide.games.minesweeper.BoardSize
 import dev.sluide.games.minesweeper.CellKind
 import dev.sluide.games.minesweeper.MinesweeperGame
@@ -94,14 +94,14 @@ class MinesweeperViewUiTest {
         val widths =
             fx {
                 val toolbar = toolbarIn(view.node, "ms-toolbar")
-                widthsWith(toolbar, labelIn(view.node, "ms-counter"), listOf("0", "10", "-1499", "1491"))
+                toolbar.widthsWith(labelIn(view.node, "ms-counter"), listOf("0", "10", "-1499", "1491"))
             }
         assertEquals(1, widths.distinct().size, "$widths")
     }
 
     @Test
     fun `the counter is not cut at its widest value`() {
-        assertEquals("-1499", fx { renderedText(labelIn(view.node, "ms-counter"), "-1499") })
+        assertEquals("-1499", fx { labelIn(view.node, "ms-counter").also { it.text = "-1499" }.drawnText() })
     }
 
     @Test
@@ -114,14 +114,14 @@ class MinesweeperViewUiTest {
         val widths =
             fx {
                 val toolbar = toolbarIn(view.node, "ms-toolbar")
-                widthsWith(toolbar, labelIn(view.node, "ms-timer"), listOf("0", "999", "86400"))
+                toolbar.widthsWith(labelIn(view.node, "ms-timer"), listOf("0", "999", "86400"))
             }
         assertEquals(1, widths.distinct().size, "$widths")
     }
 
     @Test
     fun `the timer is not cut at its widest value`() {
-        assertEquals("99999", fx { renderedText(labelIn(view.node, "ms-timer"), "99999") })
+        assertEquals("99999", fx { labelIn(view.node, "ms-timer").also { it.text = "99999" }.drawnText() })
     }
 
     @Test

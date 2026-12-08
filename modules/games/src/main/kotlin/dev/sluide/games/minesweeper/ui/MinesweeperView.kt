@@ -3,6 +3,7 @@ package dev.sluide.games.minesweeper.ui
 import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.editors.core.fixedWidth
 import dev.sluide.games.common.GameZoomPreferences
 import dev.sluide.games.common.ZoomRange
 import dev.sluide.games.common.ui.GameZoomControls
@@ -10,7 +11,6 @@ import dev.sluide.games.common.ui.PauseOverlay
 import dev.sluide.games.common.ui.TabVisibility
 import dev.sluide.games.common.ui.WIDEST_COUNTER
 import dev.sluide.games.common.ui.WIDEST_SECONDS
-import dev.sluide.games.common.ui.fixedWidth
 import dev.sluide.games.common.ui.focusBoardOnPress
 import dev.sluide.games.minesweeper.BoardSize
 import dev.sluide.games.minesweeper.MinesweeperModel
