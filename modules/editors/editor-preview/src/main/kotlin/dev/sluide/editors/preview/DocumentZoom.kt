@@ -17,5 +17,8 @@ class DocumentZoom(
 
     val node: Node get() = controls.node
 
+    /** The compact form of [node]: the "100% ▾" menu ([ZoomControls.compactNode]). */
+    val compactNode: Node get() = controls.compactNode
+
     fun install() = controls.install(webView)
 }

@@ -145,6 +145,15 @@ class DocumentZoomUiTest {
     private fun PreviewFileView.toolbar() = fx { node.lookup(".preview-toolbar") as WrappingToolbar }
 
     @Test
+    fun `the compact node zooms the web view`() {
+        val webView = fx { javafx.scene.web.WebView() }
+        val zoom = fx { DocumentZoom(webView).also { it.install() } }
+        val menu = fx { zoom.compactNode as javafx.scene.control.MenuButton }
+        fx { menu.items.first { it.text == "Zoom In" }.fire() }
+        assertEquals(1.25, fx { webView.zoom }, 1e-9)
+    }
+
+    @Test
     fun `the controls show in Split and Preview, not in Source, as three buttons before the mode toggles`(
         robot: FxRobot,
     ) {
