@@ -44,6 +44,31 @@ class WebPagesTest {
     }
 
     @Test
+    fun `a body without surrogates is returned as the same instance`() {
+        val body = "<p title=\"é\">é</p>"
+        assertSame(body, prepareBody(body))
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "<p>x🚀y</p>",
+            "<p title=\"a🚀b\">✅ ★ 🇩🇪</p>",
+            "<pre>\n🚀</pre>",
+            "<script>var s = '🚀'</script><style>p::before { content: \"🚀\" }</style>",
+        ],
+    )
+    fun `a body is prepared as it is within its page`(body: String) {
+        val prepared = prepareBody(body)
+
+        assertFalse(prepared.hasSurrogate(), prepared)
+        assertEquals(
+            preparePage("<html><head></head><body>$body</body></html>"),
+            "<html><head></head><body>$prepared</body></html>",
+        )
+    }
+
+    @Test
     fun `script content gets the pair as unicode escapes`() {
         val out = preparePage("<script>window.x = '$ROCKET'</script>")
         assertFalse(out.hasSurrogate(), out)

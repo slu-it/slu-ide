@@ -32,12 +32,26 @@ fun WebEngine.loadPage(html: String) = loadContent(preparePage(html))
  */
 internal fun preparePage(html: String): String {
     if (!mayHoldEmoji(html)) return html
-    val document = Jsoup.parse(html)
+    return prepared(Jsoup.parse(html)).outerHtml()
+}
+
+/** [document] with the emoji of its texts in spans and its astral chars written so they survive ([preparePage]). */
+private fun prepared(document: Document): Document {
     document.outputSettings().prettyPrint(false).charset(Charsets.US_ASCII)
     wrapEmoji(document)
     escapeDataNodes(document)
     restorePreNewlines(document)
-    return document.outerHtml()
+    return document
+}
+
+/**
+ * The body content [body] prepared as [preparePage] prepares it within its page, for an in-place update
+ * (`sluide.morph`, ADR 0209): the page that update keeps then holds the nodes a whole load of the same body would. A
+ * body without a surrogate or other emoji char is returned as is.
+ */
+internal fun prepareBody(body: String): String {
+    if (!mayHoldEmoji(body)) return body
+    return prepared(Jsoup.parseBodyFragment(body)).body().html()
 }
 
 /** Whether [text] has an emoji cluster: exactly what [preparePage] wraps in a span, so the two cannot disagree. */
