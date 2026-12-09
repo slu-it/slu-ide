@@ -1,6 +1,7 @@
 package dev.sluide.editors.core
 
 import dev.sluide.editors.core.code.CodeView
+import dev.sluide.editors.core.code.UNDO_HISTORY
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.layout.StackPane
@@ -196,19 +197,47 @@ class EditsWithSelectionUiTest {
     }
 
     @Test
-    fun `the last 100 steps give their selections back, older ones not`(robot: FxRobot) {
+    fun `the last 100 steps give their selections back, older ones are forgotten with the undo history`(
+        robot: FxRobot,
+    ) {
         val (view, editor) = plain(robot, "abcdef\n")
         robot.interact {
             view.area.selectRange(2, 4)
             repeat(101) { assertTrue(editor.applyEdits(listOf(OffsetEdit(0, 0, "x")), IndexRange(0, 1))) }
             repeat(100) { view.area.undo() }
         }
+
         assertEquals(0 to 1, view.anchorAndCaret, "the second step undone: the selection the first one set")
+        assertEquals("xabcdef\n", view.area.text)
+        assertFalse(view.area.isUndoAvailable, "the first step is forgotten")
+    }
 
-        robot.interact { view.area.undo() }
+    @Test
+    fun `a step the undo history forgot is let go of, and redoing a later step selects nothing of it`(robot: FxRobot) {
+        val (view, editor) = plain(robot, "one two three\n")
+        robot.interact { view.area.selectRange(4, 7) }
+        bold(robot, editor)
+        val step = WeakReference(WaitForAsyncUtils.asyncFx<Any> { view.area.undoManager.nextUndo }.get())
+        robot.interact {
+            repeat(UNDO_HISTORY) {
+                view.area.undoManager.preventMerge()
+                view.area.insertText(0, "x")
+            }
+        }
 
-        assertEquals("abcdef\n", view.area.text)
-        assertEquals(0 to 0, view.anchorAndCaret, "the first step is forgotten: the caret where the undo puts it")
+        // Poll with a deadline: one System.gc() is only a request.
+        val deadline = System.nanoTime() + 5_000_000_000
+        while (step.get() != null && System.nanoTime() < deadline) {
+            System.gc()
+            Thread.sleep(10)
+        }
+        assertNull(step.get())
+
+        robot.interact {
+            view.area.undo()
+            view.area.redo()
+        }
+        assertEquals(1 to 1, view.anchorAndCaret, "where RichTextFX puts it, not the selection before the bold step")
     }
 
     @Test

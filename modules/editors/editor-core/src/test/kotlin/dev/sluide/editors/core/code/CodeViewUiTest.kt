@@ -361,6 +361,27 @@ class CodeViewUiTest {
     }
 
     @Test
+    fun `undo keeps only the last UNDO_HISTORY steps, so reloads cannot fill the memory`(robot: FxRobot) {
+        val file = dir.resolve("main.py").apply { writeText("v = 0\n") }
+        val view = open(file, robot)
+        for (i in 1..UNDO_HISTORY + 5) {
+            file.writeText("v = $i\n")
+            robot.interact { view.reload() }
+        }
+
+        var undone = 0
+        robot.interact {
+            while (view.area.isUndoAvailable) {
+                view.area.undo()
+                undone++
+            }
+        }
+
+        assertEquals(UNDO_HISTORY, undone)
+        assertEquals("v = 5\n", view.area.text, "the oldest reloads are forgotten")
+    }
+
+    @Test
     fun `its own save coming back from disk changes nothing`(robot: FxRobot) {
         val file = dir.resolve("main.py").apply { writeText("a = 1\r\n") }
         val view = open(file, robot)

@@ -14,7 +14,8 @@ and saving), [ADR 0022](../adr/0022-editor-key-bindings.md) (keys) and
   file's line endings are kept (LF, CRLF or CR; a file with mixed endings is written with the ending of most of its
   lines). Nothing else is changed (no trimmed whitespace, no added final newline). If saving fails, an error says why
   and the tab keeps its unsaved changes.
-- Undo (Ctrl+Z) and redo (Ctrl+Shift+Z), also in the context menu (below), cover the text only; typing without a pause of half a second is one step.
+- Undo (Ctrl+Z) and redo (Ctrl+Shift+Z), also in the context menu (below), cover the text only; typing without a
+  pause of half a second is one step. The last 100 steps are kept ([ADR 0020](../adr/0020-editing-and-saving-files.md)).
 - Soft wrap: one user-wide switch wraps long lines at the visible edge in every editor of every window (toolbar
   button, context menu, Shortcut+Alt+Z; off by default, remembered; [soft-wrap.md](soft-wrap.md)).
 - Highlighting follows typing once it pauses (150 ms, 600 ms for very large files), computed in the background.

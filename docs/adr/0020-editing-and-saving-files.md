@@ -16,6 +16,12 @@ into an area, and its default undo manager also records style changes, i.e. high
   `TextArea`, so all text gets line numbers and the same behaviour.
 - **Plain-text undo:** `UndoUtils.plainTextUndoManager`, which records only text changes; with the default manager,
   every highlighting pass would be an undo step.
+- **Bounded undo history (amendment 2026-12-09):** a code view keeps the last 100 undo steps (`UNDO_HISTORY`,
+  `BoundedUndoHistory`). A reload from disk stays an undo step, holding the text it replaced, so an unbounded history
+  grew by up to a file's size with every reload of a file that keeps changing on disk (0.17 MB per reload measured for
+  a CSV of 1000 rows). The queue is our own `BoundedChangeQueue`, not UndoFX's `fixedSizeHistoryFactory`: UndoFX's
+  `FixedSizeChangeQueue` keeps forgotten changes in its array after `forgetHistory()`, so `wipe()` would leave the
+  wiped text in memory.
 - **`EditableFileView : FileView`** adds `dirty` (observable) and `save()`. Read-only views (images, diffs) stay
   `FileView`s. The editor area only knows these interfaces.
 - **Dirty from the undo mark:** the undo position is marked when the file is read, saved or reloaded;

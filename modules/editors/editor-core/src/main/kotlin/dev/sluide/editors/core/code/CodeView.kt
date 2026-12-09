@@ -146,7 +146,10 @@ internal class CodeView(
         }
 
     // The default undo manager would also undo highlighting.
-    private val undoManager = UndoUtils.plainTextUndoManager(area).also { area.undoManager = it }
+    private val undoManager =
+        UndoUtils
+            .plainTextUndoManager(area, BoundedUndoHistory(UNDO_HISTORY))
+            .also { area.undoManager = it }
     private val pane =
         VirtualizedScrollPane(area).apply {
             styleClass += "code-view"
@@ -559,6 +562,12 @@ internal class CodeView(
         styles.highlight(text)
     }
 }
+
+/**
+ * How many undo steps a view keeps. A reload from disk is a step too (ADR 0020) and holds the text it replaced, so an
+ * unbounded history grows with every reload of a file that changes on disk.
+ */
+internal const val UNDO_HISTORY = 100
 
 /** Texts above this length (about 1 MiB) are highlighted after a longer pause in typing. */
 private const val LARGE_TEXT = 1 shl 20

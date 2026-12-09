@@ -45,7 +45,7 @@ updated when the summary or keywords no longer fit.
 | [0017](adr/0017-webview-previews.md) | One `PreviewFileView` (source beside a WebView) for all rendered formats | `PreviewFileView`, WebView, scripts off, navigation, KaTeX, Mermaid, notebooks, vendored libraries, page assets | amends 0016; amended by 0075, 0203 |
 | [0018](adr/0018-html-preview-server.md) | HTML previews served by a loopback server confined to the project | HTML preview, local server, loopback, `file:` URLs, security | |
 | [0019](adr/0019-word-diff.md) | Changed words by an own token LCS over git's line diff | word diff, LCS, changed words, tokens, `git diff` |  |
-| [0020](adr/0020-editing-and-saving-files.md) | Editing in RichTextFX `CodeView`s with explicit save in place | `EditableFileView`, `CodeView`, undo, dirty, save, line endings, `DiskChange` | amends 0004, 0005 |
+| [0020](adr/0020-editing-and-saving-files.md) | Editing in RichTextFX `CodeView`s with explicit save in place | `EditableFileView`, `CodeView`, undo, bounded undo history, `UNDO_HISTORY`, `BoundedChangeQueue`, dirty, save, line endings, `DiskChange` | amends 0004, 0005 |
 | [0021](adr/0021-change-markers-and-diffs-on-demand.md) | Files open in the editor with change markers; the diff on demand | `Gutter`, change markers, `LineMarkers`, Show Changes, Shortcut+Shift+D | amends 0015; amended by 0062 |
 | [0022](adr/0022-editor-key-bindings.md) | Editor keys as a wellbehavedfx `InputMap` per code view | key bindings, `InputMap`, wellbehavedfx, `TextEdit`, undo step, find/replace | amended by 0154 |
 | [0023](adr/0023-indentation-from-editorconfig.md) | Indentation from `.editorconfig` via ec4j, else detected, else default | `.editorconfig`, ec4j, indentation, tabs, spaces | |

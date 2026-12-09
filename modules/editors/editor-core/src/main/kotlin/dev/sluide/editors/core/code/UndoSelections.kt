@@ -3,22 +3,28 @@ package dev.sluide.editors.core.code
 import dev.sluide.textediting.Selection
 import org.fxmisc.richtext.CodeArea
 import org.fxmisc.undo.UndoManager
+import java.lang.ref.WeakReference
 
 /**
  * The selections around undo steps of [area] that set one (`ExtensibleCodeEditor.applyEdits` with a selection), which
  * undo and redo restore: RichTextFX's own put the caret after the last change they apply. Undoing exactly such a step
  * selects what was selected before it, redoing it selects the selection it set; undoing or redoing any other step keeps
- * RichTextFX's caret. A step is known by the change the undo manager holds for it, by identity. FX thread.
+ * RichTextFX's caret. A step is known by the change the undo manager holds for it, by identity; it is held weakly, so
+ * that a change the undo history forgets goes with the text it holds. FX thread.
  */
 internal class UndoSelections(
     private val area: CodeArea,
     private val manager: UndoManager<*>,
 ) {
     private class Step(
-        val change: Any,
+        change: Any,
         val before: Selection,
         val after: Selection,
-    )
+    ) {
+        private val change = WeakReference(change)
+
+        fun isOf(change: Any?) = change != null && this.change.get() === change
+    }
 
     /** The steps recorded last, the newest at the end; older ones are forgotten. */
     private val steps = ArrayDeque<Step>()
@@ -75,7 +81,7 @@ internal class UndoSelections(
         val undone = settledUndo?.takeIf { it === manager.nextRedo }
         val redone = settledRedo?.takeIf { it === manager.nextUndo }
         val selection =
-            steps.lastOrNull { it.change === undone }?.before ?: steps.lastOrNull { it.change === redone }?.after
+            steps.lastOrNull { it.isOf(undone) }?.before ?: steps.lastOrNull { it.isOf(redone) }?.after
         if (selection != null) {
             area.selectRange(selection.anchor, selection.caret)
             area.requestFollowCaret()
@@ -83,7 +89,7 @@ internal class UndoSelections(
     }
 
     private companion object {
-        /** How many steps are remembered: enough for undoing a while, without keeping the changes of a long session. */
-        const val MAX_STEPS = 100
+        /** How many steps are remembered: the undo history keeps no more. */
+        const val MAX_STEPS = UNDO_HISTORY
     }
 }
