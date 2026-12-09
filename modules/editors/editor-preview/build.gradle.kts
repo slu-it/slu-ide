@@ -26,6 +26,9 @@ dependencies {
     implementation(project(":modules:background-tasks"))
     // Deliberate module dependency: the source side of a preview knows the comment syntax of a file (CommentSyntax).
     implementation(project(":modules:text-editing"))
+    // Deliberate module dependency: the live preview switch is kept in the shared data file; LivePreview takes the
+    // ProjectDataStore (ADR 0101, ADR 0209).
+    implementation(project(":modules:project-data"))
     implementation(libs.spring.context)
     // Deliberate API dependency: the page frame and the sanitising of preview HTML are built with jsoup (ADR 0016), and
     // FenceSession and the Preview API take its Elements.
@@ -40,6 +43,8 @@ dependencies {
     // SourceArea reads the source's RichTextFX area.
     testFixturesImplementation(libs.richtextfx)
 
+    // Generic test helpers: LogCapture for the warning of a switch that cannot be saved (ADR 0186).
+    testImplementation(project(":modules:test-support"))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
     testImplementation(libs.richtextfx)

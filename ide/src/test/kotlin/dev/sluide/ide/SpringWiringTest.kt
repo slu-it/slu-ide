@@ -57,6 +57,7 @@ import dev.sluide.editors.notebook.testPage
 import dev.sluide.editors.plantuml.preview.PlantUmlFenceRenderer
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.LivePreview
 import dev.sluide.editors.preview.MarkdownRendering
 import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.python.TySpec
@@ -285,6 +286,7 @@ class SpringWiringTest {
                         SecretsSettingsPage::class.java,
                         MediaPreferences::class.java,
                         SoftWrap::class.java,
+                        LivePreview::class.java,
                         PlaybackCoordinator::class.java,
                         MediaFileViewer::class.java,
                         EpubFileViewer::class.java,
@@ -364,6 +366,7 @@ class SpringWiringTest {
                 // Two constructors: Spring takes the @Autowired one; creating it starts no recorder thread.
                 context.getBean(ResourceMonitor::class.java)
                 context.getBean(SoftWrap::class.java)
+                context.getBean(LivePreview::class.java)
                 // Built from every module's highlighters; a language id two of them contribute would fail here.
                 assertSame(CoreHighlighters.kotlin, context.getBean(SyntaxHighlighters::class.java).forLanguage("kt"))
                 // Built from every module's fence renderers; a language two of them draw would fail here.

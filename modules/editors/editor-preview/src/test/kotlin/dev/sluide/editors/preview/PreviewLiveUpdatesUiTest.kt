@@ -7,6 +7,7 @@ import dev.sluide.editors.core.FileContent
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.WindowServices
+import dev.sluide.projectdata.ProjectDataStore
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.scene.Node
@@ -62,6 +63,10 @@ class PreviewLiveUpdatesUiTest {
     fun releaseBuilds() = release.countDown()
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
+
+    /** A switch with a store of its own in the temp folder: nothing of the user's is read or written. */
+    private fun newLivePreview() =
+        LivePreview(ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList()))
 
     /** A view of a file holding [text] with [preview], live if [live], its page loaded. */
     private fun open(
@@ -278,7 +283,7 @@ class PreviewLiveUpdatesUiTest {
     fun `a view of a page that uses its root loads once when its host brings the live switch`(robot: FxRobot) {
         val preview = FakeLivePreview(LiveUpdate.LOAD, usesRoot = true)
         val file = dir.resolve("sub/a.prv").apply { parent.toFile().mkdirs() }.apply { writeText("zero") }
-        val host = hostWith(WindowServices().apply { register(LivePreview::class.java, LivePreview()) }, dir)
+        val host = hostWith(WindowServices().apply { register(LivePreview::class.java, newLivePreview()) }, dir)
 
         // Created and given its host in one FX turn, as the editor area does; the root is the host's project folder.
         val view = fx { PreviewFileView(file, CoreHighlighters.json, preview).also { it.host = host } }
@@ -342,7 +347,7 @@ class PreviewLiveUpdatesUiTest {
     fun `the view follows the window's live switch from the first host that has it, until disposed`(robot: FxRobot) {
         val preview = FakeLivePreview()
         val view = open(robot, preview, live = false)
-        val shared = LivePreview()
+        val shared = newLivePreview()
         val services = WindowServices().apply { register(LivePreview::class.java, shared) }
 
         robot.interact { view.host = null }
@@ -356,7 +361,7 @@ class PreviewLiveUpdatesUiTest {
         assertTrue(view.liveEnabled.get(), "also without a host")
         robot.interact { shared.enabled.set(false) }
 
-        val later = LivePreview()
+        val later = newLivePreview()
         robot.interact { view.host = hostWith(WindowServices().apply { register(LivePreview::class.java, later) }) }
         robot.interact { later.enabled.set(true) }
         assertFalse(view.liveEnabled.get(), "not a later host's")
@@ -369,7 +374,7 @@ class PreviewLiveUpdatesUiTest {
     @Test
     fun `a disposed view follows no window's live switch`(robot: FxRobot) {
         val view = open(robot, FakeLivePreview(), live = false)
-        val shared = LivePreview()
+        val shared = newLivePreview()
 
         robot.interact {
             view.dispose()

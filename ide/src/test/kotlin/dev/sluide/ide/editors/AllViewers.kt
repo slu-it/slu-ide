@@ -5,6 +5,7 @@ import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
+import dev.sluide.editors.preview.LivePreview
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.ClassPathBeanDefinitionScanner
 import org.springframework.core.type.filter.AssignableTypeFilter
@@ -42,6 +43,8 @@ internal val allViewers: List<FileViewer> by lazy {
         // scan does not have.
         ClassPathBeanDefinitionScanner(context).apply {
             addExcludeFilter(AssignableTypeFilter(SoftWrap::class.java))
+            // LivePreview is the previews' live switch, no viewer, and it needs the project data store as well.
+            addExcludeFilter(AssignableTypeFilter(LivePreview::class.java))
             // JsonSchemas is the schema state of the JSON and YAML editors, no viewer, and it needs the project data
             // store.
             addExcludeFilter(AssignableTypeFilter(JsonSchemas::class.java))
