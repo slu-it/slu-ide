@@ -50,6 +50,15 @@ internal class PlantUmlPreview(
     /** Whether the page shown has diagrams, none of them failed: the one a text with a syntax error leaves in place. */
     private var showsValid = false
 
+    /** The text of the page shown while it is valid: what an export writes for a text that left it in place. */
+    private var validText = ""
+
+    /** The text that left the valid page in place ([validText] shows for it), null once the page was replaced. */
+    private var keptFor: String? = null
+
+    /** The text whose diagrams the page shows when the view's text is [text]. */
+    private fun shown(text: String): String = if (text == keptFor) validText else text
+
     /** The view's notice for a text that does not draw ([onProblem]). */
     private var report: ((String?) -> Unit)? = null
 
@@ -145,6 +154,7 @@ internal class PlantUmlPreview(
 
                         // The last fully valid page stays (also when only one of several diagrams fails).
                         failure != null && showsValid -> {
+                            keptFor = text
                             report?.invoke(failure.describe())
                             return null
                         }
@@ -152,6 +162,7 @@ internal class PlantUmlPreview(
                         // A @start line without its @end line makes no block (and so no diagram) for PlantUML.
                         rendering.diagrams.isEmpty() && showsValid -> {
                             report?.invoke("No @end… line for the @start… at line ${plantUmlStartLine(text)}")
+                            keptFor = text
                             return null
                         }
 
@@ -168,6 +179,8 @@ internal class PlantUmlPreview(
             }
         showsDiagrams = content?.hasClass("plantuml") == true
         showsValid = valid
+        keptFor = null
+        if (valid) validText = text
         report?.invoke(null)
         return PlantUmlPage.render(content, dark)
     }
@@ -177,12 +190,12 @@ internal class PlantUmlPreview(
     override val exports by lazy {
         val webView = WebViewSvgRasterizer()
         plantUmlExports(
-            render,
+            { source, firstLine -> render(shown(source), firstLine) },
             webView,
             webView,
             ask,
             runLater,
-            { renders.peek(it, 1) },
+            { renders.peek(shown(it), 1) },
             {
                 val window = host()
                 if (window == null) null else window.windowService(BackgroundTasks::class.java)

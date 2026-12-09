@@ -300,6 +300,69 @@ class PlantUmlPreviewTest {
         assertNull(future.get(10, TimeUnit.SECONDS))
     }
 
+    /** The SVG file the export of [text] writes, through the first Export item. */
+    private fun exportedSvg(text: String): String {
+        val target = dir.resolve("diagram.puml")
+        val export =
+            preview.exports
+                .first()
+                .choose(target, null, text)
+                .toCompletableFuture()
+                .get(10, TimeUnit.SECONDS)!!
+        val targets = export.targets(target)
+        assertEquals(listOf(dir.resolve("diagram.svg")), targets, "the export has a diagram to write")
+        export.write(target, text, targets.first())
+        return dir.resolve("diagram.svg").readText()
+    }
+
+    @Test
+    fun `an export of a text that kept the last valid page writes that page, a valid update its own text`() {
+        preview.page(first, dark = false)
+        arrive(first, Rendering(listOf(Diagram.Drawn("<svg>first", "<svg>first")), false))
+        preview.page(first, dark = false)
+        preview.page(second, dark = false)
+        arrive(second, failed("Syntax Error?" to 2))
+        assertNull(preview.page(second, dark = false))
+
+        assertEquals("<svg>first", exportedSvg(second))
+
+        val third = "@startuml\nA -> D\n@enduml\n"
+        preview.page(third, dark = false)
+        arrive(third, Rendering(listOf(Diagram.Drawn("<svg>third", "<svg>third")), false))
+        preview.page(third, dark = false)
+        assertEquals("<svg>third", exportedSvg(third))
+        // The page of `third` replaced the kept one: `second` stands for its own failed rendering again.
+        val target = dir.resolve("diagram.puml")
+        val again =
+            preview.exports
+                .first()
+                .choose(target, null, second)
+                .toCompletableFuture()
+                .get(10, TimeUnit.SECONDS)!!
+        assertEquals(emptyList(), again.targets(target), "no diagram of the first or the third text")
+        // A text the page did not keep is drawn as it is, also while a valid page of another text shows.
+        val fourth = "@startuml\nA -> E\n@enduml\n"
+        preview.exports
+            .first()
+            .choose(file, null, fourth)
+        assertEquals(fourth, requests.last().first)
+        // The invalid text is no longer the one the page stands for.
+        assertEquals(listOf(first, second, third, fourth), requests.map { it.first })
+    }
+
+    @Test
+    fun `an export of a text without an end line writes the last valid page`() {
+        val open = "@startuml\nA -> C\n"
+        preview.page(first, dark = false)
+        arrive(first, Rendering(listOf(Diagram.Drawn("<svg>first", "<svg>first")), false))
+        preview.page(first, dark = false)
+        preview.page(open, dark = false)
+        arrive(open, Rendering(emptyList(), false))
+        assertNull(preview.page(open, dark = false))
+
+        assertEquals("<svg>first", exportedSvg(open))
+    }
+
     @ParameterizedTest
     @CsvSource(
         "DEFAULT, false, <svg>light",
