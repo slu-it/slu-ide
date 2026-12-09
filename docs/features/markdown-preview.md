@@ -68,7 +68,7 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
   the saved text, so with unsaved edits above a heading it may land a little off, as the scroll sync does.
 - Toolbar layout (feature groups, [ADR 0207](../adr/0207-toolbar-groups.md)): the first group is the Soft Wrap
   toggle (hidden in Preview mode; [soft-wrap.md](soft-wrap.md)), the table of contents toggle and **Export**, which
-  shows in every mode (it exports the saved text offscreen, so it needs no preview). Then the groups that code editor
+  shows in every mode (it exports the text the preview shows offscreen, so it needs no preview). Then the groups that code editor
   extensions add to the source: the Markdown formatting group of [markdown-editing.md](markdown-editing.md) (shown
   while the source shows), then Read Aloud's controls (every mode). On the right: the zoom (hidden in Source) and the
   Source / Split / Preview toggles. In a narrow view the groups compact one by one (the zoom becomes a "100% ▾" menu

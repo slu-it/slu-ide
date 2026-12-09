@@ -52,6 +52,8 @@ After the Markdown editing round ([ADR 0206](0206-markdown-editing-helpers.md)) 
 - **Export in group 1.** Every preview's first group holds Soft Wrap, its own controls and Export, in every mode
   (Export writes the saved text offscreen, ADR 0058). The code view's own row puts Soft Wrap into its first group and
   contributed items after it; a contributed `ToolbarGroup` stays a group.
+  Amended by ADR 0209: Export writes the text the preview shows (the saved text while none is shown), not always the
+  saved one.
 - **One control height.** Every `Button`, `ToggleButton`, `MenuButton`, `SplitMenuButton` (its style class is only
   `split-menu-button`; its label and arrow carry its padding), `ComboBox` (`.combo-box-base`) and `TextField`
   inside a `WrappingToolbar` is 24 px high: the toolbar's user-agent stylesheet (`wrapping-toolbar.css`, which JavaFX

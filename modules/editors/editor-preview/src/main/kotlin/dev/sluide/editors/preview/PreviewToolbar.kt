@@ -21,7 +21,7 @@ import javafx.scene.web.WebView
  * The toolbar of a [PreviewFileView] as feature groups (ADR 0207). On the left, the first group: Soft Wrap, what the
  * [preview] has (the scripts toggle, the table of contents' button, the zoom controls of an image or diagram that
  * [zooms][Preview.zooms], the fold controls and the Copy Formatted button), its own [toggles][Preview.toggles]
- * ([toggleButtons]) and Export, which shows in every mode (it exports the saved text offscreen, ADR 0058). Then the
+ * ([toggleButtons]) and Export, which shows in every mode (it exports the shown text offscreen, ADR 0058). Then the
  * groups the source's editor extensions added ([contributed], in every mode), as they are. On the right, the
  * preview's own [choices][Preview.choices] ([choiceButtons], dropdowns) and [actions][Preview.actions]
  * ([actionButtons]) as one group, for every other preview the [zoom] controls as a group of their own (a document's,

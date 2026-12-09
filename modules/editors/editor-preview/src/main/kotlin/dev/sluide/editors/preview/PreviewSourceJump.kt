@@ -38,9 +38,9 @@ internal fun parsePageSourcePoint(json: Any?): PageSourcePoint? {
 private fun JsonNode.count(name: String): Int? = get(name)?.takeIf { it.isInt && it.intValue() >= 0 }?.intValue()
 
 /**
- * The offset in [text] a double-click on [point] jumps to: the character's own while the source is not [dirty] (the
- * page shows the saved text, which is the text then), else, and when there is no run, the start of the block's line;
- * both clamped to the text. `null` if the page knows neither.
+ * The offset in [text] a double-click on [point] jumps to: the character's own while the page is [current] (its
+ * text is the editor's, saved or caught up by the live preview), else, and when there is no run, the start of the
+ * block's line; both clamped to the text. `null` if the page knows neither.
  */
 internal fun sourceOffsetFor(
     point: PageSourcePoint,

@@ -305,10 +305,10 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
     - `addStatusItem(node)` shows an item in a bar below the text (`.code-status-bar`, after the items added before it,
       hidden while empty) until closed; embedded editors show it too.
     - `addPreviewMenuItems(items)` adds items for a node of the rendered view of the editor's text (a preview): `items`
-      is asked when the user right-clicks a node there, with the UTF-16 offset in the text where the node starts (its
-      key for a member, else its value). The preview shows the saved text, so the offset fits `text` only while the
-      editor is not `dirty`. Closing the handle removes it (closing twice is harmless). A preview asks
-      `CodeEditor.previewMenuItems(offset)`.
+      is asked `(offset, current)` when the user right-clicks a node there: `offset` is the UTF-16 offset in the page's
+      text where the node starts (its key for a member, else its value), `current` says that text is the editor's
+      `text`, so the offset fits it (ADR 0209). Closing the handle removes it (closing twice is harmless). A preview
+      asks `CodeEditor.previewMenuItems(offset, current)`.
     - `lock()` makes the text read-only until every lock is closed (closing one twice is harmless): typing, pasting,
       `replaceText` and the find bar's Replace and Replace All change nothing and `canReplaceText` is false, while
       caret, selection, copy, find and scrolling work. Saving still works, and a change on disk still reloads the text.

@@ -116,6 +116,10 @@ format, built in the background like the checks, and shown without a language se
   `placeAt(offset)`; while the editor is dirty the submenu `Copy JSON Path` holds one disabled note `(save first: the
   preview shows the saved file)`, as the offsets are into the saved text; a stale index gives `(checking…)`; no place,
   no items. The items are the copy menu's `copyChoices`.
+  Amended by ADR 0209: the hook is `addPreviewMenuItems(items: (offset: Int, current: Boolean) -> ...)` and
+  `previewMenuItems(offset, current)`: the offset is one of the page's text, `current` says that text is the editor's.
+  The note, now `(the preview does not show the current text)`, shows while the page is not current, not while the
+  editor is dirty: with the page caught up by the live preview the items work on an unsaved editor.
 - **JSON and YAML** (`json-yaml/KeyPaths`, mapping in `ide/.../codeintelligence/JsonYamlKeyPaths.kt`, registered in
   `CodeIntelligenceWiring`): the index and notations are json-yaml's; `ide` only maps. Prefix `doc N` for YAML with
   several documents, `line N` for JSON Lines (dialect from the path at each run); crumbs `root`, names (escaped, cut at

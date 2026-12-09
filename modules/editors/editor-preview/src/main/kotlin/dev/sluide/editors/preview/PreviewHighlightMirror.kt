@@ -41,9 +41,9 @@ internal data class MarkRange(
  * their source offsets (ADR 0166). Each style class of [styles] is a mark of that name, covering all ranges of that
  * class in all layers (Read Aloud has one sentence and one word); other classes are not shown, as the page does not
  * style them. While [previewAlone] (the source hidden), the last range of a layer that changed is revealed if it is
- * out of view; side by side the scroll sync moves the page. The page shows the saved text, so nothing is marked while
- * the source does not [match it][matchesPage] (unsaved changes). [loaded]: a new page, marked again. After [dispose]
- * it does nothing. FX thread.
+ * out of view; side by side the scroll sync moves the page. Nothing is marked while the source does not [match the
+ * page][matchesPage] (its text is not the page's: unsaved changes the live preview has not caught up with). [loaded]: a
+ * new page, marked again. After [dispose] it does nothing. FX thread.
  */
 internal class PreviewHighlightMirror(
     private val page: HighlightPage,

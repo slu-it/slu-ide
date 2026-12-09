@@ -50,9 +50,9 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   copy the look.
 - Order from left to right: group 1 holds Soft Wrap (`CodeEditor.softWrapButton`, ADR 0130) in a view that embeds a
   code editor, the view's own left controls (Run, TOC, folds, Copy Formatted, Scripts or image zoom), a preview's
-  toggles (`Preview.toggles`, e.g. YAML's Resolved) and, in a preview, Export in every mode (it exports the saved text
-  offscreen); then the groups code editor extensions contribute (`CodeEditor.toolbarItems`, e.g. Markdown editing and
-  Read Aloud; previews place them, in every mode; other views that embed a code editor don't yet); then, trailing,
+  toggles (`Preview.toggles`, e.g. YAML's Resolved) and, in a preview, Export in every mode (it exports the text the
+  preview shows, offscreen); then the groups code editor extensions contribute (`CodeEditor.toolbarItems`, e.g. Markdown
+  editing and Read Aloud; previews place them, in every mode; other views that embed a code editor don't yet); then, trailing,
   the preview's own dropdowns (`choices`, e.g. the PlantUML theme) and `actions` (e.g. the workflow's Fetch), document
   zoom (ADR 0083) and the mode toggles at the far right. Images and diagrams keep their zoom with Fit on the left.
   A preview's own dropdown (`PreviewChoice`) is a non-focusable `MenuButton` reading "Name: option" with one radio

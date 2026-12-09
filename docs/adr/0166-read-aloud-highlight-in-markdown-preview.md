@@ -54,3 +54,5 @@ did not say which source text a word of the page came from.
 - A run whose rendered text differs from its source in another way than an escape or an entity (a line ending in a
   code span) keeps the offsets of its first part only; marks inside it may land a little off.
 - Text in HTML written in the file, and image alt texts, are read aloud but not marked in the preview.
+- Amended by ADR 0209: with live preview the page follows the unsaved text, so "while clean" reads "while the page is
+  current" (its text is the editor's); nothing is marked only while the page is behind.

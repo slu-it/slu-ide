@@ -11,7 +11,10 @@ import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionStage
 
-/** One item of a preview's Export menu: writes a file made from the saved text beside the previewed file. */
+/**
+ * One item of a preview's Export menu: writes a file made from the shown text (possibly unsaved) beside the previewed
+ * file.
+ */
 interface FileExport {
     /** The menu item, e.g. "HTML" or "PNG 200%". */
     val label: String
@@ -27,8 +30,8 @@ interface FileExport {
     fun targets(file: Path): List<Path> = listOf(target(file))
 
     /**
-     * The export to run for [file] with [text], its saved content, after asking the user for its settings, if any;
-     * completes with null if they cancelled. Called on the FX thread; may complete on any thread.
+     * The export to run for [file] with [text], the shown content of it, after asking the user for its settings, if
+     * any; completes with null if they cancelled. Called on the FX thread; may complete on any thread.
      */
     fun choose(
         file: Path,
@@ -37,7 +40,7 @@ interface FileExport {
     ): CompletionStage<FileExport?> = CompletableFuture.completedFuture(this)
 
     /**
-     * Writes the export of [text], the saved content of [file], to [target]; blocking, never on the FX thread. Returns
+     * Writes the export of [text], the shown content of [file], to [target]; blocking, never on the FX thread. Returns
      * lines for the user about what the export lacks (empty: nothing). An export of several [targets] gets the first
      * as [target] and writes the others by itself.
      */

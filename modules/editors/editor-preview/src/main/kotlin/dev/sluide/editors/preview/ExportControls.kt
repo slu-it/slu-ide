@@ -22,9 +22,9 @@ import kotlin.io.path.exists
 private val log = System.getLogger(ExportControls::class.java.name)
 
 /**
- * The Export menu of a preview's toolbar: each of [exports] is an item that writes its export of the saved text beside
- * the file. An existing target is only replaced after asking. The export is written off the FX thread (it may download
- * images or render offscreen); the button is disabled meanwhile. Problems (an error, or what the export lacks, such as
+ * The Export menu of a preview's toolbar: each of [exports] is an item that writes its export of the shown text (the
+ * page's, possibly unsaved) beside the file. An existing target is only replaced after asking. The export is written
+ * off the FX thread (it may download images or render offscreen); the button is disabled meanwhile. Problems (an error, or what the export lacks, such as
  * images not embedded) are reported in a dialog; a clean export is not.
  * Everything but the writing runs on the FX thread. An item may first ask for settings ([FileExport.choose]).
  *
@@ -35,7 +35,7 @@ private val log = System.getLogger(ExportControls::class.java.name)
 class ExportControls(
     private val exports: List<FileExport>,
     private val file: () -> Path,
-    private val savedText: () -> String,
+    private val shownText: () -> String,
     private val owner: () -> Window?,
     private val tasks: () -> BackgroundTasks?,
 ) {
@@ -55,13 +55,13 @@ class ExportControls(
     var report: (String) -> Unit = ::showReport
 
     /**
-     * Writes the export of the saved text that [fileExport] [chooses][FileExport.choose], after asking if the target
-     * exists. If the choice is not made at once (a dialog, a measurement or a drawing), the button is disabled meanwhile; a
-     * cancelled choice does nothing, a failed one is reported.
+     * Writes the export of the shown text that [fileExport] [chooses][FileExport.choose], after asking if the target
+     * exists. If the choice is not made at once (a dialog, a measurement or a drawing), the button is disabled
+     * meanwhile; a cancelled choice does nothing, a failed one is reported.
      */
     fun export(fileExport: FileExport) {
         val source = file()
-        val choice = fileExport.choose(source, owner(), savedText())
+        val choice = fileExport.choose(source, owner(), shownText())
         val future = choice.toCompletableFuture()
         if (future.isDone && !future.isCompletedExceptionally) {
             future.getNow(null)?.let { write(it, source) }
@@ -98,7 +98,7 @@ class ExportControls(
         val plan = planExport(targets, { fileExport.target(source) })
         val target = plan.target
         if (plan.existing.isNotEmpty() && !confirmOverwrite(plan.existing)) return
-        val text = savedText()
+        val text = shownText()
         val tasks = tasks()
         button.isDisable = true
         NamedThreads.virtual("sluide-export") {

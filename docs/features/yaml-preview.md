@@ -32,8 +32,8 @@ YAML files show their highlighted source with a formatted, foldable view beside 
   document's index, then keys and item indices); a new or moved node opens. An invalid, empty or cut-off save in
   between does not lose the folds; a node missing from a valid save is forgotten.
 - **Right-click a node:** Copy YAML Path ▸ for that node (on a row like `- name: app`: for the key on `name`, for the
-  item elsewhere on the row) ([json-yaml-paths.md](json-yaml-paths.md)); while the editor has unsaved changes the items
-  are disabled, as the preview shows the saved file.
+  item elsewhere on the row) ([json-yaml-paths.md](json-yaml-paths.md)); the items work while the preview shows the
+  editor's current text, otherwise one disabled note says it does not.
 - **Copy Formatted:** the button after the fold buttons (while the preview shows) puts the formatted text, as the view
   shows it, on the clipboard: block style, indented with 2 spaces, flow collections expanded, scalars as written,
   comments dropped, `---` between documents, a trailing newline (a block scalar that ended the file without one gets

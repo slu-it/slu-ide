@@ -78,10 +78,10 @@ an empty field does nothing.
 
 ## The preview
 Right-clicking a node in the formatted JSON or YAML preview opens the same Copy ... Path items for that node (no menu
-where there is no node). While the editor has unsaved changes the items are disabled with "(save first: the preview
-shows the saved file)". In a YAML row like `- name: app` a right-click on `name` copies the path of that member,
-one on the `-` or the blank part of the row the path of the item. Copying there puts the text on the clipboard
-without a note. See
+where there is no node). The items work while the preview shows the editor's current text (ADR 0209); otherwise
+there is one disabled note "(the preview does not show the current text)". In a YAML row like `- name: app` a
+right-click on `name` copies the path of that member, one on the `-` or the blank part of the row the path of the
+item. Copying there puts the text on the clipboard without a note. See
 [json-preview.md](json-preview.md) and [yaml-preview.md](yaml-preview.md).
 
 ## Invalid text

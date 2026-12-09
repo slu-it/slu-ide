@@ -75,7 +75,9 @@ ratios hold):
 - **The shown text:** `PreviewFileView.shownText` is the text the shown page was built from (for LOAD previews the one
   given to `load`), `pageIsCurrent()` whether it equals the editor's text. The double-click jump and the highlight
   mirror use page offsets only while the page is current (before: while the source had no unsaved changes; with the
-  switch off the same), Copy Formatted and the exports use the shown text (the saved text while none is shown).
+  switch off the same), Copy Formatted and the exports use the shown text (the saved text while none is shown), and
+  the preview menu gets `previewMenuItems(offset, current)` (the offset is the page's, `current` is
+  `pageIsCurrent()`; the key path menu offers its items while current).
 - **Lifecycle:** dispose stops following the switch and drops pending builds and their results; a stopped page drops
   them too, hides the problem notice and renders nothing until shown again; `wipe()` drops them, hides the notice (it
   quotes the parser's message) and scrubs jsoup's pools (`ParserCaches.kt`) on the FX thread and, after the builds
