@@ -59,7 +59,10 @@ internal data class AsciidocResult(
     val body: String,
     /** The diagram blocks, in page order; each stands in [body] as `<pre data-asciidoc-diagram>`. */
     val diagrams: List<DiagramBlock>,
-    /** The real paths of the files includes read, also nested ones. */
+    /**
+     * The files the includes named inside the root, read or missing, also nested ones: real paths, a missing file's
+     * under the root's real path.
+     */
     val included: Set<Path>,
     val problems: List<AsciidocProblem>,
     /** Every id of the document's catalog with its line; an id from an include sits on the `include::` line. */

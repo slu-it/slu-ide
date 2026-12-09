@@ -26,13 +26,13 @@ internal class Conversion(
             try {
                 val document = asciidoctor.load(text, options())
                 val html = document.convert()
-                AsciidocResult(html, emptyList(), emptySet(), problems(), emptyMap(), title(document))
+                AsciidocResult(html, emptyList(), included(), problems(), emptyMap(), title(document))
             } catch (e: Throwable) {
                 // Asciidoctor's parser recurses: a list nested a few hundred levels deep overflows the stack. The
                 // instance stays usable afterwards (ADR 0210).
                 val reason = e.message?.takeIf(String::isNotBlank) ?: e.javaClass.simpleName
                 context.problems += AsciidocProblem(null, SourceSeverity.ERROR, "$FAILED_MESSAGE: $reason")
-                AsciidocResult(FAILED_BODY, emptyList(), emptySet(), problems(), emptyMap(), null)
+                AsciidocResult(FAILED_BODY, emptyList(), included(), problems(), emptyMap(), null)
             }
         }
 
@@ -55,6 +55,8 @@ internal class Conversion(
             .build()
     }
 
+    private fun included(): Set<Path> = context.occurrences.mapTo(linkedSetOf()) { it.file } + context.missing
+
     private fun problems(): List<AsciidocProblem> = context.problems.toList()
 
     /** The header's title as plain text; Asciidoctor's doctitle falls back to the first section, this does not. */
@@ -66,6 +68,8 @@ internal class Conversion(
         private const val FAILED_BODY = """<div class="paragraph"><p>This document could not be rendered.</p></div>"""
 
         /** Adds the extensions and the log handler every conversion relies on; once per Asciidoctor instance. */
-        fun register(asciidoctor: Asciidoctor) {}
+        fun register(asciidoctor: Asciidoctor) {
+            asciidoctor.javaExtensionRegistry().includeProcessor(RootIncludes())
+        }
     }
 }
