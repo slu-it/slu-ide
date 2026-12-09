@@ -653,6 +653,7 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
         val view = open(PanelPdfs.sideLongOutline)
         awaitRendered(view, 0)
         fx { view.scrollTo(PageTarget(PanelPdfs.SIDE_LONG_PAGES - 1)) }
+        assertEquals(PanelPdfs.SIDE_LONG_TITLE, selectedTitle(view), "the outline did not follow the last page")
         paint()
         val long = cell(view, PanelPdfs.SIDE_LONG_TITLE)
         assertEquals(PanelPdfs.SIDE_LONG_TITLE.replace("\n", " "), fx { long.text })
