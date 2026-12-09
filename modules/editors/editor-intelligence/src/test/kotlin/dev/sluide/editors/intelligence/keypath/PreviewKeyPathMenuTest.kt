@@ -119,12 +119,19 @@ class PreviewKeyPathMenuTest {
     }
 
     @Test
-    fun `an unsaved editor gets the save-first note, though the index is fresh`() {
+    fun `a page that is not current gets the note, though the index is fresh and the editor clean`() {
+        register()
+
+        assertEquals(listOf("Copy JSON Path: [$NOT_CURRENT]"), submenu(3, current = false))
+        assertTrue((menu.items(3, false).single() as Menu).items.single().isDisable)
+    }
+
+    @Test
+    fun `a dirty editor whose page is current gets the copies`() {
         register()
         editor.unsaved.set(true)
 
-        assertEquals(listOf("Copy JSON Path: [(save first: the preview shows the saved file)]"), submenu(3))
-        assertTrue((menu.items(3, true).single() as Menu).items.single().isDisable)
+        assertEquals(listOf("Copy JSON Path: [jq   .at3]"), submenu(3, current = true))
     }
 
     @Test
@@ -138,12 +145,16 @@ class PreviewKeyPathMenuTest {
 
     @Test
     fun `choosing a copy puts its text on the clipboard, a disabled one has none to choose`() {
-        val items = assertNotNull(previewSubmenu("JSON", false, true, place, copied::add)).items
+        val items = assertNotNull(previewSubmenu("JSON", true, true, place, copied::add)).items
 
         assertFalse(items[0].isDisable)
         assertTrue(items[1].isDisable)
         items[0].fire()
         items[1].fire()
         assertEquals(listOf(".a"), copied)
+    }
+
+    private companion object {
+        const val NOT_CURRENT = "(the preview does not show the current text)"
     }
 }
