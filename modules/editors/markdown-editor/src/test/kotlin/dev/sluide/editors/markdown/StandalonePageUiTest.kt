@@ -30,11 +30,7 @@ class StandalonePageUiTest {
 
     private fun load(): WebEngine {
         val html =
-            MarkdownRenderer.page(
-                MarkdownRenderer.body("# Hi", dir, TestHighlighters.lookup),
-                false,
-                standalone = true,
-            )
+            MarkdownRenderer.standalonePage(MarkdownRenderer.body("# Hi", dir, TestHighlighters.lookup))
         val engine = WaitForAsyncUtils.asyncFx<WebEngine> { WebEngine() }.get(10, TimeUnit.SECONDS)
         WaitForAsyncUtils.asyncFx { engine.loadContent(html) }.get(10, TimeUnit.SECONDS)
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {

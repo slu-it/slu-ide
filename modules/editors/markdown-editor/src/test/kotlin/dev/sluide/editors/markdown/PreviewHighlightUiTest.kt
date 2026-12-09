@@ -8,6 +8,7 @@ import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.textediting.CommentSyntax
 import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane
@@ -22,6 +23,7 @@ import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.net.URI
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
 import kotlin.math.abs
@@ -166,5 +168,44 @@ class PreviewHighlightUiTest {
             editors.single().overlay("read-aloud", listOf(StyledRange(end - 3, end + 4, "speech-word")))
         }
         assertEquals(null, view.marked("speech-word"))
+    }
+
+    @Test
+    fun `with live updates the highlight is marked again once the page shows the edited text`(robot: FxRobot) {
+        val markdown = "# Hi\n\nSome *spoken* words.\n"
+        val file = dir.resolve("README.md").apply { writeText(markdown) }
+        val view =
+            fx {
+                PreviewFileView(
+                    file,
+                    checkNotNull(TestHighlighters.registry.forLanguage("markdown")),
+                    MarkdownPreview(TestFences.registry, TestHighlighters.lookup),
+                    CommentSyntax.XML,
+                    liveFloor = Duration.ofMillis(50),
+                )
+            }
+        val editors = mutableListOf<ExtensibleCodeEditor>()
+        robot.interact {
+            container.children.setAll(view.node)
+            view.host = extending(editors)
+            view.liveEnabled.set(true)
+        }
+        awaitLoaded(view)
+        view.script("window.marker = 1")
+        robot.interact {
+            editors.single().overlay("read-aloud", listOf(StyledRange(12, 18, "speech-word")), followEdits = true)
+        }
+        assertEquals("spoken", view.marked("speech-word"))
+
+        robot.interact {
+            editors.single().applyEdits(
+                listOf(OffsetEdit(0, 0, "Intro.\n\n")),
+            )
+        }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.pageIsCurrent() } }
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(1, view.script("window.marker"), "updated in place")
+        assertEquals("spoken", view.marked("speech-word"))
     }
 }

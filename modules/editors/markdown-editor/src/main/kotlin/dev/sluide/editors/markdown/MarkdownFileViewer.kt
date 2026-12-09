@@ -3,7 +3,10 @@ package dev.sluide.editors.markdown
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.SyntaxHighlighters
+import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.LiveCost
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.editors.preview.loadPage
@@ -37,8 +40,10 @@ class MarkdownFileViewer(
 /**
  * Markdown rendered by [MarkdownRenderer], scrolling with the source; one per view ([attach]), with its own sessions of
  * the [fences], which draw in the background: a fence says "Drawing the diagram…" until its drawing is there, then the
- * view renders again (as for a save: the page keeps its place). Calls are on the FX thread, which [runLater] goes back
- * to.
+ * view renders again (in place, ADR 0209). Its pages are [built][build] on the view's build thread, the only thread
+ * that touches the sessions' page state (the fences of the page being built, the drawings kept while editing): the
+ * view never calls [load] for a preview that updates in place. [attach], [detach] and the rerender run on the FX
+ * thread, which [runLater] goes back to.
  */
 internal class MarkdownPreview(
     private val fences: FenceRenderers,
@@ -58,6 +63,7 @@ internal class MarkdownPreview(
 
     override fun detach() = sessions.close()
 
+    /** Tests only, like [page]: the view builds the page on the build thread ([build]) and never calls this. */
     override fun load(
         engine: WebEngine,
         file: Path,
@@ -66,12 +72,25 @@ internal class MarkdownPreview(
         root: Path,
     ) = engine.loadPage(page(text, file.parent, dark))
 
-    /** The page of [text], a file in [folder]. */
+    /** The page of [text], a file in [folder], built on the calling thread with the sessions: tests only. */
     fun page(
         text: String,
         folder: Path,
         dark: Boolean,
     ): String = MarkdownRenderer.render(text, folder, highlighters, dark, sessions)
+
+    override val liveUpdate get() = LiveUpdate.MORPH
+
+    /** A morph of Markdown grows faster with the text than one of JSON (ADR 0209). */
+    override val liveCost get() = LiveCost(25.0, 0.6)
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage = MarkdownRenderer.built(text, file.parent, highlighters, dark, sessions)
 
     override val syncsScroll get() = true
 

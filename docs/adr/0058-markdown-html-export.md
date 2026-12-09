@@ -13,7 +13,8 @@ its script, KaTeX (with its fonts as `data:` URIs) and Mermaid, and embeds local
 
 ## Decision
 - **The export reuses the preview's renderer.** `MarkdownHtmlExport` takes the sanitised body from `MarkdownRenderer`
-  and builds the page with `MarkdownRenderer.page` in a `standalone` mode, so the export looks like the preview.
+  and builds the page with `MarkdownRenderer.page` in a `standalone` mode (since ADR 0209
+  `MarkdownRenderer.standalonePage`), so the export looks like the preview.
   Rejected:
   - pandoc `--embed-resources`: an external program the user would have to install, and output that differs from the
     preview;

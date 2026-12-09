@@ -78,6 +78,32 @@ class MarkdownMermaidUiTest {
     }
 
     @Test
+    fun `with live updates a diagram stays drawn while the text around it changes and is drawn again when it changes`(
+        robot: FxRobot,
+    ) {
+        val view = show(robot, "# Flow\n\n```mermaid\ngraph LR\n  Start --> Stop\n```\n")
+        val drawn = "document.querySelectorAll('pre.mermaid svg').length"
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { (view.script(drawn) as Number).toInt() == 1 }
+        view.script("window.drawing = document.querySelector('pre.mermaid svg')")
+        robot.interact { view.liveEnabled.set(true) }
+
+        robot.interact { view.source.replaceText("# Flow chart\n\n\n```mermaid\ngraph LR\n  Start --> Stop\n```\n") }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.pageIsCurrent() } }
+
+        assertEquals(true, view.script("window.drawing === document.querySelector('pre.mermaid svg')"))
+        assertEquals("3", view.script("document.querySelector('pre.mermaid').getAttribute('data-line')"))
+
+        robot.interact { view.source.replaceText("# Flow chart\n\n\n```mermaid\ngraph LR\n  Start --> End\n```\n") }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            view
+                .script("var svg = document.querySelector('pre.mermaid svg'); svg ? svg.textContent : ''")
+                .toString()
+                .contains("End")
+        }
+        assertEquals(false, view.script("window.drawing === document.querySelector('pre.mermaid svg')"))
+    }
+
+    @Test
     fun `an export reports images that cannot be embedded and diagrams that cannot be drawn, each problem once`(
         robot: FxRobot,
     ) {

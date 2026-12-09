@@ -169,18 +169,18 @@ class PlantUmlFencesUiTest {
         view.script("window.loadedBefore = true")
 
         held.complete(FakeDrawing(listOf(FakeDrawing.Drawn(SVG, SVG))))
-        view.awaitTrue("window.loadedBefore !== true")
         view.awaitDiagrams(1)
 
+        assertEquals(true, view.script("window.loadedBefore === true"), "updated in place (ADR 0209)")
         assertEquals(scrolled, view.number("window.scrollY"), 1.0)
 
         // The block after the fence's, on line 120.
         val below = "document.querySelector('[data-line=\"120\"]').nextElementSibling.getBoundingClientRect().top"
         val top = view.number(below)
-        view.script("window.loadedBefore = true")
-        dir.resolve("notes.md").writeText(file.replace("hello", "bye"))
+        val edited = file.replace("hello", "bye")
+        dir.resolve("notes.md").writeText(edited)
         robot.interact { view.reload() }
-        view.awaitTrue("window.loadedBefore !== true")
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.shownText == edited } }
 
         assertEquals(2, renders.get(), "the edited text is drawn")
         assertEquals(scrolled, view.number("window.scrollY"), 1.0)

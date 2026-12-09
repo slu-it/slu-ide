@@ -2,6 +2,7 @@ package dev.sluide.editors.markdown
 
 import dev.sluide.editors.core.FileContent
 import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.buildThreadParserCacheContents
 import dev.sluide.editors.preview.parserCacheContents
 import dev.sluide.editors.preview.sourceArea
 import javafx.concurrent.Worker
@@ -115,8 +116,8 @@ class PreviewContentViewUiTest {
         val (_, view) = showContent(robot, content)
         val toc = checkNotNull(view.toc)
         assertEquals("Secret", view.script("document.querySelector('h1').textContent"))
-        // The pools of the FX thread, where the view rendered.
-        assertTrue(fx { parserCacheContents() }.any { "SECRET-BODY" in it }, "the parser's pools hold the text")
+        // The pools of the build thread, where the view built its page (ADR 0209).
+        assertTrue(buildThreadParserCacheContents().any { "SECRET-BODY" in it }, "the parser's pools hold the text")
         robot.interact { toc.open() }
         assertEquals(1, fx { toc.list.items.size })
 
@@ -126,7 +127,9 @@ class PreviewContentViewUiTest {
         assertEquals("", fx { view.source.savedText })
         assertEquals(0, fx { toc.list.items.size })
         assertFalse(fx { toc.isOpen })
-        assertTrue(fx { parserCacheContents() }.none { "SECRET-BODY" in it || "4711" in it }, "the pools are scrubbed")
+        for (pools in listOf(fx { parserCacheContents() }, buildThreadParserCacheContents())) {
+            assertTrue(pools.none { "SECRET-BODY" in it || "4711" in it }, "the pools are scrubbed")
+        }
         awaitNoHeading(view)
 
         // A wiped view neither reads the content again nor saves.

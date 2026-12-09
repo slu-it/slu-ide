@@ -12,6 +12,9 @@
   }
   if (document.readyState !== 'loading') observe();
   else document.addEventListener('DOMContentLoaded', observe);
+  // An in-place update (ADR 0209) may change only the offsets of spans it keeps, which the observer does not watch, and
+  // the view marks right after it, before the observer is told: built again at once.
+  if (sluide.onUpdate) sluide.onUpdate(function () { spans = null; });
 
   function index() {
     if (spans) return spans;

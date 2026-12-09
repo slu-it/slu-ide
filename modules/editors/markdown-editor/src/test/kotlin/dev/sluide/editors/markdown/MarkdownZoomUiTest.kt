@@ -217,7 +217,8 @@ class MarkdownZoomUiTest {
             }
         assertSame(view.source.softWrapButton, form[0], "Soft Wrap first")
         assertSame(view.toc!!.button, form[1], "the table of contents after Soft Wrap")
-        assertSame(checkNotNull(view.export).button, form[2], "Export after them")
+        assertTrue("preview-live-toggle" in form[2].styleClass, "then Live Preview (ADR 0209)")
+        assertSame(checkNotNull(view.export).button, form[3], "Export after them")
     }
 
     @Test

@@ -2,6 +2,7 @@ package dev.sluide.editors.markdown
 
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.fenceLanguage
+import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.editors.preview.FenceSessions
 import dev.sluide.editors.preview.PageAsset
@@ -91,11 +92,26 @@ internal object MarkdownRenderer {
         highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean = false,
         fences: FenceSessions? = null,
-    ): String {
+    ): String = built(markdown, folder, highlighters, dark, fences).html
+
+    /**
+     * The page [render] gives as a [BuiltPage]: its frame names the assets, so the first formula or drawn fence of a
+     * page changes it.
+     */
+    fun built(
+        markdown: String,
+        folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
+        dark: Boolean = false,
+        fences: FenceSessions? = null,
+    ): BuiltPage {
         val body = body(markdown, folder, highlighters, frontMatter = true, sourceOffsets = true, fences)
         fences?.insert(body)
-        return page(body, dark, textMarks = true, assets = fences?.assets().orEmpty())
+        return PreviewPage.built(body, dark, math(body) + fences?.assets().orEmpty(), textMarks = true)
     }
+
+    /** KaTeX and its script if [body] has math. */
+    private fun math(body: Element) = if (body.selectFirst(".math") != null) MathAssets.all else emptyList()
 
     /**
      * The syntax tree of [markdown], with source spans on its blocks, and on its inlines with [inlines]; see
@@ -197,38 +213,24 @@ internal object MarkdownRenderer {
     }
 
     /**
-     * The preview page around [body] (sanitised content) in the frame of [PreviewPage], with [assets] (what the fences
-     * of the page need) and KaTeX if it has math. A [standalone] page is for a browser, with its math typeset and its
-     * diagrams drawn already ([MarkdownHtmlExport]): its only script follows the reader's colour scheme and adds a
-     * button to switch it ([dark] is ignored), it takes only the stylesheets of [assets], and KaTeX's stylesheet only if
-     * it has typeset math (`.math-rendered`). It has a [title] and [extraStyles] after all other styles. A page that is
-     * not [standalone] gets the script of `TextMarks` with [textMarks].
+     * The page around [body] (sanitised content) for a browser, with its math typeset and its diagrams drawn already
+     * ([MarkdownHtmlExport]): its only script follows the reader's colour scheme and adds a button to switch it, it
+     * takes only the stylesheets of [assets] (what the fences of the page need), and KaTeX's stylesheet only if it has
+     * typeset math (`.math-rendered`). It has a [title] and [extraStyles] after all other styles. The preview's page is
+     * [built].
      */
-    fun page(
+    fun standalonePage(
         body: Element,
-        dark: Boolean,
-        standalone: Boolean = false,
         title: String? = null,
         extraStyles: List<String> = emptyList(),
-        textMarks: Boolean = false,
         assets: List<PageAsset> = emptyList(),
     ): String {
-        if (standalone) {
-            val math =
-                listOfNotNull(
-                    MathAssets.STYLE.takeIf { body.selectFirst(".math") != null },
-                    MathAssets.KATEX_STYLE.takeIf { body.selectFirst(".math-rendered") != null },
-                )
-            return PreviewPage.standalone(
-                body,
-                assets + math,
-                title,
-                listOf(EXPORT_STYLESHEET) + extraStyles,
-                THEME_SCRIPT,
+        val math =
+            listOfNotNull(
+                MathAssets.STYLE.takeIf { body.selectFirst(".math") != null },
+                MathAssets.KATEX_STYLE.takeIf { body.selectFirst(".math-rendered") != null },
             )
-        }
-        val math = if (body.selectFirst(".math") != null) MathAssets.all else emptyList()
-        return PreviewPage.render(body, dark, math + assets, textMarks, title, extraStyles)
+        return PreviewPage.standalone(body, assets + math, title, listOf(EXPORT_STYLESHEET) + extraStyles, THEME_SCRIPT)
     }
 
     private val NOT_LINE_BREAK = Regex("[^\n]")

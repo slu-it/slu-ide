@@ -2,6 +2,7 @@ package dev.sluide.editors.preview
 
 import org.jsoup.internal.SoftPool
 import org.jsoup.internal.StringUtil
+import java.util.concurrent.TimeUnit
 
 private const val LENT = 16
 
@@ -37,3 +38,7 @@ fun parserCacheContents(): List<String> {
     lentStrings.forEach { strings.release(it) }
     return texts
 }
+
+/** [parserCacheContents] of the thread that builds the previews' pages, once the builds requested so far are done. */
+fun buildThreadParserCacheContents(): List<String> =
+    previewBuildThread.submit<List<String>> { parserCacheContents() }.get(10, TimeUnit.SECONDS)

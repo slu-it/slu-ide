@@ -17,13 +17,12 @@ class StandalonePageTest {
         standalone: Boolean,
         title: String? = null,
         styles: List<String> = emptyList(),
-    ) = MarkdownRenderer.page(
-        MarkdownRenderer.body(markdown, dir, TestHighlighters.lookup),
-        false,
-        standalone,
-        title,
-        styles,
-    )
+    ) = if (standalone) {
+        MarkdownRenderer.standalonePage(MarkdownRenderer.body(markdown, dir, TestHighlighters.lookup), title, styles)
+    } else {
+        // The preview's page.
+        MarkdownRenderer.render(markdown, dir, TestHighlighters.lookup)
+    }
 
     @Test
     fun `the title is escaped`() {

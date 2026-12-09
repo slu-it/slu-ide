@@ -84,10 +84,8 @@ internal class MarkdownHtmlExport(
         val untypeset = typesetMath(body)
         val css = stylesheet(file).takeIf { it.isRegularFile() }?.readText()?.replace(STYLE_END, "<\\\\/$1")
         val html =
-            MarkdownRenderer.page(
+            MarkdownRenderer.standalonePage(
                 body,
-                dark = false,
-                standalone = true,
                 title = file.fileName.toString(),
                 extraStyles = listOfNotNull(css),
                 assets = assets,

@@ -32,7 +32,7 @@ class CommonMarkRendering internal constructor(
 
 /**
  * One view's Markdown: [MarkdownRenderer.body] with the view's [fences]; a page loads KaTeX ([MathAssets]) if it has
- * math (`.math`, as [MarkdownRenderer.page] decides it), and the assets of the fences it has.
+ * math (`.math`, as [MarkdownRenderer.built] decides it), and the assets of the fences it has.
  */
 internal class CommonMarkSession(
     private val highlighters: (String) -> SyntaxHighlighter?,
