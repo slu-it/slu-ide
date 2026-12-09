@@ -277,6 +277,10 @@ class AsciidocIncludesTest {
         root.resolve("section.adoc").writeText("== Shifted\n")
         val text =
             """
+            = Doc
+
+            == Top
+
             include::tagged.adoc[tag=a]
 
             include::tagged.adoc[lines=5]
@@ -292,7 +296,7 @@ class AsciidocIncludesTest {
         assertEquals(listOf("two", "three", "two"), paragraphs)
         assertEquals(1, page(result).select("h3:containsOwn(Shifted)").size, result.body)
         assertEquals(
-            listOf(AsciidocProblem(6, SourceSeverity.WARNING, "Tag 'nope' not found in include: tagged.adoc")),
+            listOf(AsciidocProblem(10, SourceSeverity.WARNING, "Tag 'nope' not found in include: tagged.adoc")),
             result.problems,
         )
     }

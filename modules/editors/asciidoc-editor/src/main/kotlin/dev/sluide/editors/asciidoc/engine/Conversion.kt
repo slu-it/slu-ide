@@ -6,6 +6,7 @@ import org.asciidoctor.Attributes
 import org.asciidoctor.Options
 import org.asciidoctor.SafeMode
 import org.asciidoctor.ast.Document
+import org.asciidoctor.ast.StructuralNode
 import org.jsoup.Jsoup
 import java.nio.file.Path
 
@@ -32,7 +33,7 @@ internal class Conversion(
                     context.diagrams.toList(),
                     included(),
                     problems(),
-                    emptyMap(),
+                    anchors(document),
                     title,
                 )
             } catch (e: Throwable) {
@@ -65,7 +66,27 @@ internal class Conversion(
 
     private fun included(): Set<Path> = context.occurrences.mapTo(linkedSetOf()) { it.file } + context.missing
 
-    private fun problems(): List<AsciidocProblem> = context.problems.toList()
+    private fun problems(): List<AsciidocProblem> = context.problems.distinctBy { it.line to it.message }
+
+    private fun anchors(document: Document): Map<String, Int> {
+        val anchors = linkedMapOf<String, Int>()
+        for ((id, node) in document.catalog.refs) {
+            val cursor = (node as? StructuralNode)?.sourceLocation
+            (cursor?.let(context::mainLine) ?: inlineAnchorLine(id))?.let { anchors[id] = it }
+        }
+        return anchors
+    }
+
+    /**
+     * An inline anchor (`[[id]]`, `[[id ]]`, `[[id,text]]`, `anchor:id[]`, `[#id]#text#`) has no source line: it is
+     * found by its text as Asciidoctor's parser finds it, in the main file or else in an included text (then on the
+     * `include::` line). An id found nowhere is left out.
+     */
+    private fun inlineAnchorLine(id: String): Int? {
+        val name = Regex.escape(id)
+        val anchor = Regex("""\[\[$name(?:,| ?]])|anchor:$name\[|\[#$name[\].%,]""")
+        return context.lineOf(anchor)
+    }
 
     /** The header's title as plain text; Asciidoctor's doctitle falls back to the first section, this does not. */
     private fun title(document: Document): String? =
@@ -82,6 +103,7 @@ internal class Conversion(
                 .includeProcessor(RootIncludes())
                 .treeprocessor(LineMarker())
                 .treeprocessor(DiagramMarker())
+            asciidoctor.registerLogHandler(ConversionLog)
         }
     }
 }

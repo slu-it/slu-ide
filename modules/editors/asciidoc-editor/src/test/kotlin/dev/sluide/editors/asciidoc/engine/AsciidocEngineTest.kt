@@ -8,6 +8,9 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import kotlin.io.path.writeText
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -98,6 +101,36 @@ class AsciidocEngineTest {
             failed.problems,
         )
         assertTrue("next" in convert("next").body)
+    }
+
+    @Test
+    fun `three threads converting at once get the results of one thread, each its own problems`() {
+        root.resolve("part.adoc").writeText("[[dup]]\nIncluded.\n\n[plantuml]\n----\nA -> B\n----\n")
+        val texts =
+            listOf(
+                "= One\n\nUses {missing-one}.\n\n[[anchor-one]]\nText.\n",
+                "= Two\n\n== Section\n\n==== Skipped\n\nSee <<nowhere>>.\n",
+                "= Three\n\n[[dup]]\nMain.\n\ninclude::part.adoc[]\n",
+            )
+        val expected = texts.map(::convert)
+        assertTrue(expected.all { it.problems.isNotEmpty() }, "$expected")
+        val start = CountDownLatch(1)
+        val results = texts.map { Collections.synchronizedList(mutableListOf<AsciidocResult>()) }
+        val threads =
+            texts.indices.map { index ->
+                Thread({
+                    start.await()
+                    repeat(50) { results[index] += convert(texts[index]) }
+                }, "converter-$index")
+            }
+        threads.forEach(Thread::start)
+        start.countDown()
+        threads.forEach { it.join(60_000) }
+
+        for (index in texts.indices) {
+            assertEquals(50, results[index].size)
+            assertTrue(results[index].all { it == expected[index] }, "thread $index: ${results[index].distinct()}")
+        }
     }
 
     companion object {

@@ -1,6 +1,10 @@
 package dev.sluide.editors.asciidoc.engine
 
+import dev.sluide.editors.intelligence.SourceSeverity
 import org.asciidoctor.ast.Cursor
+import org.asciidoctor.log.LogHandler
+import org.asciidoctor.log.LogRecord
+import org.asciidoctor.log.Severity
 import java.io.IOException
 import java.nio.file.Path
 
@@ -55,7 +59,53 @@ internal class ConversionContext(
     /** The main file's 0-based [line] without its line break. */
     fun lineText(line: Int): String = lines[line]
 
+    private val lineStarts: IntArray by lazy {
+        val starts = mutableListOf(0)
+        text.forEachIndexed { index, char -> if (char == '\n') starts += index + 1 }
+        starts.toIntArray()
+    }
+
+    /**
+     * The 0-based line of the first match of [pattern] in the main text, else the `include::` line of the first
+     * included text that matches; null without a match.
+     */
+    fun lineOf(pattern: Regex): Int? =
+        pattern.find(text)?.let { match ->
+            val index = lineStarts.binarySearch(match.range.first)
+            if (index >= 0) index else -index - 2
+        } ?: occurrences.firstOrNull { pattern.containsMatchIn(it.text) }?.mainLine
+
+    /** Records an Asciidoctor log record as a problem, if it is one: warnings and up, and unresolved references. */
+    fun record(record: LogRecord) {
+        val message = record.message
+        val severity =
+            when (record.severity) {
+                Severity.ERROR, Severity.FATAL -> SourceSeverity.ERROR
+
+                Severity.WARN -> SourceSeverity.WARNING
+
+                // Asciidoctor reports an unresolved cross reference at INFO; for the writer it is a broken link.
+                Severity.INFO -> SourceSeverity.WARNING.takeIf { message.startsWith(INVALID_REFERENCE) } ?: return
+
+                else -> return
+            }
+        problems += AsciidocProblem(record.cursor?.let(::mainLine) ?: searchLine(message), severity, message)
+    }
+
+    /**
+     * Asciidoctor logs a missing attribute and an invalid cross reference without a line: their text has it, in the
+     * main file or an included one.
+     */
+    private fun searchLine(message: String): Int? {
+        MISSING_ATTRIBUTE.find(message)?.let { return lineOf(Regex(Regex.escape("{${it.groupValues[1]}}"))) }
+        if (!message.startsWith(INVALID_REFERENCE)) return null
+        val target = Regex.escape(message.removePrefix(INVALID_REFERENCE))
+        return lineOf(Regex("""xref:$target\[|<<$target(?:>>|,)"""))
+    }
+
     companion object {
+        private const val INVALID_REFERENCE = "possible invalid reference: "
+        private val MISSING_ATTRIBUTE = Regex("""missing attribute: (\S+)$""")
         private val local = ThreadLocal<ConversionContext?>()
 
         /** The conversion running on this thread, null outside one. */
@@ -80,5 +130,12 @@ internal class ConversionContext(
             } catch (_: IOException) {
                 null
             }
+    }
+}
+
+/** The log handler of the engine's one Asciidoctor: hands each record to the conversion of the logging thread. */
+internal object ConversionLog : LogHandler {
+    override fun log(logRecord: LogRecord) {
+        ConversionContext.current()?.record(logRecord)
     }
 }
