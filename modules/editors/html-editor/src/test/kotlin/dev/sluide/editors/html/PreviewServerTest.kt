@@ -205,4 +205,134 @@ class PreviewServerTest {
         val failure = runCatching { PreviewServer.url(project, dir.resolve("outside.txt")) }.exceptionOrNull()
         assertTrue(failure is IllegalArgumentException)
     }
+
+    private fun overridden(
+        file: String,
+        text: String,
+        owner: Any = this,
+    ) = PreviewServer.override(project.resolve(file), owner, text)
+
+    @Test
+    fun `answers a page with its override, with the headers of the file`() {
+        val page = url("site/index.html")
+        overridden("site/index.html", "<h1>Edited \u00e4</h1>")
+
+        val response = get(page)
+        assertEquals("<h1>Edited \u00e4</h1>", response.body())
+        assertEquals("text/html; charset=utf-8", response.headers().firstValue("Content-Type").orElse(null))
+        assertEquals("no-store", response.headers().firstValue("Cache-Control").orElse(null))
+        val head = get(page, "HEAD")
+        assertEquals(200, head.statusCode())
+        assertEquals("", head.body())
+        assertEquals("text/html; charset=utf-8", head.headers().firstValue("Content-Type").orElse(null))
+        // The folder's index page too.
+        assertEquals("<h1>Edited \u00e4</h1>", get(url("site").resolve("site/")).body())
+    }
+
+    @Test
+    fun `an override answers for its own page only`() {
+        val other = url("site/css/style.css")
+        overridden("site/index.html", "<h1>Edited</h1>")
+        assertEquals("h1 {}", get(other).body())
+    }
+
+    @Test
+    fun `an override never makes a refused file served`() {
+        Files.createSymbolicLink(project.resolve("out.txt"), dir.resolve("outside.txt"))
+        overridden("../outside.txt", "override")
+        overridden(".env", "override")
+        overridden("missing.html", "override")
+        overridden("out.txt", "override")
+        val token = url("x").path.split("/")[1]
+        val refused =
+            listOf(
+                raw("$prefix../outside.txt"),
+                request(".env"),
+                request("missing.html"),
+                request("out.txt"),
+                raw("/$token/%2e%2e/outside.txt"),
+            )
+        for (uri in refused) assertEquals(404, get(uri).statusCode(), uri.toString())
+    }
+
+    @Test
+    fun `an override of a hidden page is served once the page has its URL`() {
+        project.resolve(".page.html").writeText("disk")
+        overridden(".page.html", "edited")
+        assertEquals(404, get(request(".page.html")).statusCode())
+        assertEquals("edited", get(url(".page.html")).body())
+    }
+
+    @Test
+    fun `dropping an override restores the file, unless another owner replaced it`() {
+        val page = url("site/index.html")
+        val first = Any()
+        val second = Any()
+        overridden("site/index.html", "first", first)
+        overridden("site/index.html", "second", second)
+        PreviewServer.dropOverrides(first)
+        assertEquals("second", get(page).body())
+        PreviewServer.dropOverrides(second)
+        assertEquals("<h1>Index</h1>", get(page).body())
+    }
+
+    @Test
+    fun `overrides set and read from several threads stay consistent`() {
+        val page = url("site/index.html")
+        val deadline = System.nanoTime() + 20_000_000_000L
+        val texts = (0 until 4).map { "<p>$it</p>" }
+        val failures = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val threads =
+            (0 until 4).map { n ->
+                Thread.ofPlatform().start {
+                    val owner = Any()
+                    repeat(40) {
+                        if (System.nanoTime() > deadline) return@start
+                        overridden("site/index.html", texts[n], owner)
+                        val body = get(page).body()
+                        if (body != "<h1>Index</h1>" && body !in texts) failures.add(body)
+                        if (it % 5 == 0) PreviewServer.dropOverrides(owner)
+                    }
+                }
+            }
+        threads.forEach { it.join(30_000) }
+        assertTrue(threads.none { it.isAlive })
+        assertEquals(emptyList(), failures.toList())
+    }
+
+    @Test
+    fun `dropping the overrides of a file deleted since leaves nothing for a file of that name later`() {
+        val owner = Any()
+        overridden("site/index.html", "edited", owner)
+        val page = url("site/index.html")
+        Files.delete(project.resolve("site/index.html"))
+        PreviewServer.dropOverrides(owner)
+        project.resolve("site/index.html").writeText("<h1>New</h1>")
+        assertEquals("<h1>New</h1>", get(page).body())
+    }
+
+    @Test
+    fun `an empty override answers an empty page, not the file`() {
+        val page = url("site/index.html")
+        overridden("site/index.html", "")
+        val response = get(page)
+        assertEquals(200, response.statusCode())
+        assertEquals("", response.body())
+    }
+
+    @Test
+    fun `showing another page by the same owner ends its override of the first, as after a move`() {
+        project.resolve("site/b.html").writeText("<h1>B</h1>")
+        val owner = Any()
+        val first = url("site/index.html")
+        val second = url("site/b.html")
+        val css = url("site/css/style.css")
+        overridden("site/css/style.css", "other tab", Any())
+        PreviewServer.show(project.resolve("site/index.html"), owner, "first")
+        PreviewServer.show(project.resolve("site/b.html"), owner, "second")
+        assertEquals("other tab", get(css).body(), "another owner's page stays")
+
+        assertEquals("<h1>Index</h1>", get(first).body())
+        assertEquals("second", get(second).body())
+    }
 }

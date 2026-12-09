@@ -36,11 +36,20 @@ private val log = System.getLogger(PreviewServer::class.java.name)
  * - hidden files and everything in hidden folders (`.git`, `.env`), except the pages it gave a [url] for;
  * - requests other than GET and HEAD, and requests for another host name (DNS rebinding).
  *
- * A folder's URL ending in `/` serves its `index.html`. Responses are never cached, so a page reloads with its edited
- * styles. Servers run until the application exits.
+ * A page may be answered from memory with the editor's unsaved text instead of its file ([override]), after all these
+ * checks. A folder's URL ending in `/` serves its `index.html`. Responses are never cached, so a page reloads with its
+ * edited styles. Servers run until the application exits.
  */
 internal object PreviewServer {
     private val sites = ConcurrentHashMap<Path, Site>()
+
+    /** The text a page is to be answered with instead of its file, by real path ([override]). */
+    private class Override(
+        val owner: Any,
+        val bytes: ByteArray,
+    )
+
+    private val overrides = ConcurrentHashMap<Path, Override>()
 
     /**
      * The folder whose files the page for [file] may use: [projectFolder] if it serves [file] (not in a hidden folder,
@@ -81,6 +90,37 @@ internal object PreviewServer {
         } catch (_: URISyntaxException) {
             null
         }
+
+    /**
+     * Makes the server answer for [file] with [text] instead of the file's content, until [dropOverrides] of the same
+     * [owner]; a later override of the same file by another owner replaces it. It is keyed by the file's real path
+     * and only changes what a request for that file answers once the usual checks passed: a file the server refuses
+     * (outside its root, hidden, a link out, missing, e.g. a page not saved yet) stays refused.
+     */
+    fun override(
+        file: Path,
+        owner: Any,
+        text: String,
+    ) {
+        val real = realPath(file.toAbsolutePath().normalize()) ?: return
+        overrides[real] = Override(owner, text.toByteArray(Charsets.UTF_8))
+    }
+
+    /** Makes [file] show [text] like [override], and ends [owner]'s overrides of other files: it shows one page. */
+    fun show(
+        file: Path,
+        owner: Any,
+        text: String,
+    ) {
+        val real = realPath(file.toAbsolutePath().normalize())
+        override(file, owner, text)
+        overrides.entries.removeIf { it.value.owner === owner && it.key != real }
+    }
+
+    /** Ends every override of [owner], also those of files gone since; one a later owner put in its place stays. */
+    fun dropOverrides(owner: Any) {
+        overrides.values.removeIf { it.owner === owner }
+    }
 
     private fun realPath(path: Path): Path? =
         try {
@@ -191,6 +231,21 @@ internal object PreviewServer {
         ) {
             if (real == null || !Files.isRegularFile(real, LinkOption.NOFOLLOW_LINKS)) {
                 return exchange.sendResponseHeaders(404, -1)
+            }
+            val override = overrides[real]
+            if (override != null) {
+                exchange.responseHeaders["Content-Type"] = contentType(real)
+                val length =
+                    if (exchange.requestMethod == "HEAD" ||
+                        override.bytes.isEmpty()
+                    ) {
+                        -1
+                    } else {
+                        override.bytes.size.toLong()
+                    }
+                exchange.sendResponseHeaders(200, length)
+                if (length > 0) exchange.responseBody.write(override.bytes)
+                return
             }
             // The real path, without following links: what was checked is what is read.
             Files.newInputStream(real, LinkOption.NOFOLLOW_LINKS).use { input ->
