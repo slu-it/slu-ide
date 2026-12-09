@@ -41,7 +41,9 @@ internal class PdfHooksUiTest : PdfViewUiFixture() {
     @Start
     fun start(stage: Stage) = startStage(stage)
 
+    /** The text of page 0, asked for once the document is open: a request before that gets the empty text, or none. */
     private fun textOf(view: PdfFileView): PageText {
+        await { view.info.value != null }
         var text: PageText? = null
         fx { view.texts.textOf(0) { text = it } }
         await { text != null }

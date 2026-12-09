@@ -307,6 +307,11 @@ CI once.
   later step sets what a lock-free getter reads (a reading reported `FINISHED` while `position()` still saw it
   running), it is a product bug: let the getter read the published state itself. Reproduce with an event executor that
   returns only once the event ran (`PromptExecutor`, `ReadingSessionTest`).
+- **Acting before a background open finished:** a view that opens its file on a worker (the PDF view: render
+  document first, then the text worker) drops or empties requests made before the open, as the app's callers never
+  make them. Here the open wins the race to the test's next step; on the x64 runner `PdfHooksUiTest` asked for a page
+  text first and waited 30 s for a callback the reopen had dropped. Wait for the open document (`view.info`) before
+  asking. Reproduce with a render executor that sleeps before each task.
 - **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
   every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
   `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound
