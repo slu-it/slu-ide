@@ -1,7 +1,7 @@
 # 0209. Live preview: previews follow the unsaved text
 
-- Status: accepted (the engine, the switch with its persistence and controls, the consumers, the in-place updates; the
-  formats follow in their own changes); amends [0017](0017-webview-previews.md) and
+- Status: accepted (the engine, the switch with its persistence and controls, the consumers, the in-place updates, the
+  RELOAD formats, Markdown and notebooks; the other formats follow in their own changes); amends [0017](0017-webview-previews.md) and
   [0197](0197-key-paths-at-the-caret.md) (the page's menu without a node); see [0130](0130-soft-wrap.md),
   [0070](0070-window-services.md), [0054](0054-keep-source-files-small.md), [0190](0190-pages-reach-webkit-with-astral-chars-escaped.md)
 - Date: 2026-12-09
@@ -82,13 +82,43 @@ ratios hold):
 - **RELOAD formats (done):** CSV/TSV and cookie jars (`prepare` reads the table's sort and filters, `build` gets them as
   `state`), PEM and SVG build their page with their renderer and load it whole; their renderers return a whole HTML
   string, so the `BuiltPage` has a frame per format and the page's body. SVG reports a text that is not well-formed XML
-  as `problem` (StAX with DTDs and external entities off, `SvgSyntax`). Notebooks follow with the fence session.
+  as `problem` (StAX with DTDs and external entities off, `SvgSyntax`). Notebooks (`NotebookRenderer.built`) report
+  "Not a valid notebook: …", the text their error page shows, as `problem`.
 - **MORPH formats (done):** JSON, YAML and XML (`JsonPreview`, `YamlPreview`, `XmlPreview`). Their renderers expose
   `built(...)`, a `BuiltPage` of the same html, the body content, a constant frame per format (the YAML Resolved page
   has its own, so toggling loads it whole and its folds, kept apart, apply) and the parser's message as `problem`;
   `prepare` reads the folds (YAML: the Resolved toggle and its fold map, as an immutable `State`), `build` is pure.
   `fold-tree.js` only defines functions, so a morph needs no re-init. Copy Formatted formats the shown text, so after an
   invalid save it formats the last valid page's text.
+- **Markdown (MORPH, done):** `MarkdownRenderer.built` gives today's page through `PreviewPage.built`; its frame names
+  the assets, which depend on the content (KaTeX only with math, Mermaid's and PlantUML's only with such a fence), so
+  the first formula or fence of a page loads it whole, as intended. `liveCost` is 25 ms + 0.6 ms per 1000 characters.
+  Scroll sync (`data-line`), double-click to source (`data-o` of the shown text), the Read Aloud mirror, the table of
+  contents, Export and front matter work as before, against the shown text.
+- **Fence sessions off the FX thread (Markdown, notebooks):** a view's `FenceSessions` (and a notebook's
+  `CommonMarkSession`) hold page state: the sessions that wrote a placeholder for the page being built, PlantUML's
+  placeholders and the drawings kept while a fence is edited, whether the page has math. That state is confined to the
+  build thread: `build` runs only there (one shared single thread, so builds never overlap), and the view never calls
+  `load` for a preview with a `liveUpdate` but LOAD; the sessions are created on the FX thread before the first build
+  is submitted (the executor's hand-over orders it), `close` on detach touches only `DiagramRenders`. The one state
+  shared with the FX thread is PlantUML's `DiagramRenders` (cache, pending and asked keys): the build thread asks
+  `get` while drawings arrive on the FX thread (`runLater`) and `detach` runs there. It is guarded by a lock of its
+  own, held for no call of the engine's `render` nor of `rerender`, so neither thread waits for the other's work; an
+  arrival the page asked for still runs `rerender` on the FX thread, which requests a new build, now an in-place
+  update. Rejected: marshalling each `get` to the FX thread and waiting with a timeout (no deadlock, as the FX thread
+  never waits for the build thread, but a build would stall behind a long page load on the FX thread, and a timeout
+  would show "Drawing the diagram…" with no rerender to follow); a per-build session as the export uses (it would
+  lose the drawings kept while editing and `DiagramRenders`' once-per-key requests, and its rerender rule). The
+  highlighters are thread-safe (ADR 0203), jsoup's pools are per thread and scrubbed there by `wipe`; local images are
+  read on the build thread.
+- **Owners' scripts in place:** `math.js` typesets only `.math` without `data-drawn` and marks each with its TeX;
+  `mermaid.js` marks a `pre.mermaid` with its source as soon as its drawing is asked for (a morph during the drawing then
+  replaces an edited diagram whole instead of diffing into Mermaid's output, and an update while an earlier drawing
+  runs does not queue it twice), draws only unmarked ones in its `onUpdate` callback, takes a drawing of the same
+  source and scheme from a cache (up to 2 million characters of SVG, the oldest dropped first) when its ids are not in the page, marks
+  linked nodes and applies the zoom for the new ones; a theme change draws all again. Both mark state with attributes
+  only. `text-marks.js` builds its span index again after each update: a morph that only moves `data-o` attributes
+  is no change its mutation observer watches, and the view marks before the observer would be told (found when Markdown went live).
 - **Invalid text:** a `BuiltPage` with a `problem` keeps the shown page if it is a valid one and shows "Showing the
   last valid text — <problem>" above it (a `LimitationBanner` of style class `preview-problem`, not focusable); a later
   valid page hides it. A view that shows no valid page (freshly opened invalid file, or one whose page is the parser's

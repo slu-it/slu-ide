@@ -57,8 +57,9 @@ for later: [plantuml-later.md](../ideas/plantuml-later.md).
   but no `@end…` line is not wrapped; PlantUML finds no block in it, so it says "No @start…/@end… block in this
   fence." and the HTML export lists it ("PlantUML diagram (line N) could not be drawn: no @start…/@end… block", N
   being the line of the opening fence).
-- Until its drawing is there, a fence says "Drawing the diagram…". Each drawing that arrives loads the page again,
-  which keeps its place as after a save: side by side it lines up with the source, shown alone it keeps its scroll
+- Until its drawing is there, a fence says "Drawing the diagram…". Each drawing that arrives renders the page again:
+  a Markdown page is updated in place, a notebook's loaded whole ([ADR 0209](../adr/0209-live-preview.md)); either
+  keeps its place as after a save: side by side it lines up with the source, shown alone it keeps its scroll
   position. The diagram is a block with the fence's source line, so the scroll sync and the table of contents work
   around it; it is no text for Read Aloud. A fence is drawn per text: an edit above it, which moves it, draws nothing
   again, and the same fence twice is drawn once.

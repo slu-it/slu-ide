@@ -125,7 +125,8 @@ extended editor, wired by `ReadAloudExtension`) and `EditorSurface`.
   scrolling work). The sentence and word are highlighted in the source text and scrolled into view, and the editor's
   tab shows the running marker. A Markdown file's rendered preview highlights them too, in Split and Preview mode; in
   Split it follows the source by scroll sync, in Preview mode it scrolls the word into view itself. Not while the
-  file has unsaved changes: the preview shows the saved text ([markdown-preview.md](markdown-preview.md),
+  preview's page shows another text than the editor's (unsaved changes with live updates off, typing the live
+  preview has not caught up with: [markdown-preview.md](markdown-preview.md),
   [ADR 0166](../adr/0166-read-aloud-highlight-in-markdown-preview.md)).
 - Keys: Shortcut+Enter plays while the text is editable; Space pauses or resumes and Escape stops while reading; a
   double-click on the text while reading jumps to that sentence (as in the tab,

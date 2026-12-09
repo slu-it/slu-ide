@@ -24,14 +24,19 @@ views build and load pages: [previews.md](previews.md).
 ## Which previews follow
 JSON, YAML and XML files follow your text and update in place: the page is built in the background and only what
 changed is replaced, so folds you left closed, the selection and the scroll position stay (YAML's Resolved page too).
-CSV and TSV, cookie jars, PEM and SVG files follow your text with their whole page built in the background and
-loaded; CSV and cookie tables keep their sort and searches. The other previews still update on save only, until their
-changes land.
+Markdown follows it in place too: only the changed blocks of the page change, so the scroll position, a selection and
+drawn formulas and diagrams whose source did not change stay; new formulas are typeset and new or changed Mermaid
+diagrams drawn, and a PlantUML drawing shows once it is drawn. Scroll sync, double-click to source, the Read Aloud
+highlight, the table of contents and Export follow the text the page shows.
+CSV and TSV, cookie jars, PEM and SVG files and Jupyter notebooks follow your text with their whole page built in the
+background and loaded; CSV and cookie tables keep their sort and searches. The other previews still update on save
+only, until their changes land.
 
 ## Text that does not parse
 The preview keeps the last valid page and shows "Showing the last valid text" with the parser's message above it,
-until the text is valid again. JSON, YAML and XML that does not parse, and an SVG that is not well-formed XML, are
-such texts; CSV, cookie jars and PEM have none.
+until the text is valid again. JSON, YAML and XML that does not parse, an SVG that is not well-formed XML and a
+notebook that is no valid notebook ("Not a valid notebook: …") are such texts; CSV, cookie jars, PEM and Markdown
+have none.
 
 ## Too large
 When updating live gets too slow for a file (an update over half a second), the preview shows the saved text only. The

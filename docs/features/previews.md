@@ -291,6 +291,9 @@ as in a browser (see
   output), plain text; streams (stderr tinted), and errors with their traceback (ANSI colours removed).
 - HTML outputs that sanitise to nothing (plotting libraries store mostly scripts) fall back to their plain text.
 - A file that is no valid JSON, or not shaped like a notebook, shows "Not a valid notebook: …".
+- Follows the unsaved text ([live-preview.md](live-preview.md), RELOAD: the page is built off the FX thread and
+  loaded whole); while the text is no valid notebook, the last valid page stays with "Showing the last valid text —
+  Not a valid notebook: …" above it.
 
 ## Mermaid (`.mmd`, `.mermaid`) — `MermaidFileViewer`
 Module: `mermaid-editor` (`dev.sluide.editors.mermaid`: viewer, fence renderer, highlighter), drawing in `mermaid-rendering`
@@ -443,7 +446,17 @@ once per update, after the new nodes are in and before the page is laid out, so 
 (typeset new math, draw new diagrams); one callback that throws does not keep the others from running. A script that
 draws an element marks the drawing with `data-drawn="<source>"` (the element's `data-source`, else its text): a morph
 then keeps it while the source stays the same, setting the new element's attributes on it (a block's `data-line`
-moves on) and removing none (`data-drawn` and the drawing's own size stay).
+moves on) and removing none (`data-drawn` and the drawing's own size stay). Such a script marks its drawn state with
+attributes, never with a class on the drawn element (the new element's `class` replaces it). The users:
+- `math.js` (markdown-editor) typesets only `.math` without `data-drawn` and marks each with its TeX, on load and in
+  its `onUpdate` callback.
+- `mermaid.js` (mermaid-rendering) marks each `pre.mermaid` with `data-drawn` as soon as its drawing is asked for (so
+  a second update while a drawing runs does not ask again); its `onUpdate` callback draws only those without it,
+  taking a drawing of the same source and colour scheme from a cache (up to 2 million characters of SVG) when that
+  drawing is not in the page any more (its ids stay unique), else with Mermaid, and marks the linked
+  nodes and applies the zoom for them. `sluide.renderDiagrams()` (load, scheme change) still draws all.
+- `text-marks.js` builds its index of `data-o` spans again after each update (a morph can change only their offsets,
+  which its mutation observer does not watch).
 
 ## Public API of the preview base
 
