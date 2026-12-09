@@ -19,14 +19,42 @@ package `dev.sluide.editors.mermaidrendering`, which also draws the Bicep and wo
 
 Every preview shows the highlighted source beside the rendered file in a `WebView`, with a toolbar for **Source**,
 **Split** and **Preview**. The source can be edited; the preview shows the saved text and updates when the file is
-saved or changes on disk; links open in the system browser or a Thoreau tab
-and never navigate the preview (`FileViewHost`, [file-viewers.md](file-viewers.md)).
+saved or changes on disk, or follows the unsaved text while live preview is on ("Live updates" below); links open in
+the system browser or a Thoreau tab and never navigate the preview (`FileViewHost`, [file-viewers.md](file-viewers.md)).
 
 Characters outside the BMP (emoji) display in every preview: pages load through `loadPage`, see
 [ADR 0190](../adr/0190-pages-reach-webkit-with-astral-chars-escaped.md).
 
 JSON, XML and YAML files have a formatted, foldable preview ([JSON](json-preview.md), [XML](xml-preview.md),
 [YAML](yaml-preview.md)).
+
+## Live updates (`LivePreview`, `Preview.liveUpdate`)
+[ADR 0209](../adr/0209-live-preview.md). While live preview is on (`PreviewFileView.liveEnabled`: the window's
+`LivePreview` switch once the view's host has it, else the view's own switch, off) and the preview side shows (Split,
+Preview), a preview with a `liveUpdate` follows the editor's unsaved text: once typing pauses for the debounce
+(max(1 s, 4 × the expected update); each edit starts the pause again) the view renders `source.text`. Source mode
+renders nothing while typing; switching to Split or Preview, turning live preview on and showing a stopped page again
+render the current text at once; turning it off renders the saved text.
+
+How the page changes is the preview's `liveUpdate` (null: on save only): MORPH, SWAP and RELOAD previews build the page
+(`Preview.prepare` on the FX thread, then `Preview.build` on the shared `preview-build` thread, then the page is loaded
+on the FX thread), also on save; the newest text wins, an older build is skipped or dropped, and a build that throws
+stops the preview with its message. MORPH and SWAP are loaded whole like RELOAD until in-place updates come. LOAD
+previews get their own `load` with the editor's text.
+
+A text that does not parse (`BuiltPage.problem`; a LOAD preview reports it through `Preview.onProblem`) keeps the last
+valid page with "Showing the last valid text — <message>" above it (not focusable), gone with the next valid text. A
+view that shows no valid page yet shows the parser's error page instead, without the notice.
+
+Each view keeps a budget (`LiveBudget`): the expected update is the measured time of its last live update (build start
+to page loaded), else an estimate by mechanism (`Preview.liveCost`: MORPH 25 ms + 0.3 ms per 1000 characters, SWAP
+55 ms + 90 ms, RELOAD and LOAD 20 ms + 2.5 ms; LOAD previews are never measured). Over 500 ms the view goes save-only
+(`liveBlocked`) until its text is under 80 % of the length that was too slow.
+
+`shownText` is the text the shown page was built from, `pageIsCurrent()` whether it is the editor's text; the
+double-click jump and Read Aloud's highlight use the page's offsets only while it is current, Copy Formatted and the
+exports take the shown text. Dispose, a stopped page and `wipe()` drop pending builds; `wipe()` also scrubs the parser caches
+of the FX and the build thread.
 
 ## Items from editor extensions
 Items that the window's code editor extensions add to a preview's source (`CodeEditor.toolbarItems`, e.g. Read Aloud)
@@ -48,7 +76,8 @@ on disk.
 
 ## Copy Formatted (`CopyFormattedControls`)
 Previews that `copiesFormatted` (JSON, XML, YAML) have a **Copy Formatted** button right after the fold buttons, only while
-the preview shows. It puts the formatted plain text of the saved file on the clipboard (`Preview.formatted`) and shows
+the preview shows. It puts the formatted plain text of the text the preview shows (the saved file unless live preview showed unsaved
+text) on the clipboard (`Preview.formatted`) and shows
 "Copied" beside the button for 3 seconds; on a parse error or an empty file nothing is copied and "Not copied: <reason>"
 shows instead. What the text contains: [json-preview.md](json-preview.md), [xml-preview.md](xml-preview.md),
 [yaml-preview.md](yaml-preview.md).
@@ -67,8 +96,8 @@ Markdown preview) sets `jumpsToSource`: a primary double-click (not other button
 nothing on a link, which is the user's to follow): `{o, line}`, `o` the source offset of the character (the `data-o`
 run under the point plus the index in it, `TextMarks`' `offsetAt`) and `line` the `data-line` of the block around it.
 The view then does what `showPosition` does: Preview turns into Split, the source's caret goes there, scrolled into
-view, and the source gets the focus. The page shows the saved text, so `o` is used only while the source has no
-unsaved changes; otherwise, and without a run (an image, a table border), the caret goes to the start of the block's
+view, and the source gets the focus. `o` is used only while the page shows the editor's text (`pageIsCurrent`: no
+unsaved changes, or live preview showed them); otherwise, and without a run (an image, a table border), the caret goes to the start of the block's
 line (`PreviewSourceJump`). Without either, nothing happens. Other previews do nothing on a double-click.
 
 ## Files dropped onto the view
@@ -367,7 +396,8 @@ highlight ([markdown-preview.md](markdown-preview.md), [ADR 0166](../adr/0166-re
 
 Since P8 (ADR 0203) the base is the module `editor-preview`, package `dev.sluide.editors.preview` (the former
 `dev.sluide.previews.preview` and the root files `TextMarks`, `DocumentZoom` and `WebPages`, in one flat package); what the
-type modules use of it is public, not `internal`. It holds: `Preview`, `PreviewMode`, `PreviewAction`,
+type modules use of it is public, not `internal`. It holds: `Preview` with `LiveUpdate`, `BuiltPage`, `LiveCost` and
+`LivePreview` (ADR 0209), `PreviewMode`, `PreviewAction`,
 `PreviewChoice`, `PreviewToggle`, `Formatted`, `ZoomControls` with `ZoomTarget` and `PageZoom`, `HtmlPage`,
 `PreviewPage` with `PageAsset.text()`, `PreviewHtml`, `FoldState` and `appendFoldState`, `Heading`, `LinkTarget` and
 `resolveLink`, `FileExport` and `writeReplacing`, `containsEmoji`, `runOffscreen` (an offscreen `WebEngine` page with given `PageAsset` libraries and a driver script defining

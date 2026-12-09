@@ -42,7 +42,7 @@ updated when the summary or keywords no longer fit.
 | [0014](adr/0014-project-windows.md) | One project per window; Spring scope `window` | windows, Open Folder, `window` scope, `ProjectWindows`, close confirmation | amends 0002; amended by 0034 |
 | [0015](adr/0015-git-diff.md) | Side-by-side diff against `HEAD` from git, no diff library | diff, `git diff -U0`, `git cat-file`, side by side, filler rows | amended by 0021, 0062 |
 | [0016](adr/0016-markdown-preview.md) | Markdown rendered by commonmark-java as sanitised HTML in a WebView | Markdown, commonmark-java, jsoup, WebView, javafx.web | amended by 0017, 0157 |
-| [0017](adr/0017-webview-previews.md) | One `PreviewFileView` (source beside a WebView) for all rendered formats | `PreviewFileView`, WebView, scripts off, navigation, KaTeX, Mermaid, notebooks, vendored libraries, page assets | amends 0016; amended by 0075, 0203 |
+| [0017](adr/0017-webview-previews.md) | One `PreviewFileView` (source beside a WebView) for all rendered formats | `PreviewFileView`, WebView, scripts off, navigation, KaTeX, Mermaid, notebooks, vendored libraries, page assets | amends 0016; amended by 0075, 0203, 0209 |
 | [0018](adr/0018-html-preview-server.md) | HTML previews served by a loopback server confined to the project | HTML preview, local server, loopback, `file:` URLs, security | |
 | [0019](adr/0019-word-diff.md) | Changed words by an own token LCS over git's line diff | word diff, LCS, changed words, tokens, `git diff` |  |
 | [0020](adr/0020-editing-and-saving-files.md) | Editing in RichTextFX `CodeView`s with explicit save in place | `EditableFileView`, `CodeView`, undo, bounded undo history, `UNDO_HISTORY`, `BoundedChangeQueue`, dirty, save, line endings, `DiskChange` | amends 0004, 0005 |
@@ -234,6 +234,7 @@ updated when the summary or keywords no longer fit.
 | [0206](adr/0206-markdown-editing-helpers.md) | Markdown editing helpers, tables, images; editor-core hooks: selection after edits, first keys, paste and drop handlers | tables, `ImageSupport`, `applyEdits`, `addKeyBinding` first, `PasteHandler`, `FileDropTarget`, `editableProperty`, `MarkdownEditingContribution`, `jumpsToSource`, `InsertTablePopup`, broken links, word count | amends 0073, 0108, 0141, 0145, 0167; amended by 0207; see 0128, 0180 |
 | [0207](adr/0207-toolbar-groups.md) | Toolbar feature groups: one 24 px control height, group gap and divider, compact forms by rank before wrapping | `ToolbarGroup`, `toolbarSubgroup`, `toggleMenu`, `modeGroup`, `-fx-group-gap`, divider, compact, `toolbarCompaction`, toolbar height, `fixedWidth`, `cutAtWidth` | amends 0083, 0128, 0135, 0192, 0206; see 0084 |
 | [0208](adr/0208-game-modules-per-game.md) | One Gradle module per game under `modules/games/` plus `game-core`; a `Game` extension point builds the Games menu | games, game modules, `game-core`, `game-<name>`, `Game`, Games menu, split, module per game, move exception, mutation | amends 0131, 0185; see 0203 |
+| [0209](adr/0209-live-preview.md) | Live preview: previews follow the unsaved text, built off the FX thread, newest wins, with a budget | live preview, `LivePreview`, `LiveUpdate`, `BuiltPage`, `LiveBudget`, `PageBuilds`, debounce, `shownText`, `pageIsCurrent`, last valid text | amends 0017; see 0130, 0070, 0054 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features
@@ -280,7 +281,7 @@ updated when the summary or keywords no longer fit.
 ### Previews
 | Feature | Summary | Keywords |
 |---|---|---|
-| [previews.md](features/previews.md) | Rendered previews beside the source and how they zoom | SVG, CSV, PEM, Mermaid, PlantUML, Bicep graph, TextMarks, DocumentZoom, `Preview.toggles`, Resolved, `PreviewPage`, `PageAsset` |
+| [previews.md](features/previews.md) | Rendered previews beside the source, their live updates and how they zoom | SVG, CSV, PEM, Mermaid, PlantUML, TextMarks, DocumentZoom, `Preview.toggles`, Resolved, live preview, `PreviewPage`, `PageAsset` |
 | [markdown-preview.md](features/markdown-preview.md) | Markdown source beside a sanitised rendered preview | Markdown, KaTeX, Mermaid, PlantUML fences, `FenceRenderer`, `MarkdownRendering`, Source/Split/Preview, table of contents, scroll sync, Read Aloud, source offsets, Export in the first toolbar group |
 | [markdown-editing.md](features/markdown-editing.md) | Markdown source helpers: formatting, lists, links, images, link completion, tables, link checks, word count | Markdown editing, Format menu, `MarkdownEditingContribution`, paste URL, Insert Image, drop files, link completion, tables, Insert Table, broken links, word count |
 | [markdown-export.md](features/markdown-export.md) | Markdown exported as self-contained HTML | Export → HTML, self-contained, `<name>.css`, light/dark, confidential content, `WebViewDiagramDrawer`, `WebViewMathTypesetter`, `runOffscreen` |

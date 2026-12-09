@@ -1,6 +1,6 @@
 # 0017. WebView previews beyond Markdown
 
-- Status: accepted
+- Status: accepted; amended by [0209](0209-live-preview.md) (live preview)
 - Date: 2026-10-14
 
 ## Context
@@ -65,3 +65,8 @@ they come with their own scripts and links and are shown as their author made th
 - Amended by [ADR 0075](0075-github-actions-workflow-graph.md): a library may also be built from pinned sources (an
   npm lockfile with integrity hashes, a pinned bundler, a build script) instead of copied as released; the GitHub
   Actions workflow parser is the first.
+
+Note (2026-12-09, [ADR 0209](0209-live-preview.md)): while live preview is on, `PreviewFileView` renders the editor's
+unsaved text after a pause in typing, not only the saved text on save; previews that build their pages
+(`Preview.build`) have them built off the FX thread, also on save, and an invalid text keeps the last valid page with a
+notice.
