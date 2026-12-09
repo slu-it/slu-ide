@@ -207,8 +207,7 @@ internal class RenderedPlantUmlExport(
         writeReplacing(target) { if (!ImageIO.write(image, "png", it.toFile())) throw IOException("No PNG writer") }
     }
 
-    private fun failure(failed: Diagram.Failed) =
-        if (failed.line == null) failed.message else "Line ${failed.line}: ${failed.message}"
+    private fun failure(failed: Diagram.Failed) = failed.describe()
 }
 
 /**

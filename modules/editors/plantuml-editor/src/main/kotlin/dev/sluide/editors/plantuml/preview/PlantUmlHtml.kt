@@ -5,6 +5,12 @@ import dev.sluide.editors.plantuml.engine.Rendering
 import org.jsoup.nodes.Element
 import java.util.Base64
 
+/** "Line N: message" for a failure with a line ([line] names it, N is the line plus [offset]), else the message. */
+internal fun Diagram.Failed.describe(
+    line: String = "Line",
+    offset: Int = 0,
+): String = if (this.line == null) message else "$line ${this.line + offset}: $message"
+
 /**
  * The HTML of PlantUML diagrams, the same on every page that shows them (a `.puml` file's preview, Markdown fences);
  * its look is `plantuml.css` ([PlantUmlAssets]).
@@ -49,12 +55,8 @@ internal object PlantUmlHtml {
 
                 is Diagram.Failed -> {
                     val error = stack.appendElement("pre").addClass("plantuml-error")
-                    val at = diagram.line
-                    if (at == null) {
-                        error.text(diagram.message)
-                    } else {
-                        error.addClass("syntax").text("$line ${at + offset}: ${diagram.message}")
-                    }
+                    if (diagram.line != null) error.addClass("syntax")
+                    error.text(diagram.describe(line, offset))
                 }
             }
         }

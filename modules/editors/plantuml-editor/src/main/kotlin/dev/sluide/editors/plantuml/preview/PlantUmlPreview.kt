@@ -2,8 +2,11 @@ package dev.sluide.editors.plantuml.preview
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.plantuml.engine.Diagram
 import dev.sluide.editors.plantuml.engine.Rendering
 import dev.sluide.editors.plantuml.engine.plantUmlBlocks
+import dev.sluide.editors.plantuml.engine.plantUmlStartLine
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.PngSizeDialog
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewChoice
@@ -22,13 +25,20 @@ import java.util.concurrent.CompletableFuture
  * file's). Before the first drawing the page says "Drawing the diagram…"; while a later text is drawn the diagrams shown
  * stay as they are (no page is loaded, so zoom and scroll stay too), and the view renders again when the drawing is
  * there. An empty text shows nothing, a text without a `@start…` line says so and is not drawn. A theme change draws
- * nothing: the page holds both variants. Calls are on the FX thread, which [runLater] goes back to.
+ * nothing: the page holds both variants. It follows the unsaved text ([LiveUpdate.LOAD], ADR 0209): a rendering with a
+ * failed diagram (a syntax error, one of several diagrams too) while a page without failures shows leaves that page
+ * and is reported through [onProblem] with its first failure's message; a later rendering without failures loads and
+ * reports null. A file opened with a failure shows the error page, without a notice. Asking for a text cancels the
+ * drawings of older texts still waiting ([DiagramRenders.getNewest]). Calls are on the FX thread, which [runLater]
+ * goes back to.
  */
 internal class PlantUmlPreview(
     private val render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
     private val runLater: (Runnable) -> Unit = Platform::runLater,
     private val ask: (Window?, Pair<Int, Int>) -> Pair<Int, Int>? = ::askPngSize,
 ) : Preview {
+    override val liveUpdate get() = LiveUpdate.LOAD
+
     private var rerender: () -> Unit = {}
 
     /** A few texts are enough to go back to after an undo and a save; each keeps two SVGs per diagram. */
@@ -36,6 +46,12 @@ internal class PlantUmlPreview(
 
     /** Whether the last page loaded shows diagrams, which then stay while a later text is drawn. */
     private var showsDiagrams = false
+
+    /** Whether the page shown has diagrams, none of them failed: the one a text with a syntax error leaves in place. */
+    private var showsValid = false
+
+    /** The view's notice for a text that does not draw ([onProblem]). */
+    private var report: ((String?) -> Unit)? = null
 
     private var host: () -> FileViewHost? = { null }
 
@@ -86,6 +102,10 @@ internal class PlantUmlPreview(
         renders.detach()
     }
 
+    override fun onProblem(report: (String?) -> Unit) {
+        this.report = report
+    }
+
     override fun load(
         engine: WebEngine,
         file: Path,
@@ -104,6 +124,7 @@ internal class PlantUmlPreview(
         text: String,
         dark: Boolean,
     ): String? {
+        var valid = false
         val content =
             when {
                 text.isBlank() -> {
@@ -115,18 +136,39 @@ internal class PlantUmlPreview(
                 }
 
                 else -> {
-                    val rendering = renders.get(text, 1)
+                    val rendering = renders.getNewest(text, 1)
+                    val failure = rendering?.let { it.diagrams.filterIsInstance<Diagram.Failed>().firstOrNull() }
                     when {
-                        rendering == null -> if (showsDiagrams) return null else PlantUmlHtml.drawing()
+                        rendering == null -> {
+                            if (showsDiagrams) return null else PlantUmlHtml.drawing()
+                        }
+
+                        // The last fully valid page stays (also when only one of several diagrams fails).
+                        failure != null && showsValid -> {
+                            report?.invoke(failure.describe())
+                            return null
+                        }
 
                         // A @start line without its @end line makes no block (and so no diagram) for PlantUML.
-                        rendering.diagrams.isEmpty() -> PlantUmlHtml.noBlock()
+                        rendering.diagrams.isEmpty() && showsValid -> {
+                            report?.invoke("No @end… line for the @start… at line ${plantUmlStartLine(text)}")
+                            return null
+                        }
 
-                        else -> PlantUmlHtml.diagrams(rendering)
+                        rendering.diagrams.isEmpty() -> {
+                            PlantUmlHtml.noBlock()
+                        }
+
+                        else -> {
+                            valid = failure == null
+                            PlantUmlHtml.diagrams(rendering)
+                        }
                     }
                 }
             }
         showsDiagrams = content?.hasClass("plantuml") == true
+        showsValid = valid
+        report?.invoke(null)
         return PlantUmlPage.render(content, dark)
     }
 

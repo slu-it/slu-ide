@@ -73,6 +73,13 @@ class PlantUmlHtmlTest {
     }
 
     @Test
+    fun `a failure is described with its line plus the offset, or by its message alone`() {
+        assertEquals("Line 7: boom", Diagram.Failed("boom", 7).describe())
+        assertEquals("Cell 2, line 9: boom", Diagram.Failed("boom", 7).describe("Cell 2, line", 2))
+        assertEquals("boom", Diagram.Failed("boom", null).describe("Cell 2, line", 2))
+    }
+
+    @Test
     fun `diagrams that needed the built-in layout get a note above them`() {
         val rendering = Rendering(listOf(Diagram.Drawn("<svg/>", "<svg/>")), true)
 

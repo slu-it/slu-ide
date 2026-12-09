@@ -4,6 +4,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.plantuml.engine.Diagram
 import dev.sluide.editors.plantuml.engine.Rendering
+import dev.sluide.editors.preview.LiveUpdate
 import javafx.beans.property.ObjectProperty
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -98,6 +99,114 @@ class PlantUmlPreviewTest {
 
         assertEquals(noBlock, content(preview.page("A -> B\n", dark = false)))
         assertEquals(drawing, content(preview.page(first + "\n", dark = false)), "no diagrams shown to keep")
+    }
+
+    private val reports = mutableListOf<String?>()
+
+    private fun failed(vararg messages: Pair<String, Int?>) =
+        Rendering(messages.map { Diagram.Failed(it.first, it.second) }, false)
+
+    @Test
+    fun `it follows the unsaved text and loads itself`() {
+        assertEquals(LiveUpdate.LOAD, preview.liveUpdate)
+    }
+
+    @Test
+    fun `a text with a syntax error keeps the valid diagrams and reports it, a valid text hides the report`() {
+        preview.onProblem { reports += it }
+        preview.page(first, dark = false)
+        arrive(first)
+        preview.page(first, dark = false)
+        assertEquals(emptyList(), reports.filterNotNull())
+
+        assertNull(preview.page(second, dark = false))
+        arrive(second, failed("Syntax Error?" to 2))
+        assertNull(preview.page(second, dark = false), "the diagrams stay")
+        assertEquals("Line 2: Syntax Error?", reports.last())
+
+        val third = "@startuml\nA -> D\n@enduml\n"
+        preview.page(third, dark = false)
+        arrive(third)
+        assertEquals(diagrams, content(preview.page(third, dark = false)))
+        assertNull(reports.last())
+    }
+
+    @Test
+    fun `a file opened with a syntax error shows the error page without a notice`() {
+        preview.onProblem { reports += it }
+        preview.page(first, dark = false)
+        arrive(first, failed("Syntax Error?" to 2))
+
+        assertEquals(listOf("div.plantuml: Line 2: Syntax Error?"), content(preview.page(first, dark = false)))
+        assertEquals(emptyList(), reports.filterNotNull())
+    }
+
+    @Test
+    fun `a failure while valid diagrams show keeps them also when the view registered no report`() {
+        preview.page(first, dark = false)
+        arrive(first)
+        preview.page(first, dark = false)
+
+        preview.page(second, dark = false)
+        arrive(second, failed("Syntax Error?" to 2))
+
+        assertNull(preview.page(second, dark = false))
+
+        val unfinished = "@startuml\nA -> C\n"
+        preview.page(unfinished, dark = false)
+        arrive(unfinished, Rendering(emptyList(), false))
+        assertNull(preview.page(unfinished, dark = false))
+    }
+
+    @Test
+    fun `an error page shown does not count as a valid page to keep for the next failure`() {
+        preview.onProblem { reports += it }
+        preview.page(first, dark = false)
+        arrive(first, failed("one" to 2))
+        preview.page(first, dark = false)
+
+        preview.page(second, dark = false)
+        arrive(second, failed("two" to 3))
+
+        assertEquals(listOf("div.plantuml: Line 3: two"), content(preview.page(second, dark = false)))
+        assertEquals(emptyList(), reports.filterNotNull())
+    }
+
+    @Test
+    fun `a text whose @start line has no @end line keeps the valid diagrams and says where the block starts`() {
+        preview.onProblem { reports += it }
+        preview.page(first, dark = false)
+        arrive(first)
+        preview.page(first, dark = false)
+
+        val unfinished = "A -> B\n@startuml\nA -> C\n"
+        preview.page(unfinished, dark = false)
+        arrive(unfinished, Rendering(emptyList(), false))
+
+        assertNull(preview.page(unfinished, dark = false))
+        assertEquals("No @end… line for the @start… at line 2", reports.last())
+    }
+
+    @Test
+    fun `when one of several diagrams fails the last fully valid page stays and the first failure is reported`() {
+        preview.onProblem { reports += it }
+        preview.page(first, dark = false)
+        arrive(first)
+        preview.page(first, dark = false)
+
+        preview.page(second, dark = false)
+        arrive(second, Rendering(listOf(Diagram.Drawn("<svg/>", "<svg/>"), Diagram.Failed("bad", 5)), false))
+
+        assertNull(preview.page(second, dark = false))
+        assertEquals("Line 5: bad", reports.last())
+    }
+
+    @Test
+    fun `asking for a newer text cancels the drawing of the older one that waits`() {
+        preview.page(first, dark = false)
+        preview.page(second, dark = false)
+
+        assertEquals(listOf(true, false), requests.map { it.second.isCancelled })
     }
 
     @Test
