@@ -1,6 +1,8 @@
 package dev.sluide.editors.image
 
 import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.preview.BuiltPage
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.PngSize
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileViewer
@@ -8,6 +10,7 @@ import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.loadPage
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
+import org.jsoup.Jsoup
 import org.springframework.stereotype.Component
 import java.nio.file.Path
 
@@ -23,7 +26,22 @@ internal object SvgPreview : Preview {
         text: String,
         dark: Boolean,
         root: Path,
-    ) = engine.loadPage(ImagePage.render(text.toByteArray(), "image/svg+xml", dark))
+    ) = engine.loadPage(build(text, file, dark, root, null).html)
+
+    override val liveUpdate get() = LiveUpdate.RELOAD
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage {
+        val html = ImagePage.render(text.toByteArray(), "image/svg+xml", dark)
+        // RELOAD loads the html whole: the frame names the format, the body is the page's. A text that is not
+        // well-formed gives the same page, with the problem: the view keeps its last valid page.
+        return BuiltPage(html, "svg", Jsoup.parse(html).body().html(), SvgSyntax.problem(text))
+    }
 
     override val defaultMode get() = PreviewMode.PREVIEW
 
