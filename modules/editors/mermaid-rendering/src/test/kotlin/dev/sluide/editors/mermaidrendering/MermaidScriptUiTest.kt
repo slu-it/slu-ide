@@ -15,6 +15,7 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -220,6 +221,39 @@ class MermaidScriptUiTest {
         web.awaitDrawn(2)
     }
 
+    private fun WebView.swap(body: Element) =
+        fx {
+            (engine.executeScript("window.sluide") as JSObject).call("swap", body.html())
+        }
+
+    /** A page's body of one diagram of a Mermaid file ([source], with data-errors). */
+    private fun file(source: String): Element =
+        body("", source).also { it.selectFirst("pre.mermaid")!!.attr("data-errors", "") }
+
+    @Test
+    fun `an invalid text brings the old diagram back only while its own diagram is still the page's`(robot: FxRobot) {
+        val web = show(robot, file("graph LR\n  A --> B\n"))
+        // Mermaid's parse takes 400 ms; the bridge records what the page reports.
+        web.script(
+            "window.problems = []; window.parsing = [];" +
+                " window.sluideBridge = { problem: function (m) { window.problems.push(m); } };" +
+                " var parse = mermaid.parse; mermaid.parse = function (s) { window.parsing.push(s);" +
+                " return new Promise(function (r) { setTimeout(r, 400); })" +
+                ".then(function () { return parse.call(mermaid, s); }); };",
+        )
+
+        web.swap(file("graph LR\n  A -->\n"))
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { web.script("window.parsing.length") == 1 }
+        // Its parse is running when the newer text replaces the page.
+        web.swap(file("graph LR\n  A --> Newer\n"))
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            web.script("window.problems.length > 0") == true || web.drawnText().contains("Newer")
+        }
+        assertEquals(0, web.script("window.problems.length"), "nothing to report for a page that was replaced")
+        assertEquals(true, web.drawnText().contains("Newer"))
+    }
+
     @Test
     fun `the linked nodes of a new diagram are marked`(robot: FxRobot) {
         val web = show(robot, body("One"))
@@ -229,5 +263,23 @@ class MermaidScriptUiTest {
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             web.script("document.querySelector('pre.mermaid [data-node-link]')?.getAttribute('data-node-link')") == "B"
         }
+    }
+
+    @Test
+    fun `load draws the diagram of the text it is given`(robot: FxRobot) {
+        val web = fx { WebView() }
+        robot.interact { container.children.setAll(web) }
+
+        robot.interact {
+            MermaidPreview.load(
+                web.engine,
+                Path.of("a.mmd"),
+                "graph LR\n  A --> Loaded\n",
+                false,
+                Path.of("."),
+            )
+        }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { web.drawnText().contains("Loaded") }
     }
 }

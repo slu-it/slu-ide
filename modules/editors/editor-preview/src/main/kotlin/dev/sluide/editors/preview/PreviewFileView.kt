@@ -234,10 +234,10 @@ class PreviewFileView(
     /** The folder whose files the page may use ([Preview.root]). */
     private val root: Path get() = preview.root(file, host?.projectFolder?.toAbsolutePath()?.normalize())
 
-    /** Receives the page's link and node clicks and zoom changes; held here, the WebView keeps it only weakly. */
+    /** Receives the page's link and node clicks, zoom and problems ([PageBridge]); the WebView holds it only weakly. */
     private val bridge =
-        PageBridge(::openLink, { id -> host?.let { preview.openNode(id, it) } }) { scale, fitted ->
-            zoom.zoomed(scale, fitted)
+        PageBridge(::openLink, { id -> host?.let { preview.openNode(id, it) } }, zoom::zoomed) { message ->
+            shownText = lastValid.keptInPage(message)
         }
 
     private var renderedText: String? = null
@@ -289,10 +289,7 @@ class PreviewFileView(
      * takes none, nor does the open table of contents, which floats over the source.
      */
     override val fileDrop: FileDropTarget =
-        PreviewFileDrop(source.fileDrop) { screenX, screenY ->
-            val overlay = toc?.takeIf { it.isOpen }?.overlay
-            overlay?.screenToLocal(screenX, screenY)?.let { overlay.layoutBounds.contains(it) } != true
-        }
+        PreviewFileDrop(source.fileDrop) { x, y -> toc?.leavesFree(x, y) ?: true }
 
     /** The buttons of the preview's [actions][Preview.actions], shown while the preview shows. */
     val actionButtons get() = toolbar.actionButtons
@@ -500,6 +497,7 @@ class PreviewFileView(
     /** The page was updated to [arrived] in place: does for it what [onLoaded] does for a load. */
     private fun updatedInPlace(arrived: ArrivedPage) {
         showing(arrived.text)
+        lastValid.updating(shownText)
         shownText = arrived.text
         live.updated(arrived.measure)
         if (preview.zooms) engine.executeScript("sluide.applyZoom()")

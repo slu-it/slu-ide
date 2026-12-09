@@ -1,7 +1,7 @@
 # 0209. Live preview: previews follow the unsaved text
 
 - Status: accepted (the engine, the switch with its persistence and controls, the consumers, the in-place updates, the
-  RELOAD formats, Markdown and notebooks; the other formats follow in their own changes); amends [0017](0017-webview-previews.md) and
+  RELOAD formats, Markdown and notebooks, Mermaid files and Bicep; the other formats follow in their own changes); amends [0017](0017-webview-previews.md) and
   [0197](0197-key-paths-at-the-caret.md) (the page's menu without a node); see [0130](0130-soft-wrap.md),
   [0070](0070-window-services.md), [0054](0054-keep-source-files-small.md), [0190](0190-pages-reach-webkit-with-astral-chars-escaped.md)
 - Date: 2026-12-09
@@ -167,6 +167,26 @@ ratios hold):
   Previews whose pages have no `data-offset` nodes (Mermaid, images, HTML) could not reach the item otherwise. The
   WebView's own menu stays off, a keyboard-triggered request is still ignored, and the menu is never empty. A
   save-only preview keeps the old rule: no node, no menu, and the request is not consumed.
+
+## Mermaid files and Bicep (SWAP, done)
+`MermaidPreview` and `BicepPreview` are SWAP previews: `build` is `built(...)` (`PreviewPage.built`, the frame the
+assets, equal across texts, so a swap does not parse Mermaid's library again) and `load` delegates to `build`. Bicep's
+`liveCost` is 55 ms + 10 ms per 1000 characters: its update is Mermaid drawing the graph (at most 200 nodes, about
+2.5 ms each), not the Bicep characters, so the default's 90 ms per 1000 would block live from some 5000 characters. A
+graph that throws is a `BuiltPage.problem` (the note page; the last graph stays). Mermaid's parse happens in the page,
+so the invalid-text guard lives in `mermaid.js` rather than in `Preview.onProblem` (one `MermaidPreview` object serves
+all views, and `onProblem` has no hook for a page's async result): `mermaid.js` parses a swapped diagram before drawing
+it and, if the parse fails while a drawing of an earlier text stands, puts the earlier body back and calls the new
+`sluideBridge.problem(message)` (`PageBridge`), which the view shows as the notice and answers by taking `shownText` back
+(`LastValidPage.keptInPage`, with `UpdateRollback` remembering the text before each in-place update; `blank()` clears it,
+so a stop or wipe keeps no text). The guard acts only while the failed diagram is still in the body: a newer swap that
+replaced it has its own draw. Known edges: the view treats the text before the last swap as the page that is drawn, so
+when a valid T1 and an invalid T2 are both swapped before T1 is drawn, the page returns to the last drawn page (T0)
+while `shownText` goes back to T1; the notice still names the invalid text. Engine gap: a SWAP update is measured to the
+end of the synchronous swap, not of the drawing that follows (the draw is async), so the budget's measured value
+under-reports Mermaid and Bicep after the first update; the estimate gates the first only.
+`sluide.swap` remembers the scroll position and `sluide.restoreScroll()` puts it back after the redraw. A failed diagram
+carries the class `error` on the drawn element itself; fine under SWAP, an attribute would be needed under MORPH.
 
 ## HTML (done)
 The HTML preview is a LOAD preview (one `HtmlPreview` per view). Its `load` puts the text into the preview server as

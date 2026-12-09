@@ -305,6 +305,13 @@ Module: `mermaid-editor` (`dev.sluide.editors.mermaid`: viewer, fence renderer, 
   fits below the note above it. A theme change and a reload keep the zoom; the page scrolls when it is larger.
 - A diagram that does not parse shows Mermaid's message under "Syntax error" (e.g. `Parse error on line …`, the line
   as Mermaid counts it, or an unknown diagram type) instead of the diagram. An empty file shows nothing.
+- Live ([live-preview.md](live-preview.md), ADR 0209): a SWAP preview (`liveUpdate`, `build` = `MermaidPreview.built`),
+  its frame the assets, so an edit replaces the body (`sluide.swap`) and `mermaid.js` draws the new, unmarked diagram
+  without parsing the library again; the zoom stays and the scroll position is restored once the drawing is done
+  (`sluide.restoreScroll`). A text Mermaid cannot parse keeps the last diagram (`mermaid.js` parses before it draws;
+  see "Invalid text in a swap" below) and shows the notice "Showing the last valid text — <Mermaid's message>" until
+  the text parses. A file that is invalid when it is opened (or after an invalid text that was shown) shows today's
+  in-page error. Mermaid marks a failed diagram with the class `error` on the drawn element itself, harmless under SWAP.
 - The source goes into the page as text only, never as HTML.
 - Highlighting: the diagram type on its first line (after comments and front matter) and its direction (also
   `flowchart-elk`); statements (`subgraph`, `end`, `classDef`, `participant`, …) at the start of a line unless a
@@ -325,6 +332,12 @@ Module: `bicep-editor` (`dev.sluide.editors.bicep`: viewers, graph, highlighter)
 - Opens in **Source** (highlighted, [file-viewers.md](file-viewers.md)); **Preview** or **Split** draws the saved
   file's resources and modules as a Mermaid `flowchart LR` (`BicepGraph`), shown like a Mermaid file: zoomable and
   fitted at first, drawn again on a theme change, Mermaid's message if it fails. No scroll sync.
+- Live: a SWAP preview like a Mermaid file (`BicepPreview.built`); a graph that cannot be read (`BicepResourceGraph.of`
+  throws) is a `problem`: the last graph stays with the notice, a freshly opened one shows the "could not be read" note;
+  a file without resources is no problem (its note shows). `liveCost` is 55 ms + 10 ms per 1000 characters, not the
+  default's 90: the swap's time is Mermaid drawing the graph (about 2.5 ms a node, at most 200 nodes), and a node takes
+  some 250 characters of Bicep at least. The measured time of an update covers the build and the synchronous swap,
+  not the asynchronous drawing after it, so the estimate gates the first update only (ADR 0209, engine gaps).
 - Nodes: resources (symbol and the last segment of the type, without API version), modules (subroutine shape, symbol
   and path; a long path keeps its end), child resources nested in a body, `existing` ones dashed, loops marked
   "(loop)". Params, vars and outputs are not drawn.
@@ -455,8 +468,22 @@ attributes, never with a class on the drawn element (the new element's `class` r
   taking a drawing of the same source and colour scheme from a cache (up to 2 million characters of SVG) when that
   drawing is not in the page any more (its ids stay unique), else with Mermaid, and marks the linked
   nodes and applies the zoom for them. `sluide.renderDiagrams()` (load, scheme change) still draws all.
+  A swap of a page with `data-errors` (Mermaid files, Bicep) is guarded ("Invalid text in a swap" below).
 - `text-marks.js` builds its index of `data-o` spans again after each update (a morph can change only their offsets,
   which its mutation observer does not watch).
+
+### Invalid text in a swap
+Mermaid parses in the page, so a Mermaid or Bicep page finds out that the new text is invalid only after
+`sluide.swap` replaced the body. `mermaid.js` keeps `lastGood`, the nodes of the body while it shows drawings of
+`data-errors` diagrams without an error; in its `onUpdate` callback `mermaid.parse` runs before the drawing, and if it
+rejects while `lastGood` exists, the drawing is skipped, the old nodes come back (`replaceChildren`), the zoom is applied
+and the scroll restored, and `sluideBridge.problem(message)` tells the view (only while the failed diagram is still
+the page's: a newer swap that replaced it has its own draw, and nothing is taken back or reported), which shows the notice
+(`LastValidPage.reported`) and takes `shownText` back to the text before the update (`pageIsCurrent()` is then false).
+The next build's `keeps` hides the notice before its swap, so a valid text clears it. Nothing is kept while the page
+shows an error (a file opened invalid): its message shows in the page and no notice. The undrawn source can show for
+the length of the parse before the old diagram returns (not measured). A `restoreScroll` after each draw puts
+the scroll position back that the undrawn body had clamped.
 
 ## Public API of the preview base
 

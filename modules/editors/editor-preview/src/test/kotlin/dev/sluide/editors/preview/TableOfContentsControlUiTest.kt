@@ -81,6 +81,20 @@ class TableOfContentsControlUiTest {
     ) = robot.interact { Event.fireEvent(node, primaryMouseEvent(type)) }
 
     @Test
+    fun `an open table leaves free the points outside it, a closed one or one out of the scene all`(robot: FxRobot) {
+        val inside = { fx { toc.overlay.localToScreen(toc.overlay.width / 2, toc.overlay.height / 2) } }
+        assertTrue(fx { toc.leavesFree(inside().x, inside().y) }, "closed")
+        open(robot, sixHeadings)
+        val point = inside()
+
+        assertFalse(fx { toc.leavesFree(point.x, point.y) }, "over the table")
+        assertTrue(fx { toc.leavesFree(point.x, point.y + 2000) }, "far below it")
+
+        robot.interact { container.children.remove(toc.overlay) }
+        assertTrue(fx { toc.leavesFree(point.x, point.y) }, "a table that is in no scene covers nothing")
+    }
+
+    @Test
     fun `the overlay starts hidden and closed`() {
         assertFalse(fx { toc.overlay.isVisible })
         assertFalse(fx { toc.button.isSelected })

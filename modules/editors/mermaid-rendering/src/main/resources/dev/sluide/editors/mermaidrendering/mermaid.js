@@ -75,13 +75,27 @@
         drawings.delete(key);
     }
 
+    // The nodes of the page's body while it shows drawings of diagrams marked data-errors only, the last such page:
+    // what an update with a text that does not parse brings back. Null while the page shows no drawing (an error).
+    var lastGood = null;
+
+    function rememberPage(shown) {
+        if (!shown.some(function (diagram) { return diagram.hasAttribute('data-errors'); })) return;
+        var good = shown.every(function (diagram) {
+            return document.body.contains(diagram) && !!diagram.querySelector('svg') && !diagram.classList.contains('error');
+        });
+        lastGood = good ? Array.prototype.slice.call(document.body.childNodes) : null;
+    }
+
     // Draws diagrams (pre.mermaid) with Mermaid in the page's colour scheme, from the source in data-source, and marks
     // each with data-drawn, the source it is drawn from, as soon as its drawing is asked for: an in-place update keeps
     // such an element while its source stays (preview.js), else replaces it whole, and a later update does not ask for
     // it again while it waits for an earlier drawing. A diagram marked data-errors that does not parse shows Mermaid's
-    // message, as text, instead. A source drawn before in this scheme takes its drawing from the cache, unless that
+    // message, as text, instead, unless afterUpdate (an in-place swap) finds a drawing of an earlier text to keep: then
+    // the nodes of that drawing's page come back and the message goes to sluideBridge.problem, for the view's notice.
+    // A source drawn before in this scheme takes its drawing from the cache, unless that
     // drawing is still in the page (ids must stay unique).
-    function draw(diagrams) {
+    function draw(diagrams, afterUpdate) {
         diagrams.forEach(function (diagram) {
             diagram.setAttribute('data-drawn', diagram.getAttribute('data-source'));
         });
@@ -91,6 +105,7 @@
             mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
             // A later update may have taken some out of the page.
             var shown = diagrams.filter(function (diagram) { return document.body.contains(diagram); });
+            var kept = null;
             var checks = shown.map(function (diagram) {
                 var source = diagram.getAttribute('data-source');
                 diagram.removeAttribute('data-processed');
@@ -108,22 +123,40 @@
                 return mermaid.parse(source).then(function () {
                     return true;
                 }, function (error) {
-                    diagram.classList.add('error');
-                    diagram.textContent = String((error && error.message) || error);
+                    var message = String((error && error.message) || error);
+                    if (afterUpdate && lastGood) {
+                        kept = message;
+                    } else {
+                        diagram.classList.add('error');
+                        diagram.textContent = message;
+                    }
                     return false;
                 });
             });
             var drawn = [];
             return Promise.all(checks).then(function (parsed) {
+                if (kept !== null) return;
                 drawn = shown.filter(function (diagram, i) { return parsed[i]; });
                 return drawn.length ? mermaid.run({ nodes: drawn, suppressErrors: true }) : undefined;
             }).then(function () {
+                if (kept !== null) {
+                    // Only while the failed diagrams are still the page's: a newer update replaced them (and its own
+                    // draw follows), so there is nothing to take back or report.
+                    if (!shown.every(function (diagram) { return document.body.contains(diagram); })) return;
+                    document.body.replaceChildren.apply(document.body, lastGood);
+                    window.sluide.applyZoom();
+                    window.sluide.restoreScroll();
+                    if (window.sluideBridge && window.sluideBridge.problem) window.sluideBridge.problem(kept);
+                    return;
+                }
                 // Only what was drawn in the page: one an update took out meanwhile has no layout.
                 drawn.forEach(function (diagram) {
                     if (document.body.contains(diagram)) remember(diagram, diagram.getAttribute('data-drawn'));
                 });
                 markLinkedNodes(shown);
                 if (shown.length) window.sluide.applyZoom();
+                rememberPage(shown);
+                if (afterUpdate) window.sluide.restoreScroll();
             });
         }).catch(function (error) {
             // A failed drawing must not keep the later ones from being drawn.
@@ -139,7 +172,7 @@
 
     // After an in-place update: draws the diagrams it brought, those without data-drawn.
     window.sluide.onUpdate(function () {
-        draw(Array.prototype.slice.call(document.querySelectorAll('pre.mermaid:not([data-drawn])')));
+        draw(Array.prototype.slice.call(document.querySelectorAll('pre.mermaid:not([data-drawn])')), true);
     });
 
     window.sluide.onThemeChange(function () {

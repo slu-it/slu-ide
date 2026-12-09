@@ -8,17 +8,22 @@ import java.nio.file.Path
 
 /**
  * Called by the page's script: `sluideBridge.open(href)` when a link is clicked, `sluideBridge.openNode(id)` when a
- * linked node of a diagram is clicked (`data-node-links`), `sluideBridge.zoomed` when the zoom changed. Public members
+ * linked node of a diagram is clicked (`data-node-links`), `sluideBridge.zoomed` when the zoom changed,
+ * `sluideBridge.problem(message)` when the page's script found after an in-place update that the new text does not
+ * parse and brought the last valid drawing back (Mermaid). Public members
  * only, as the page's script reaches them by reflection.
  */
 internal class PageBridge(
     private val openLink: (String) -> Unit,
     private val nodeClicked: (String) -> Unit,
     private val zoomChanged: (Double, Boolean) -> Unit,
+    private val problemFound: (String) -> Unit,
 ) {
     fun open(href: String) = openLink(href)
 
     fun openNode(id: String) = nodeClicked(id)
+
+    fun problem(message: String) = problemFound(message)
 
     fun zoomed(
         scale: Double,

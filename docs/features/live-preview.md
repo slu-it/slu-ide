@@ -28,6 +28,9 @@ Markdown follows it in place too: only the changed blocks of the page change, so
 drawn formulas and diagrams whose source did not change stay; new formulas are typeset and new or changed Mermaid
 diagrams drawn, and a PlantUML drawing shows once it is drawn. Scroll sync, double-click to source, the Read Aloud
 highlight, the table of contents and Export follow the text the page shows.
+Mermaid files and Bicep files follow your text too: the page's body is swapped in place (the 3.5 MB Mermaid library is
+not loaded again) and the diagram drawn again, keeping the zoom and the scroll position; for Bicep the diagram is the
+resource graph.
 CSV and TSV, cookie jars, PEM and SVG files and Jupyter notebooks follow your text with their whole page built in the
 background and loaded; CSV and cookie tables keep their sort and searches. The other previews still update on save
 only, until their changes land.
@@ -35,7 +38,9 @@ only, until their changes land.
 ## Text that does not parse
 The preview keeps the last valid page and shows "Showing the last valid text" with the parser's message above it,
 until the text is valid again. JSON, YAML and XML that does not parse, an SVG that is not well-formed XML and a
-notebook that is no valid notebook ("Not a valid notebook: …") are such texts; CSV, cookie jars, PEM and Markdown
+notebook that is no valid notebook ("Not a valid notebook: …"), a Mermaid file that Mermaid cannot parse (its message,
+e.g. "Parse error on line 2") and a Bicep graph that cannot be read are such texts; a Mermaid file that is invalid
+when it is opened shows Mermaid's message in the page, as before; CSV, cookie jars, PEM and Markdown
 have none.
 
 ## Too large

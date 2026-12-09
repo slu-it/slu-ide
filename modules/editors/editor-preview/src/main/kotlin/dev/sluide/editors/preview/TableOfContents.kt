@@ -92,6 +92,12 @@ class TableOfContents(
 
     val isOpen: Boolean get() = overlay.isVisible
 
+    /** Whether the open table leaves the screen point ([x], [y]) free: it floats over the text elsewhere. */
+    fun leavesFree(
+        x: Double,
+        y: Double,
+    ): Boolean = !isOpen || overlay.screenToLocal(x, y)?.let { overlay.layoutBounds.contains(it) } != true
+
     init {
         // Sized for the placeholder until there are entries: the first refresh finds the list empty and sizes nothing.
         size(emptyList())

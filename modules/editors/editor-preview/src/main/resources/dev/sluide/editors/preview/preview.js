@@ -184,6 +184,9 @@
     // after each update, so that owners' scripts can do their part for the new nodes (draw diagrams, typeset math).
     var updateListeners = [];
 
+    // The scroll position when the last swap began.
+    var updateScroll = null;
+
     // The new body content as nodes, parsed as the page's body is.
     function parse(body) {
         var template = document.createElement('template');
@@ -373,8 +376,14 @@
         },
         // Replaces the body's content with body (a string); the view calls it for a SWAP preview.
         swap: function (body) {
+            updateScroll = { x: window.scrollX, y: window.scrollY };
             document.body.replaceChildren(parse(body));
             updated();
+        },
+        // For owners' scripts: scrolls to where the page was when the last swap began; a swapped body shows undrawn
+        // source until the owner has drawn it, which can clamp the scroll position (call it once the drawing is done).
+        restoreScroll: function () {
+            if (updateScroll) window.scrollTo(updateScroll.x, updateScroll.y);
         },
         // For owners' scripts: callback (no arguments) is called after each morph or swap, once the new nodes are in.
         onUpdate: function (callback) {
