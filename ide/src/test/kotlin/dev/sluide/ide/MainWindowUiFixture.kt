@@ -38,6 +38,7 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.editors.markdown.MarkdownEditingContribution
+import dev.sluide.editors.preview.LivePreview
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.ui.EncryptedFileViewer
@@ -443,6 +444,9 @@ abstract class MainWindowUiFixture {
 
     /** The editors' soft wrap switch, one for all windows as in the application. */
     internal val softWrap by lazy { SoftWrap(projectData) }
+
+    /** The previews' live switch, one for all windows as in the application. */
+    internal val livePreview by lazy { LivePreview(projectData) }
     internal val todoPanel get() = todoPanels.first()
 
     internal fun startView(stage: Stage) {
@@ -617,6 +621,7 @@ abstract class MainWindowUiFixture {
             Diagnostics(),
             resourceMonitor,
             softWrap,
+            livePreview,
             codeIntelligence,
             FindInFilesWiring(fileExplorer, editorArea, codeIntelligence, fileViewers, fontSettings)
                 .also(findInFilesWirings::add),

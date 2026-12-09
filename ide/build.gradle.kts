@@ -72,8 +72,9 @@ dependencies {
     testImplementation(project(":modules:editors:mermaid-rendering"))
     // The wiring tests build JsonSchemas and SchemaCopies around fake stores (SchemaTestRefs).
     testImplementation(testFixtures(project(":modules:editors:json-yaml-editor")))
-    // The tests build the preview viewers with FenceRenderers and MarkdownRendering from the preview base.
-    testImplementation(project(":modules:editors:editor-preview"))
+    // MainWindow registers the LivePreview switch as a window service; the tests build the preview viewers with
+    // FenceRenderers and MarkdownRendering from the preview base.
+    implementation(project(":modules:editors:editor-preview"))
     // FakeFenceRenderer: the notebook tests with the real Markdown draw ```fake fences.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
     implementation(project(":modules:editors:editor-area"))

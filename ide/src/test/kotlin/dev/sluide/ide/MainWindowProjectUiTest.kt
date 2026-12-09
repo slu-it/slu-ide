@@ -12,6 +12,7 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.editors.jsonyaml.schema.testProjectSchemaChoices
+import dev.sluide.editors.preview.LivePreview
 import dev.sluide.editors.simple.IgnoreRuleEffects
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.ExplorerClipboard
@@ -116,6 +117,8 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
         assertSame(dockers.single(), editorArea.windowServices.get(Docker::class.java))
         // Code editors wrap by the one switch of all windows (ADR 0130).
         assertSame(softWrap, editorArea.windowServices.get(SoftWrap::class.java))
+        // Previews follow the live switch of all windows (ADR 0209).
+        assertSame(livePreview, editorArea.windowServices.get(LivePreview::class.java))
         // The ebook reader reads aloud through the window's Read Aloud (ADR 0164, ADR 0165).
         assertSame(readAlouds.single(), editorArea.windowServices.get(ReadAloud::class.java))
         // Python editors get code intelligence from the window's language servers (ADR 0145).

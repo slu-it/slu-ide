@@ -36,6 +36,7 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaTestRefs
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.editors.markdown.MarkdownEditingContribution
+import dev.sluide.editors.preview.LivePreview
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.fileexplorer.ExplorerClipboard
 import dev.sluide.fileexplorer.ExplorerSettings
@@ -258,6 +259,7 @@ class ProjectWindowsUiTest {
                 registerBean(SpeechEngines::class.java, Supplier { SpeechEngines(listOf(NoSpeechEngine)) })
                 registerBean(SpeechPreferences::class.java, Supplier { SpeechPreferences(projectData) })
                 registerBean(SoftWrap::class.java, Supplier { SoftWrap(projectData) })
+                registerBean(LivePreview::class.java, Supplier { LivePreview(projectData) })
                 // No language specs: no window starts a language server.
                 registerBean(InstallPrompts::class.java, Supplier { InstallPrompts(projectData) })
                 registerBean(

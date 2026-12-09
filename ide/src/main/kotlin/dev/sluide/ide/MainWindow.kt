@@ -21,6 +21,7 @@ import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.jsonyaml.JsonYamlContribution
+import dev.sluide.editors.preview.LivePreview
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.FileExplorerView
@@ -143,6 +144,7 @@ class MainWindow(
     diagnostics: Diagnostics,
     resourceMonitor: ResourceMonitor,
     private val softWrap: SoftWrap,
+    private val livePreview: LivePreview,
     private val codeIntelligence: CodeIntelligenceWiring,
     private val findInFiles: FindInFilesWiring,
     private val jshell: dev.sluide.ide.jshell.JShellWiring,
@@ -469,6 +471,8 @@ class MainWindow(
         jshell.register(editorArea, stage, scratches)
         gitLog.connectAskClaude(GitLogClaude(tools.askClaude) { folder })
         editorArea.windowServices.register(SoftWrap::class.java, softWrap)
+        // Previews follow the editor's unsaved text by the one switch of all windows (ADR 0209).
+        editorArea.windowServices.register(LivePreview::class.java, livePreview)
         gradleSession.reviewTrust = { trust.review(stage) }
         // It warns about private environment files that git would commit.
         httpSession.wouldCommit = { gitStatus.snapshot.get().wouldCommit(it) }
