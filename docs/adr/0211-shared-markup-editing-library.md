@@ -59,6 +59,39 @@ classes and project-data key.
   `LinksTest`'s, its wiring (predicate, syntax, popup hook) the contribution's and the Markdown view's tests. The
   marked-text notation (`parseMarked`, `checkChange`) and `RecordingEditor` are the library's test fixtures, which
   `markdown-editor`'s tests use.
+- **Word count (second step):** `WordCountExtension`, the status item with its stylesheet (`word-count.css`, style
+  class and label id `word-count-status` unchanged), and `WordRules` (what a word is) moved to the library; the format
+  supplies which text counts (frozen signatures):
+
+  ```kotlin
+  fun interface WordCounter { fun count(text: String, selection: IndexRange): WordCountResult }
+  data class WordCountResult(val words: Int, val selected: Int?)   // selected null without a selection
+  class WordCountExtension(
+      appliesTo: (Path) -> Boolean, counter: WordCounter, threadName: String,
+      debounce: Duration = 300.milliseconds, executor: Executor = NamedThreads.single(threadName),
+      format: () -> NumberFormat = { NumberFormat.getIntegerInstance() },
+  ) : CodeEditorExtension
+  object WordRules { fun count(text: CharSequence): Int }
+  fun wordCountLabel(result: WordCountResult, format: NumberFormat = NumberFormat.getIntegerInstance()): String
+  ```
+
+  The counter runs off the FX thread. `WordRules.count` takes the text that counts, a space where something ends a word:
+  Markdown's `MarkdownWordCounter` walks the commonmark tree, joins the counting text nodes (emphasis continues a word,
+  so `**bold**ing` is one) and hands the result to `WordRules`; no further hook is needed. Markdown's wiring stays
+  `WordCountExtension({ isMarkdownSource(...) }, MarkdownWordCounter, "markdown-word-count")`. The label (with the
+  reading time at 200 words a minute) is the library's.
+- **Folder listing (third step):** the file-system part of path completion moved:
+
+  ```kotlin
+  const val MAX_PATH_ITEMS = 500
+  data class FolderEntry(val name: String, val directory: Boolean)
+  fun listFolder(folder: Path, prefix: String, accept: (name: String) -> Boolean = { true }): List<FolderEntry>
+  ```
+
+  Entries whose name starts with `prefix` (ignoring case); hidden (leading dot) and line-break names and those
+  `accept` refuses left out; folders first, then by name ignoring case, then exact; at most 500; empty when the folder
+  is missing or unreadable; names only, off the FX thread. Markdown's `pathCompletions` keeps the context parsing,
+  decoding, `/`-root, the bracketed rule (its `accept`), labels and escaping.
 - Rejected: putting the parts into `editor-intelligence` or `editor-core` (they are about markup documents, not every
   code editor); copying them into the AsciiDoc module (two of each to keep alike).
 

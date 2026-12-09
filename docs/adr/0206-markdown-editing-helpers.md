@@ -176,7 +176,7 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
 - Drops from the operating system stay out of scope: they would need the platform's drag and drop.
 
 ## Checks and word count
-- **AST based:** `MarkdownLinkDiagnostics` and `WordCount` walk the commonmark tree of `MarkdownRenderer.parse` (with
+- **AST based:** `MarkdownLinkDiagnostics` and `MarkdownWordCounter` (what a word is: `WordRules`, ADR 0211) walk the commonmark tree of `MarkdownRenderer.parse` (with
   inline source spans), so code, code spans, HTML and front matter are skipped by construction and no regex runs over
   raw markup. The walk is iterative (`walk`), because quotes nested ten thousands deep must not overflow the stack.
 - **Destination span:** commonmark gives the span of the whole link, so the destination is found after the label's end
@@ -198,7 +198,7 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
 - **Known limit:** commonmark-java 0.30 places the source spans of inlines in a table cell one character early after
   each `\|`. Both the link check (the destination is not found) and the word count (the link counts as an autolink)
   miss a link after an escaped pipe in a cell. Decided not to work around it; `MarkdownLinkDiagnosticsTest` and
-  `WordCountTest` pin both outcomes, so a commonmark upgrade that fixes the spans shows up as a failing test.
+  `MarkdownWordCounterTest` pin both outcomes, so a commonmark upgrade that fixes the spans shows up as a failing test.
 ## Images, paste and completion
 Added with the image, paste and link completion package; code in `markdown-editor`, packages `editing.images` and
 `editing.links`.
