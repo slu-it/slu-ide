@@ -24,6 +24,8 @@ bouncycastle = "1.86"
 zxing = "3.5.4"
 pdfbox = "3.0.8"
 plantuml = "1.2026.10"
+# AsciiDoc engine (ADR 0210): AsciidoctorJ on the JRuby it pulls (9.4.14.0).
+asciidoctorj = "3.0.1"
 # The mutation testing tool whose plugin tools/pitest-kotlin is; compileOnly there, pitest brings its own at run time.
 pitest = "1.30.2"
 pitest-junit5 = "1.2.3"
@@ -72,6 +74,8 @@ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
 # Draws PlantUML diagrams in-process (ADR 0193): the MIT build, without ELK, LaTeX, JCCKit and QR codes.
 plantuml-mit = { module = "net.sourceforge.plantuml:plantuml-mit", version.ref = "plantuml" }
+# Converts AsciiDoc in-process (ADR 0210): Asciidoctor 2.0.26 on JRuby, with its gems inside the jar.
+asciidoctorj = { module = "org.asciidoctor:asciidoctorj", version.ref = "asciidoctorj" }
 # Version from the Spring Boot BOM (Jackson 3).
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
 # Versions from the Spring Boot BOM (Jackson 3).
