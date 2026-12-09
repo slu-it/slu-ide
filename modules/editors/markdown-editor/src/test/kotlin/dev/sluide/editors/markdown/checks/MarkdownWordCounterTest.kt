@@ -1,18 +1,15 @@
 package dev.sluide.editors.markdown.checks
 
+import dev.sluide.editors.markupediting.WordCountResult
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
-import java.text.NumberFormat
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 
-/** [WordCount]: what counts as a word of a Markdown document, and the label of the status item. */
-class WordCountTest {
-    private fun words(markdown: String) = WordCount.words(markdown)
+/** [MarkdownWordCounter]: which text of a Markdown document counts; what a word is, is `WordRulesTest`'s. */
+class MarkdownWordCounterTest {
+    private fun words(markdown: String) = MarkdownWordCounter.words(markdown)
 
     @Test
     fun `prose is counted by words, across lines, headings, lists and quotes`() {
@@ -78,89 +75,33 @@ class WordCountTest {
         assertEquals(1, words("word\n\n```math\na + b\n```\n"))
     }
 
-    @ParameterizedTest
-    @CsvSource(
-        delimiter = '|',
-        quoteCharacter = '"',
-        value = [
-            "don't can't|2", "it’s here|2", "well-known fact|2", "a - b|2", "rock 'n' roll|3", "'tis|1", "a--b|2",
-            "1,234.56 and 3.14|3", "1, 2|2", "snake_case|2", "naive cafe|2",
-            "a\u0301b|1", "a\u093Eb|1", "a\u20DDb|1", "a.5|2", "5.a|2", "a,b|2", "x.|1", "hello!|1",
-            "end-|1", "-start|1",
-        ],
-    )
-    fun `a word is letters, digits and marks, with apostrophes and hyphens and digit separators inside`(
-        text: String,
-        expected: Int,
-    ) {
-        assertEquals(expected, words(text))
-    }
-
     @Test
-    fun `every ideograph is a word of its own, kana and Hangul count as other letters`() {
-        assertEquals(4, words("你好世界"))
-        assertEquals(4, words("日本語 text"))
-        assertEquals(3, words("你好 world"))
-        assertEquals(2, words("ひらがな カタカナ"))
-        assertEquals(2, words("한국어 문장"))
+    fun `the counter gives the words of the text and of the selection`() {
+        assertEquals(WordCountResult(3, null), MarkdownWordCounter.count("one **two** three", IndexRange(0, 0)))
+        assertEquals(WordCountResult(3, 2), MarkdownWordCounter.count("one **two** three", IndexRange(0, 9)))
     }
 
     @Test
     fun `the selection is counted as its own fragment, without its markup, clamped to the text`() {
         val text = "---\na b\n---\n**bold** [link](http://x.com/a/b) text"
-        assertEquals(3, WordCount.selectedWords(text, IndexRange(text.indexOf("**"), text.length)))
-        assertEquals(3, WordCount.selectedWords("# Heading words\n> quote", IndexRange(0, 23)))
+        assertEquals(3, MarkdownWordCounter.selectedWords(text, IndexRange(text.indexOf("**"), text.length)))
+        assertEquals(3, MarkdownWordCounter.selectedWords("# Heading words\n> quote", IndexRange(0, 23)))
         assertEquals(
             4,
-            WordCount.selectedWords("---\na b\n---\nc d", IndexRange(0, 15)),
+            MarkdownWordCounter.selectedWords("---\na b\n---\nc d", IndexRange(0, 15)),
             "no front matter in a fragment",
         )
-        assertEquals(null, WordCount.selectedWords("one two", IndexRange(3, 3)))
-        assertEquals(1, WordCount.selectedWords("one two", IndexRange(4, 99)), "the end is clamped")
-        assertEquals(1, WordCount.selectedWords("one two", IndexRange(-5, 3)), "the start is clamped")
-        assertEquals(0, WordCount.selectedWords("one two", IndexRange(3, 4)), "a space holds no word")
-    }
-
-    @ParameterizedTest
-    @CsvSource(
-        delimiter = '|',
-        quoteCharacter = '"',
-        value = [
-            "0|0 words", "1|1 word · < 1 min", "2|2 words · < 1 min", "199|199 words · < 1 min",
-            "200|200 words · 1 min", "201|201 words · 2 min", "400|400 words · 2 min", "1234|1,234 words · 7 min",
-            "1400|1,400 words · 7 min",
-        ],
-    )
-    fun `the label without a selection counts words and minutes at 200 words a minute`(
-        words: Int,
-        expected: String,
-    ) {
-        assertEquals(expected, WordCount.label(words, null, NumberFormat.getIntegerInstance(Locale.US)))
-    }
-
-    @Test
-    fun `the label with a selection says how many of all`() {
-        val us = NumberFormat.getIntegerInstance(Locale.US)
-        assertEquals("56 of 1,234 words", WordCount.label(1234, 56, us))
-        assertEquals("0 of 1,234 words", WordCount.label(1234, 0, us))
-        assertEquals("1 of 1 word", WordCount.label(1, 1, us))
-        assertEquals("1,200 of 5,000 words", WordCount.label(5000, 1200, us))
-    }
-
-    @Test
-    fun `the label groups digits as the format does`() {
-        assertEquals(
-            "1.234 words · 7 min",
-            WordCount.label(1234, null, NumberFormat.getIntegerInstance(Locale.GERMANY)),
-        )
+        assertEquals(null, MarkdownWordCounter.selectedWords("one two", IndexRange(3, 3)))
+        assertEquals(1, MarkdownWordCounter.selectedWords("one two", IndexRange(4, 99)), "the end is clamped")
+        assertEquals(1, MarkdownWordCounter.selectedWords("one two", IndexRange(-5, 3)), "the start is clamped")
+        assertEquals(0, MarkdownWordCounter.selectedWords("one two", IndexRange(3, 4)), "a space holds no word")
     }
 
     @Test
     @Timeout(value = 60, unit = TimeUnit.SECONDS)
-    fun `a hostile word of one mebibyte, deep quotes and many tiny blocks are counted in bounded time`() {
+    fun `a huge paragraph, deep quotes and many tiny blocks are counted in bounded time`() {
         assertEquals(1, words("a".repeat(1 shl 20)))
         assertEquals(1, words(">".repeat(50_000) + " deep"))
         assertEquals(10_000, words((0 until 10_000).joinToString("\n\n") { "w$it" }))
-        assertEquals((1 shl 18), words("你".repeat(1 shl 18)))
     }
 }

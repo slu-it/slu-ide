@@ -1,9 +1,10 @@
-package dev.sluide.editors.markdown.checks
+package dev.sluide.editors.markupediting
 
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.KotlinSampleViewer
 import dev.sluide.editors.core.OffsetEdit
-import dev.sluide.editors.markdown.markdownViewWith
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
@@ -33,9 +34,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The word count status item on a real Markdown view ([WordCountExtension], ADR 0206): the connections from the
- * editor's text and selection to the label, the dropping of a result for an older text, and the end of the updates
- * with the handle. What counts as a word is [WordCountTest]'s. Needs a display: the status bar and the editor's change
+ * The word count status item on a real code view ([WordCountExtension], ADR 0206, ADR 0211): where it applies, the
+ * connections from the editor's text and selection to the counter and the label, the dropping of a result for an older
+ * text, and the end of the updates with the handle. What counts as a word is `WordRulesTest`'s and each format's. Needs a display: the status bar and the editor's change
  * and selection events exist only in a view in a scene.
  */
 @Tag("ui")
@@ -71,15 +72,40 @@ class WordCountStatusUiTest {
 
     private val us = NumberFormat.getIntegerInstance(Locale.US)
 
+    /** Counts the words split at spaces, the selected part as a text of its own; notes the thread it was asked on. */
+    private class SpaceCounter : WordCounter {
+        val threads = LinkedBlockingQueue<String>()
+
+        override fun count(
+            text: String,
+            selection: IndexRange,
+        ): WordCountResult {
+            threads.add(Thread.currentThread().name)
+
+            fun words(part: String) = part.split(' ').count { it.isNotEmpty() }
+            val selected =
+                if (selection.length == 0) null else words(text.substring(selection.start, selection.end))
+            return WordCountResult(words(text), selected)
+        }
+    }
+
     private fun show(
         robot: FxRobot,
-        markdown: String,
-        executor: Executor = Executor { Thread(it).apply { isDaemon = true }.start() },
+        text: String,
+        executor: Executor? = null,
         debounce: Duration = 20.milliseconds,
-        name: String = "README.md",
+        name: String = "notes.doc",
+        counter: WordCounter = SpaceCounter(),
     ): Shown {
-        val file = dir.resolve(name).apply { writeText(markdown) }
-        val extension = WordCountExtension(debounce, executor) { us }
+        val file = dir.resolve(name).apply { writeText(text) }
+        val appliesTo = { path: Path -> path.fileName.toString().endsWith(".doc") }
+        // Without an executor the extension makes its own, on a thread of the given name.
+        val extension =
+            if (executor == null) {
+                WordCountExtension(appliesTo, counter, "test-word-count", debounce, format = { us })
+            } else {
+                WordCountExtension(appliesTo, counter, "test-word-count", debounce, executor, { us })
+            }
         var handle: AutoCloseable? = null
         val extensions =
             CodeEditorExtensions().apply {
@@ -88,8 +114,17 @@ class WordCountStatusUiTest {
                     handle
                 }
             }
-        val opened = markdownViewWith(robot, file, extensions) { container.children.setAll(it) }
-        return Shown(opened.area, opened.editor, handle)
+        var editor: ExtensibleCodeEditor? = null
+        extensions.add {
+            editor = it
+            null
+        }
+        val view = onFx<FileView> { KotlinSampleViewer().open(file) }
+        robot.interact {
+            container.children.setAll(view.node)
+            view.host = fileViewHost(extensions)
+        }
+        return Shown(robot.lookup(".code-area").queryAs(CodeArea::class.java), checkNotNull(editor), handle)
     }
 
     private fun <T> onFx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
@@ -107,10 +142,14 @@ class WordCountStatusUiTest {
     }
 
     @Test
-    fun `a Markdown view shows the words of its text in a status item`(robot: FxRobot) {
-        show(robot, "one two three")
+    fun `a code view shows the words its counter counts in a status item, counted on a thread of the given name`(
+        robot: FxRobot,
+    ) {
+        val counter = SpaceCounter()
+        show(robot, "one two three", counter = counter)
 
         robot.awaitLabel("3 words · < 1 min")
+        assertTrue(checkNotNull(counter.threads.poll(5, TimeUnit.SECONDS)).startsWith("test-word-count"))
         assertTrue(onFx { assertNotNull(label(robot)).stylesheets.single().endsWith("word-count.css") })
         assertTrue(
             onFx { "word-count-status" in assertNotNull(label(robot)).styleClass },
@@ -182,7 +221,7 @@ class WordCountStatusUiTest {
     }
 
     @Test
-    fun `a file that is no Markdown gets no status item`(robot: FxRobot) {
+    fun `a file the extension does not apply to gets no status item`(robot: FxRobot) {
         val shown = show(robot, "one two", name = "notes.txt")
 
         assertNull(shown.handle)

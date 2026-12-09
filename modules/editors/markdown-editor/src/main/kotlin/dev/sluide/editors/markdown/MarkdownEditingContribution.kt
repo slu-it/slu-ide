@@ -9,7 +9,7 @@ import dev.sluide.editors.intelligence.FormatSource
 import dev.sluide.editors.intelligence.IntelligenceContribution
 import dev.sluide.editors.intelligence.IntelligenceWindow
 import dev.sluide.editors.markdown.checks.MarkdownLinkDiagnostics
-import dev.sluide.editors.markdown.checks.WordCountExtension
+import dev.sluide.editors.markdown.checks.MarkdownWordCounter
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingParts
 import dev.sluide.editors.markdown.editing.MarkdownLinkSyntax
@@ -21,6 +21,7 @@ import dev.sluide.editors.markdown.tables.ui.showMarkdownInsertTablePopup
 import dev.sluide.editors.markdown.tables.ui.tableMenuItems
 import dev.sluide.editors.markupediting.ImageEditorExtension
 import dev.sluide.editors.markupediting.ImageSupport
+import dev.sluide.editors.markupediting.WordCountExtension
 import dev.sluide.projectdata.ProjectDataStore
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
@@ -60,7 +61,9 @@ class MarkdownEditingContribution(
         val images = ImageSupport(projectFolder, projectData, backgroundTasks, scans, saves)
         addEditorExtension(MarkdownEditingExtension(markdownEditingParts(images)))
         addEditorExtension(ImageEditorExtension(images, { isMarkdownSource(it.toString()) }, MarkdownLinkSyntax))
-        addEditorExtension(WordCountExtension())
+        addEditorExtension(
+            WordCountExtension({ isMarkdownSource(it.toString()) }, MarkdownWordCounter, "markdown-word-count"),
+        )
         // Reformat File and Reformat Selection align the tables: context menu, Shortcut+Alt+L, Code menu (ADR 0198).
         val format = addFormatSource({ isMarkdownSource(it.toString()) }, MarkdownTableFormatSource)
         val completion =

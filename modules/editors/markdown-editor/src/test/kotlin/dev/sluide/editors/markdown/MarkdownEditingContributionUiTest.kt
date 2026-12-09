@@ -9,13 +9,13 @@ import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.FormatSource
 import dev.sluide.editors.markdown.checks.MarkdownLinkDiagnostics
-import dev.sluide.editors.markdown.checks.WordCountExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownKeys
 import dev.sluide.editors.markdown.editing.links.MarkdownLinkCompletionSource
 import dev.sluide.editors.markdown.tables.ui.MarkdownTableFormatSource
 import dev.sluide.editors.markupediting.ImageEditorExtension
 import dev.sluide.editors.markupediting.RecordingEditor
+import dev.sluide.editors.markupediting.WordCountExtension
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.scene.Parent
 import javafx.scene.control.IndexRange
@@ -95,7 +95,15 @@ class MarkdownEditingContributionUiTest {
         listOf("x.txt", "README", "x.md.bak").forEach { name ->
             assertNull(fx { images.extend(RecordingEditor(dir.resolve(name))) }, "the image extension leaves $name")
         }
-        assertEquals(1, extensions.filterIsInstance<WordCountExtension>().size, "the word count extension")
+        val wordCount = extensions.filterIsInstance<WordCountExtension>().single()
+        listOf("x.md", "X.MARKDOWN", "x.mdx").forEach { name ->
+            val status = fx { wordCount.extend(RecordingEditor(dir.resolve(name))) }
+            assertNotNull(status, "the word count takes $name")
+            fx { status.close() }
+        }
+        listOf("x.txt", "README", "x.md.bak").forEach { name ->
+            assertNull(fx { wordCount.extend(RecordingEditor(dir.resolve(name))) }, "the word count leaves $name")
+        }
         val editor =
             RecordingEditor().apply {
                 text = "| a | b |\n|-|-|"
