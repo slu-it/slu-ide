@@ -166,10 +166,14 @@ internal class ExtensibleCodeView(
 
     private val previewItems = PreviewMenuProviders()
 
-    override fun addPreviewMenuItems(items: (Int) -> List<MenuItem>): AutoCloseable = previewItems.add(items)
+    override fun addPreviewMenuItems(items: (offset: Int, current: Boolean) -> List<MenuItem>): AutoCloseable =
+        previewItems.add(items)
 
-    /** The items the extensions added for the preview's node at [offset] ([addPreviewMenuItems]). */
-    fun previewMenuItems(offset: Int): List<MenuItem> = previewItems.itemsFor(offset)
+    /** The items the extensions added for the preview's node at [offset] of the page's text ([addPreviewMenuItems]). */
+    fun previewMenuItems(
+        offset: Int,
+        current: Boolean,
+    ): List<MenuItem> = previewItems.itemsFor(offset, current)
 
     override val text: String get() = area.text
 

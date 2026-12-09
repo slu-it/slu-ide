@@ -14,7 +14,7 @@ class KeyPathFeaturePreviewTest {
     private class PreviewEditor : FakeCodeEditor(Path.of("/p/a.json"), "{}") {
         var providers = 0
 
-        override fun addPreviewMenuItems(items: (Int) -> List<MenuItem>): AutoCloseable {
+        override fun addPreviewMenuItems(items: (Int, Boolean) -> List<MenuItem>): AutoCloseable {
             providers++
             var open = true
             return AutoCloseable {

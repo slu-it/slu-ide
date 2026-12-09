@@ -262,17 +262,17 @@ class CodeEditorUiTest {
         val extensions =
             CodeEditorExtensions().apply {
                 add { extended ->
-                    handles += extended.addPreviewMenuItems { offset -> listOf(MenuItem("at $offset")) }
+                    handles += extended.addPreviewMenuItems { offset, _ -> listOf(MenuItem("at $offset")) }
                     null
                 }
             }
         robot.interact { editor.host = extending(extensions) }
 
-        assertEquals(listOf("at 7"), onFx { editor.previewMenuItems(7).map { it.text } })
+        assertEquals(listOf("at 7"), onFx { editor.previewMenuItems(7, true).map { it.text } })
 
         handles.forEach { it.close() }
 
-        assertEquals(emptyList(), onFx { editor.previewMenuItems(7).map { it.text } })
+        assertEquals(emptyList(), onFx { editor.previewMenuItems(7, true).map { it.text } })
     }
 
     /** A host of a window with [extensions]. */

@@ -77,7 +77,7 @@ class PreviewContextMenuUiTest {
         val extensions =
             CodeEditorExtensions().apply {
                 add { editor ->
-                    editor.addPreviewMenuItems { offset ->
+                    editor.addPreviewMenuItems { offset, _ ->
                         asked += offset
                         answer(offset)
                     }

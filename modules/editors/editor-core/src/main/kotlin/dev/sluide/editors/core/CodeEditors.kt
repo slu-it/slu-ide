@@ -92,10 +92,13 @@ interface CodeEditor :
 
     /**
      * The items the window's [CodeEditorExtensions] added for the node of the rendered view of the text that starts at
-     * [offset] of the saved text ([ExtensibleCodeEditor.addPreviewMenuItems]), in the order added; the embedding
-     * preview asks them when the user right-clicks a node and shows them in a menu.
+     * [offset] of the page's text, which [current] says is the editor's ([ExtensibleCodeEditor.addPreviewMenuItems]),
+     * in the order added; the embedding preview asks them when the user right-clicks a node and shows them in a menu.
      */
-    fun previewMenuItems(offset: Int): List<MenuItem>
+    fun previewMenuItems(
+        offset: Int,
+        current: Boolean,
+    ): List<MenuItem>
 
     /**
      * The toolbar items the window's [CodeEditorExtensions] added ([ExtensibleCodeEditor.addToolbarItems]), read-only,
@@ -440,7 +443,10 @@ private class CodeViewEditor(
     override fun addContextMenuItems(items: (EditorMenuTarget) -> List<MenuItem>) =
         view.extensible.addContextMenuItems(items)
 
-    override fun previewMenuItems(offset: Int): List<MenuItem> = view.extensible.previewMenuItems(offset)
+    override fun previewMenuItems(
+        offset: Int,
+        current: Boolean,
+    ): List<MenuItem> = view.extensible.previewMenuItems(offset, current)
 
     override fun wipe() = view.wipe()
 

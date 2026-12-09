@@ -107,7 +107,7 @@ internal class PreviewKeyPathMenuUiTest : EditorUiFixture() {
     /** The submenu the editor answers for the node at [offset] of the saved text: its title and item texts. */
     private fun submenu(offset: Int): List<String> =
         fx {
-            editor.previewMenuItems(offset).map {
+            editor.previewMenuItems(offset, true).map {
                 (it as Menu).let { m ->
                     m.text + ": " + m.items.map { i -> i.text }
                 }
@@ -123,7 +123,7 @@ internal class PreviewKeyPathMenuUiTest : EditorUiFixture() {
         awaitTrue("the copies of line 1") { submenu(4) == listOf("Copy JSON Path: [jq   .line1]") }
 
         // The app's own clipboard, as the default writer of the feature uses it; the test JVM has no other.
-        robot.interact { (fx { editor.previewMenuItems(4) }.single() as Menu).items.single().fire() }
+        robot.interact { (fx { editor.previewMenuItems(4, true) }.single() as Menu).items.single().fire() }
 
         assertEquals(".line1", fx { Clipboard.getSystemClipboard().string })
     }

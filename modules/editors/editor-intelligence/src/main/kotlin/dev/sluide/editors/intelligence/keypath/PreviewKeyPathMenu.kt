@@ -14,7 +14,10 @@ internal class PreviewKeyPathMenu(
     private val copyToClipboard: (String) -> Unit,
 ) {
     /** The items for the node at [offset] of the saved text: the submenu, or none where no node is. */
-    fun items(offset: Int): List<MenuItem> {
+    fun items(
+        offset: Int,
+        current: Boolean,
+    ): List<MenuItem> {
         val keyPaths = KeyPathEditors.of(editor) ?: return emptyList()
         val dirty = editor.dirty.value
         val fresh = keyPaths.runner.fresh

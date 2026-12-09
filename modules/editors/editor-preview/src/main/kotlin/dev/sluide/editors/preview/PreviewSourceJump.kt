@@ -44,11 +44,11 @@ private fun JsonNode.count(name: String): Int? = get(name)?.takeIf { it.isInt &&
  */
 internal fun sourceOffsetFor(
     point: PageSourcePoint,
-    dirty: Boolean,
+    current: Boolean,
     text: String,
 ): Int? {
     val offset = point.offset
-    if (offset != null && !dirty) return offset.coerceAtMost(text.length)
+    if (offset != null && current) return offset.coerceAtMost(text.length)
     val line = point.line ?: return null
     var start = 0
     repeat(line) {
@@ -112,7 +112,7 @@ internal class DoubleClickJump(
     ) {
         val point = webView.engine.sourceAt(x, y) ?: return
         val text = source.text
-        val offset = sourceOffsetFor(point, !current(), text) ?: return
+        val offset = sourceOffsetFor(point, current(), text) ?: return
         val (line, column) = positionOf(text, offset)
         showPosition(line, column)
     }

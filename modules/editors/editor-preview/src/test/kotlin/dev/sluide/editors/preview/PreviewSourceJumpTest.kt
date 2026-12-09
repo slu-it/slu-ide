@@ -38,35 +38,35 @@ class PreviewSourceJumpTest {
     }
 
     @Test
-    fun `a clean source jumps to the character's offset`() {
-        assertEquals(17, sourceOffsetFor(PageSourcePoint(17, 2), dirty = false, text))
+    fun `a page that is current jumps to the character's offset`() {
+        assertEquals(17, sourceOffsetFor(PageSourcePoint(17, 2), current = true, text))
     }
 
     @Test
-    fun `a dirty source jumps to the start of the block's line, the offsets being the saved text's`() {
-        assertEquals(9, sourceOffsetFor(PageSourcePoint(17, 2), dirty = true, text))
+    fun `a page that is not current jumps to the start of the block's line, its offsets not being the editor's`() {
+        assertEquals(9, sourceOffsetFor(PageSourcePoint(17, 2), current = false, text))
     }
 
     @Test
     fun `a point outside any run jumps to the start of its line`() {
-        assertEquals(9, sourceOffsetFor(PageSourcePoint(null, 2), dirty = false, text))
-        assertEquals(0, sourceOffsetFor(PageSourcePoint(null, 0), dirty = false, text))
+        assertEquals(9, sourceOffsetFor(PageSourcePoint(null, 2), current = true, text))
+        assertEquals(0, sourceOffsetFor(PageSourcePoint(null, 0), current = true, text))
         // A text that starts with a line break: line 1 starts after it.
-        assertEquals(1, sourceOffsetFor(PageSourcePoint(null, 1), dirty = false, "\nabc"))
+        assertEquals(1, sourceOffsetFor(PageSourcePoint(null, 1), current = true, "\nabc"))
     }
 
     @Test
     fun `an offset or line past the text is clamped to it`() {
-        assertEquals(text.length, sourceOffsetFor(PageSourcePoint(500, null), dirty = false, text))
+        assertEquals(text.length, sourceOffsetFor(PageSourcePoint(500, null), current = true, text))
         // The last line is the empty one after the final line break.
-        assertEquals(text.length, sourceOffsetFor(PageSourcePoint(null, 40), dirty = false, text))
-        assertEquals(0, sourceOffsetFor(PageSourcePoint(null, 40), dirty = false, ""))
+        assertEquals(text.length, sourceOffsetFor(PageSourcePoint(null, 40), current = true, text))
+        assertEquals(0, sourceOffsetFor(PageSourcePoint(null, 40), current = true, ""))
     }
 
     @Test
     fun `a page that knows neither offset nor line gives no jump`() {
-        assertNull(sourceOffsetFor(PageSourcePoint(null, null), dirty = false, text))
-        assertNull(sourceOffsetFor(PageSourcePoint(5, null), dirty = true, text))
+        assertNull(sourceOffsetFor(PageSourcePoint(null, null), current = true, text))
+        assertNull(sourceOffsetFor(PageSourcePoint(5, null), current = false, text))
     }
 
     @Test

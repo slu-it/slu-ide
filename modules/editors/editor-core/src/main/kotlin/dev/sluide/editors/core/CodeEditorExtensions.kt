@@ -88,11 +88,12 @@ interface ExtensibleCodeEditor : GutterColumns {
     /**
      * Adds items for a node of the rendered view of this editor's text (a preview, e.g. a formatted JSON page): [items]
      * is asked when the user right-clicks a node there, with the UTF-16 offset in the text where the node starts (its
-     * key for a member, else its value). The preview shows the saved text, so the offset fits [text] only while the
-     * editor is not [dirty]. Without a preview nothing asks. Closing the handle removes the provider; closing it twice
+     * key for a member, else its value). The offset is one of the page's text; [current] says that text is the
+     * editor's [text] (the page is up to date: saved, or caught up by the live preview, ADR 0209), so the offset fits
+     * it. Without a preview nothing asks. Closing the handle removes the provider; closing it twice
      * is harmless.
      */
-    fun addPreviewMenuItems(items: (offset: Int) -> List<MenuItem>): AutoCloseable = AutoCloseable {}
+    fun addPreviewMenuItems(items: (offset: Int, current: Boolean) -> List<MenuItem>): AutoCloseable = AutoCloseable {}
 
     /** Whether the editor shows plain text: a file without a language viewer, shown without highlighting. */
     val plainText: Boolean get() = false

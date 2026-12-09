@@ -79,12 +79,20 @@ class PreviewKeyPathMenuTest {
         return keyPaths
     }
 
-    private fun submenu(offset: Int): List<String> =
-        menu.items(offset).map { item -> (item as Menu).let { it.text + ": " + it.items.map { entry -> entry.text } } }
+    private fun submenu(
+        offset: Int,
+        current: Boolean = true,
+    ): List<String> =
+        menu.items(offset, current).map { item ->
+            (item as Menu).let {
+                it.text + ": " +
+                    it.items.map { entry -> entry.text }
+            }
+        }
 
     @Test
     fun `an editor without key paths gives no items`() {
-        assertEquals(emptyList(), menu.items(0))
+        assertEquals(emptyList(), menu.items(0, true))
     }
 
     @Test
@@ -98,7 +106,7 @@ class PreviewKeyPathMenuTest {
     fun `choosing a copy of the items copies its text`() {
         register()
 
-        (menu.items(5).single() as Menu).items.single().fire()
+        (menu.items(5, true).single() as Menu).items.single().fire()
 
         assertEquals(listOf(".at5"), copied)
     }
@@ -116,7 +124,7 @@ class PreviewKeyPathMenuTest {
         editor.unsaved.set(true)
 
         assertEquals(listOf("Copy JSON Path: [(save first: the preview shows the saved file)]"), submenu(3))
-        assertTrue((menu.items(3).single() as Menu).items.single().isDisable)
+        assertTrue((menu.items(3, true).single() as Menu).items.single().isDisable)
     }
 
     @Test
@@ -125,7 +133,7 @@ class PreviewKeyPathMenuTest {
         editor.edit(0, 0, " ")
 
         assertEquals(listOf("Copy JSON Path: [(checking…)]"), submenu(3))
-        assertTrue((menu.items(3).single() as Menu).items.single().isDisable)
+        assertTrue((menu.items(3, true).single() as Menu).items.single().isDisable)
     }
 
     @Test
