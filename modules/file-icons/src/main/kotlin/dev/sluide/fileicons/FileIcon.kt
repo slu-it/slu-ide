@@ -77,6 +77,7 @@ enum class FileIcon(
 
     // Other languages
     MARKDOWN(MaterialDesignL.LANGUAGE_MARKDOWN, "file-icon-markdown", setOf("md", "markdown", "mdx")),
+    ASCIIDOC(MaterialDesignF.FILE_DOCUMENT_EDIT, "file-icon-asciidoc", setOf("adoc", "asciidoc")),
     C(MaterialDesignL.LANGUAGE_C, "file-icon-c", setOf("c", "h")),
     CPP(MaterialDesignL.LANGUAGE_CPP, "file-icon-cpp", setOf("cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino")),
     CSHARP(MaterialDesignL.LANGUAGE_CSHARP, "file-icon-csharp", setOf("cs", "csx")),

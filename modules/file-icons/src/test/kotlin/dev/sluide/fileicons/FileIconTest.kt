@@ -34,6 +34,8 @@ class FileIconTest {
                 "pom.xml" to FileIcon.XML,
                 "ci.yml" to FileIcon.YAML,
                 "README.md" to FileIcon.MARKDOWN,
+                "README.adoc" to FileIcon.ASCIIDOC,
+                "guide.asciidoc" to FileIcon.ASCIIDOC,
                 "main.rs" to FileIcon.RUST,
                 "App.tsx" to FileIcon.REACT,
                 "build.sh" to FileIcon.SHELL,
@@ -90,11 +92,18 @@ class FileIconTest {
         assertEquals(FileIcon.JAVA, fileIcon("Main.JAVA"))
         assertEquals(FileIcon.YAML, fileIcon("CI.Yaml"))
         assertEquals(FileIcon.LICENSE, fileIcon("License.md"))
+        assertEquals(FileIcon.ASCIIDOC, fileIcon("GUIDE.ADOC"))
+        assertEquals(FileIcon.ASCIIDOC, fileIcon("Guide.AsciiDoc"))
+    }
+
+    @Test
+    fun `asc stays a PGP file and is not AsciiDoc`() {
+        assertEquals(FileIcon.KEY, fileIcon("key.asc"))
     }
 
     @Test
     fun `other files are text or binary depending on readability`() {
-        assertEquals(FileIcon.TEXT, fileIcon("notes.adoc") { true })
+        assertEquals(FileIcon.TEXT, fileIcon("notes.xyz") { true })
         assertEquals(FileIcon.TEXT, fileIcon("Procfile") { true })
         assertEquals(FileIcon.BINARY, fileIcon("data.bin") { false })
         assertEquals(FileIcon.BINARY, fileIcon(".DS_Store") { false })

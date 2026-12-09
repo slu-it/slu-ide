@@ -20,6 +20,7 @@
 .file-icon-xml        { -fx-icon-color: #0060ac; }
 .file-icon-yaml       { -fx-icon-color: #8a6d3b; }
 .file-icon-markdown   { -fx-icon-color: #4a5568; }
+.file-icon-asciidoc   { -fx-icon-color: #c53030; }
 .file-icon-c          { -fx-icon-color: #555c9e; }
 .file-icon-cpp        { -fx-icon-color: #00599c; }
 .file-icon-csharp     { -fx-icon-color: #68217a; }
@@ -102,6 +103,7 @@
     .file-icon-xml        { -fx-icon-color: #4a9ad8; }
     .file-icon-yaml       { -fx-icon-color: #c9a86a; }
     .file-icon-markdown   { -fx-icon-color: #a0aec0; }
+    .file-icon-asciidoc   { -fx-icon-color: #fc8181; }
     .file-icon-c          { -fx-icon-color: #8f96d6; }
     .file-icon-cpp        { -fx-icon-color: #4f8fd0; }
     .file-icon-csharp     { -fx-icon-color: #b07cc6; }

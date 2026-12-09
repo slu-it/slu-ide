@@ -107,6 +107,7 @@
   file type icon of Material Design Icons: languages (the code viewer types plus C/C++/C#, Go, Rust, Ruby, PHP, Swift,
   CSS/Sass, shell, SQL and KQL (`.kql`, `.csl`) with the database icon, …, and a generic code icon for other
   languages), tools (Docker, Gradle, Node.js, Git, Terraform, Azure for Bicep (`.bicep`, `.bicepparam`), Make, …),
+  AsciiDoc (`.adoc`, `.asciidoc`; a red document-with-pencil icon; `.asc` is a PGP key, not AsciiDoc),
   documents (PDF, Word, Excel, PowerPoint, CSV), media (images, video, audio, fonts, 3D/CAD),
   archives, packages, installers (Android, Apple, Windows), settings/keys/certificates/lock files, and an API icon
   for HTTP client requests (`.http`, `.rest`; [http-client.md](http-client.md)). Each `FileIcon`

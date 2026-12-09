@@ -202,7 +202,7 @@ class FileExplorerViewMarkersUiTest : FileExplorerViewUiFixture() {
     fun `shows an icon per file type, readable or binary for unknown types`(robot: FxRobot) {
         project.resolve("sub").createDirectories()
         project.resolve("Main.kt").createFile()
-        project.resolve("notes.adoc").createFile()
+        project.resolve("notes.xyz").createFile()
         project.resolve("blob.bin").createFile()
         val checked = mutableListOf<String>()
         view.canOpenFile = { file ->
@@ -216,7 +216,7 @@ class FileExplorerViewMarkersUiTest : FileExplorerViewUiFixture() {
             assertEquals(FileIcon.FOLDER_OPEN.ikon, iconOf(robot, project.name).iconCode)
             assertEquals(FileIcon.FOLDER.ikon, iconOf(robot, "sub").iconCode)
             assertEquals(FileIcon.KOTLIN.ikon, iconOf(robot, "Main.kt").iconCode)
-            assertEquals(FileIcon.TEXT.ikon, iconOf(robot, "notes.adoc").iconCode)
+            assertEquals(FileIcon.TEXT.ikon, iconOf(robot, "notes.xyz").iconCode)
             assertEquals(FileIcon.BINARY.ikon, iconOf(robot, "blob.bin").iconCode)
             assertTrue("file-icon-kotlin" in iconOf(robot, "Main.kt").styleClass)
             // The colour comes from file-icons.css (FILE_ICONS_CSS).
@@ -224,7 +224,7 @@ class FileExplorerViewMarkersUiTest : FileExplorerViewUiFixture() {
         }
         // Only files without a known extension are checked, each once however often its cell is rendered.
         robot.interact { view.refresh() }
-        assertEquals(listOf("blob.bin", "notes.adoc"), checked.sorted())
+        assertEquals(listOf("blob.bin", "notes.xyz"), checked.sorted())
     }
 
     @Test
