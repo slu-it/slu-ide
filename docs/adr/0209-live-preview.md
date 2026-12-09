@@ -1,6 +1,6 @@
 # 0209. Live preview: previews follow the unsaved text
 
-- Status: accepted (the engine, the switch with its persistence and controls; the consumers, the in-place updates and the
+- Status: accepted (the engine, the switch with its persistence and controls, the consumers, the in-place updates; the
   formats follow in their own changes); amends [0017](0017-webview-previews.md) and
   [0197](0197-key-paths-at-the-caret.md) (the page's menu without a node); see [0130](0130-soft-wrap.md),
   [0070](0070-window-services.md), [0054](0054-keep-source-files-small.md), [0190](0190-pages-reach-webkit-with-astral-chars-escaped.md)
@@ -49,9 +49,27 @@ ratios hold):
 - **Mechanism per format** (`Preview.liveUpdate: LiveUpdate?`, null: save-only): MORPH (diff the new body into the
   page: JSON, YAML, XML, Markdown), SWAP (replace the body and draw the diagram again: Mermaid files, Bicep), RELOAD
   (the page built off the FX thread, loaded whole: CSV, cookie jars, PEM, SVG, notebooks), LOAD (the preview's own
-  `load` with the editor's text, which is async or cheap already: PlantUML, the workflow graph, HTML). In this first
-  step MORPH and SWAP are applied like RELOAD; the in-place path adds them, falling back to a full load when the page's
-  `frame` differs from the shown one's.
+  `load` with the editor's text, which is async or cheap already: PlantUML, the workflow graph, HTML).
+- **In place** (`InPlaceUpdates`, FX-free; `preview.js`): a MORPH or SWAP page is applied in place while the view's own
+  page is loaded and the new page's `frame` equals the one loaded last; otherwise (another frame, a stopped, blank or
+  foreign page, the first page) it is loaded whole. MORPH calls `sluide.morph(body)`: the body's children are paired by
+  position (the spike's diff), equal ones stay untouched with the selection in them, ones of the same kind get the new
+  attributes and are diffed further, others are replaced; a `<details>` keeps its open state, and a drawing an owner's
+  script marked `data-drawn="<source>"` stays while the new element's source (`data-source`, else its text) is the
+  same, with the new element's attributes set on it and none removed (a Markdown block's `data-line` moves on, the
+  drawing's own attributes stay), else it is replaced whole (owner-neutral, as editor-preview names no format, ADR 0203; the Markdown and Mermaid
+  scripts mark their drawings in their own changes). SWAP calls `sluide.swap(body)`, which replaces the body's content.
+  The body is a Java argument (`JSObject.call`), never script text, and is prepared on the build thread as `loadPage`
+  prepares a page (`prepareBody`: emoji spans and astral references, ADR 0190), so a morph meets the nodes a whole load
+  makes. Inline scripts in the new body do not run (sanitised bodies hold none; a whole load would run them). After
+  changing the DOM both call the callbacks registered with `sluide.onUpdate(callback)` (no arguments; owners' scripts
+  typeset or draw the new nodes) and force a layout. The view then does by hand what a load's end does for the page:
+  `syncScroll` in Split, `sluide.applyZoom()` on zooming pages, the highlight mirror's `loaded()`; the window, the
+  bridge, the theme and the scroll position stay, and `loading` is not set (no load event follows), so the self-reload
+  stop is unchanged. A page that arrives while a whole load runs waits until that load succeeds or is cancelled (the
+  user left the page; a page loaded from a string does not fail) and then shows, in place or whole by its frame; a
+  newer one replaces a waiting one; a stop, dispose and wipe forget the frame and the waiting page before the blank page
+  cancels the load. A page whose morph or swap throws (`JSException`) is loaded whole.
 - **Threading:** for MORPH, SWAP and RELOAD previews the view calls `Preview.prepare(engine)` on the FX thread (what
   the build needs of the shown page, e.g. its folds), then `Preview.build(text, file, dark, root, state)` on one shared
   build thread (`NamedThreads.single("preview-build")`), then applies the `BuiltPage` on the FX thread; also on save,
@@ -77,12 +95,19 @@ ratios hold):
   give 25 ms + 0.6 ms). The debounce is max(1 s, 4 × expected update). An expected (estimate or measured) update over
   500 ms turns live updates off for that view (`liveBlocked`, shown only while the switch is on): edits then render
   nothing, saves render the saved text, until the text is shorter than 80 % of the length that was too slow, when the
-  measurement is forgotten. Measured is a live build's time from the start of its build to its page's `SUCCEEDED`;
+  measurement is forgotten. Measured is a live build's time from the start of its build to its page's `SUCCEEDED`, or,
+  in place, to the end of the morph or swap call, which forces the page's layout before it returns, so that the time
+  holds the stall a user feels without waiting for a pulse (painting is left out); a page that waited for a whole load
+  is not measured, as its time would hold the load's;
   builds on save are not measured, nor are LOAD previews (their page may arrive long after `load`, e.g. PlantUML's, so
   a `SUCCEEDED` says nothing about their cost): they go by the estimate. The floor and the limit are constructor
   parameters of the view (`liveFloor`, `liveLimit`).
-- **The shown text:** `PreviewFileView.shownText` is the text the shown page was built from (for LOAD previews the one
-  given to `load`), `pageIsCurrent()` whether it equals the editor's text. The double-click jump and the highlight
+- **The shown text:** `PreviewFileView.shownText` is the text the shown page was built from, set when a whole load
+  reaches `SUCCEEDED` or an in-place update is done, not when a load starts: while WebKit still shows the previous page,
+  a right-click, double-click or highlight would otherwise take its offsets as the editor's (found in review). For LOAD
+  and save-only previews it is the text given to `load`, set then: their page may come long after (PlantUML keeps its
+  old page until its render arrives), so that is the best guess. `pageIsCurrent()` is whether it equals the editor's
+  text. The double-click jump and the highlight
   mirror use page offsets only while the page is current (before: while the source had no unsaved changes; with the
   switch off the same), Copy Formatted and the exports use the shown text (the saved text while none is shown), and
   the preview menu gets `previewMenuItems(offset, current)` (the offset is the page's, `current` is
@@ -93,8 +118,9 @@ ratios hold):
   already queued, on the build thread; for every view, not only confidential content, as scrubbing more is harmless.
   Showing a stopped page again, a move and a rerender ask the budget too, so a text that grew too large while the
   view was stopped is not built live.
-- The engine lives in `LiveUpdates.kt` (switch, debounce, budget, builds), `PageBuilds.kt` (newest wins, FX-free) and
-  `LiveBudget.kt`, and the problem notice's rule in `LastValidPage.kt`, so that `PreviewFileView` stays under 600
+- The engine lives in `LiveUpdates.kt` (switch, debounce, budget, builds), `PageBuilds.kt` (newest wins, FX-free),
+  `LiveBudget.kt` and `InPlaceUpdates.kt` (in place or whole, the waiting page; FX-free), the problem notice's rule in
+  `LastValidPage.kt` and the view's scroll handling in `PreviewScroll.kt`, so that `PreviewFileView` stays under 600
   lines (ADR 0054).
 
 - **The page's menu without a node (amends ADR 0197's "no node, no menu"):** for a preview with a `liveUpdate`, a

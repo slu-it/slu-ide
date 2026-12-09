@@ -40,19 +40,39 @@ render the current text at once; turning it off renders the saved text.
 How the page changes is the preview's `liveUpdate` (null: on save only): MORPH, SWAP and RELOAD previews build the page
 (`Preview.prepare` on the FX thread, then `Preview.build` on the shared `preview-build` thread, then the page is loaded
 on the FX thread), also on save; the newest text wins, an older build is skipped or dropped, and a build that throws
-stops the preview with its message. MORPH and SWAP are loaded whole like RELOAD until in-place updates come. LOAD
-previews get their own `load` with the editor's text.
+stops the preview with its message. LOAD previews get their own `load` with the editor's text.
+
+MORPH and SWAP previews update the shown page in place (`InPlaceUpdates`) while it is the view's own, loaded page and
+the new page's `frame` equals the one loaded last; otherwise (another frame, a stopped or foreign page, the first page)
+the page is loaded whole. MORPH hands the new body to `sluide.morph(body)`, which pairs the body's children by position:
+equal ones stay untouched (the selection in them stays), ones of the same kind get the new attributes and are diffed
+further, others are replaced; a `<details>` keeps its open state (the user's fold) and a drawing an owner's script made
+(an element marked `data-drawn` with its source) stays while the new element's source (`data-source`, else its text)
+is the same, taking the new element's attributes (removing none, so the drawing's own stay), and is otherwise replaced
+whole. SWAP hands it to `sluide.swap(body)`, which replaces the body's content.
+The body goes to the page as a Java argument (`JSObject.call`), never as script text; it is prepared as `loadPage`
+prepares a page (`prepareBody`: emoji in spans, astral chars as references), so a morph keeps the nodes a whole load
+would make. Inline scripts of the new body do not run (a whole load would run them; previews' bodies are sanitised and
+hold none); event handler attributes would run as on a whole load. The body element, the frame's scripts, the
+window and its state stay, so the scroll position and the theme stay; the view does by hand what a load's end does for
+the page: the scroll sync in Split, `sluide.applyZoom()` on zooming pages and the highlight mirror's marks; it does not
+set the view's `loading` (no load event follows). A page that arrives while a whole load runs waits for it to end and
+then shows (in place, or whole if its frame differs); a newer page replaces a waiting one; a stop, dispose and wipe
+drop it. A page whose `sluide.morph` or `sluide.swap` throws is loaded whole.
 
 A text that does not parse (`BuiltPage.problem`; a LOAD preview reports it through `Preview.onProblem`) keeps the last
 valid page with "Showing the last valid text — <message>" above it (not focusable), gone with the next valid text. A
 view that shows no valid page yet shows the parser's error page instead, without the notice.
 
 Each view keeps a budget (`LiveBudget`): the expected update is the measured time of its last live update (build start
-to page loaded), else an estimate by mechanism (`Preview.liveCost`: MORPH 25 ms + 0.3 ms per 1000 characters, SWAP
+to page loaded, or to the end of the morph or swap call, which lays the page out before it returns; a page that waited
+for a load is not measured), else an estimate by mechanism (`Preview.liveCost`: MORPH 25 ms + 0.3 ms per 1000 characters, SWAP
 55 ms + 90 ms, RELOAD and LOAD 20 ms + 2.5 ms; LOAD previews are never measured). Over 500 ms the view goes save-only
 (`liveBlocked`) until its text is under 80 % of the length that was too slow.
 
-`shownText` is the text the shown page was built from, `pageIsCurrent()` whether it is the editor's text; the
+`shownText` is the text the shown page was built from, set once a whole load succeeded or an in-place update is done
+(while a page loads, the old one still shows); for LOAD and save-only previews it is the text given to `load`, the best
+guess, as their page may come later (PlantUML's); `pageIsCurrent()` is whether it is the editor's text; the
 double-click jump and Read Aloud's highlight use the page's offsets only while it is current, Copy Formatted and the
 exports take the shown text. Dispose, a stopped page and `wipe()` drop pending builds; `wipe()` also scrubs the parser caches
 of the FX and the build thread.
@@ -409,12 +429,20 @@ the same (see `docs/testing.md`, "WebView pages"). `TextMarks` takes the web vie
 The Markdown preview uses it too, with source offsets as N (gaps between runs are allowed), to show Read Aloud's
 highlight ([markdown-preview.md](markdown-preview.md), [ADR 0166](../adr/0166-read-aloud-highlight-in-markdown-preview.md)).
 
+Owners' scripts of preview pages (after `preview.js`, which sets `window.sluide`) can take part in in-place updates
+(ADR 0209): `sluide.onUpdate(callback)` registers a callback (no arguments) that `sluide.morph` and `sluide.swap` call
+once per update, after the new nodes are in and before the page is laid out, so that the script does its part for them
+(typeset new math, draw new diagrams); one callback that throws does not keep the others from running. A script that
+draws an element marks the drawing with `data-drawn="<source>"` (the element's `data-source`, else its text): a morph
+then keeps it while the source stays the same, setting the new element's attributes on it (a block's `data-line`
+moves on) and removing none (`data-drawn` and the drawing's own size stay).
+
 ## Public API of the preview base
 
 Since P8 (ADR 0203) the base is the module `editor-preview`, package `dev.sluide.editors.preview` (the former
 `dev.sluide.previews.preview` and the root files `TextMarks`, `DocumentZoom` and `WebPages`, in one flat package); what the
 type modules use of it is public, not `internal`. It holds: `Preview` with `LiveUpdate`, `BuiltPage`, `LiveCost` and
-`LivePreview` (ADR 0209), `PreviewMode`, `PreviewAction`,
+`LivePreview` (ADR 0209; in the page `sluide.onUpdate` and `data-drawn`, "Web kit for other modules"), `PreviewMode`, `PreviewAction`,
 `PreviewChoice`, `PreviewToggle`, `Formatted`, `ZoomControls` with `ZoomTarget` and `PageZoom`, `HtmlPage`,
 `PreviewPage` with `PageAsset.text()`, `PreviewHtml`, `FoldState` and `appendFoldState`, `Heading`, `LinkTarget` and
 `resolveLink`, `FileExport` and `writeReplacing`, `containsEmoji`, `runOffscreen` (an offscreen `WebEngine` page with given `PageAsset` libraries and a driver script defining
