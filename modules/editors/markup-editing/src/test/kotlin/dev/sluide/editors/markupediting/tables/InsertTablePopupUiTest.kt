@@ -1,4 +1,4 @@
-package dev.sluide.editors.markdown.tables.ui
+package dev.sluide.editors.markupediting.tables
 
 import com.sun.javafx.stage.WindowHelper
 import dev.sluide.editors.core.CodeEditorExtensions
@@ -6,7 +6,8 @@ import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.KotlinSampleViewer
 import dev.sluide.editors.core.press
-import dev.sluide.editors.markdown.fileViewHost
+import dev.sluide.editors.markupediting.fileViewHost
+import dev.sluide.editors.markupediting.showInsertTablePopup
 import javafx.event.Event
 import javafx.event.EventType
 import javafx.geometry.Bounds
@@ -53,8 +54,9 @@ import kotlin.test.assertTrue
 /**
  * The Insert Table popup ([showInsertTablePopup]) over a real code editor: it takes the focus and gives it back, its
  * keys come through the window as a real key's would, the pointer picks a size, and it paints the picked squares. The
- * size rules are `TableSizeTest`'s, the table it inserts `TableInsertTest`'s. Needs a display: the popup window, the
- * focus, the key routing from the owner window into the popup and the stylesheet's paint exist only on screen.
+ * size rules are `TableSizeTest`'s, the table each format inserts for the size picked is the format's own test. Needs a
+ * display: the popup window, the focus, the key routing from the owner window into the popup and the stylesheet's paint
+ * exist only on screen.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -71,6 +73,16 @@ class InsertTablePopupUiTest {
     private lateinit var other: TextField
 
     private lateinit var stage: Stage
+
+    /** The sizes the popup asked to insert, columns to body rows. */
+    private val inserted = mutableListOf<Pair<Int, Int>>()
+
+    private fun record(
+        columns: Int,
+        bodyRows: Int,
+    ) {
+        inserted += columns to bodyRows
+    }
 
     @Start
     fun start(stage: Stage) {
@@ -157,7 +169,7 @@ class InsertTablePopupUiTest {
         robot: FxRobot,
         shown: Shown,
         at: Node = anchor,
-    ) = robot.interact { showInsertTablePopup(shown.editor, at) }
+    ) = robot.interact { showInsertTablePopup(shown.editor, at, ::record) }
 
     /** The popup while it shows. */
     private fun popup(): Popup? =
@@ -284,7 +296,7 @@ class InsertTablePopupUiTest {
                 ): Bounds? = null
             }
 
-        robot.interact { showInsertTablePopup(scrolled, shown.area) }
+        robot.interact { showInsertTablePopup(scrolled, shown.area, ::record) }
 
         val popup = assertNotNull(popup())
         val area = fx { shown.area.localToScreen(shown.area.boundsInLocal) }
@@ -293,7 +305,9 @@ class InsertTablePopupUiTest {
     }
 
     @Test
-    fun `the arrow keys change the size, Enter inserts it at the caret and gives the editor the focus`(robot: FxRobot) {
+    fun `the arrow keys change the size, Enter closes it with the size picked and gives the editor the focus`(
+        robot: FxRobot,
+    ) {
         val shown = show(robot, "text\n", 5)
         robot.interact { other.requestFocus() }
         open(robot, shown)
@@ -313,14 +327,8 @@ class InsertTablePopupUiTest {
         robot.press(shown.area, KeyCode.ENTER)
 
         assertNull(popup(), "closed")
-        assertEquals(
-            "text\n\n| Column 1 | Column 2 |\n| -------- | -------- |\n|          |          |\n" +
-                "|          |          |\n|          |          |",
-            fx { shown.area.text },
-        )
-        assertEquals("Column 1", fx { shown.area.selectedText })
+        assertEquals(listOf(2 to 3), inserted, "columns × body rows")
         assertTrue(fx { shown.area.scene.focusOwner === shown.area }, "the editor has the focus back")
-        assertTrue(fx { shown.editor.dirty.value }, "the user's edit")
     }
 
     @Test
@@ -339,12 +347,12 @@ class InsertTablePopupUiTest {
         robot.press(shown.area, KeyCode.ESCAPE)
 
         assertNull(popup(), "closed")
-        assertEquals("text", fx { shown.area.text })
+        assertEquals(emptyList(), inserted)
         assertTrue(fx { shown.area.scene.focusOwner === shown.area }, "the editor has the focus back")
     }
 
     @Test
-    fun `the pointer picks the size up to the square it is on, and a click inserts that size`(robot: FxRobot) {
+    fun `the pointer picks the size up to the square it is on, and a click closes it with that size`(robot: FxRobot) {
         val shown = show(robot, "", 0)
         open(robot, shown)
         val popup = assertNotNull(popup())
@@ -352,12 +360,12 @@ class InsertTablePopupUiTest {
         mouse(robot, popup.square(column = 1, row = 0), MouseEvent.MOUSE_ENTERED)
         assertEquals("2 × 1", popup.size())
         click(robot, popup.square(column = 1, row = 0), MouseButton.SECONDARY)
-        assertEquals("", fx { shown.area.text }, "another button inserts nothing")
+        assertEquals(emptyList(), inserted, "another button inserts nothing")
 
         click(robot, popup.square(column = 0, row = 1))
 
         assertNull(popup(), "closed")
-        assertEquals("| Column 1 |\n| -------- |\n|          |\n|          |", fx { shown.area.text })
+        assertEquals(listOf(1 to 2), inserted)
     }
 
     @Test
@@ -372,7 +380,7 @@ class InsertTablePopupUiTest {
 
         assertNull(popup(), "closed")
         assertEquals(1, pressed)
-        assertEquals("text", fx { shown.area.text })
+        assertEquals(emptyList(), inserted)
     }
 
     @ParameterizedTest
@@ -396,7 +404,7 @@ class InsertTablePopupUiTest {
         }
 
         assertNull(popup(), change)
-        assertEquals("text", fx { shown.area.text })
+        assertEquals(emptyList(), inserted)
     }
 
     @Test
@@ -459,7 +467,7 @@ class InsertTablePopupUiTest {
     ): WeakReference<InsertTablePopup> {
         var made: WeakReference<InsertTablePopup>? = null
         robot.interact {
-            val popup = InsertTablePopup(shown.editor)
+            val popup = InsertTablePopup(shown.editor) { _, _ -> }
             popup.show(anchor)
             made = WeakReference(popup)
         }
@@ -472,11 +480,16 @@ class InsertTablePopupUiTest {
         val hidden = fx { Stage() }
 
         robot.interact {
-            showInsertTablePopup(shown.editor, Button("detached"))
-            showInsertTablePopup(shown.editor, Button("in a scene without a window").also { Scene(StackPane(it)) })
+            showInsertTablePopup(shown.editor, Button("detached"), ::record)
+            showInsertTablePopup(
+                shown.editor,
+                Button("in a scene without a window").also { Scene(StackPane(it)) },
+                ::record,
+            )
             showInsertTablePopup(
                 shown.editor,
                 Button("in a window not shown").also { hidden.scene = Scene(StackPane(it)) },
+                ::record,
             )
         }
 

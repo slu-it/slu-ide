@@ -1,7 +1,6 @@
-package dev.sluide.editors.markdown.tables.ui
+package dev.sluide.editors.markupediting.tables
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
-import dev.sluide.editors.markdown.tables.newTable
 import javafx.css.PseudoClass
 import javafx.geometry.BoundingBox
 import javafx.geometry.Bounds
@@ -22,33 +21,24 @@ import javafx.stage.Window
 import javafx.util.Subscription
 
 private val STYLESHEET =
-    checkNotNull(InsertTablePopup::class.java.getResource("/dev/sluide/editors/markdown/insert-table.css"))
+    checkNotNull(InsertTablePopup::class.java.getResource("/dev/sluide/editors/markupediting/insert-table.css"))
         .toExternalForm()
 
 /** A square inside the size picked. */
 private val CHOSEN = PseudoClass.getPseudoClass("chosen")
 
 /**
- * The Insert Table hook (ADR 0206): opens the size grid for [editor] at [anchor] (the Table button, or the editor's
- * text area, then at the caret). Nothing opens while the editor cannot be edited or the anchor is in no shown window.
- */
-internal fun showInsertTablePopup(
-    editor: ExtensibleCodeEditor,
-    anchor: Node,
-) {
-    if (editor.canApplyEdits) InsertTablePopup(editor).show(anchor)
-}
-
-/**
- * The Insert Table popup (ADR 0206): a grid of [TableSize.MAX] × [TableSize.MAX] squares in a plain [Popup] below its
- * anchor, with the size picked ("3 × 2", columns × body rows) and a hint. Unlike a caret popup it takes the focus, as
- * the rename field does (ADR 0149): JavaFX gives the owner window's keys to the popup's focus owner first, the grid.
- * The arrow keys and the pointer change the size; Enter or a click inserts the table at the caret ([newTable], one
- * undo step), Escape, a press outside, and the window moving, minimizing or losing the focus close it without; either
- * way the editor's text area gets the focus back. Every key goes no further than the popup. FX thread.
+ * The Insert Table popup (ADR 0206, 0211): a grid of [TableSize.MAX] × [TableSize.MAX] squares in a plain [Popup] below
+ * its anchor, with the size picked ("3 × 2", columns × body rows) and a hint. Unlike a caret popup it takes the focus,
+ * as the rename field does (ADR 0149): JavaFX gives the owner window's keys to the popup's focus owner first, the grid.
+ * The arrow keys and the pointer change the size; Enter or a click closes it and calls [insert] with the size picked
+ * (the format inserts its table), Escape, a press outside, and the window moving, minimizing or losing the focus close
+ * it without; either way the editor's text area gets the focus back. Every key goes no further than the popup. FX
+ * thread.
  */
 internal class InsertTablePopup(
     private val editor: ExtensibleCodeEditor,
+    private val insert: (columns: Int, bodyRows: Int) -> Unit,
 ) {
     private lateinit var size: TableSize
 
@@ -62,7 +52,7 @@ internal class InsertTablePopup(
                     setOnMouseClicked { event ->
                         if (event.button == MouseButton.PRIMARY) {
                             pick(TableSize.upTo(column, row))
-                            insert()
+                            insertPicked()
                         }
                     }
                 }
@@ -154,18 +144,17 @@ internal class InsertTablePopup(
     /** The popup's keys; the content's handler consumes them, so that none goes on to the editor. */
     private fun key(event: KeyEvent) {
         when (event.code) {
-            KeyCode.ENTER -> insert()
+            KeyCode.ENTER -> insertPicked()
             KeyCode.ESCAPE -> popup.hide()
             else -> pick(size.after(event.code))
         }
     }
 
-    /** Closes the popup and inserts a table of the size picked at the caret. */
-    private fun insert() {
+    /** Closes the popup and has the format insert a table of the size picked. */
+    private fun insertPicked() {
         val picked = size
         popup.hide()
-        val change = newTable(editor.text, editor.caretOffset, picked.rows, picked.columns)
-        editor.applyEdits(change.edits, change.selection)
+        insert(picked.columns, picked.rows)
     }
 
     private fun hidden() {

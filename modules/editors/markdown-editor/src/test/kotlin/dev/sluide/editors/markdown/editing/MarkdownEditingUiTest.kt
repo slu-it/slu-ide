@@ -701,14 +701,22 @@ class MarkdownEditingUiTest {
     }
 
     @Test
-    fun `the Table button opens the Insert Table popup`(robot: FxRobot) {
-        show(robot, "text", markdownEditingParts())
+    fun `the Table button opens the Insert Table popup, whose Enter inserts a Markdown table`(robot: FxRobot) {
+        val shown = show(robot, "text", markdownEditingParts())
+        robot.select(shown, 4)
 
         robot.interact { robot.button("markdown-table").fire() }
 
         val popup = fx { Window.getWindows().filterIsInstance<Popup>().singleOrNull { it.isShowing } }
         assertNotNull(popup?.scene?.lookup(".insert-table-grid"), "the popup shows its grid")
-        robot.interact { popup?.hide() }
+        robot.press(shown.area, KeyCode.ENTER)
+        assertEquals(
+            "text\n\n| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n" +
+                "|          |          |          |\n|          |          |          |",
+            fx { shown.area.text },
+        )
+        assertEquals("Column 1", fx { shown.area.selectedText })
+        assertTrue(fx { shown.editor.dirty.value }, "the user's edit")
     }
 
     @Test

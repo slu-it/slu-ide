@@ -5,12 +5,11 @@ import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileView
-import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.KotlinSampleViewer
-import dev.sluide.editors.core.WindowServices
 import dev.sluide.editors.core.press
 import dev.sluide.editors.markupediting.ImageEditorExtension
 import dev.sluide.editors.markupediting.ImageSupport
+import dev.sluide.editors.markupediting.fileViewHost
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.scene.Scene
 import javafx.scene.control.Labeled
@@ -31,7 +30,6 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
-import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CountDownLatch
@@ -110,23 +108,11 @@ class EditorImagesUiTest {
         val view = fx<FileView> { KotlinSampleViewer().open(file) }
         robot.interact {
             container.children.setAll(view.node)
-            view.host = host(extensions)
+            view.host = fileViewHost(extensions)
         }
         val area = robot.lookup(".code-area").queryAs(CodeArea::class.java)
         return Shown(view, checkNotNull(editor), area)
     }
-
-    /** A window that has [extensions] for its code editors, and opens nothing. */
-    private fun host(extensions: CodeEditorExtensions): FileViewHost =
-        object : FileViewHost {
-            private val services = WindowServices().apply { register(CodeEditorExtensions::class.java, extensions) }
-
-            override fun openFile(file: Path) = false
-
-            override fun openWebPage(uri: URI) {}
-
-            override fun <T : Any> windowService(type: Class<T>): T? = services.get(type)
-        }
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
 

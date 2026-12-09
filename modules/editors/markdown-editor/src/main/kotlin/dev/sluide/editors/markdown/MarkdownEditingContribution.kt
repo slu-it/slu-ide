@@ -17,7 +17,7 @@ import dev.sluide.editors.markdown.editing.isMarkdownSource
 import dev.sluide.editors.markdown.editing.links.MarkdownLinkCompletionSource
 import dev.sluide.editors.markdown.tables.ui.MarkdownTableFormatSource
 import dev.sluide.editors.markdown.tables.ui.MarkdownTableKeys
-import dev.sluide.editors.markdown.tables.ui.showInsertTablePopup
+import dev.sluide.editors.markdown.tables.ui.showMarkdownInsertTablePopup
 import dev.sluide.editors.markdown.tables.ui.tableMenuItems
 import dev.sluide.editors.markupediting.ImageEditorExtension
 import dev.sluide.editors.markupediting.ImageSupport
@@ -98,7 +98,7 @@ class MarkdownEditingContribution(
 internal fun markdownEditingParts(images: ImageSupport? = null): MarkdownEditingParts =
     MarkdownEditingParts(
         tableKeys = MarkdownTableKeys,
-        insertTable = ::showInsertTablePopup,
+        insertTable = ::showMarkdownInsertTablePopup,
         insertImage = images?.let { it::insertImage },
         insertItems = images?.let { it::insertItems } ?: { emptyList() },
         extraMenuItems = ::tableMenuItems,

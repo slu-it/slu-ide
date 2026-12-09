@@ -1,4 +1,4 @@
-package dev.sluide.editors.markdown.tables.ui
+package dev.sluide.editors.markupediting.tables
 
 import javafx.scene.input.KeyCode
 
