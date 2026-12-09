@@ -19,6 +19,8 @@ platforms are unchanged. Keys: Cmd+Left/Right line start/end, Option+Left/Right 
 Option+Up/Down paragraph start/end (all but Option+Up/Down with Shift to extend the selection),
 Option+Backspace/Delete a word, Cmd+Backspace/Delete to the line start/end (one character when already there, like
 NSTextView). Deleting acts only while the area is editable, each as one undo step through `applyEdit`.
+A key the overlay consumes skips RichTextFX's own follow-caret step, so every navigation key calls
+`requestFollowCaret()` itself (without it the caret could leave the view, e.g. Cmd+Right on a long unwrapped line).
 
 The patterns use explicit `META_DOWN` and `ALT_DOWN`, not `SHORTCUT_DOWN`, so tests on Linux can fire them, and match
 no other modifier: Cmd+Option+Left/Right stay back/forward navigation of code intelligence, and Option+Shift+Up/Down

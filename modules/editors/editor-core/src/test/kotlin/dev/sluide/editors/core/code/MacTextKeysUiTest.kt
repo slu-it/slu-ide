@@ -111,24 +111,24 @@ class MacTextKeysUiTest {
     // A long first and last line around enough short lines to scroll, in a 400 by 200 area without soft wrap.
     @ParameterizedTest(name = "{0} {1} from {2}")
     @CsvSource(
-        "META,RIGHT,0",
-        "META,DOWN,0",
-        "ALT,RIGHT,0",
-        "ALT,DOWN,0",
-        "META,LEFT,-1",
-        "META,UP,-1",
-        "ALT,LEFT,-1",
-        "ALT,UP,-1",
+        "META,RIGHT,start",
+        "META,DOWN,start",
+        "ALT,RIGHT,start",
+        "ALT,DOWN,start",
+        "META,LEFT,end",
+        "META,UP,end",
+        "ALT,LEFT,end",
+        "ALT,UP,end",
     )
     fun `navigation keys scroll the caret into view`(
         modifier: String,
         key: String,
-        caret: Int,
+        from: String,
         robot: FxRobot,
     ) {
         val long = "word".repeat(100)
         val text = long + "\n" + "x\n".repeat(60) + long
-        open(robot, text, caret = if (caret < 0) text.length else caret)
+        open(robot, text, caret = if (from == "end") text.length else 0)
         robot.interact {
             area.requestFollowCaret()
             area.layout()
