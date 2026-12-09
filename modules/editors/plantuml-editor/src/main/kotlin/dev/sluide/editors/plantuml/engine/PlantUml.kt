@@ -48,7 +48,9 @@ internal sealed interface Diagram {
  * the renders queued behind it continue on a fresh thread, and its future completes with one [Diagram.Failed]
  * ("Drawing took longer than …"). Whatever the abandoned thread returns later, often cut short, is never delivered:
  * the abandoned mark, set under the lock, decides which side completes the future. The futures complete on the
- * render thread or on the watchdog's thread: callers that touch the UI hop to their own thread.
+ * render thread or on the watchdog's thread: callers that touch the UI hop to their own thread. A caller that
+ * cancels a future ([CompletableFuture.cancel]) before its render started has it skipped; one already drawing runs on
+ * (the engine cannot stop it) and its result is dropped.
  */
 internal class PlantUml internal constructor(
     private val locator: GraphvizLocator,
@@ -124,7 +126,9 @@ internal class PlantUml internal constructor(
                 val job =
                     synchronized(lock) {
                         if (abandoned) return
-                        val next = queue.removeFirstOrNull()
+                        var next = queue.removeFirstOrNull()
+                        // A caller that no longer wants a queued render cancels its future: not drawn at all.
+                        while (next != null && next.future.isCancelled) next = queue.removeFirstOrNull()
                         if (next == null) {
                             worker = null
                             return

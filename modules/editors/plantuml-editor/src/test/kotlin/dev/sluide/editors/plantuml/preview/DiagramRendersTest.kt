@@ -84,6 +84,59 @@ class DiagramRendersTest {
     }
 
     @Test
+    fun `the newest text cancels the pending requests of others, asking for several keys cancels none`() {
+        val renders = renders()
+        renders.get("A", 1)
+        renders.get("B", 1)
+        assertEquals(listOf(false, false), requests.map { it.second.isCancelled }, "a page may ask for several")
+
+        assertNull(renders.getNewest("C", 1))
+        assertNull(renders.getNewest("C", 1))
+
+        assertEquals(listOf(true, true, false), requests.map { it.second.isCancelled })
+        assertEquals(listOf("A" to 1, "B" to 1, "C" to 1), requested)
+        assertNull(renders.getNewest("B", 1), "a cancelled text is requested again when it is the newest")
+        assertEquals(listOf("A" to 1, "B" to 1, "C" to 1, "B" to 1), requested)
+        assertEquals(listOf(true, true, true, false), requests.map { it.second.isCancelled })
+    }
+
+    @Test
+    fun `a result of an older text that was on its way when the newer was asked does not rerender`() {
+        val renders = renders()
+        renders.getNewest("A", 1)
+        requests.single().second.complete(drawn("A"))
+
+        renders.getNewest("B", 1)
+        runFx()
+
+        assertEquals(0, rerenders)
+        assertEquals(drawn("A"), renders.peek("A", 1), "kept")
+    }
+
+    @Test
+    fun `a request that a newer text overtook while it was being made is cancelled`() {
+        lateinit var renders: DiagramRenders
+        val made = mutableListOf<Pair<String, CompletableFuture<Rendering>>>()
+        renders =
+            DiagramRenders(
+                { source, _ ->
+                    CompletableFuture<Rendering>().also {
+                        made += source to it
+                        // Another thread asks for the newest text while this render call is still running.
+                        if (source == "A") renders.getNewest("B", 1)
+                    }
+                },
+                {},
+                fxQueue::addLast,
+            )
+
+        renders.get("A", 1)
+
+        assertEquals(listOf("A", "B"), made.map { it.first })
+        assertEquals(listOf(true, false), made.map { it.second.isCancelled })
+    }
+
+    @Test
     fun `a missing rendering is requested once while pending, on the FX thread when it arrives, then kept`() {
         val renders = renders()
 
@@ -144,12 +197,36 @@ class DiagramRendersTest {
     }
 
     @Test
+    fun `detach cancels the pending requests so that the engine skips those it has not started`() {
+        val renders = renders()
+        renders.get("A", 1)
+        renders.get("B", 1)
+
+        renders.detach()
+
+        assertEquals(listOf(true, true), requests.map { it.second.isCancelled })
+    }
+
+    @Test
+    fun `a detached page requests nothing`() {
+        val renders = renders()
+        renders.detach()
+
+        assertNull(renders.get("A", 1))
+        assertNull(renders.getNewest("B", 1))
+
+        assertEquals(emptyList(), requested)
+    }
+
+    @Test
     fun `after detach a result is neither kept nor rerendered`() {
         val renders = renders()
         renders.get("A", 1)
+        // Its result is on the FX thread's queue already when the view is disposed.
+        requests.single().second.complete(drawn("A"))
 
         renders.detach()
-        arrive("A")
+        runFx()
 
         assertEquals(0, rerenders)
         assertNull(renders.get("A", 1))

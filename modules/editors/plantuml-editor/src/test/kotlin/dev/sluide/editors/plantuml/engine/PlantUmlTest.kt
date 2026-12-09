@@ -143,6 +143,23 @@ class PlantUmlTest {
     }
 
     @Test
+    fun `a queued render whose future was cancelled is skipped, the running one and the later ones are drawn`() {
+        val engine = engine()
+
+        val first = engine.render("hang first")
+        awaitTrue { draws.isNotEmpty() }
+        val second = engine.render("second")
+        val third = engine.render("third")
+        assertTrue(second.cancel(false))
+        release("hang first")
+
+        assertEquals("third", (third.within().diagrams.single() as Diagram.Failed).message)
+        assertEquals("hang first", (first.within().diagrams.single() as Diagram.Failed).message)
+        assertEquals(listOf("hang first", "third"), draws.map { it.first })
+        assertTrue(second.isCancelled)
+    }
+
+    @Test
     fun `a render past the timeout completes with the timeout and the queue goes on on a fresh thread`() {
         val engine = engine(timeout = 1.seconds)
 

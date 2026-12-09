@@ -21,6 +21,8 @@ import java.util.concurrent.CompletableFuture
  * Calls come from any thread: a Markdown preview builds its pages on the build thread (ADR 0209), a `.puml` preview
  * on the FX thread; the state is guarded by a lock, held for no call of [render] or [rerender]. Results are taken in
  * and [rerender] runs on the FX thread; [render]'s futures complete on any thread. After [detach] a result is dropped.
+ * [getNewest] cancels the pending requests of other keys (the engine then skips those it has not started); [get]
+ * never cancels one.
  */
 internal class DiagramRenders(
     private val render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
@@ -40,14 +42,18 @@ internal class DiagramRenders(
     /** In the order of use, the least recently used first. */
     private val cache = LinkedHashMap<Key, Rendering>(16, 0.75f, true)
 
-    private val pending = HashSet<Key>()
+    /**
+     * The requests not arrived yet, with their futures (null between the claim of a key and the return of [render]),
+     * which [getNewest] cancels.
+     */
+    private val pending = HashMap<Key, CompletableFuture<Rendering>?>()
 
     /** The keys [get] was asked for since the previous rerender began. */
     private val asked = HashSet<Key>()
 
     private var detached = false
 
-    /** Guards [cache], [pending], [asked] and [detached]. */
+    /** Guards [cache], [pending], [asked] and [detached]; held for no call of [render] or [rerender]. */
     private val lock = Any()
 
     /**
@@ -63,10 +69,46 @@ internal class DiagramRenders(
             synchronized(lock) {
                 asked += key
                 cache[key]?.let { return it }
-                pending.add(key)
+                (!detached && key !in pending).also { if (it) pending[key] = null }
             }
-        if (request) render(source, firstLine).thenAccept { rendering -> runLater { arrived(key, rendering) } }
+        if (request) request(key, source, firstLine)
         return null
+    }
+
+    private fun request(
+        key: Key,
+        source: String,
+        firstLine: Int,
+    ) {
+        val future = render(source, firstLine)
+        // A newer text may have taken the key's claim meanwhile: then this request is outdated already.
+        val outdated =
+            synchronized(lock) {
+                if (key in pending) pending[key] = future
+                key !in pending
+            }
+        if (outdated) future.cancel(false)
+        future.thenAccept { rendering -> runLater { arrived(key, rendering) } }
+    }
+
+    /**
+     * Any thread. Like [get] for a view that shows one text at a time and asks again for each edit: the page now wants
+     * only this key, so the pending requests of other texts are cancelled (a render the engine has not started is
+     * skipped; one it draws already runs on and its result is dropped) and a result for them no longer rerenders.
+     */
+    fun getNewest(
+        source: String,
+        firstLine: Int,
+    ): Rendering? {
+        val key = Key(source, firstLine)
+        val outdated =
+            synchronized(lock) {
+                asked.clear()
+                pending.keys.filter { it != key }.mapNotNull { pending.remove(it) }
+            }
+        // Outside the lock: a future's dependents run on this thread.
+        outdated.forEach { it.cancel(false) }
+        return get(source, firstLine)
     }
 
     /** Any thread. The kept rendering of [source] with [firstLine], or null; unlike [get] it requests nothing. */
@@ -81,7 +123,7 @@ internal class DiagramRenders(
     ) {
         val wanted =
             synchronized(lock) {
-                pending -= key
+                pending.remove(key)
                 if (detached) return
                 cache[key] = rendering
                 // Never a key the page asks for: it would be requested again and evict another, endlessly.
@@ -94,10 +136,15 @@ internal class DiagramRenders(
     }
 
     /**
-     * Any thread. Drops the results of pending requests (the engine cannot cancel them, they are drawn anyway); no
+     * Any thread. Drops the results of pending requests and cancels them (a drawing the engine runs already goes on); no
      * rerender afterwards.
      */
     fun detach() {
-        synchronized(lock) { detached = true }
+        val outdated =
+            synchronized(lock) {
+                detached = true
+                pending.values.filterNotNull()
+            }
+        outdated.forEach { it.cancel(false) }
     }
 }

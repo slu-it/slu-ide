@@ -161,7 +161,14 @@ class PlantUmlFencesTest {
         val arrived = CompletableFuture<Rendering>()
         var rerenders = 0
 
-        fun session() = PlantUmlFenceRenderer { _, _ -> arrived }.session({ rerenders++ }, Runnable::run)
+        // A future of its own per drawing, as the engine gives: closing a session cancels its pending ones.
+        fun session() =
+            PlantUmlFenceRenderer {
+                _,
+                _,
+                ->
+                arrived.thenApply { it }
+            }.session({ rerenders++ }, Runnable::run)
 
         fun insertFence(session: FenceSession) =
             session.insert(Jsoup.parseBodyFragment(session.placeholder(fence("A -> B\n", 0))).body())
