@@ -20,4 +20,8 @@ dependencies {
     implementation(libs.asciidoctorj)
     // The engine's post-pass turns the source-line roles into data-line attributes (ADR 0210).
     implementation(libs.jsoup)
+
+    // The UI test runs the app's engine with the real FX thread.
+    testImplementation(libs.testfx.core)
+    testImplementation(libs.testfx.junit5)
 }

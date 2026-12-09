@@ -1,0 +1,116 @@
+package dev.sluide.editors.asciidoc.engine
+
+import dev.sluide.editors.intelligence.SourceSeverity
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import java.nio.file.Path
+import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AsciidocEngineTest {
+    @TempDir
+    lateinit var root: Path
+
+    private fun convert(text: String) = engine.convert(text, root.resolve("main.adoc"), root)
+
+    @Test
+    fun `converts to embedded HTML with the title, section anchors and xrefs to adoc files`() {
+        val result = convert("= The Title\n\n== A Section\n\nSee xref:other.adoc#x[the other].\n")
+
+        val page = page(result)
+        assertEquals("The Title", page.selectFirst("h1")?.text(), result.body)
+        assertEquals(1, page.select("h2#_a_section > a.anchor[href=#_a_section]").size, result.body)
+        assertEquals(1, page.select("a[href=other.adoc#x]").size, result.body)
+        assertTrue("<html" !in result.body && "id=\"header\"" !in result.body, result.body)
+        assertEquals("The Title", result.title)
+    }
+
+    @Test
+    fun `the title is plain text, and a document without a header has none`() {
+        assertEquals("A & <B> bold", convert("= A & <B> *bold*\n\ntext\n").title)
+        assertNull(convert("== Only a Section\n\ntext\n").title)
+    }
+
+    @Test
+    fun `converts in the SECURE safe mode`() {
+        val result = convert("Mode {safe-mode-name}.\n")
+
+        assertTrue("Mode secure." in result.body, result.body)
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "----\nunclosed listing\n\n====\nunclosed example\n|===\n| cell",
+            "\u0000\u0000 = \u0000\nplain text",
+        ],
+    )
+    fun `odd texts convert without failing`(text: String) {
+        val result = convert(text)
+
+        assertTrue(result.body.contains(text.lines()[1]), result.body)
+        assertTrue(result.problems.none { it.message.startsWith("Asciidoctor could not") }, "${result.problems}")
+    }
+
+    @Test
+    fun `an empty text gives an empty page`() {
+        val result = convert("")
+
+        assertEquals(AsciidocResult("", emptyList(), emptySet(), emptyList(), emptyMap(), null), result)
+    }
+
+    @Test
+    fun `random text converts`() {
+        val random = Random(42)
+        val text = String(ByteArray(20_000) { random.nextInt(256).toByte() }, Charsets.ISO_8859_1)
+
+        val result = convert(text)
+
+        assertTrue(result.body.isNotEmpty())
+        assertTrue(result.problems.none { it.message.startsWith("Asciidoctor could not") }, "${result.problems}")
+    }
+
+    @Test
+    fun `a list nested too deep for the stack gives a result that says so and the engine converts on`() {
+        val deep = (1..1000).joinToString("\n") { "*".repeat(it) + " item" }
+        var result: AsciidocResult? = null
+        // A small stack makes the overflow certain whatever the JIT compiled (a 2 MB stack overflowed at 300 levels).
+        val thread = Thread(null, { result = convert(deep) }, "small-stack", 256L * 1024)
+        thread.start()
+        thread.join()
+
+        val failed = checkNotNull(result)
+        assertEquals("""<div class="paragraph"><p>This document could not be rendered.</p></div>""", failed.body)
+        assertEquals(
+            listOf(
+                AsciidocProblem(
+                    null,
+                    SourceSeverity.ERROR,
+                    "Asciidoctor could not convert the document: StackOverflowError",
+                ),
+            ),
+            failed.problems,
+        )
+        assertTrue("next" in convert("next").body)
+    }
+
+    companion object {
+        private lateinit var engine: AsciidocEngine
+
+        @BeforeAll
+        @JvmStatic
+        fun start() {
+            engine = startedEngine()
+        }
+
+        @AfterAll
+        @JvmStatic
+        fun close() = engine.close()
+    }
+}

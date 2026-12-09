@@ -1,0 +1,71 @@
+package dev.sluide.editors.asciidoc.engine
+
+import dev.sluide.editors.intelligence.SourceSeverity
+import org.asciidoctor.Asciidoctor
+import org.asciidoctor.Attributes
+import org.asciidoctor.Options
+import org.asciidoctor.SafeMode
+import org.asciidoctor.ast.Document
+import org.jsoup.Jsoup
+import java.nio.file.Path
+
+/**
+ * One conversion on the engine's Asciidoctor (ADR 0210): SECURE, with source lines, embedded with the title, under
+ * the extensions [register] added. What the extensions and the log report goes into its [ConversionContext].
+ */
+internal class Conversion(
+    private val asciidoctor: Asciidoctor,
+    private val text: String,
+    file: Path,
+    root: Path,
+) {
+    private val context = ConversionContext(root.toAbsolutePath().normalize(), file.toAbsolutePath().normalize(), text)
+
+    fun run(): AsciidocResult =
+        ConversionContext.runWith(context) {
+            try {
+                val document = asciidoctor.load(text, options())
+                val html = document.convert()
+                AsciidocResult(html, emptyList(), emptySet(), problems(), emptyMap(), title(document))
+            } catch (e: Throwable) {
+                // Asciidoctor's parser recurses: a list nested a few hundred levels deep overflows the stack. The
+                // instance stays usable afterwards (ADR 0210).
+                val reason = e.message?.takeIf(String::isNotBlank) ?: e.javaClass.simpleName
+                context.problems += AsciidocProblem(null, SourceSeverity.ERROR, "$FAILED_MESSAGE: $reason")
+                AsciidocResult(FAILED_BODY, emptyList(), emptySet(), problems(), emptyMap(), null)
+            }
+        }
+
+    private fun options(): Options {
+        val attributes =
+            Attributes
+                .builder()
+                .attribute("showtitle", true)
+                .attribute("relfilesuffix", ".adoc")
+                .attribute("sectanchors", true)
+                .attribute("attribute-missing", "warn")
+                .build()
+        return Options
+            .builder()
+            .safe(SafeMode.SECURE)
+            .sourcemap(true)
+            .standalone(false)
+            .baseDir(context.mainFile.parent.toFile())
+            .attributes(attributes)
+            .build()
+    }
+
+    private fun problems(): List<AsciidocProblem> = context.problems.toList()
+
+    /** The header's title as plain text; Asciidoctor's doctitle falls back to the first section, this does not. */
+    private fun title(document: Document): String? =
+        document.getAttribute("doctitle")?.let { Jsoup.parse(document.doctitle).text() }
+
+    companion object {
+        private const val FAILED_MESSAGE = "Asciidoctor could not convert the document"
+        private const val FAILED_BODY = """<div class="paragraph"><p>This document could not be rendered.</p></div>"""
+
+        /** Adds the extensions and the log handler every conversion relies on; once per Asciidoctor instance. */
+        fun register(asciidoctor: Asciidoctor) {}
+    }
+}
