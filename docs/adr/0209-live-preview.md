@@ -61,6 +61,10 @@ ratios hold):
   without `liveUpdate` get `load` on the FX thread as before. `PreviewPage.built` gives a page's `html` (what `render`
   gives), its `body` content and its `frame`, a string that names everything else (assets in order, text marks,
   title, extra styles, body classes without `dark`, body attributes), equal for two texts that need the same frame.
+- **RELOAD formats (done):** CSV/TSV and cookie jars (`prepare` reads the table's sort and filters, `build` gets them as
+  `state`), PEM and SVG build their page with their renderer and load it whole; their renderers return a whole HTML
+  string, so the `BuiltPage` has a frame per format and the page's body. SVG reports a text that is not well-formed XML
+  as `problem` (StAX with DTDs and external entities off, `SvgSyntax`). Notebooks follow with the fence session.
 - **Invalid text:** a `BuiltPage` with a `problem` keeps the shown page if it is a valid one and shows "Showing the
   last valid text — <problem>" above it (a `LimitationBanner` of style class `preview-problem`, not focusable); a later
   valid page hides it. A view that shows no valid page (freshly opened invalid file, or one whose page is the parser's

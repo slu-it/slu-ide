@@ -87,7 +87,7 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
 ## Untrusted input
 - Content from outside the project's control (archives, documents, HTML, XML, CSS, markup in user files) is parsed
   with limits (entries, sizes, nesting depth; count what is actually read, not what headers claim) and with XML DTDs
-  and external entities off (`XmlTree`, `EpubXml`).
+  and external entities off (`XmlTree`, `EpubXml`, `SvgSyntax`).
 - A relative `$schema` path or YAML modeline value of a JSON or YAML document is read only when it names a regular
   file of at most 5 MiB whose real path (symlinks resolved) is inside the project folder, or inside the file's own
   folder when the file is outside any project; `..` out of that folder, links out, absolute paths and `//host`

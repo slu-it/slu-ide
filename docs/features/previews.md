@@ -199,6 +199,11 @@ as in a browser (see
 - Opens in **Preview**: the image on a checkered background (transparency shows; light or dark with the theme),
   fitted to the view and zoomable (see above). Source is highlighted as XML.
 - The SVG is shown as an `<img>` (`data:` URI), so its scripts never run.
+- Live ([live-preview.md](live-preview.md)): the page is built off the FX thread and loaded whole. Text that is not
+  well-formed XML (a half-typed SVG) keeps the last page and shows the parser's message with its line and column;
+  the check parses with DTDs and external entities off and a depth limit (`SvgSyntax`, set up like xml-editor's
+  parser, which image-editor may not depend on) and is namespace aware like WebKit: an unbound prefix or a repeated
+  attribute is reported as a sentence.
 - **Export** (last in the toolbar's first group, in every mode) writes the SVG as a PNG at 100 %, 200 % or 300 % beside it:
   [svg-png-export.md](svg-png-export.md).
 
@@ -232,13 +237,16 @@ as in a browser (see
   for `.csv` a comma, or `;` if the first line has more of those — then numbers sort with decimal commas (`1.234,5`).
   Blank lines are skipped; short rows are padded; a leading byte order mark (Excel's "CSV UTF-8") is ignored.
   Scroll sync keeps working after sorting.
+- Live: the table is built off the FX thread from the unsaved text and loaded whole; sort, searches and the header
+  choice are read from the shown page first and survive each update. CSV has no invalid text. Updating in place
+  would gain nothing: [csv-in-place.md](../ideas/csv-in-place.md).
 - At most 10,000 rows below the first are shown, with a note saying how many there are (counting the first row as
   data when there is no header); search covers only those.
 
 ## Cookie jars (`.cookies`) — `CookiesFileViewer`
 - IntelliJ's `http-client.cookies` (tab-separated) as a sortable, searchable table beside the text, like CSV: the
   first line `# domain path name value date` is always the header (no checkbox) without its `# ` and shows as a
-  comment in the source. The table scrolls with the source; sort and searches survive saves.
+  comment in the source. The table scrolls with the source; sort and searches survive saves and live updates.
 - Quotes are part of the values (`"dark"` stays quoted; `CsvRenderer` with `quotes = false`).
 
 ## Jupyter notebooks (`.ipynb`) — `NotebookFileViewer`
@@ -315,7 +323,8 @@ foundation library `github-actions`, drawing in `mermaid-rendering`.
 ## PEM certificates and keys (`.pem`, `.crt`, `.cer`, `.key`) — `PemFileViewer`
 - Opens only files with `-----BEGIN ` in their first 8 KiB: binary (DER) certificates are no text and are not
   opened, a `.key` without PEM text opens as plain text. BEGIN and END lines must be lines of their own.
-- Opens in **Preview**: one section per block, in file order (`PemRenderer`). No scroll sync. The source is
+- Opens in **Preview**: one section per block, in file order (`PemRenderer`), built off the FX thread and loaded whole
+  while live preview is on (it has no invalid text). No scroll sync. The source is
   highlighted: BEGIN/END lines as keywords, headers such as `Proc-Type:` as properties.
 - Certificates (`CERTIFICATE`, `TRUSTED CERTIFICATE`, `X509 CERTIFICATE`): subject and issuer (RFC 2253, the issuer
   marked self-signed when the certificate verifies with its own key), serial number, valid from and until (UTC),

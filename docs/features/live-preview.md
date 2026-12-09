@@ -18,9 +18,15 @@ views build and load pages: [previews.md](previews.md).
   Turning it off shows the saved text again.
 - A preview that cannot follow the text (the toggle is not shown) updates on save, as before.
 
+## Which previews follow
+CSV and TSV, cookie jars, PEM and SVG files follow your text: their whole page is built in the background and
+loaded; CSV and cookie tables keep their sort and searches. The other previews still update on save only, until their
+changes land.
+
 ## Text that does not parse
 The preview keeps the last valid page and shows "Showing the last valid text" with the parser's message above it,
-until the text is valid again.
+until the text is valid again. An SVG that is not well-formed XML is such a text; CSV, cookie jars and PEM
+have none.
 
 ## Too large
 When updating live gets too slow for a file (an update over half a second), the preview shows the saved text only. The
