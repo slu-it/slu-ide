@@ -6,6 +6,7 @@
 # stale one. Gradle hands each module's uiTest a display of its own, so that many modules test in parallel (ADR 0081).
 # It refuses to start while another Gradle build runs in this working tree or a folder below it, not counting linked
 # worktrees (both would share build/, and classes would vanish under the running tests).
+# Gradle runs with --continue, so one failing task (a flaky UI test) does not hide the failures of the tasks after it.
 # Usage: .claude/scripts/full-build.sh [extra Gradle arguments]; exits with the build's status, or 1 when only a check
 # failed.
 set -euo pipefail
@@ -34,7 +35,7 @@ if [ "$(uname -s)" = "Linux" ]; then
 fi
 
 status=0
-./gradlew build -q "$@" || status=$?
+./gradlew build -q --continue "$@" || status=$?
 "$root/.claude/scripts/check-docs-index.sh" || status=$((status == 0 ? 1 : status))
 "$root/.claude/scripts/check-unused-imports.sh" || status=$((status == 0 ? 1 : status))
 # The unit tests of mutation-check.sh's pure parts.
