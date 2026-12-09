@@ -1,6 +1,8 @@
 package dev.sluide.editors.table
 
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.preview.BuiltPage
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.editors.preview.loadPage
@@ -23,9 +25,28 @@ internal object CsvPreview : Preview {
         text: String,
         dark: Boolean,
         root: Path,
-    ) = engine.loadPage(
-        CsvRenderer.render(text, CsvRenderer.delimiter(file.extension, text), dark, state = TableState.read(engine)),
-    )
+    ) = engine.loadPage(build(text, file, dark, root, TableState.read(engine)).html)
+
+    override val liveUpdate get() = LiveUpdate.RELOAD
+
+    override fun prepare(engine: WebEngine): Any? = TableState.read(engine)
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage =
+        tablePage(
+            CsvRenderer.render(
+                text,
+                CsvRenderer.delimiter(file.extension, text),
+                dark,
+                state = (state as TableState?) ?: TableState(),
+            ),
+            "csv",
+        )
 
     override val syncsScroll get() = true
 }

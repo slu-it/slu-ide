@@ -1,5 +1,6 @@
 package dev.sluide.editors.table
 
+import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewFileViewer
@@ -8,6 +9,7 @@ import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane
 import javafx.scene.web.WebEngine
+import javafx.scene.web.WebView
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -17,6 +19,7 @@ import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -312,5 +315,92 @@ class CsvTableUiTest {
 
         val top = view.script("document.querySelector('[data-line=\"150\"]').getBoundingClientRect().top") as Number
         assertEquals(0.0, top.toDouble(), 5.0)
+    }
+
+    /** A view of [preview] on a file holding [text], live with a 50 ms debounce, its page loaded. */
+    private fun openLive(
+        robot: FxRobot,
+        name: String,
+        text: String,
+        preview: Preview,
+    ): PreviewFileView {
+        val file = dir.resolve(name).apply { writeText(text) }
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    PreviewFileView(file, SyntaxHighlighter { emptyList() }, preview, liveFloor = Duration.ofMillis(50))
+                }.get()
+        robot.interact {
+            container.children.setAll(view.node)
+            view.liveEnabled.set(true)
+        }
+        awaitLoaded(view)
+        return view
+    }
+
+    @Test
+    fun `a live update shows the unsaved text and keeps the sort and the search`(robot: FxRobot) {
+        val view = openLive(robot, "data.csv", people, CsvPreview)
+        view.clickLabel(1)
+        view.clickLabel(1)
+        view.filter(2, "oslo")
+        view.awaitVisible("Cy,Bob")
+
+        robot.interact { view.sourceArea.replaceText(0, view.sourceArea.length, people + "Eve,20,Oslo\n") }
+
+        view.awaitVisible("Cy,Eve,Bob")
+        assertEquals(",descending,", view.sortClasses())
+        assertEquals("oslo", view.script("document.querySelectorAll('input.csv-filter')[2].value"))
+    }
+
+    @Test
+    fun `a live update of a cookie jar shows the unsaved text and keeps the sort and the search`(robot: FxRobot) {
+        val jar =
+            "# domain\tpath\tname\tvalue\tdate\nlocalhost\t/\tid\tabc\t-1\n" +
+                "example.com\t/\ttheme\tdark\t-1\nzeta.org\t/\tsid\tx\t-1\n"
+        val view = openLive(robot, "x.cookies", jar, CookiesPreview)
+        view.clickLabel(0)
+        view.clickLabel(0)
+        view.filter(2, "id")
+        view.awaitVisible("zeta.org,localhost")
+
+        robot.interact {
+            view.sourceArea.replaceText(0, view.sourceArea.length, jar + "alpha.net\t/\tidx\ty\t-1\n")
+        }
+
+        view.awaitVisible("zeta.org,localhost,alpha.net")
+        assertEquals("descending,,,,", view.sortClasses())
+        assertEquals("id", view.script("document.querySelectorAll('input.csv-filter')[2].value"))
+    }
+
+    @Test
+    fun `load shows the page of the text it is given and keeps the sort and the search`(robot: FxRobot) {
+        val web = WaitForAsyncUtils.asyncFx<WebView> { WebView() }.get()
+        robot.interact { container.children.setAll(web) }
+        val file = dir.resolve("data.csv")
+        robot.interact { CsvPreview.load(web.engine, file, people, false, dir) }
+
+        fun script(code: String) = WaitForAsyncUtils.asyncFx<Any?> { web.engine.executeScript(code) }.get()
+
+        fun rows() =
+            script(
+                "(function () { var t = document.querySelector('table.csv-table'); if (!t) return ''; var out = [];" +
+                    " Array.prototype.forEach.call(t.tBodies[0].rows, function (r) {" +
+                    " if (!r.hidden && !r.classList.contains('csv-first')) out.push(r.cells[0].textContent); });" +
+                    " return out.join(); })()",
+            ) as String
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { rows() == "Bob,Ada,Cy,Di" }
+        script("document.querySelectorAll('tr.csv-labels th')[1].click()")
+        script("document.querySelectorAll('tr.csv-labels th')[1].click()")
+        script(
+            "(function () { var i = document.querySelectorAll('input.csv-filter')[2]; i.value = 'oslo';" +
+                " i.dispatchEvent(new Event('input', { bubbles: true })); })()",
+        )
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { rows() == "Cy,Bob" }
+        script("window.beforeLoad = true")
+
+        robot.interact { CsvPreview.load(web.engine, file, people + "Eve,20,Oslo\n", false, dir) }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { rows() == "Cy,Eve,Bob" }
     }
 }

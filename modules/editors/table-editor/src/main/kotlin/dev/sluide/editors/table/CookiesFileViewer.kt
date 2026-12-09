@@ -1,6 +1,8 @@
 package dev.sluide.editors.table
 
 import dev.sluide.editors.core.CoreHighlighters
+import dev.sluide.editors.preview.BuiltPage
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.editors.preview.loadPage
@@ -28,6 +30,18 @@ internal object CookiesPreview : Preview {
         dark: Boolean,
         root: Path,
     ) = engine.loadPage(render(text, dark, TableState.read(engine)))
+
+    override val liveUpdate get() = LiveUpdate.RELOAD
+
+    override fun prepare(engine: WebEngine): Any? = TableState.read(engine)
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage = tablePage(render(text, dark, (state as TableState?) ?: TableState()), "cookies")
 
     fun render(
         text: String,

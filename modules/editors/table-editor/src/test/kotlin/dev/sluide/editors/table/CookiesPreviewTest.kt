@@ -1,6 +1,8 @@
 package dev.sluide.editors.table
 
+import dev.sluide.editors.preview.LiveUpdate
 import org.jsoup.Jsoup
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -45,5 +47,17 @@ class CookiesPreviewTest {
         val page = Jsoup.parse(CookiesPreview.render("1\t2\n3\t4\n", dark = false))
 
         assertEquals(listOf("1", "2"), page.select("thead th").map { it.text() })
+    }
+
+    @Test
+    fun `a live build gives the page load would show, with the table state it is given`() {
+        val state = TableState(sortColumn = 2, descending = true, filters = listOf("", "", "x"))
+        val built = CookiesPreview.build(jar, Path.of("a.cookies"), true, Path.of("."), state)
+
+        assertEquals(CookiesPreview.render(jar, true, state), built.html)
+        assertEquals(CookiesPreview.liveUpdate, LiveUpdate.RELOAD)
+        assertNull(built.problem)
+        assertTrue(built.body.contains("csv-table"))
+        assertEquals(CookiesPreview.build("", Path.of("a.cookies"), false, Path.of("."), null).frame, built.frame)
     }
 }
