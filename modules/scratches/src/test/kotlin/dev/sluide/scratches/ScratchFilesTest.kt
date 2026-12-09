@@ -81,6 +81,18 @@ class ScratchFilesTest {
     }
 
     @Test
+    fun `the AsciiDoc types come right after the Markdown ones`() {
+        val names = SCRATCH_TYPES.map { it.name }
+        assertEquals(names.indexOf("Markdown") + 1, names.indexOf("AsciiDoc"))
+        assertEquals("adoc", SCRATCH_TYPES.single { it.name == "AsciiDoc" }.extension)
+        val encrypted = ENCRYPTED_SCRATCH_TYPES.map { it.name }
+        assertEquals(encrypted.indexOf("Markdown (encrypted)") + 1, encrypted.indexOf("AsciiDoc (encrypted)"))
+        val type = ENCRYPTED_SCRATCH_TYPES.single { it.name == "AsciiDoc (encrypted)" }
+        assertEquals("adoc.sluenc", type.extension)
+        assertEquals(true, type.encrypted)
+    }
+
+    @Test
     fun `the PlantUML type comes right after Mermaid`() {
         val names = SCRATCH_TYPES.map { it.name }
 

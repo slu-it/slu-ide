@@ -30,9 +30,27 @@ class MatchingTypesTest {
     }
 
     @Test
-    fun `enc or sluenc finds the four encrypted types`() {
+    fun `adoc, asciidoc and a dotted extension find the AsciiDoc type`() {
+        assertEquals(listOf("AsciiDoc"), names("adoc"))
+        assertEquals(listOf("AsciiDoc"), names("asciidoc"))
+        assertEquals(listOf("AsciiDoc"), names(".adoc"))
+        assertEquals(listOf("AsciiDoc"), names("ascii"))
+        assertEquals(
+            listOf("AsciiDoc", "AsciiDoc (encrypted)"),
+            matchingTypes(SCRATCH_TYPES + ENCRYPTED_SCRATCH_TYPES, "adoc").map { it.name },
+        )
+    }
+
+    @Test
+    fun `enc or sluenc finds the five encrypted types`() {
         val encrypted =
-            listOf("Plain Text (encrypted)", "Markdown (encrypted)", "JSON (encrypted)", "YAML (encrypted)")
+            listOf(
+                "Plain Text (encrypted)",
+                "Markdown (encrypted)",
+                "AsciiDoc (encrypted)",
+                "JSON (encrypted)",
+                "YAML (encrypted)",
+            )
         val all = SCRATCH_TYPES + ENCRYPTED_SCRATCH_TYPES
         assertEquals(encrypted, matchingTypes(all, "enc").map { it.name })
         assertEquals(encrypted, matchingTypes(all, "sluenc").map { it.name })

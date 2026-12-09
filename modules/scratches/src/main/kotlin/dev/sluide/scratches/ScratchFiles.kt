@@ -45,6 +45,7 @@ val SCRATCH_TYPES: List<ScratchType> =
     listOf(
         ScratchType("Plain Text", "txt"),
         ScratchType("Markdown", "md"),
+        ScratchType("AsciiDoc", "adoc"),
         ScratchType("JSON", "json"),
         ScratchType("YAML", "yaml"),
         ScratchType("XML", "xml"),
@@ -77,6 +78,7 @@ val ENCRYPTED_SCRATCH_TYPES: List<ScratchType> =
     listOf(
         ScratchType("Plain Text (encrypted)", "txt.sluenc", encrypted = true),
         ScratchType("Markdown (encrypted)", "md.sluenc", encrypted = true),
+        ScratchType("AsciiDoc (encrypted)", "adoc.sluenc", encrypted = true),
         ScratchType("JSON (encrypted)", "json.sluenc", encrypted = true),
         ScratchType("YAML (encrypted)", "yaml.sluenc", encrypted = true),
     )
