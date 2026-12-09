@@ -16,6 +16,12 @@ import java.util.concurrent.ExecutorService
 /** The one thread that builds every view's pages ([Preview.build]); a wiped view's parser caches are scrubbed there too. */
 internal val previewBuildThread: ExecutorService by lazy { NamedThreads.single("preview-build") }
 
+/** A live build's start and the length of its text: its update is measured once its page shows. */
+internal class LiveMeasure(
+    val startedNanos: Long,
+    val length: Int,
+)
+
 /**
  * The live updates of a [PreviewFileView] (ADR 0209): while [enabled], the [preview] has a [Preview.liveUpdate] and
  * its side [shows][previewShows], the view [follows] the editor's text: [edited] waits for typing to pause (the
