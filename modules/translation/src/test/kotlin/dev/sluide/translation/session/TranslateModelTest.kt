@@ -241,6 +241,18 @@ class TranslateModelTest {
     }
 
     @Test
+    fun `choosing a markup translates the text again, AsciiDoc keeps its attribute lines`() {
+        val model = model()
+        model.open(":attr: Eins.\n\nZwei.", markup = Markup.PLAIN)
+        assertEquals(":ATTR: EINS.\n\nZWEI.", model.output)
+
+        model.chooseMarkup(Markup.ASCIIDOC)
+
+        assertEquals(Markup.ASCIIDOC, model.markup)
+        assertEquals(":attr: Eins.\n\nZWEI.", model.output)
+    }
+
+    @Test
     fun `the same language shows the text unchanged`() {
         val model = model(target = german)
 

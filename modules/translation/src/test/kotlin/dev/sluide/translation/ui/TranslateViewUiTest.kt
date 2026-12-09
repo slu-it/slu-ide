@@ -28,9 +28,10 @@ import javafx.scene.Scene
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
+import javafx.scene.control.MenuButton
 import javafx.scene.control.ProgressBar
+import javafx.scene.control.RadioMenuItem
 import javafx.scene.control.TextField
-import javafx.scene.control.ToggleButton
 import javafx.scene.input.Clipboard
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
@@ -154,16 +155,48 @@ class TranslateViewUiTest {
     }
 
     @Test
-    fun `quality and Markdown go to the model`(robot: FxRobot) {
+    fun `quality and markup go to the model, the menu button reads the markup`(robot: FxRobot) {
         robot.interact {
             @Suppress("UNCHECKED_CAST")
             (node("translate-quality", ComboBox::class.java) as ComboBox<Quality>).value =
                 Quality.HIGH
         }
-        robot.interact { node("translate-markdown", ToggleButton::class.java).fire() }
+        robot.interact { markupItem("AsciiDoc").fire() }
 
         assertEquals(Quality.HIGH, fx { model.quality })
-        assertEquals(Markup.MARKDOWN, fx { model.markup })
+        assertEquals(Markup.ASCIIDOC, fx { model.markup })
+        assertEquals("Markup: AsciiDoc", fx { node("translate-markup", MenuButton::class.java).text })
+        assertTrue(fx { markupItem("AsciiDoc").isSelected })
+        assertFalse(fx { markupItem("Plain text").isSelected })
+    }
+
+    @Test
+    fun `the markup menu button explains itself and keeps one width for every markup`(robot: FxRobot) {
+        val button = node("translate-markup", MenuButton::class.java)
+        val widths = HashSet<Double>()
+        var widest = 0.0
+
+        for (choice in Markup.entries) {
+            robot.interact { model.chooseMarkup(choice) }
+            fx {
+                widths += button.prefWidth(-1.0)
+                assertEquals(markupLabel(choice), button.drawnText(), "the drawn text, not cut with an ellipsis")
+                widest =
+                    maxOf(
+                        widest,
+                        javafx.scene.text
+                            .Text(markupLabel(choice))
+                            .apply { font = button.font }
+                            .layoutBounds.width,
+                    )
+            }
+        }
+
+        assertEquals("Keep the markup of Markdown or AsciiDoc, translate only the text", fx { button.tooltip?.text })
+        assertEquals(1, widths.size, "the widths $widths")
+        assertTrue(widths.single() >= widest, "the width ${widths.single()} holds the widest label $widest")
+        assertEquals(widths.single(), fx { button.minWidth })
+        assertEquals(widths.single(), fx { button.maxWidth })
     }
 
     @Test
@@ -209,16 +242,19 @@ class TranslateViewUiTest {
         robot.interact { node("translate-copy", Button::class.java).fire() }
         assertEquals("HALLO WELT.", fx { Clipboard.getSystemClipboard().string })
         robot.interact { node("translate-scratch", Button::class.java).fire() }
-        robot.interact { node("translate-markdown", ToggleButton::class.java).fire() }
+        robot.interact { markupItem("AsciiDoc").fire() }
         robot.interact { node("translate-scratch", Button::class.java).fire() }
 
-        assertEquals(listOf("HALLO WELT." to "txt", "HALLO WELT." to "md"), scratches)
+        assertEquals(listOf("HALLO WELT." to "txt", "HALLO WELT." to "adoc"), scratches)
     }
+
+    private fun markupItem(name: String) =
+        fx { node("translate-markup", MenuButton::class.java).items.single { it.text == name } as RadioMenuItem }
 
     private fun toolbar() = fx { view.node.lookup(".translate-toolbar") as WrappingToolbar }
 
     @Test
-    fun `the toolbar has the languages, quality with Markdown, the status, then Copy with Scratch as groups`() {
+    fun `the toolbar has the languages, quality with the markup menu, the status, then Copy with Scratch as groups`() {
         val groups =
             fx {
                 val bar = toolbar()
@@ -229,7 +265,7 @@ class TranslateViewUiTest {
         assertEquals(
             listOf(
                 listOf("translate-source", "translate-target"),
-                listOf("translate-quality", "translate-markdown"),
+                listOf("translate-quality", "translate-markup"),
                 listOf("translate-status"),
                 listOf("translate-copy", "translate-scratch"),
             ),
