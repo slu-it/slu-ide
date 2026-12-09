@@ -1,6 +1,6 @@
 # 0206. Markdown editing helpers
 
-- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0167](0167-paste-clipboard-image-in-the-explorer.md); amended by [0207](0207-toolbar-groups.md) (the toolbar); see [0128](0128-read-aloud-in-editors.md)
+- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0167](0167-paste-clipboard-image-in-the-explorer.md); amended by [0207](0207-toolbar-groups.md) (the toolbar), [0211](0211-shared-markup-editing-library.md) (the syntax-neutral parts moved to `markup-editing`); see [0128](0128-read-aloud-in-editors.md)
 - Date: 2026-12-07
 
 ## Context
@@ -221,8 +221,8 @@ Added with the image, paste and link completion package; code in `markdown-edito
   offers both still pastes the text; Insert ▸ Paste Image… overrides. The name is validated in the dialog (plain file
   name, taken names refused) and the write uses `CREATE_NEW`, so the safety rule of never overwriting holds against races
   too (`docs/safety.md`, "Files").
-- **Drop links:** `linkText`'s path form; folders get a trailing `/` through a small wrapper (`linkText` stays file-only),
-  images are recognised by extension, several files go one per line.
+- **Drop links:** `linkText`'s path form (now `MarkdownLinkSyntax`, ADR 0211); folders get a trailing `/` through a
+  small wrapper (`linkText` stays file-only), images are recognised by extension, several files go one per line.
 - **Completion context:** decided over the line text (see `linkContext`): the last `](` before the caret, a destination
   not yet closed, outside inline code spans and fenced code. Items filter by the fixed part of the typed name as the
   popup requires; names that need the `<…>` form are offered only inside it.
