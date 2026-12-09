@@ -1,10 +1,13 @@
 package dev.sluide.editors.notebook
 
 import dev.sluide.editors.core.TestHighlighters
+import dev.sluide.editors.preview.BuiltPage
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.PageAsset
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -284,5 +287,46 @@ class NotebookRendererTest {
         assertEquals("val", page.selectFirst(".cell.code span.keyword")?.text())
         assertFalse(preview.zooms, "notebooks zoom as documents, without Fit")
         assertEquals(setOf("ipynb"), viewer.fileExtensions)
+    }
+
+    @Test
+    fun `a page built off the FX thread is the page the preview shows, loaded whole`() {
+        val viewer = NotebookFileViewer(TestHighlighters.registry, FakeMarkdown())
+        val shown = (viewer.newPreview() as NotebookPreview).page(notebook, dir, dark = true)
+        val preview = viewer.newPreview()
+
+        val thread = Executors.newSingleThreadExecutor()
+        val built =
+            try {
+                thread.submit<BuiltPage> { preview.build(notebook, dir.resolve("a.ipynb"), true, dir, null) }.get()
+            } finally {
+                thread.shutdown()
+            }
+
+        assertEquals(shown, built.html)
+        assertNull(built.problem)
+        assertEquals(LiveUpdate.RELOAD, preview.liveUpdate)
+    }
+
+    @Test
+    fun `a page built of an invalid notebook has the parser's message as its problem`() {
+        val preview = NotebookFileViewer(TestHighlighters.registry, FakeMarkdown()).newPreview()
+
+        // The last one fails after a cell it rendered: the page shows only the message.
+        val broken = """{"cells":[{"cell_type":"raw","source":"first"},{"cell_type":"code","source":["x",{}]}]}"""
+        for (json in listOf("{ not json", """{"cells":"x"}""", broken)) {
+            val built = preview.build(json, dir.resolve("a.ipynb"), false, dir, null)
+
+            val error = assertNotNull(Jsoup.parse(built.html).selectFirst(".notebook-error"))
+            assertEquals(error.text(), built.problem, json)
+            assertEquals(
+                listOf(error.outerHtml()),
+                Jsoup
+                    .parseBodyFragment(built.body)
+                    .body()
+                    .children()
+                    .map { it.outerHtml() },
+            )
+        }
     }
 }

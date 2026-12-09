@@ -1,6 +1,7 @@
 package dev.sluide.editors.notebook
 
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.MarkdownSession
 import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.PreviewHtml
@@ -49,21 +50,33 @@ internal object NotebookRenderer {
         highlighters: (String) -> SyntaxHighlighter?,
         dark: Boolean,
         markdown: MarkdownSession?,
-    ): String {
+    ): String = built(text, folder, highlighters, dark, markdown).html
+
+    /** The page [render] gives as a [BuiltPage], whose problem is what the page of an invalid notebook says. */
+    fun built(
+        text: String,
+        folder: Path,
+        highlighters: (String) -> SyntaxHighlighter?,
+        dark: Boolean,
+        markdown: MarkdownSession?,
+    ): BuiltPage {
         val body = Element("body").addClass("notebook")
-        val valid = fill(body, text, folder, highlighters, markdown)
-        val assets = if (valid) markdown?.assets().orEmpty() else emptyList()
-        return PreviewPage.render(body, dark, assets + STYLE)
+        val problem = fill(body, text, folder, highlighters, markdown)
+        val assets = if (problem == null) markdown?.assets().orEmpty() else emptyList()
+        return PreviewPage.built(body, dark, assets + STYLE, problem = problem)
     }
 
-    /** Fills [body] with the cells of the notebook [text]; false if it is not a valid notebook (the body says so). */
+    /**
+     * Fills [body] with the cells of the notebook [text]; if it is not a valid notebook, the body says so and that is
+     * returned ("Not a valid notebook: …").
+     */
     private fun fill(
         body: Element,
         text: String,
         folder: Path,
         highlighters: (String) -> SyntaxHighlighter?,
         markdown: MarkdownSession?,
-    ): Boolean {
+    ): String? {
         val problem =
             try {
                 val notebook = mapper.readTree(text)
@@ -82,11 +95,11 @@ internal object NotebookRenderer {
                 // Not JSON, or JSON of another shape (e.g. an object where text belongs).
                 e.originalMessage
             }
-        if (problem != null) {
-            body.empty()
-            body.appendElement("p").addClass("notebook-error").text("Not a valid notebook: $problem")
-        }
-        return problem == null
+        if (problem == null) return null
+        val message = "Not a valid notebook: $problem"
+        body.empty()
+        body.appendElement("p").addClass("notebook-error").text(message)
+        return message
     }
 
     private fun cells(
