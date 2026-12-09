@@ -6,10 +6,10 @@ package dev.sluide.editors.preview
  * the FX thread; [LOAD] previews keep their own [Preview.load], called on the FX thread with the editor's text.
  */
 enum class LiveUpdate {
-    /** The new body is diffed into the shown page (JSON, YAML, XML, Markdown); for now loaded whole. */
+    /** The new body is diffed into the shown page (`sluide.morph`: JSON, YAML, XML, Markdown). */
     MORPH,
 
-    /** The body is replaced and the diagram drawn again (Mermaid files, Bicep); for now loaded whole. */
+    /** The body is replaced (`sluide.swap`) and the diagram drawn again (Mermaid files, Bicep). */
     SWAP,
 
     /** The page built off the FX thread is loaded whole (`loadPage`). */

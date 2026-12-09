@@ -178,6 +178,107 @@
     // Called after a change of the colour scheme; owners' scripts add theirs (Mermaid draws its diagrams again).
     var themeListeners = [];
 
+    // In-place updates (ADR 0209): the view hands a new body (its content, as the page's body was built) to
+    // sluide.morph or sluide.swap instead of loading the page again; the frame (head, body classes and attributes) is
+    // the shown one's. Inline scripts of the new body do not run (the page's init calls are not part of it). Called
+    // after each update, so that owners' scripts can do their part for the new nodes (draw diagrams, typeset math).
+    var updateListeners = [];
+
+    // The new body content as nodes, parsed as the page's body is.
+    function parse(body) {
+        var template = document.createElement('template');
+        template.innerHTML = body;
+        return template.content;
+    }
+
+    function isBlank(node) {
+        return !!node && node.nodeType === 3 && !node.data.trim();
+    }
+
+    // Gives element the attributes of next; a <details> keeps its open state, the user's fold.
+    function syncAttributes(element, next) {
+        var keepOpen = element.tagName === 'DETAILS';
+        var i;
+        var name;
+        for (i = element.attributes.length - 1; i >= 0; i--) {
+            name = element.attributes[i].name;
+            if (!next.hasAttribute(name) && !(keepOpen && name === 'open')) element.removeAttribute(name);
+        }
+        for (i = 0; i < next.attributes.length; i++) {
+            name = next.attributes[i].name;
+            var value = next.attributes[i].value;
+            if (!(keepOpen && name === 'open') && element.getAttribute(name) !== value) element.setAttribute(name, value);
+        }
+    }
+
+    // A drawing an owner's script made of an element (a diagram, a typeset formula) and marked with data-drawn, the
+    // source it drew from: its nodes are the drawing's, not the page's, so it is kept or replaced whole, never diffed.
+    function isDrawn(node) {
+        return node.nodeType === 1 && node.hasAttribute('data-drawn');
+    }
+
+    // Whether the drawing shown stays for next: an element of the same tag whose source (its data-source, else its
+    // text) is the one the drawing was made from.
+    function keepsDrawing(shown, next) {
+        if (!isDrawn(shown) || next.nodeType !== 1 || shown.tagName !== next.tagName) return false;
+        var source = next.hasAttribute('data-source') ? next.getAttribute('data-source') : next.textContent;
+        return shown.getAttribute('data-drawn') === source;
+    }
+
+    // Turns the children of shown into those of next, pairing them by position: an equal child stays as it is (with
+    // the selection in it), one of the same kind is updated in place, any other replaced; extra ones are added or
+    // removed. next's nodes are moved into the page.
+    function morph(shown, next) {
+        var old = shown.firstChild;
+        var child = next.firstChild;
+        while (child) {
+            var following = child.nextSibling;
+            if (!old) {
+                shown.appendChild(child);
+            } else if (keepsDrawing(old, child)) {
+                // Its source's attributes move on (a block's data-line); the drawing's own (data-drawn, its size) stay.
+                for (var i = 0; i < child.attributes.length; i++) {
+                    old.setAttribute(child.attributes[i].name, child.attributes[i].value);
+                }
+                old = old.nextSibling;
+            } else if (old.isEqualNode(child)) {
+                old = old.nextSibling;
+            } else if (old.nodeType === child.nodeType && old.nodeName === child.nodeName &&
+                    !isDrawn(old) && !isDrawn(child)) {
+                if (old.nodeType === 1) {
+                    syncAttributes(old, child);
+                    morph(old, child);
+                } else {
+                    old.nodeValue = child.nodeValue;
+                }
+                old = old.nextSibling;
+            } else {
+                var replaced = old.nextSibling;
+                shown.replaceChild(child, old);
+                old = replaced;
+            }
+            child = following;
+        }
+        while (old) {
+            var extra = old.nextSibling;
+            shown.removeChild(old);
+            old = extra;
+        }
+    }
+
+    // After an update: the owners' scripts do their part, then the page is laid out, so that the view's call ends
+    // when the update is done (the view measures it, ADR 0209). One owner's failure does not keep the others from theirs.
+    function updated() {
+        updateListeners.forEach(function (listener) {
+            try {
+                listener();
+            } catch (e) {
+                // The page stays as the update left it.
+            }
+        });
+        void document.body.offsetHeight;
+    }
+
     window.sluide = {
         // The source offset (data-offset) of the node under the viewport point (x, y) in CSS pixels, -1 for none. The view
         // asks it for a right-click: a WebView with its own menu disabled gets no contextmenu event from the page.
@@ -256,6 +357,26 @@
         },
         // For owners' scripts: applies the zoom again, after the zoomed content changed (a diagram was drawn).
         applyZoom: applyZoom,
+        // Turns the body's content into body (a string: the new content) where it differs, keeping what is equal
+        // (selection, folds, drawn diagrams and formulas of the same source); the view calls it for a MORPH preview.
+        morph: function (body) {
+            // A loaded page's body starts with the frame's line break (HtmlPage), which the content lacks: without it
+            // the children pair up. It lays out as nothing.
+            var next = parse(body);
+            var first = document.body.firstChild;
+            if (isBlank(first) && !isBlank(next.firstChild)) document.body.removeChild(first);
+            morph(document.body, next);
+            updated();
+        },
+        // Replaces the body's content with body (a string); the view calls it for a SWAP preview.
+        swap: function (body) {
+            document.body.replaceChildren(parse(body));
+            updated();
+        },
+        // For owners' scripts: callback (no arguments) is called after each morph or swap, once the new nodes are in.
+        onUpdate: function (callback) {
+            updateListeners.push(callback);
+        },
         // Shows a PlantUML file's diagrams in the 'light' or 'dark' variant whatever the scheme, or ('default') in the
         // scheme's: a body class that PlantUML's stylesheet lets win over body.dark. No redraw, no change of zoom or
         // scroll.

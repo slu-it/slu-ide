@@ -98,6 +98,8 @@ class PreviewFileView(
 
     val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
 
+    private val scroll = PreviewScroll(engine, preview, mode::get, { source.topLine }) { isLoaded }
+
     private val live =
         LiveUpdates(
             preview,
@@ -141,10 +143,8 @@ class PreviewFileView(
 
     /** The preview side: the web view, with [notice] over it when stopped, under the problem notice and the [banner]. */
     val previewPane =
-        BorderPane(BorderPane(StackPane(webView, noticeView.node)).apply { top = lastValid.notice }).apply {
-            top =
-                banner
-        }
+        BorderPane(BorderPane(StackPane(webView, noticeView.node)).apply { top = lastValid.notice })
+            .apply { top = banner }
 
     private val split = SplitView()
     private val modes = ToggleGroup()
@@ -198,7 +198,7 @@ class PreviewFileView(
             ZoomControls(PageZoom(engine) { isLoaded })
         } else {
             // The page reflows: side by side, it lines up with the source again.
-            ZoomControls(WebViewZoomTarget(webView)) { syncScroll() }
+            ZoomControls(WebViewZoomTarget(webView)) { scroll.sync() }
         }
 
     /** The Collapse All and Expand All buttons, if the preview [folds][Preview.folds]. */
@@ -238,10 +238,6 @@ class PreviewFileView(
 
     private var renderedText: String? = null
     private var dark = false
-    private var syncPending = false
-
-    /** Scroll position of the preview to restore after rendering, when the preview is shown alone. */
-    private var previewScrollY = 0.0
 
     /** Whether the preview stopped after the page navigated on its own ([stop]). */
     private var stopped = false
@@ -257,6 +253,9 @@ class PreviewFileView(
 
     /** Whether the view started a load that has not finished yet; a load it did not start is the page's own doing. */
     private var loading = false
+
+    private val inPlace =
+        InPlaceUpdates({ preview.liveUpdate }, { isLoaded }, ::loadWhole, engine::updateInPlace, ::updatedInPlace)
 
     private val toolbar =
         PreviewToolbar(
@@ -322,14 +321,18 @@ class PreviewFileView(
         mode.subscribe { mode ->
             modes.selectToggle(buttons.first { it.userData == mode })
             split.show(mode, source.node, previewPane)
-            syncScroll()
+            scroll.sync()
             live.changed()
         }
         source.onTextChanged { live.edited() }
-        source.onShownLinesChanged { syncScroll() }
+        source.onShownLinesChanged { scroll.sync() }
         // Saved, reloaded, or the user kept the unsaved text over the file's new one, which then counts as saved.
         source.savedTextProperty.addListener { _, _, _ -> if (!disposed) render() }
-        engine.loadWorker.stateProperty().subscribe { state -> if (state == Worker.State.SUCCEEDED) onLoaded() }
+        engine.loadWorker.stateProperty().subscribe { state ->
+            if (state == Worker.State.SUCCEEDED) onLoaded()
+            // A page that waits for a load the user cancelled (leaving the page) loads whole.
+            if (state == Worker.State.CANCELLED) inPlace.loadEnded()
+        }
         preview.onProblem(lastValid::reported)
         engine.locationProperty().subscribe { location ->
             if (!location.isNullOrEmpty() && !preview.isOwnPage(location, this.file)) navigatedAway(location)
@@ -404,7 +407,7 @@ class PreviewFileView(
     /** Reads and saves the file at [to] from now on, keeping the source's text and unsaved changes, and renders it there. */
     override fun moved(to: Path): Boolean {
         // While the page is still the old file's own one; for HTML, it is not the new file's.
-        rememberScroll()
+        scroll.remember()
         file = to.toAbsolutePath().normalize()
         source.moved(file)
         // The page depends on where the file is: relative links, and for HTML the address it is served at.
@@ -422,6 +425,8 @@ class PreviewFileView(
         toc?.close()
         highlights?.dispose()
         live.dispose()
+        // Before the blank page cancels a running load: the page that waits for it never shows.
+        inPlace.forget()
         engine.load("")
         source.dispose()
         preview.detach()
@@ -437,6 +442,7 @@ class PreviewFileView(
         pendingFocus.cancel()
         source.wipe()
         live.pause()
+        inPlace.forget()
         lastValid.blank()
         renderedText = null
         shownText = null
@@ -470,21 +476,26 @@ class PreviewFileView(
                 stop("The preview could not be shown: ${e.message}")
             }
         } else {
-            live.build(text, file, dark, root, engine, followed != null, { page -> apply(page, text) }) { e ->
-                stop("The preview could not be shown: ${e.message}")
-            }
+            live.build(text, file, dark, root, engine, followed != null, { page, measure ->
+                if (!lastValid.keeps(page)) inPlace.apply(ArrivedPage(page, text, measure))
+            }) { e -> stop("The preview could not be shown: ${e.message}") }
         }
     }
 
-    /** Loads [page], built from [text], unless the [last valid page][LastValidPage] stays. */
-    private fun apply(
-        page: BuiltPage,
-        text: String,
-    ) {
-        if (lastValid.keeps(page)) return
-        showing(text)
+    private fun loadWhole(arrived: ArrivedPage) {
+        showing(arrived.text)
         loading = true
-        engine.loadPage(page.html)
+        live.loading(arrived.measure)
+        engine.loadPage(arrived.page.html)
+    }
+
+    /** The page was updated to [arrived] in place: does for it what [onLoaded] does for a load. */
+    private fun updatedInPlace(arrived: ArrivedPage) {
+        showing(arrived.text)
+        live.updated(arrived.measure)
+        if (preview.zooms) engine.executeScript("sluide.applyZoom()")
+        scroll.sync()
+        highlights?.loaded()
     }
 
     /** The page of [text] is about to replace the shown one. */
@@ -493,13 +504,7 @@ class PreviewFileView(
         banner.update(preview.limitation(text))
         tocLink.forgetJump()
         copyFormatted?.clear()
-        rememberScroll()
-    }
-
-    /** Remembers where the page is scrolled to, if it is loaded, to scroll there again after rendering. */
-    private fun rememberScroll() {
-        // A page with scripts may redefine scrollY.
-        if (isLoaded) previewScrollY = (engine.executeScript("window.scrollY") as? Number)?.toDouble() ?: 0.0
+        scroll.remember()
     }
 
     /** Renders the preview again even though the text did not change. */
@@ -531,6 +536,7 @@ class PreviewFileView(
     private fun stop(why: String) {
         stopped = true
         live.pause()
+        inPlace.forget()
         shownText = null
         lastValid.blank()
         preview.themed(dark, null)
@@ -564,12 +570,9 @@ class PreviewFileView(
         if (preview.hasOwnScript) (engine.executeScript("window") as JSObject).setMember("sluideBridge", bridge)
         zoom.applyTo()
         applyTheme()
-        if (!preview.syncsScroll || mode.get() == PreviewMode.PREVIEW) {
-            engine.executeScript("window.scrollTo(0, $previewScrollY)")
-        } else {
-            syncScroll()
-        }
+        scroll.restore()
         highlights?.loaded()
+        inPlace.loadEnded()
     }
 
     private fun applyTheme() {
@@ -581,18 +584,5 @@ class PreviewFileView(
     /** Opens what [href] leads to (see [resolveLink]) through the [host]. */
     private fun openLink(href: String) {
         host?.open(preview.linkTarget(href, file))
-    }
-
-    /** Side by side, scrolls the preview to the source's top line; calls before it ran are merged into one. */
-    private fun syncScroll() {
-        if (syncPending) return
-        syncPending = true
-        Platform.runLater {
-            syncPending = false
-            val top = source.topLine
-            if (preview.syncsScroll && mode.get() == PreviewMode.SPLIT && isLoaded && top >= 0) {
-                engine.executeScript("sluide.scrollToLine($top)")
-            }
-        }
     }
 }

@@ -10,18 +10,21 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * A preview that follows the editor's text by [liveUpdate] and records what the view asks of it: the texts it
  * [built] (on the build thread) and [loaded], and the texts whose page the view shows ([shown]: it asks for their
- * [limitation] right before), how often it [prepared] a build and on which threads it built and prepared. Its page shows the text in `<pre id="text">`, each character a run of
- * its own source offset (`data-o`, text marks) on line 0, so a double-click jumps to it; a text starting with `!` does
- * not parse ([problemOf]): its page shows "bad: <text>" in `<p id="error">`. The `<pre>`'s title holds the text
- * whole. [beforeBuild] runs first in every build
- * on the build thread, so that a test can hold or slow one. Its [exports] and Copy Formatted ([folds],
- * [copiesFormatted]) record the text they are given in [exported] and [formattedTexts]; it shows the source's highlight
- * if it [mirrorsHighlights].
+ * [limitation] right before), how often it [prepared] a build and on which threads it built and prepared. Its page
+ * shows the text in `<pre id="text">`, each character a run of its own source offset (`data-o`, text marks) on line 0,
+ * so a double-click jumps to it; a text starting with `!` does not parse ([problemOf]): its page shows "bad: <text>" in
+ * `<p id="error">`. The `<pre>`'s title holds the text whole, the page's body has the classes [classesOf] gives for the
+ * text (they make its frame) and ends with [appendix]. [beforeBuild] runs first in every build on the build thread, so
+ * that a test can hold or slow one. Its [exports] and Copy Formatted ([folds], [copiesFormatted], unless it [zooms])
+ * record the text they are given in [exported] and [formattedTexts]; it shows the source's highlight if it
+ * [mirrorsHighlights].
  */
 class FakeLivePreview(
     override val liveUpdate: LiveUpdate? = LiveUpdate.RELOAD,
     override val mirrorsHighlights: Boolean = false,
     override val usesRoot: Boolean = false,
+    override val syncsScroll: Boolean = false,
+    override val zooms: Boolean = false,
 ) : Preview {
     val built = CopyOnWriteArrayList<String>()
     val loaded = CopyOnWriteArrayList<String>()
@@ -43,15 +46,23 @@ class FakeLivePreview(
     @Volatile
     var problemOf: (String) -> String? = { if (it.startsWith("!")) "bad: $it" else null }
 
+    @Volatile
+    var classesOf: (String) -> List<String> = { emptyList() }
+
+    /** Markup after the text's `<pre>`, e.g. a `<details>` to fold. */
+    @Volatile
+    var appendix: String = ""
+
     /** What [onProblem] was given; call it on the FX thread. */
     var report: ((String?) -> Unit)? = null
         private set
 
     override val jumpsToSource get() = true
 
-    override val folds get() = true
+    // A zooming preview cannot fold (requireCompatible).
+    override val folds get() = !zooms
 
-    override val copiesFormatted get() = true
+    override val copiesFormatted get() = !zooms
 
     override fun formatted(text: String): Formatted = Formatted.Text(text).also { formattedTexts += text }
 
@@ -134,9 +145,10 @@ class FakeLivePreview(
                     } else {
                         // The text whole in an attribute too, as a real page's parser meets it in one piece.
                         "<pre id=\"text\" title=\"${HtmlPage.escape(text)}\" data-line=\"0\" " +
-                            "style=\"font: 40px monospace\">$runs</pre>"
+                            "style=\"font: 40px monospace\">$runs</pre>$appendix"
                     },
                 ).body()
+        classesOf(text).forEach(body::addClass)
         return PreviewPage.built(body, dark, textMarks = true, problem = problem)
     }
 }

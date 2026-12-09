@@ -28,7 +28,7 @@ internal class LiveMeasure(
  * [LiveBudget]'s debounce, at least [floor]) and then has the view [update]; [changed] does at once. A view whose
  * updates would take longer than [limit] is [blocked] (save-only) until its text is short enough again. Pages are
  * [built][build] on [previewBuildThread], the newest request winning; the time from a live build's start to its page
- * [loaded] is measured. FX thread.
+ * [loaded] whole or [updated] in place is measured. FX thread.
  */
 internal class LiveUpdates(
     private val preview: Preview,
@@ -53,8 +53,8 @@ internal class LiveUpdates(
     /** The length of the editor's text when last looked at, for the next debounce. */
     private var length = 0
 
-    /** When the live build whose page is loading started, and the length of its text. */
-    private var measuring: Pair<Long, Int>? = null
+    /** The measure of the live build whose page is loading whole. */
+    private var measuring: LiveMeasure? = null
 
     /** The shared switch followed, once attached. */
     private var shared: BooleanProperty? = null
@@ -96,9 +96,9 @@ internal class LiveUpdates(
     }
 
     /**
-     * Builds the page of [text] off the FX thread with the [preview]'s state of [engine] and hands it to [apply]; [fail]
-     * gets what the build threw. A [live] build (of the [followed] text) is measured. A page that [apply] keeps from loading leaves a measurement that the next build's
-     * replaces, as every page the view loads comes from here.
+     * Builds the page of [text] off the FX thread with the [preview]'s state of [engine] and hands it to [apply] with
+     * its measure if it is [live] (of the [followed] text); [fail] gets what the build threw. The body of a page to be
+     * updated in place ([LiveUpdate.MORPH], [LiveUpdate.SWAP]) is [prepared][prepareBody] there too.
      */
     fun build(
         text: String,
@@ -107,23 +107,37 @@ internal class LiveUpdates(
         root: Path,
         engine: WebEngine,
         live: Boolean,
-        apply: (BuiltPage) -> Unit,
+        apply: (BuiltPage, LiveMeasure?) -> Unit,
         fail: (Throwable) -> Unit,
     ) {
         val state = preview.prepare(engine)
-        builds.request({ preview.build(text, file, dark, root, state) }, { page, started ->
-            // Before the page loads, which may finish at once.
-            measuring = if (live) started to text.length else null
-            apply(page)
-        }, fail)
+        val inPlace = preview.liveUpdate == LiveUpdate.MORPH || preview.liveUpdate == LiveUpdate.SWAP
+        builds.request({
+            val page = preview.build(text, file, dark, root, state)
+            if (inPlace) BuiltPage(page.html, page.frame, prepareBody(page.body), page.problem) else page
+        }, { page, started -> apply(page, if (live) LiveMeasure(started, text.length) else null) }, fail)
+    }
+
+    /** The view loads a page whole: [measure], if any, is taken once it has [loaded]. */
+    fun loading(measure: LiveMeasure?) {
+        measuring = measure
     }
 
     /** The view's page loaded: a live build's update is measured. */
     fun loaded() {
-        val (started, length) = measuring ?: return
+        val measure = measuring ?: return
         measuring = null
-        budget.measured(length, (System.nanoTime() - started) / 1_000_000)
-        blockedWrapper.set(budget.blocks(length))
+        measured(measure)
+    }
+
+    /** The view updated its page in place: a live build's update is measured now. */
+    fun updated(measure: LiveMeasure?) {
+        if (measure != null) measured(measure)
+    }
+
+    private fun measured(measure: LiveMeasure) {
+        budget.measured(measure.length, (System.nanoTime() - measure.startedNanos) / 1_000_000)
+        blockedWrapper.set(budget.blocks(measure.length))
     }
 
     /** The view stopped: waits for nothing and drops the builds requested so far. */

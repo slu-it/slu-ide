@@ -13,12 +13,22 @@ class InPlaceUpdatesTest {
     /** What the view did, in order: "load <text>", "morph <text>", "swap <text>", each with " measured" if it had one. */
     private val done = mutableListOf<String>()
 
+    /** What the page was given in place: "morph <body>" or "swap <body>"; the body is the text. */
+    private val inPage = mutableListOf<String>()
+
+    /** Whether the page takes an in-place update. */
+    private var pageTakes = true
+
     private val updates =
         InPlaceUpdates(
             { mechanism },
             { pageLoaded },
             { done += "load ${it.text}${measured(it)}" },
-        ) { how, arrived -> done += "${how.name.lowercase()} ${arrived.text}${measured(arrived)}" }
+            { how, body ->
+                inPage += "${how.name.lowercase()} $body"
+                pageTakes
+            },
+        ) { done += "${inPage.last()}${measured(it)}" }
 
     private fun measured(arrived: ArrivedPage) = if (arrived.measure != null) " measured" else ""
 
@@ -32,7 +42,7 @@ class InPlaceUpdatesTest {
     fun `a page with the shown page's frame is updated in place, measured`(update: LiveUpdate) {
         mechanism = update
         arrive("a")
-        updates.loaded()
+        updates.loadEnded()
         arrive("b")
 
         assertEquals(listOf("load a measured", "${update.name.lowercase()} b measured"), done)
@@ -43,7 +53,7 @@ class InPlaceUpdatesTest {
     fun `a preview of another mechanism loads every page whole`(update: LiveUpdate) {
         mechanism = update
         arrive("a")
-        updates.loaded()
+        updates.loadEnded()
         arrive("b")
 
         assertEquals(listOf("load a measured", "load b measured"), done)
@@ -53,7 +63,7 @@ class InPlaceUpdatesTest {
     fun `a save-only preview loads every page whole`() {
         mechanism = null
         arrive("a")
-        updates.loaded()
+        updates.loadEnded()
         arrive("b")
 
         assertEquals(listOf("load a measured", "load b measured"), done)
@@ -62,9 +72,9 @@ class InPlaceUpdatesTest {
     @Test
     fun `a page with another frame loads whole, and the next one with its frame is updated in place`() {
         arrive("a")
-        updates.loaded()
+        updates.loadEnded()
         arrive("b", frame = "g")
-        updates.loaded()
+        updates.loadEnded()
         arrive("c", frame = "g")
 
         assertEquals(listOf("load a measured", "load b measured", "morph c measured"), done)
@@ -73,7 +83,7 @@ class InPlaceUpdatesTest {
     @Test
     fun `while the shown page is not loaded a page loads whole`() {
         arrive("a")
-        updates.loaded()
+        updates.loadEnded()
         pageLoaded = false
         arrive("b")
 
@@ -94,10 +104,10 @@ class InPlaceUpdatesTest {
         arrive("c")
         assertEquals(listOf("load a measured"), done, "nothing while the load runs")
 
-        updates.loaded()
+        updates.loadEnded()
         assertEquals(listOf("load a measured", "morph c"), done)
 
-        updates.loaded()
+        updates.loadEnded()
         assertEquals(listOf("load a measured", "morph c"), done, "once")
     }
 
@@ -105,11 +115,11 @@ class InPlaceUpdatesTest {
     fun `a page that waited for a load and has another frame loads whole after it`() {
         arrive("a")
         arrive("b", frame = "g")
-        updates.loaded()
+        updates.loadEnded()
         arrive("c", frame = "g")
 
         assertEquals(listOf("load a measured", "load b"), done, "c waits for b's load")
-        updates.loaded()
+        updates.loadEnded()
         assertEquals(listOf("load a measured", "load b", "morph c"), done)
     }
 
@@ -127,10 +137,21 @@ class InPlaceUpdatesTest {
         arrive("a")
         arrive("b")
         updates.forget()
-        updates.loaded()
+        updates.loadEnded()
         assertEquals(listOf("load a measured"), done, "b dropped")
 
         arrive("c")
         assertEquals(listOf("load a measured", "load c measured"), done)
+    }
+
+    @Test
+    fun `a page the shown page cannot take in place loads whole`() {
+        arrive("a")
+        updates.loadEnded()
+        pageTakes = false
+        arrive("b")
+
+        assertEquals(listOf("morph b"), inPage)
+        assertEquals(listOf("load a measured", "load b measured"), done)
     }
 }
