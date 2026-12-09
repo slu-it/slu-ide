@@ -134,8 +134,9 @@ exception in [ADR 0193](../adr/0193-plantuml-engine.md): a missing stdlib JSON m
 
 ## Export
 The toolbar's Export menu of a PlantUML file lists SVG, PNG 100%, PNG 200%, PNG 300% and PNG Custom…, written beside
-the file from its saved text (the editor's unsaved changes are not exported). The export takes the drawing the preview
-already holds for the saved text; if there is none, or it failed without a line (a timeout), the file is drawn as a
+the file from the text the preview shows: with live preview on ([live-preview.md](live-preview.md)) the unsaved text
+once its diagrams are drawn, else the saved text. The export takes the drawing the preview already holds for that
+text; if there is none, or it failed without a line (a timeout), the file is drawn as a
 background task of the window ("Drawing diagram.puml for the export") that can be cancelled. Nothing is asked or
 written if it is cancelled or the tab is closed meanwhile.
 - **One file per diagram:** a file can hold several diagrams (blocks and `newpage` pages). The first is `name.svg`

@@ -181,7 +181,8 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
   (`ZoomControls`, [previews.md](previews.md), [ADR 0033](../adr/0033-zooming-images-and-diagrams.md)). Every other
   preview zooms as a document, without Fit ([ADR 0083](../adr/0083-zooming-document-previews.md)).
 - Preview viewers (`PreviewFileViewer`) show highlighted, editable source beside a rendered `WebView`, with a Source /
-  Split / Preview toolbar; the preview renders the saved text: Markdown ([markdown-preview.md](markdown-preview.md)) and
+  Split / Preview toolbar; the preview renders the editor's text while live preview is on, else the saved text
+  ([live-preview.md](live-preview.md)): Markdown ([markdown-preview.md](markdown-preview.md)) and
   HTML, SVG, CSV/TSV, cookie jars (`CookiesFileViewer`, `.cookies`), notebooks, Mermaid (`MermaidFileViewer`, `.mmd`,
   `.mermaid`), PlantUML (`PlantUmlFileViewer`, `.puml`, `.plantuml`, `.pu`, `.iuml`, [plantuml.md](plantuml.md)),
   JSON (`JsonFileViewer`, `.json`, `.jsonc`, `.geojson`, `.tfstate`, `.babelrc`, `.jshintrc`,

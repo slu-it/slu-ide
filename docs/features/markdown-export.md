@@ -5,8 +5,8 @@
 Decision in [ADR 0058](../adr/0058-markdown-html-export.md).
 
 - **Export → HTML** in the toolbar of the Markdown preview (in the toolbar's first group after
-  Soft Wrap and the table of contents, in every mode) writes `<name>.html` next to `<name>.md` (or `<name>.markdown`). It exports the saved
-  text, which is what the preview shows. PDF is to follow in the same menu. Export is not created at all for
+  Soft Wrap and the table of contents, in every mode) writes `<name>.html` next to `<name>.md` (or `<name>.markdown`). It exports the text
+  the preview shows: with live preview on ([live-preview.md](live-preview.md)) the unsaved text, else the saved one. PDF is to follow in the same menu. Export is not created at all for
   confidential content (`FileContent.confidential`, e.g. a decrypted file shown in memory): it would write that content
   to disk.
 - If `<name>.html` already exists, a dialog asks whether to replace it. Cancel is the default and writes nothing.

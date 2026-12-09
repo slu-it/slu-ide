@@ -1,8 +1,11 @@
 # 0209. Live preview: previews follow the unsaved text
 
 - Status: accepted (the engine, the switch with its persistence and controls, the consumers, the in-place updates, the
-  RELOAD formats, Markdown and notebooks, Mermaid files and Bicep; the other formats follow in their own changes); amends [0017](0017-webview-previews.md) and
-  [0197](0197-key-paths-at-the-caret.md) (the page's menu without a node); see [0130](0130-soft-wrap.md),
+  RELOAD formats, Markdown and notebooks, Mermaid files and Bicep, PlantUML, the workflow graph and HTML: every
+  preview); amends [0017](0017-webview-previews.md), [0018](0018-html-preview-server.md) (the in-memory page),
+  [0058](0058-markdown-html-export.md), [0166](0166-read-aloud-highlight-in-markdown-preview.md),
+  [0193](0193-plantuml-engine.md) (the render queue skip), [0197](0197-key-paths-at-the-caret.md) (the page's menu
+  without a node) and [0207](0207-toolbar-groups.md); see [0130](0130-soft-wrap.md),
   [0070](0070-window-services.md), [0054](0054-keep-source-files-small.md), [0190](0190-pages-reach-webkit-with-astral-chars-escaped.md)
 - Date: 2026-12-09
 
@@ -93,6 +96,8 @@ ratios hold):
 - **Markdown (MORPH, done):** `MarkdownRenderer.built` gives today's page through `PreviewPage.built`; its frame names
   the assets, which depend on the content (KaTeX only with math, Mermaid's and PlantUML's only with such a fence), so
   the first formula or fence of a page loads it whole, as intended. `liveCost` is 25 ms + 0.6 ms per 1000 characters.
+  Known limit: a raw `<details>` in Markdown has no `data-path`, so a morph keeps the user's open state over an
+  author's edit of its `open` attribute; the edit shows with the next whole load.
   Scroll sync (`data-line`), double-click to source (`data-o` of the shown text), the Read Aloud mirror, the table of
   contents, Export and front matter work as before, against the shown text.
 - **Fence sessions off the FX thread (Markdown, notebooks):** a view's `FenceSessions` (and a notebook's

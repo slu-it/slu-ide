@@ -19,7 +19,6 @@ views build and load pages: [previews.md](previews.md).
 - HTML files follow too, their page served from memory with the unsaved text; their styles and scripts come from disk.
   While the tab's **Scripts** toggle is on an HTML preview updates on save only (the Live Preview toggle stays
   visible); turning Scripts off shows the current text.
-- A preview that cannot follow the text (the toggle is not shown) updates on save, as before.
 
 ## Which previews follow
 JSON, YAML and XML files follow your text and update in place: the page is built in the background and only what
@@ -32,11 +31,10 @@ Mermaid files and Bicep files follow your text too: the page's body is swapped i
 not loaded again) and the diagram drawn again, keeping the zoom and the scroll position; for Bicep the diagram is the
 resource graph.
 CSV and TSV, cookie jars, PEM and SVG files and Jupyter notebooks follow your text with their whole page built in the
-background and loaded; CSV and cookie tables keep their sort and searches. The other previews still update on save
-only, until their changes land.
+background and loaded; CSV and cookie tables keep their sort and searches.
 
 PlantUML diagrams and the GitHub Actions workflow graph follow too: the page stays until the new drawing or graph
-is there, and a text that does not draw or parse keeps the last good one with the notice below.
+is there, and a text that does not draw or parse keeps the last good one with the notice above it.
 
 ## Text that does not parse
 The preview keeps the last valid page and shows "Showing the last valid text" with the parser's message above it,

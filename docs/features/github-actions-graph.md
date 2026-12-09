@@ -16,13 +16,13 @@ and `github-actions` (model and drawing, `WorkflowGraphs`, the `RemoteSources` i
 
 ## The view
 - Opens in **Source**: highlighted YAML, editable, Shortcut+/ comments out with `#`. **Split** or **Preview** shows
-  the saved file as a graph, drawn by Mermaid like a Mermaid file ([previews.md](previews.md)): zoomable, fitted at
+  the workflow as a graph (the unsaved text with live preview on, else the saved file), drawn by Mermaid like a Mermaid file ([previews.md](previews.md)): zoomable, fitted at
   first, drawn again on a theme change. No scroll sync.
-- The saved text is parsed whenever the file is opened, saved or changed on disk, also in Source, where no graph
-  shows. Meanwhile the preview says "Reading the workflow…". The parser runs about 5 ms on the FX thread for a usual
+- The text is parsed whenever the file is opened, saved or changed on disk (with live preview on also when typing
+  pauses), also in Source, where no graph shows. Meanwhile the preview says "Reading the workflow…". The parser runs about 5 ms on the FX thread for a usual
   workflow; the first workflow after startup takes a moment longer, since the parser (a 278 KB script, read once)
   starts then.
-- - **Live:** with the Live Preview switch on ([live-preview.md](live-preview.md)) the graph follows the unsaved text
+- **Live:** with the Live Preview switch on ([live-preview.md](live-preview.md)) the graph follows the unsaved text
   once typing has paused. While a graph shows, a new text keeps it until its graph is parsed (the "Reading the
   workflow…" note is for the first parse and for a view without a graph), so no note flashes between two graphs. A
   parser that fails twice on the workflow itself (see below) keeps the graph and a notice says "Showing the last valid

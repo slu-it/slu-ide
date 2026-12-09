@@ -16,7 +16,8 @@ Decision in [ADR 0059](../adr/0059-svg-export-as-png.md).
   Example: an 800 × 800 `favicon.svg` gives `favicon-32x32.png` for a favicon fallback. The SVG is measured first
   (the button is disabled meanwhile); a file that is no SVG is reported as "Could not export <file>: Not an SVG
   image". Cancel writes and reports nothing. The existing-file question is asked after the size.
-- **What is exported:** the saved file. Unsaved edits are not included.
+- **What is exported:** the SVG the preview shows: with live preview on ([live-preview.md](live-preview.md)) the
+  unsaved text (the last valid one while the text is not well-formed), else the saved file.
 - **Size:** 100 % is the SVG's own size, which the preview shows at 100 % (`width`/`height`, or the `viewBox` if
   those are missing). 200 % and 300 % are drawn at that size, not enlarged, so edges and text stay sharp.
 - **Look:** the background stays transparent. The SVG is drawn by the same engine as the preview, with its CSS, fonts
