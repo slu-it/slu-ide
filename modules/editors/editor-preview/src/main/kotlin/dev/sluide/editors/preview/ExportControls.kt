@@ -2,7 +2,6 @@ package dev.sluide.editors.preview
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.editors.core.CodeEditor
 import dev.sluide.editors.core.FileContent
 import javafx.application.Platform
 import javafx.scene.control.Alert
@@ -215,17 +214,17 @@ internal fun overwriteHeader(names: List<String>): String =
     if (names.size == 1) "Replace ${names.single()}?" else "Replace ${names.size} files?"
 
 /**
- * The Export controls of [preview]'s view of [source], or `null` if it cannot be exported or its [content] is
- * confidential: an export would write it to disk.
+ * The Export controls of [preview]'s view, exporting its [text], or `null` if it cannot be exported or its [content]
+ * is confidential: an export would write it to disk.
  */
 internal fun exportControlsFor(
     preview: Preview,
     content: FileContent,
-    source: CodeEditor,
+    text: () -> String,
     file: () -> Path,
     owner: () -> Window?,
     tasks: () -> BackgroundTasks?,
 ): ExportControls? =
     preview.exports
         .takeIf { it.isNotEmpty() && !content.confidential }
-        ?.let { ExportControls(it, file, { source.savedText }, owner, tasks) }
+        ?.let { ExportControls(it, file, text, owner, tasks) }

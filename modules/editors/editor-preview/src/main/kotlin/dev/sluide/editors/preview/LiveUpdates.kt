@@ -1,0 +1,146 @@
+package dev.sluide.editors.preview
+
+import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.editors.core.FileViewHost
+import javafx.animation.PauseTransition
+import javafx.application.Platform
+import javafx.beans.property.BooleanProperty
+import javafx.beans.property.ReadOnlyBooleanProperty
+import javafx.beans.property.ReadOnlyBooleanWrapper
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.scene.web.WebEngine
+import java.nio.file.Path
+import java.time.Duration
+import java.util.concurrent.ExecutorService
+
+/** The one thread that builds every view's pages ([Preview.build]); a wiped view's parser caches are scrubbed there too. */
+internal val previewBuildThread: ExecutorService by lazy { NamedThreads.single("preview-build") }
+
+/**
+ * The live updates of a [PreviewFileView] (ADR 0209): while [enabled], the [preview] has a [Preview.liveUpdate] and
+ * its side [shows][previewShows], the view [follows] the editor's text: [edited] waits for typing to pause (the
+ * [LiveBudget]'s debounce, at least [floor]) and then has the view [update]; [changed] does at once. A view whose
+ * updates would take longer than [limit] is [blocked] (save-only) until its text is short enough again. Pages are
+ * [built][build] on [previewBuildThread], the newest request winning; the time from a live build's start to its page
+ * [loaded] is measured. FX thread.
+ */
+internal class LiveUpdates(
+    private val preview: Preview,
+    private val previewShows: () -> Boolean,
+    private val editorText: () -> String,
+    private val update: () -> Unit,
+    floor: Duration,
+    limit: Duration,
+) {
+    /** Whether the view follows the editor's text; its own and off until [attach]ed to a [LivePreview]. */
+    val enabled: BooleanProperty = SimpleBooleanProperty(false)
+
+    private val blockedWrapper = ReadOnlyBooleanWrapper(false)
+
+    /** Whether the view's updates got too slow, so that it shows the saved text only; false while it does not follow. */
+    val blocked: ReadOnlyBooleanProperty = blockedWrapper.readOnlyProperty
+
+    private val budget = LiveBudget(preview.liveCost, floor, limit)
+    private val builds = PageBuilds(previewBuildThread, Platform::runLater)
+    private val pause = PauseTransition().apply { setOnFinished { changed() } }
+
+    /** The length of the editor's text when last looked at, for the next debounce. */
+    private var length = 0
+
+    /** When the live build whose page is loading started, and the length of its text. */
+    private var measuring: Pair<Long, Int>? = null
+
+    /** The shared switch followed, once attached. */
+    private var shared: BooleanProperty? = null
+    private var disposed = false
+
+    init {
+        // On: the editor's text if it fits the budget; off: the saved text.
+        enabled.addListener { _, _, _ -> update() }
+    }
+
+    /**
+     * The editor's text if the view is to show it rather than the saved one (the switch on, a live preview, its side
+     * showing), unless the budget, asked here, finds it too large; else null.
+     */
+    fun followed(): String? {
+        if (!wanted()) {
+            // Shown as blocked only while it follows; the budget keeps its state for when it does again.
+            blockedWrapper.set(false)
+            return null
+        }
+        val text = editorText()
+        length = text.length
+        blockedWrapper.set(budget.blocks(length))
+        return text.takeUnless { blocked.get() }
+    }
+
+    private fun wanted() = enabled.get() && preview.liveUpdate != null && previewShows()
+
+    /** The editor's text changed: the view updates once typing pauses. */
+    fun edited() {
+        if (!wanted()) return
+        pause.duration = javafx.util.Duration.millis(budget.debounceMillis(length).toDouble())
+        pause.playFromStart()
+    }
+
+    /** Whether the view follows the editor may have changed (its mode, the switch, typing paused): updates at once. */
+    fun changed() {
+        if (followed() != null) update()
+    }
+
+    /**
+     * Builds the page of [text] off the FX thread with the [preview]'s state of [engine] and hands it to [apply]; [fail]
+     * gets what the build threw. A [live] build (of the [followed] text) is measured. A page that [apply] keeps from loading leaves a measurement that the next build's
+     * replaces, as every page the view loads comes from here.
+     */
+    fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        engine: WebEngine,
+        live: Boolean,
+        apply: (BuiltPage) -> Unit,
+        fail: (Throwable) -> Unit,
+    ) {
+        val state = preview.prepare(engine)
+        builds.request({ preview.build(text, file, dark, root, state) }, { page, started ->
+            // Before the page loads, which may finish at once.
+            measuring = if (live) started to text.length else null
+            apply(page)
+        }, fail)
+    }
+
+    /** The view's page loaded: a live build's update is measured. */
+    fun loaded() {
+        val (started, length) = measuring ?: return
+        measuring = null
+        budget.measured(length, (System.nanoTime() - started) / 1_000_000)
+        blockedWrapper.set(budget.blocks(length))
+    }
+
+    /** The view stopped: waits for nothing and drops the builds requested so far. */
+    fun pause() {
+        pause.stop()
+        builds.cancel()
+    }
+
+    /** Scrubs the parser caches of the build thread ([scrubParserCaches]) once the builds requested so far are done. */
+    fun scrubBuildThread() = builds.afterBuilds(::scrubParserCaches)
+
+    /** Follows the [LivePreview] of [host]'s window, unless it follows one already, has none or was disposed. */
+    fun attach(host: FileViewHost?) {
+        if (shared != null || disposed) return
+        val live = host?.windowService(LivePreview::class.java) ?: return
+        shared = live.enabled.also(enabled::bindBidirectional)
+    }
+
+    /** Stops for good and stops following the shared switch, which outlives the view. */
+    fun dispose() {
+        disposed = true
+        pause()
+        shared?.let(enabled::unbindBidirectional)
+        shared = null
+    }
+}

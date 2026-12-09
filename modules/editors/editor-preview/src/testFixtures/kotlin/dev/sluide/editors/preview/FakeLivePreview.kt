@@ -1,0 +1,142 @@
+package dev.sluide.editors.preview
+
+import javafx.application.Platform
+import javafx.scene.web.WebEngine
+import org.jsoup.Jsoup
+import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * A preview that follows the editor's text by [liveUpdate] and records what the view asks of it: the texts it
+ * [built] (on the build thread) and [loaded], and the texts whose page the view shows ([shown]: it asks for their
+ * [limitation] right before), how often it [prepared] a build and on which threads it built and prepared. Its page shows the text in `<pre id="text">`, each character a run of
+ * its own source offset (`data-o`, text marks) on line 0, so a double-click jumps to it; a text starting with `!` does
+ * not parse ([problemOf]): its page shows "bad: <text>" in `<p id="error">`. The `<pre>`'s title holds the text
+ * whole. [beforeBuild] runs first in every build
+ * on the build thread, so that a test can hold or slow one. Its [exports] and Copy Formatted ([folds],
+ * [copiesFormatted]) record the text they are given in [exported] and [formattedTexts]; it shows the source's highlight
+ * if it [mirrorsHighlights].
+ */
+class FakeLivePreview(
+    override val liveUpdate: LiveUpdate? = LiveUpdate.RELOAD,
+    override val mirrorsHighlights: Boolean = false,
+    override val usesRoot: Boolean = false,
+) : Preview {
+    val built = CopyOnWriteArrayList<String>()
+    val loaded = CopyOnWriteArrayList<String>()
+    val shown = CopyOnWriteArrayList<String>()
+    val prepared = AtomicInteger()
+
+    /** For each build and each prepare, whether it ran on the FX thread. */
+    val buildsOnFx = CopyOnWriteArrayList<Boolean>()
+    val preparesOnFx = CopyOnWriteArrayList<Boolean>()
+    val exported = CopyOnWriteArrayList<String>()
+
+    /** The owner window each export was chosen for. */
+    val exportOwners = CopyOnWriteArrayList<Any?>()
+    val formattedTexts = CopyOnWriteArrayList<String>()
+
+    @Volatile
+    var beforeBuild: (String) -> Unit = {}
+
+    @Volatile
+    var problemOf: (String) -> String? = { if (it.startsWith("!")) "bad: $it" else null }
+
+    /** What [onProblem] was given; call it on the FX thread. */
+    var report: ((String?) -> Unit)? = null
+        private set
+
+    override val jumpsToSource get() = true
+
+    override val folds get() = true
+
+    override val copiesFormatted get() = true
+
+    override fun formatted(text: String): Formatted = Formatted.Text(text).also { formattedTexts += text }
+
+    override val exports: List<FileExport> =
+        listOf(
+            object : FileExport {
+                override val label = "Text"
+
+                override fun target(file: Path): Path = file.resolveSibling("${file.fileName}.txt")
+
+                override fun choose(
+                    file: Path,
+                    owner: javafx.stage.Window?,
+                    text: String,
+                ) = java.util.concurrent.CompletableFuture
+                    .completedFuture<FileExport?>(null)
+                    .also {
+                        exported += text
+                        exportOwners += owner
+                    }
+
+                override fun write(
+                    file: Path,
+                    text: String,
+                    target: Path,
+                ) = emptyList<String>()
+            },
+        )
+
+    override fun load(
+        engine: WebEngine,
+        file: Path,
+        text: String,
+        dark: Boolean,
+        root: Path,
+    ) {
+        loaded += text
+        engine.loadPage(page(text, dark).html)
+    }
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage {
+        buildsOnFx += Platform.isFxApplicationThread()
+        beforeBuild(text)
+        built += text
+        return page(text, dark)
+    }
+
+    override fun prepare(engine: WebEngine): Any? {
+        preparesOnFx += Platform.isFxApplicationThread()
+        return prepared.incrementAndGet()
+    }
+
+    override fun limitation(text: String): String? {
+        shown += text
+        return null
+    }
+
+    override fun onProblem(report: (String?) -> Unit) {
+        this.report = report
+    }
+
+    private fun page(
+        text: String,
+        dark: Boolean,
+    ): BuiltPage {
+        val problem = problemOf(text)
+        val runs = text.withIndex().joinToString("") { (i, c) -> "<span data-o=\"$i\">${HtmlPage.escape("$c")}</span>" }
+        // Parsed, so that jsoup's pools of the build thread hold the text, as a real preview's parser leaves them.
+        val body =
+            Jsoup
+                .parse(
+                    if (problem != null) {
+                        "<p id=\"error\">${HtmlPage.escape(problem)}</p>"
+                    } else {
+                        // The text whole in an attribute too, as a real page's parser meets it in one piece.
+                        "<pre id=\"text\" title=\"${HtmlPage.escape(text)}\" data-line=\"0\" " +
+                            "style=\"font: 40px monospace\">$runs</pre>"
+                    },
+                ).body()
+        return PreviewPage.built(body, dark, textMarks = true, problem = problem)
+    }
+}

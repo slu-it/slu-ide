@@ -88,12 +88,14 @@ internal fun positionOf(
 /**
  * Jumps to the source on a primary double-click on [webView] (the JavaFX `MouseEvent`, not a DOM event) while
  * [enabled]: asks the page for what is under the pointer (the point divided by the web view's zoom), and hands the
- * line and column of [sourceOffsetFor] to [showPosition]; nothing if the page knows no place there.
+ * line and column of [sourceOffsetFor] to [showPosition]; nothing if the page knows no place there. The page's offsets
+ * count only while it is [current] (shows the source's text).
  */
 internal class DoubleClickJump(
     private val webView: WebView,
     private val source: CodeEditor,
     private val enabled: () -> Boolean,
+    private val current: () -> Boolean,
     private val showPosition: (line: Int, column: Int) -> Unit,
 ) {
     init {
@@ -110,7 +112,7 @@ internal class DoubleClickJump(
     ) {
         val point = webView.engine.sourceAt(x, y) ?: return
         val text = source.text
-        val offset = sourceOffsetFor(point, source.dirty.get(), text) ?: return
+        val offset = sourceOffsetFor(point, !current(), text) ?: return
         val (line, column) = positionOf(text, offset)
         showPosition(line, column)
     }

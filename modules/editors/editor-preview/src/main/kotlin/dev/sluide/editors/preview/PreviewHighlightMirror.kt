@@ -102,14 +102,15 @@ internal class PreviewHighlightMirror(
     companion object {
         /**
          * A mirror of the overlay layers of [source] into the page of [webView], marked with [TextMarks], if [preview]
-         * [mirrors highlights][Preview.mirrorsHighlights]; it reveals in the [mode] Preview. Its [loaded] is to be
-         * called when the view's own page has loaded.
+         * [mirrors highlights][Preview.mirrorsHighlights]; it reveals in the [mode] Preview and marks only while the
+         * page is [current] (shows the source's text). Its [loaded] is to be called when the view's own page has loaded.
          */
         fun attach(
             preview: Preview,
             source: CodeEditor,
             webView: WebView,
             mode: ObservableValue<PreviewMode>,
+            current: () -> Boolean,
         ): PreviewHighlightMirror? {
             if (!preview.mirrorsHighlights) return null
             val marks = TextMarks(webView.engine) { webView.zoom }
@@ -131,7 +132,7 @@ internal class PreviewHighlightMirror(
                     ) = marks.isVisible(start, end)
                 }
             val mirror =
-                PreviewHighlightMirror(page, { mode.value == PreviewMode.PREVIEW }, { !source.dirty.get() })
+                PreviewHighlightMirror(page, { mode.value == PreviewMode.PREVIEW }, current)
             mirror.subscription = source.addOverlayListener(mirror::overlaid)
             return mirror
         }

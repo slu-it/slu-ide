@@ -68,8 +68,10 @@
     -fx-background-color: -fx-background;
 }
 
-/* Above a preview whose limitation the user is told about (LimitationBanner): code-view.css's .editor-banner look. */
-.preview-banner {
+/* Above a preview whose limitation the user is told about, or whose page stays while the text does not parse
+   (LimitationBanner): code-view.css's .editor-banner look. */
+.preview-banner,
+.preview-problem {
     -fx-font-family: "System";
     -fx-font-style: normal;
     -fx-font-weight: normal;
@@ -80,7 +82,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-    .preview-banner {
+    .preview-banner,
+    .preview-problem {
         -fx-background-color: #4a4128;
         -fx-border-color: transparent transparent #6b5d33 transparent;
     }

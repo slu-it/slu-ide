@@ -25,7 +25,7 @@ interface Preview {
 
     /**
      * Called once by the view showing this preview, on the FX thread, before the first [load]: [rerender] makes the
-     * view render again (it calls [load] again with the current saved text, even if unchanged), [host] gives the
+     * view render again (it calls [load] again with the text it shows, even if unchanged), [host] gives the
      * view's current host (null until set, e.g. in tests). A preview that computes its page in the background keeps
      * them and calls [rerender] on the FX thread when done. Only previews created per view
      * ([PreviewFileViewer.newPreview]) may keep them.
@@ -77,7 +77,7 @@ interface Preview {
 
     /**
      * A message the view shows above the page for [text], a known limitation of this preview that the user should be
-     * told about, or null for none. Asked on every render, on the FX thread.
+     * told about, or null for none. Asked whenever a page of [text] replaces the shown one, on the FX thread.
      */
     fun limitation(text: String): String? = null
 

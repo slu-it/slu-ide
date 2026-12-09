@@ -308,6 +308,33 @@ class PreviewFileViewUiTest {
             .get()
     }
 
+    @Test
+    fun `a view has Export and Copy Formatted only if its preview has them, Export only for content that may leave`() {
+        val plain = viewOf(LinePreview(jumpsToSource = false))
+        assertEquals(null, plain.export)
+        assertEquals(null, plain.copyFormatted)
+
+        val file = dir.resolve("b.txt").apply { writeText("b") }
+        val confidential =
+            object : dev.sluide.editors.core.FileContent {
+                override fun read(): ByteArray =
+                    java.nio.file.Files
+                        .readAllBytes(file)
+
+                override fun write(bytes: ByteArray) {}
+
+                override val confidential get() = true
+            }
+        val kept =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    PreviewFileView(file, CoreHighlighters.json, FakeLivePreview(), content = confidential)
+                }.get()
+        assertEquals(null, kept.export, "confidential")
+        assertTrue(kept.copyFormatted != null, "copies all the same")
+        assertTrue(viewOf(FakeLivePreview()).export != null, "a file on disk")
+    }
+
     private fun PreviewFileView.heading() =
         script("document.querySelector('h1') && document.querySelector('h1').textContent")
 

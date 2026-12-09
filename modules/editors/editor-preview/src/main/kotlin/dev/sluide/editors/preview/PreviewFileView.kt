@@ -16,6 +16,7 @@ import javafx.application.ColorScheme
 import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.concurrent.Worker
@@ -28,11 +29,13 @@ import javafx.scene.web.WebView
 import netscape.javascript.JSObject
 import java.io.IOException
 import java.nio.file.Path
+import java.time.Duration
 
 /**
  * [file] as highlighted, editable source ([CodeEditor]) and a rendered [preview] in a `WebView`, side by side or one
- * of them alone ([mode], chosen in a toolbar). The preview shows the saved text: it follows the window's colour scheme
- * and is rendered again when the file is saved or changes on disk. Editing and saving are the source's.
+ * of them alone ([mode], chosen in a toolbar). The preview shows the saved text, or the editor's while [liveEnabled]
+ * (ADR 0209, [LiveUpdates]): it follows the window's colour scheme and is rendered again when the file is saved or
+ * changes on disk, and while live after a pause in typing. Editing and saving are the source's.
  *
  * If the [preview] [syncs scroll][Preview.syncsScroll], side by side the preview scrolls with the source: the source
  * line at the top of the source is brought to the top of the preview (`sluide.scrollToLine`, interpolating between
@@ -73,6 +76,8 @@ class PreviewFileView(
     private val preview: Preview,
     comment: CommentSyntax = CommentSyntax.NONE,
     private val content: FileContent = DiskContent(file),
+    liveFloor: Duration = Duration.ofSeconds(1),
+    liveLimit: Duration = Duration.ofMillis(500),
 ) : EditableFileView {
     init {
         preview.requireCompatible()
@@ -91,6 +96,32 @@ class PreviewFileView(
 
     val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
 
+    private val live =
+        LiveUpdates(
+            preview,
+            { mode.get() != PreviewMode.SOURCE },
+            { source.text },
+            ::render,
+            liveFloor,
+            liveLimit,
+        )
+
+    /**
+     * Whether the preview follows the editor's unsaved text ([LivePreview], ADR 0209); the window's switch once a host
+     * has it, else the view's own, off.
+     */
+    val liveEnabled: BooleanProperty get() = live.enabled
+
+    /** Whether live updates got too slow for this file: the preview shows the saved text only. */
+    val liveBlocked: ReadOnlyBooleanProperty get() = live.blocked
+
+    /** The text the shown page was built from (for a [LiveUpdate.LOAD] preview: given to [Preview.load]); null: none. */
+    var shownText: String? = null
+        private set
+
+    /** Whether the shown page is the editor's text: its offsets and lines are the source's. */
+    fun pageIsCurrent(): Boolean = shownText == source.text
+
     /** Whether the page's own scripts run, if the preview [offers that][Preview.offersScripts]. */
     val scripts: BooleanProperty = SimpleBooleanProperty(false)
 
@@ -104,8 +135,14 @@ class PreviewFileView(
 
     private val banner = LimitationBanner()
 
-    /** The preview side: the web view, with [notice] over it when stopped, under the [banner]. */
-    val previewPane = BorderPane(StackPane(webView, noticeView.node)).apply { top = banner }
+    private val lastValid = LastValidPage()
+
+    /** The preview side: the web view, with [notice] over it when stopped, under the problem notice and the [banner]. */
+    val previewPane =
+        BorderPane(BorderPane(StackPane(webView, noticeView.node)).apply { top = lastValid.notice }).apply {
+            top =
+                banner
+        }
 
     private val split = SplitView()
     private val modes = ToggleGroup()
@@ -137,7 +174,7 @@ class PreviewFileView(
 
     /** The Export button, if the preview [can be exported][Preview.exports] and the content may leave the view. */
     val export: ExportControls? =
-        exportControlsFor(preview, content, source, { file }, { pane.scene?.window }) {
+        exportControlsFor(preview, content, { shownText ?: source.savedText }, { file }, { pane.scene?.window }) {
             host?.windowService(BackgroundTasks::class.java)
         }
 
@@ -151,7 +188,7 @@ class PreviewFileView(
         }
 
     /** Shows the source's highlight (Read Aloud's) in the page, if the preview [can][Preview.mirrorsHighlights]. */
-    private val highlights = PreviewHighlightMirror.attach(preview, source, webView, mode)
+    private val highlights = PreviewHighlightMirror.attach(preview, source, webView, mode, ::pageIsCurrent)
 
     /** The zoom of the image or diagram in the page if the preview [zooms][Preview.zooms], else of the document. */
     val zoom =
@@ -167,7 +204,13 @@ class PreviewFileView(
 
     /** The Copy Formatted button, if the preview [copies its text formatted][Preview.copiesFormatted]. */
     val copyFormatted =
-        if (preview.copiesFormatted) CopyFormattedControls({ preview.formatted(source.savedText) }) else null
+        if (preview.copiesFormatted) {
+            CopyFormattedControls(
+                { preview.formatted(shownText ?: source.savedText) },
+            )
+        } else {
+            null
+        }
 
     /** Its [project folder][FileViewHost.projectFolder] gives the page its [root]. */
     override var host: FileViewHost? = null
@@ -178,6 +221,8 @@ class PreviewFileView(
             source.host = value
             // A stopped preview renders with the new root when it resumes.
             if (preview.usesRoot && renderedText != null && !stopped && root != oldRoot) rerender()
+            // After the rerender: a switch that renders at once has render() see the page asked for already.
+            live.attach(value)
         }
 
     /** The folder whose files the page may use ([Preview.root]). */
@@ -260,7 +305,7 @@ class PreviewFileView(
             rerender()
         }
         noticeView.watch(webView)
-        DoubleClickJump(webView, source, { preview.jumpsToSource }, ::showPosition)
+        DoubleClickJump(webView, source, { preview.jumpsToSource }, ::pageIsCurrent, ::showPosition)
         if (toc != null) {
             // A press anywhere in the view, also in the web view, outside the table closes it.
             pane.addEventFilter(MouseEvent.MOUSE_PRESSED, tocLink::closeOnPress)
@@ -275,11 +320,14 @@ class PreviewFileView(
             modes.selectToggle(buttons.first { it.userData == mode })
             split.show(mode, source.node, previewPane)
             syncScroll()
+            live.changed()
         }
+        source.onTextChanged { live.edited() }
         source.onShownLinesChanged { syncScroll() }
         // Saved, reloaded, or the user kept the unsaved text over the file's new one, which then counts as saved.
         source.savedTextProperty.addListener { _, _, _ -> if (!disposed) render() }
         engine.loadWorker.stateProperty().subscribe { state -> if (state == Worker.State.SUCCEEDED) onLoaded() }
+        preview.onProblem(lastValid::reported)
         engine.locationProperty().subscribe { location ->
             if (!location.isNullOrEmpty() && !preview.isOwnPage(location, this.file)) navigatedAway(location)
         }
@@ -370,43 +418,79 @@ class PreviewFileView(
         copyFormatted?.clear()
         toc?.close()
         highlights?.dispose()
+        live.dispose()
         engine.load("")
         source.dispose()
         preview.detach()
     }
 
     /**
-     * Empties the source, the rendered text, the table of contents and the page, and stops the view for good like
-     * [dispose]; safe before it and twice.
+     * Empties the source, the rendered text, the table of contents and the page, scrubs the parser caches of the FX and
+     * the build thread, and stops the view for good like [dispose]; safe before it and twice.
      */
     override fun wipe() {
         wiped = true
         stopped = true
         pendingFocus.cancel()
         source.wipe()
+        live.pause()
+        lastValid.blank()
         renderedText = null
+        shownText = null
         tocLink.forgetJump()
         copyFormatted?.clear()
         toc?.clear()
         engine.load("")
-        if (content.confidential) scrubParserCaches()
+        // For every view, not only confidential content: scrubbing more is harmless.
+        scrubParserCaches()
+        live.scrubBuildThread()
     }
 
-    /** Renders the saved source text into the preview, unless it shows that text already. */
+    /**
+     * Renders the text the preview is to show into it, unless it was asked for already: the editor's while the view
+     * [follows][LiveUpdates.followed] it (within the budget), else the saved one. Previews that [build][Preview.build] their pages build it
+     * off the FX thread; the others [load][Preview.load] it.
+     */
     private fun render() {
-        val text = source.savedText
-        if (stopped || text == renderedText) return
+        if (stopped) return
+        val followed = live.followed()
+        val text = followed ?: source.savedText
+        if (text == renderedText) return
         renderedText = text
+        val update = preview.liveUpdate
+        if (update == null || update == LiveUpdate.LOAD) {
+            showing(text)
+            try {
+                loading = true
+                preview.load(engine, file, text, dark, root)
+            } catch (e: IOException) {
+                stop("The preview could not be shown: ${e.message}")
+            }
+        } else {
+            live.build(text, file, dark, root, engine, followed != null, { page -> apply(page, text) }) { e ->
+                stop("The preview could not be shown: ${e.message}")
+            }
+        }
+    }
+
+    /** Loads [page], built from [text], unless the [last valid page][LastValidPage] stays. */
+    private fun apply(
+        page: BuiltPage,
+        text: String,
+    ) {
+        if (lastValid.keeps(page)) return
+        showing(text)
+        loading = true
+        engine.loadPage(page.html)
+    }
+
+    /** The page of [text] is about to replace the shown one. */
+    private fun showing(text: String) {
+        shownText = text
         banner.update(preview.limitation(text))
         tocLink.forgetJump()
         copyFormatted?.clear()
         rememberScroll()
-        try {
-            loading = true
-            preview.load(engine, file, text, dark, root)
-        } catch (e: IOException) {
-            stop("The preview could not be shown: ${e.message}")
-        }
     }
 
     /** Remembers where the page is scrolled to, if it is loaded, to scroll there again after rendering. */
@@ -443,6 +527,9 @@ class PreviewFileView(
     /** Shows a blank preview with a notice saying [why], until [resume]. */
     private fun stop(why: String) {
         stopped = true
+        live.pause()
+        shownText = null
+        lastValid.blank()
         preview.themed(dark, null)
         noticeView.show(why)
         Platform.runLater { engine.loadContent("") }
@@ -464,6 +551,8 @@ class PreviewFileView(
         }
         val started = loading
         loading = false
+        // Only the view's own loads; a page loaded from a string never loads itself again, so this is a safeguard.
+        if (started) live.loaded()
         if (!started && !noticeView.isUserInput()) {
             // The page loaded itself again (a meta refresh, `location.reload()`), and would keep doing so.
             stop("The page tried to reload itself. It is not shown, so that it cannot keep doing so.")

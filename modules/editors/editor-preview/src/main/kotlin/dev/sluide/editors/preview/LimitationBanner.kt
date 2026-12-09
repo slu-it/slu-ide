@@ -5,13 +5,16 @@ import javafx.scene.layout.HBox
 
 /**
  * The banner above a preview's page that tells about a known limitation of that preview ([Preview.limitation]); it
- * takes no room and is not shown while there is no message. Styled by `preview-view.css` like the editor's banners.
+ * takes no room and is not shown while there is no message. Styled by `preview-view.css` like the editor's banners,
+ * through its style class [style] (`preview-problem` for [LastValidPage]'s notice).
  */
-internal class LimitationBanner : HBox() {
+internal class LimitationBanner(
+    style: String = "preview-banner",
+) : HBox() {
     private val message = Label().apply { isWrapText = true }
 
     init {
-        styleClass += "preview-banner"
+        styleClass += style
         children += message
         managedProperty().bind(visibleProperty())
         isVisible = false
