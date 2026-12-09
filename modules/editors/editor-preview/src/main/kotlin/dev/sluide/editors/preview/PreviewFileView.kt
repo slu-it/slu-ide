@@ -119,9 +119,12 @@ class PreviewFileView(
     /** Whether live updates got too slow for this file: the preview shows the saved text only. */
     val liveBlocked: ReadOnlyBooleanProperty get() = live.blocked
 
-    /** The text the shown page was built from (for a [LiveUpdate.LOAD] preview: given to [Preview.load]); null: none. */
+    /** The text of the shown page, once loaded or updated (a [LiveUpdate.LOAD] page's: given to it); null: none. */
     var shownText: String? = null
         private set
+
+    /** The text of the page being loaded, [shownText] once loaded. */
+    private var loadingText: String? = null
 
     /** Whether the shown page is the editor's text: its offsets and lines are the source's. */
     fun pageIsCurrent(): Boolean = shownText == source.text
@@ -446,6 +449,7 @@ class PreviewFileView(
         lastValid.blank()
         renderedText = null
         shownText = null
+        loadingText = null
         tocLink.forgetJump()
         copyFormatted?.clear()
         toc?.clear()
@@ -469,6 +473,8 @@ class PreviewFileView(
         val update = preview.liveUpdate
         if (update == null || update == LiveUpdate.LOAD) {
             showing(text)
+            // Its page may come long after (PlantUML's): the text given is the best guess of what shows.
+            shownText = text
             try {
                 loading = true
                 preview.load(engine, file, text, dark, root)
@@ -492,15 +498,16 @@ class PreviewFileView(
     /** The page was updated to [arrived] in place: does for it what [onLoaded] does for a load. */
     private fun updatedInPlace(arrived: ArrivedPage) {
         showing(arrived.text)
+        shownText = arrived.text
         live.updated(arrived.measure)
         if (preview.zooms) engine.executeScript("sluide.applyZoom()")
         scroll.sync()
         highlights?.loaded()
     }
 
-    /** The page of [text] is about to replace the shown one. */
+    /** The page of [text] is about to replace the shown one; it is [shownText] once loaded ([onLoaded]) or updated. */
     private fun showing(text: String) {
-        shownText = text
+        loadingText = text
         banner.update(preview.limitation(text))
         tocLink.forgetJump()
         copyFormatted?.clear()
@@ -561,6 +568,7 @@ class PreviewFileView(
         val started = loading
         loading = false
         // Only the view's own loads; a page loaded from a string never loads itself again, so this is a safeguard.
+        if (started) shownText = loadingText
         if (started) live.loaded()
         if (!started && !noticeView.isUserInput()) {
             // The page loaded itself again (a meta refresh, `location.reload()`), and would keep doing so.

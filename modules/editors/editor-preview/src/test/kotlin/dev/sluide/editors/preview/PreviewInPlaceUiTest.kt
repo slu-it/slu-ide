@@ -301,6 +301,23 @@ class PreviewInPlaceUiTest {
     }
 
     @Test
+    fun `while a page loads whole the shown text is the page's before it`(robot: FxRobot) {
+        val preview = FakeLivePreview(LiveUpdate.RELOAD)
+        val view = open(robot, preview)
+        val (address, requested) = held.address to held.requested
+        preview.appendix = "<img src=\"$address/held.png\">"
+
+        robot.edit(view, "one")
+        assertTrue(requested.await(10, TimeUnit.SECONDS), "the page loads its image")
+        assertEquals("zero", fx { view.shownText })
+        assertEquals(false, fx { view.pageIsCurrent() })
+
+        held.release()
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.pageIsCurrent() } }
+        assertEquals("one", fx { view.shownText })
+    }
+
+    @Test
     fun `a page that arrives while a whole load runs shows after it, the newest one, in place`(robot: FxRobot) {
         val preview =
             FakeLivePreview(LiveUpdate.MORPH).apply {
