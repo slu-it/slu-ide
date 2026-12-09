@@ -1,6 +1,7 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.control.IndexRange
 import java.net.URI
 import java.net.URISyntaxException

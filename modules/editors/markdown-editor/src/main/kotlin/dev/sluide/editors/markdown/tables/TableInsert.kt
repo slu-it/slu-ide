@@ -1,7 +1,7 @@
 package dev.sluide.editors.markdown.tables
 
 import dev.sluide.editors.core.OffsetEdit
-import dev.sluide.editors.markdown.editing.TextChange
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.control.IndexRange
 
 private fun lineBlank(

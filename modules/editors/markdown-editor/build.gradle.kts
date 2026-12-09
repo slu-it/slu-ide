@@ -22,6 +22,10 @@ dependencies {
     // Deliberate module API dependency: MarkdownEditingContribution is an IntelligenceContribution, which adds the
     // Markdown editing actions to the window's code editors as an extension (ADR 0145, ADR 0206).
     api(project(":modules:editors:editor-intelligence"))
+    // Deliberate module dependency: the syntax-neutral editing helpers (edit targets and changes, document lines, the
+    // Windows key rule) are the editors library markup-editing's, shared with the other markup formats (ADR 0211).
+    // Not api: no public signature of this module has its types.
+    implementation(project(":modules:editors:markup-editing"))
     // Deliberate module dependency: image downloads of the preview and the export run on logged threads (ADRs 0060,
     // 0061).
     implementation(project(":modules:background-tasks"))

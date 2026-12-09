@@ -1,6 +1,14 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.markupediting.DocLine
+import dev.sluide.editors.markupediting.TextChange
+import dev.sluide.editors.markupediting.columns
+import dev.sluide.editors.markupediting.lineChange
+import dev.sluide.editors.markupediting.lineEdits
+import dev.sluide.editors.markupediting.lineIndexAt
+import dev.sluide.editors.markupediting.splitLines
+import dev.sluide.editors.markupediting.touchedLines
 import dev.sluide.textediting.IndentStyle
 import javafx.scene.control.IndexRange
 

@@ -1,10 +1,10 @@
-package dev.sluide.editors.markdown.editing
+package dev.sluide.editors.markupediting
 
 import dev.sluide.textediting.IndentStyle
 import javafx.scene.control.IndexRange
 
-/** What [MarkdownActions] needs of an editor, so that the actions run without a scene in tests. */
-internal interface EditingTarget {
+/** What a markup format's editing actions need of an editor, so that the actions run without a scene in tests. */
+interface EditingTarget {
     /** The whole text, `\n` line breaks. */
     val text: String
 

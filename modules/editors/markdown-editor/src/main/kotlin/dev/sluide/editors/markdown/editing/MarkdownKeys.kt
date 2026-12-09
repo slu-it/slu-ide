@@ -1,5 +1,6 @@
 package dev.sluide.editors.markdown.editing
 
+import dev.sluide.editors.markupediting.EditingKeys
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
@@ -36,24 +37,8 @@ internal object MarkdownKeys {
 }
 
 /**
- * Whether the platform lets [key] be bound: on Windows JavaFX reports AltGr as Ctrl+Alt, so a Shortcut+Alt key would
- * take the characters AltGr types (`#`, `{`, `@`, `|` ...); those keys stay in the toolbar and the menus there
- * (ADR 0206).
- */
-internal fun isBound(
-    key: KeyCodeCombination,
-    windows: Boolean,
-): Boolean = !(windows && key.alt == KeyCombination.ModifierValue.DOWN)
-
-/** [key] to show in a tooltip or menu: null where it is not [bound][isBound]. */
-internal fun shownKey(
-    key: KeyCodeCombination,
-    windows: Boolean,
-): KeyCodeCombination? = key.takeIf { isBound(it, windows) }
-
-/**
  * The key bindings of the Markdown editing helpers (ADR 0206): the formatting keys, the Shortcut+Alt keys (not on
- * [windows], see [isBound]) and the smart Enter, Tab and Shift+Tab, each key with the action it runs.
+ * [windows], see [EditingKeys.isBound]) and the smart Enter, Tab and Shift+Tab, each key with the action it runs.
  */
 internal fun markdownKeyBindings(
     actions: MarkdownActions,
@@ -71,5 +56,5 @@ internal fun markdownKeyBindings(
             MarkdownKeys.TAB to { actions.tab(outdent = false) },
             MarkdownKeys.SHIFT_TAB to { actions.tab(outdent = true) },
         ) + (0..6).map { level -> MarkdownKeys.heading(level) to { actions.heading(level) } }
-    return keys.filter { isBound(it.first, windows) }
+    return keys.filter { EditingKeys.isBound(it.first, windows) }
 }

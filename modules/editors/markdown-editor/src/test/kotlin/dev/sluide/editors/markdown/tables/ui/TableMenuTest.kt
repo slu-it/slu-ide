@@ -2,7 +2,6 @@ package dev.sluide.editors.markdown.tables.ui
 
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.markdown.editing.RecordingEditor
-import dev.sluide.editors.markdown.editing.TextChange
 import dev.sluide.editors.markdown.tables.Alignment
 import dev.sluide.editors.markdown.tables.alignColumn
 import dev.sluide.editors.markdown.tables.deleteColumn
@@ -12,6 +11,7 @@ import dev.sluide.editors.markdown.tables.insertColumn
 import dev.sluide.editors.markdown.tables.insertRow
 import dev.sluide.editors.markdown.tables.sortByColumn
 import dev.sluide.editors.markdown.unmark
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Menu
 import org.junit.jupiter.params.ParameterizedTest

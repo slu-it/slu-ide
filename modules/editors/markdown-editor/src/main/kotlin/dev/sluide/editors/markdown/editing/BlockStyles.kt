@@ -1,6 +1,12 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.markupediting.TextChange
+import dev.sluide.editors.markupediting.lineChange
+import dev.sluide.editors.markupediting.lineEdits
+import dev.sluide.editors.markupediting.lineIndexAt
+import dev.sluide.editors.markupediting.splitLines
+import dev.sluide.editors.markupediting.targetLines
 import javafx.scene.control.IndexRange
 
 private val HEADING = Regex("^(#{1,6})(?:[ \\t]+|$)(.*)$")

@@ -1,8 +1,8 @@
 package dev.sluide.editors.markdown.tables.ui
 
-import dev.sluide.editors.markdown.editing.TextChange
 import dev.sluide.editors.markdown.tables.scanTables
 import dev.sluide.editors.markdown.tables.splitRow
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.control.IndexRange
 
 /**

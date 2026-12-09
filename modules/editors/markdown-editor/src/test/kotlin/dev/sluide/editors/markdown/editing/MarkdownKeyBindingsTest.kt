@@ -1,11 +1,11 @@
 package dev.sluide.editors.markdown.editing
 
+import dev.sluide.editors.markupediting.EditingTarget
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -93,13 +93,5 @@ internal class MarkdownKeyBindingsTest {
             ),
             keys,
         )
-    }
-
-    @Test
-    fun `a key is shown only where it is bound`() {
-        assertNotNull(shownKey(MarkdownKeys.LINK, windows = false))
-        assertNull(shownKey(MarkdownKeys.LINK, windows = true))
-        assertNull(shownKey(MarkdownKeys.heading(2), windows = true))
-        assertEquals(MarkdownKeys.BOLD, shownKey(MarkdownKeys.BOLD, windows = true))
     }
 }

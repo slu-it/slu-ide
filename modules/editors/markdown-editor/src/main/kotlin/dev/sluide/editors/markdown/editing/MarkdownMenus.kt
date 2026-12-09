@@ -1,6 +1,7 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.markupediting.EditingKeys
 import javafx.scene.Node
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
@@ -10,7 +11,8 @@ import javafx.scene.input.KeyCodeCombination
  * The context menu items of the Markdown editing helpers (ADR 0206): the submenus Format and, while there are items for
  * it, Insert. Built each time the menu shows; while [editor] cannot be edited (read-only, or locked, e.g. by Read
  * Aloud) the submenus are disabled, with the reason in their label. The keys are shown only: the extension's key
- * bindings take them, and where [windows] leaves the Shortcut+Alt keys unbound ([isBound]) they are not shown either.
+ * bindings take them, and where [windows] leaves the Shortcut+Alt keys unbound ([EditingKeys.isBound]) they are not
+ * shown either.
  * [tableAnchor] anchors the table popup when the editor has no text area in a scene.
  */
 internal class MarkdownMenus(
@@ -72,7 +74,7 @@ internal class MarkdownMenus(
         key: KeyCodeCombination? = null,
         action: () -> Unit,
     ) = MenuItem(label).apply {
-        accelerator = key?.let { shownKey(it, windows) }
+        accelerator = key?.let { EditingKeys.shownKey(it, windows) }
         setOnAction { action() }
     }
 }

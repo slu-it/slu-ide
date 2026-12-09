@@ -1,11 +1,11 @@
 package dev.sluide.editors.markdown.tables.ui
 
 import dev.sluide.editors.markdown.editing.TableKeys
-import dev.sluide.editors.markdown.editing.TextChange
 import dev.sluide.editors.markdown.tables.addRowBelow
 import dev.sluide.editors.markdown.tables.nextCell
 import dev.sluide.editors.markdown.tables.previousCell
 import dev.sluide.editors.markdown.tables.tableAt
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.control.IndexRange
 
 /**

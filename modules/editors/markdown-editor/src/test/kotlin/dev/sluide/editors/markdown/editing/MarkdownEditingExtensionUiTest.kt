@@ -6,6 +6,7 @@ import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.fullNodes
 import dev.sluide.editors.markdown.applied
 import dev.sluide.editors.markdown.parseMarked
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
@@ -149,7 +150,6 @@ class MarkdownEditingExtensionUiTest {
 
         val onWindows = System.getProperty("os.name").startsWith("Windows")
         assertEquals(if (onWindows) 7 else 16, editor.keys.size)
-        assertEquals(onWindows, runsOnWindows())
     }
 
     @Test

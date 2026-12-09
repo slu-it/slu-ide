@@ -1,6 +1,10 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.markupediting.TextChange
+import dev.sluide.editors.markupediting.lineIndexAt
+import dev.sluide.editors.markupediting.mapOffset
+import dev.sluide.editors.markupediting.splitLines
 import javafx.scene.control.IndexRange
 
 internal enum class InlineStyle(

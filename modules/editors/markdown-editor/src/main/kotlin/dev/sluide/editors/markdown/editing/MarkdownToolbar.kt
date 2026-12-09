@@ -3,6 +3,7 @@ package dev.sluide.editors.markdown.editing
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.toolbarSubgroup
+import dev.sluide.editors.markupediting.EditingKeys
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.CustomMenuItem
@@ -138,7 +139,7 @@ internal class MarkdownToolbar(
         rows: MutableList<FormatRow>,
         action: () -> Unit,
     ): MenuItem {
-        val keyText = key?.let { shownKey(it, windows) }?.displayText
+        val keyText = key?.let { EditingKeys.shownKey(it, windows) }?.displayText
         val content =
             FormatRow(rows, Label(label), Label(keyText).apply { styleClass += "format-key" }).also { rows += it }
         return CustomMenuItem(content).apply {
@@ -176,7 +177,7 @@ internal class MarkdownToolbar(
             id = "markdown-heading"
             accessibleText = "Heading"
             isFocusTraversable = false
-            val key = shownKey(MarkdownKeys.heading(1), windows)
+            val key = EditingKeys.shownKey(MarkdownKeys.heading(1), windows)
             tooltip = Tooltip(if (key == null) "Heading" else "Heading (${key.displayText.dropLast(1)}1…6, 0)")
             items +=
                 HEADING_LEVELS.map { level ->
@@ -190,7 +191,7 @@ internal class MarkdownToolbar(
             id = spec.id
             accessibleText = spec.label
             isFocusTraversable = false
-            val key = spec.key?.let { shownKey(it, windows) }
+            val key = spec.key?.let { EditingKeys.shownKey(it, windows) }
             tooltip = Tooltip(if (key == null) spec.label else "${spec.label} (${key.displayText})")
             disableProperty().bind(editor.editableProperty.map { !it })
             setOnAction { spec.run(this) }

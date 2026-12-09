@@ -1,4 +1,4 @@
-package dev.sluide.editors.markdown.editing
+package dev.sluide.editors.markupediting
 
 import dev.sluide.editors.core.OffsetEdit
 import javafx.scene.control.IndexRange
@@ -8,7 +8,7 @@ import javafx.scene.control.IndexRange
  * the editor holds it (`\n` line breaks), and the [selection] to set afterwards, in the text after the edits (start is
  * the anchor, end the caret).
  */
-internal data class TextChange(
+data class TextChange(
     val edits: List<OffsetEdit>,
     val selection: IndexRange,
 )

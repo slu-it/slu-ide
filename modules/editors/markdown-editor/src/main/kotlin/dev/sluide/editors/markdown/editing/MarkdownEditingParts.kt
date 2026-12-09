@@ -2,6 +2,7 @@ package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.Node
 import javafx.scene.control.IndexRange
 import javafx.scene.control.MenuItem

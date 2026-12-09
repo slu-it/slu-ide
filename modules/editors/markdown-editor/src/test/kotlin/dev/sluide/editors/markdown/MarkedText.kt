@@ -1,6 +1,6 @@
 package dev.sluide.editors.markdown
 
-import dev.sluide.editors.markdown.editing.TextChange
+import dev.sluide.editors.markupediting.TextChange
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.params.provider.Arguments
 import kotlin.test.assertEquals

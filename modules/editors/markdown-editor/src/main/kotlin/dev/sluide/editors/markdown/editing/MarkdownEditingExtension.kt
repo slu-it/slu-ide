@@ -3,15 +3,15 @@ package dev.sluide.editors.markdown.editing
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.PasteHandler
+import dev.sluide.editors.markupediting.EditingKeys
+import dev.sluide.editors.markupediting.EditingTarget
+import dev.sluide.editors.markupediting.TextChange
 import dev.sluide.textediting.IndentStyle
 import javafx.scene.control.IndexRange
 import javafx.scene.input.Clipboard
 
 /** The plain text of the system clipboard, null when it holds none. */
 internal fun systemClipboardText(): String? = Clipboard.getSystemClipboard().string
-
-/** Whether this runs on Windows, where AltGr reaches JavaFX as Ctrl+Alt ([isBound]). */
-internal fun runsOnWindows(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
 
 private val MARKDOWN_SUFFIXES = listOf(".md", ".markdown", ".mdx")
 
@@ -35,11 +35,11 @@ private class EditorTarget(
  * The editing helpers of the Markdown source editor (ADR 0206): the formatting toolbar, the Format and Insert menus,
  * the keys, the smart Enter and Tab of lists, links and the paste of a URL over a selection, for files named `.md`,
  * `.markdown` or `.mdx`. [parts] are what later packages add; [windows] says whether the Shortcut+Alt keys are left
- * unbound ([isBound]); [clipboardText] reads the clipboard. The handle removes everything again.
+ * unbound ([EditingKeys.isBound]); [clipboardText] reads the clipboard. The handle removes everything again.
  */
 internal class MarkdownEditingExtension(
     private val parts: MarkdownEditingParts = MarkdownEditingParts(),
-    private val windows: Boolean = runsOnWindows(),
+    private val windows: Boolean = EditingKeys.runsOnWindows(),
     private val clipboardText: () -> String? = ::systemClipboardText,
 ) : CodeEditorExtension {
     override fun extend(editor: ExtensibleCodeEditor): AutoCloseable? {

@@ -1,8 +1,8 @@
 package dev.sluide.editors.markdown.tables
 
 import dev.sluide.editors.markdown.appliedTo
-import dev.sluide.editors.markdown.editing.TextChange
 import dev.sluide.editors.markdown.unmark
+import dev.sluide.editors.markupediting.TextChange
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
