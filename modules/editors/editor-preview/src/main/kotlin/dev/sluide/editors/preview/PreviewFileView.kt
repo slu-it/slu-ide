@@ -105,6 +105,7 @@ class PreviewFileView(
             preview,
             { mode.get() != PreviewMode.SOURCE },
             { source.text },
+            { scripts.get() },
             ::render,
             liveFloor,
             liveLimit,
@@ -444,6 +445,7 @@ class PreviewFileView(
         stopped = true
         pendingFocus.cancel()
         source.wipe()
+        preview.wipe()
         live.pause()
         inPlace.forget()
         lastValid.blank()

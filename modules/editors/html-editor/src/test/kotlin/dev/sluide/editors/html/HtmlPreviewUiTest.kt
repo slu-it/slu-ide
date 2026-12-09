@@ -1,10 +1,12 @@
 package dev.sluide.editors.html
 
 import com.sun.net.httpserver.HttpServer
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.sourceArea
+import dev.sluide.textediting.CommentSyntax
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
 import javafx.event.Event
@@ -28,8 +30,12 @@ import org.testfx.util.WaitForAsyncUtils
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createDirectories
 import kotlin.io.path.moveTo
@@ -613,5 +619,125 @@ class HtmlPreviewUiTest {
                     .fill
             },
         )
+    }
+
+    /** A live view of the page with [html], its preview made as the viewer makes it, with a short debounce. */
+    private fun showLive(
+        robot: FxRobot,
+        html: String = page,
+    ): Pair<Path, PreviewFileView> {
+        dir.resolve("style.css").writeText("h1 { color: rgb(255, 0, 0); }")
+        val file = dir.resolve("index.html").apply { writeText(html) }
+        val view =
+            fx {
+                PreviewFileView(
+                    file,
+                    CoreHighlighters.html,
+                    HtmlFileViewer().newPreview(),
+                    CommentSyntax.XML,
+                    liveFloor = Duration.ofMillis(50),
+                )
+            }
+        robot.interact {
+            container.children.setAll(view.node)
+            view.liveEnabled.set(true)
+        }
+        awaitPage(view, "Hello")
+        return file to view
+    }
+
+    private fun heading(text: String) =
+        "<html><head><link rel=\"stylesheet\" href=\"style.css\"></head><body><h1>$text</h1></body></html>"
+
+    private fun h1Color(view: PreviewFileView) =
+        fx { view.webView.engine.executeScript("getComputedStyle(document.querySelector('h1')).color") }
+
+    @Test
+    fun `while live the page shows the unsaved text, with its styles from disk`(robot: FxRobot) {
+        val (file, view) = showLive(robot, heading("Hello"))
+
+        robot.interact { view.source.replaceText(heading("Edited")) }
+
+        awaitPage(view, "Edited")
+        assertEquals("rgb(255, 0, 0)", h1Color(view))
+        assertEquals(heading("Hello"), Files.readString(file), "the file is not written")
+    }
+
+    @Test
+    fun `several live updates in a row do not stop the preview`(robot: FxRobot) {
+        val (_, view) = showLive(robot, heading("Hello"))
+
+        for (n in 1..4) {
+            robot.interact { view.source.replaceText(heading("Edit $n")) }
+            awaitPage(view, "Edit $n")
+        }
+
+        assertTrue(!robot.lookup(".preview-notice").query<Node>().isVisible)
+    }
+
+    @Test
+    fun `with the page's scripts on, edits show on save only`(robot: FxRobot) {
+        val (_, view) = showLive(robot, heading("Hello"))
+        robot.interact { view.confirmScripts = { true } }
+        val toggle = robot.lookup(".preview-scripts").queryAs(ToggleButton::class.java)
+        robot.interact { toggle.fire() }
+        awaitPage(view, "Hello")
+
+        robot.interact { view.source.replaceText(heading("Edited")) }
+        // Nothing marks that no update follows the debounce: wait longer than it and the page load.
+        Thread.sleep(500)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(
+            "Hello",
+            fx {
+                view.webView.engine.document
+                    .getElementsByTagName("h1")
+                    .item(0)
+                    .textContent
+            },
+        )
+
+        robot.interact { view.save() }
+        awaitPage(view, "Edited")
+
+        robot.interact { view.source.replaceText(heading("Again")) }
+        robot.interact { toggle.fire() }
+        awaitPage(view, "Again")
+    }
+
+    @Test
+    fun `a disposed view leaves no unsaved text behind on the server`(robot: FxRobot) {
+        val (_, view) = showLive(robot, heading("Hello"))
+        robot.interact { view.source.replaceText(heading("Edited")) }
+        awaitPage(view, "Edited")
+        val url = URI(fx { view.webView.engine.location })
+        val client = HttpClient.newHttpClient()
+
+        robot.interact { view.dispose() }
+
+        val body =
+            client
+                .send(HttpRequest.newBuilder(url).build(), HttpResponse.BodyHandlers.ofString())
+                .body()
+        assertEquals(heading("Hello"), body)
+    }
+
+    @Test
+    fun `a wiped view leaves no unsaved text behind on the server`(robot: FxRobot) {
+        val (_, view) = showLive(robot, heading("Hello"))
+        robot.interact { view.source.replaceText(heading("Edited")) }
+        awaitPage(view, "Edited")
+        val url = URI(fx { view.webView.engine.location })
+
+        robot.interact { view.wipe() }
+
+        val body =
+            HttpClient
+                .newHttpClient()
+                .send(
+                    HttpRequest.newBuilder(url).build(),
+                    HttpResponse.BodyHandlers.ofString(),
+                ).body()
+        assertEquals(heading("Hello"), body)
     }
 }

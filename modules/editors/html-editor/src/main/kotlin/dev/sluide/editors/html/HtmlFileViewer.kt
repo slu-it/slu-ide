@@ -2,6 +2,7 @@ package dev.sluide.editors.html
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.preview.LinkTarget
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.editors.preview.containsEmoji
@@ -20,20 +21,37 @@ import java.nio.file.Path
  */
 @Component
 class HtmlFileViewer :
-    PreviewFileViewer(setOf("html", "htm", "xhtml"), CoreHighlighters.html, HtmlPreview, CommentSyntax.XML)
+    PreviewFileViewer(setOf("html", "htm", "xhtml"), CoreHighlighters.html, HtmlPreview(), CommentSyntax.XML) {
+    /** A preview per view: it owns the unsaved text its page is served with ([PreviewServer.override]). */
+    override fun newPreview(): Preview = HtmlPreview()
+}
 
-/** The HTML file itself, as the author styled it; links leave it and are opened elsewhere by the view. */
-internal object HtmlPreview : Preview {
-    const val EMOJI_LIMITATION =
-        "Emoji may not display correctly in this HTML preview: a known limitation of JavaFX's web view."
-
+/**
+ * The HTML file itself, as the author styled it; links leave it and are opened elsewhere by the view. One per view: the
+ * text it shows, the editor's while live, is what the preview server answers for the page ([PreviewServer.override])
+ * until the view is disposed. Two views of the same file: the last load wins, and the one disposed first takes the text
+ * with it unless the other loaded last.
+ */
+internal class HtmlPreview : Preview {
     override fun load(
         engine: WebEngine,
         file: Path,
         text: String,
         dark: Boolean,
         root: Path,
-    ) = engine.load(PreviewServer.url(root, file).toString())
+    ) {
+        val url = PreviewServer.url(root, file)
+        PreviewServer.show(file, this, text)
+        engine.load(url.toString())
+    }
+
+    override fun wipe() = PreviewServer.dropOverrides(this)
+
+    override fun detach() {
+        PreviewServer.dropOverrides(this)
+    }
+
+    override val liveUpdate get() = LiveUpdate.LOAD
 
     override fun limitation(text: String) = EMOJI_LIMITATION.takeIf { containsEmoji(text) }
 
@@ -67,4 +85,9 @@ internal object HtmlPreview : Preview {
         href: String,
         file: Path,
     ): LinkTarget? = PreviewServer.fileFor(href)?.let(LinkTarget::File) ?: resolveLink(href, file.parent)
+
+    companion object {
+        const val EMOJI_LIMITATION =
+            "Emoji may not display correctly in this HTML preview: a known limitation of JavaFX's web view."
+    }
 }

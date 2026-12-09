@@ -44,6 +44,9 @@ interface Preview {
      */
     fun detach() {}
 
+    /** Called when the view is wiped, on the FX thread: the preview drops what it keeps of the text. */
+    fun wipe() {}
+
     /** Whether the page has `sluide.scrollToLine` and blocks with `data-line`, so it can scroll with the source. */
     val syncsScroll: Boolean get() = false
 

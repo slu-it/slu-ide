@@ -103,10 +103,9 @@ class PreviewLiveUpdatesUiTest {
     /** The text the page shows, or its error; null while none. */
     private fun PreviewFileView.page(): String? =
         fx {
-            webView.engine.executeScript(
-                "(function () { var e = document.getElementById('text') || document.getElementById('error');" +
-                    " return e ? e.textContent : null; })()",
-            ) as String?
+            // The DOM, not a script: a preview that offers scripts has them off.
+            val document = webView.engine.document
+            (document?.getElementById("text") ?: document?.getElementById("error"))?.textContent
         }
 
     private fun awaitPage(
@@ -328,6 +327,47 @@ class PreviewLiveUpdatesUiTest {
         assertEquals(listOf("zero"), preview.loaded)
         assertEquals(emptyList(), preview.built)
         assertEquals("zero", view.page())
+    }
+
+    @Test
+    fun `a preview that offers scripts is not followed while its scripts run, and turning them off shows the text`(
+        robot: FxRobot,
+    ) {
+        val preview = FakeLivePreview(offersScripts = true)
+        val view = open(robot, preview)
+        robot.interact { view.confirmScripts = { true } }
+        robot.interact { view.scripts.set(true) }
+        awaitPage(view, "zero")
+
+        robot.edit(view, "one")
+        // Nothing marks that no update follows the debounce (50 ms): wait longer than it.
+        Thread.sleep(400)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals("zero", view.page())
+        assertFalse("one" in preview.built)
+
+        robot.interact { view.scripts.set(false) }
+        awaitPage(view, "one")
+    }
+
+    @Test
+    fun `a preview without scripts is followed whatever the scripts toggle says`(robot: FxRobot) {
+        val view = open(robot, FakeLivePreview())
+        robot.interact { view.scripts.set(true) }
+
+        robot.edit(view, "one")
+
+        awaitPage(view, "one")
+    }
+
+    @Test
+    fun `wiping the view wipes its preview`(robot: FxRobot) {
+        val preview = FakeLivePreview()
+        val view = open(robot, preview)
+
+        robot.interact { view.wipe() }
+
+        assertEquals(1, preview.wipes.get())
     }
 
     @Test

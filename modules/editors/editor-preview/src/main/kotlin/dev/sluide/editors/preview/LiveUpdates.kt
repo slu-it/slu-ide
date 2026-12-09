@@ -28,12 +28,14 @@ internal class LiveMeasure(
  * [LiveBudget]'s debounce, at least [floor]) and then has the view [update]; [changed] does at once. A view whose
  * updates would take longer than [limit] is [blocked] (save-only) until its text is short enough again. Pages are
  * [built][build] on [previewBuildThread], the newest request winning; the time from a live build's start to its page
- * [loaded] whole or [updated] in place is measured. FX thread.
+ * [loaded] whole or [updated] in place is measured. A preview that [offers scripts][Preview.offersScripts] is not
+ * followed while [scriptsRun] (the view's Scripts toggle). FX thread.
  */
 internal class LiveUpdates(
     private val preview: Preview,
     private val previewShows: () -> Boolean,
     private val editorText: () -> String,
+    private val scriptsRun: () -> Boolean,
     private val update: () -> Unit,
     floor: Duration,
     limit: Duration,
@@ -81,7 +83,9 @@ internal class LiveUpdates(
         return text.takeUnless { blocked.get() }
     }
 
-    private fun wanted() = enabled.get() && preview.liveUpdate != null && previewShows()
+    /** A page whose scripts run is not followed: they would run again on every keystroke, so it updates on save only. */
+    private fun wanted() =
+        enabled.get() && preview.liveUpdate != null && previewShows() && !(preview.offersScripts && scriptsRun())
 
     /** The editor's text changed: the view updates once typing pauses. */
     fun edited() {

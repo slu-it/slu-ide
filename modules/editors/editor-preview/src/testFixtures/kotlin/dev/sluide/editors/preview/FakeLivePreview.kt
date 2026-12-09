@@ -25,11 +25,15 @@ class FakeLivePreview(
     override val usesRoot: Boolean = false,
     override val syncsScroll: Boolean = false,
     override val zooms: Boolean = false,
+    override val offersScripts: Boolean = false,
 ) : Preview {
     val built = CopyOnWriteArrayList<String>()
     val loaded = CopyOnWriteArrayList<String>()
     val shown = CopyOnWriteArrayList<String>()
     val prepared = AtomicInteger()
+
+    /** How often the view wiped the preview. */
+    val wipes = AtomicInteger()
 
     /** For each build and each prepare, whether it ran on the FX thread. */
     val buildsOnFx = CopyOnWriteArrayList<Boolean>()
@@ -59,10 +63,17 @@ class FakeLivePreview(
 
     override val jumpsToSource get() = true
 
-    // A zooming preview cannot fold (requireCompatible).
-    override val folds get() = !zooms
+    // A page whose scripts may be off cannot use ours (HtmlPreview).
+    override val hasOwnScript get() = !offersScripts
 
-    override val copiesFormatted get() = !zooms
+    // A zooming preview or one with scripts cannot fold (requireCompatible).
+    override val folds get() = !zooms && !offersScripts
+
+    override val copiesFormatted get() = folds
+
+    override fun wipe() {
+        wipes.incrementAndGet()
+    }
 
     override fun formatted(text: String): Formatted = Formatted.Text(text).also { formattedTexts += text }
 
