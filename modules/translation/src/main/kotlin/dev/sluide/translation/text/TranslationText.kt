@@ -28,7 +28,8 @@ object TranslationText {
         val stretches =
             when (markup) {
                 Markup.MARKDOWN -> MarkdownBlocks(text).stretches()
-                Markup.ASCIIDOC, Markup.PLAIN -> lines(text)
+                Markup.ASCIIDOC -> AsciidocBlocks(text).stretches()
+                Markup.PLAIN -> lines(text)
             }
         val segments = ArrayList<Segment>()
         var cursor = 0
