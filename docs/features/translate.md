@@ -16,22 +16,26 @@ is translated until a target language is chosen.
   item reads **Translate** and takes the whole text, unsaved edits included. Text over 1 MiB disables the item
   ("larger than 1 MiB"). Code: `TranslateExtension`.
 - **Translate** in the explorer's context menu of a single `.txt`, `.md`, `.markdown`, `.adoc` or `.asciidoc` file
-  translates the saved file (AsciiDoc as plain text, markup included, for now). If a tab of it has unsaved
+  translates the saved file. If a tab of it has unsaved
   changes, a question says so ("Save and Translate", "Translate Saved Version" or Cancel). A file over 1 MiB or not
   UTF-8 is an error dialog. `Translate.readFile` reads off the FX thread.
 - Text that arrives from an editor or the explorer opens a new tab with it and is translated at once (when a target is
-  chosen and the models are installed). The Markdown toggle is set from the file name: on for `.md` and `.markdown`,
-  else off.
-- Text, languages, quality and the Markdown toggle belong to the tab and end with it; a new tab starts with the last
+  chosen and the models are installed). The markup is set from the file name (`Markup.of`, any case): Markdown for
+  `.md` and `.markdown`, AsciiDoc for `.adoc` and `.asciidoc`, else plain text (`.asc` and `.mdx` too). The editor's
+  Translate item does the same by the name of the editor's file.
+- Text, languages, quality and the markup belong to the tab and end with it; a new tab starts with the last
   chosen languages and quality. Closing the window ends all work. The text itself is never stored.
 
 ## The tab
 The toolbar has, left to right: **Source** ("Detect" first, shown as "Detect (German)" once detected, then the
 languages by English name), **Target** ("Choose target…" until one is chosen), **Quality** (Medium, High), the
-**Markdown** toggle and the status text; at the right **Copy** (the whole translation) and **Open as Scratch** (a
-scratch file with the translation, `.md` when Markdown is on, else `.txt`, [ADR 0066](../adr/0066-scratch-files.md)).
-They are four groups ([ADR 0207](../adr/0207-toolbar-groups.md)): the languages, quality with Markdown, the status and
-the right side. The status has a fixed width, so a changing status does not move the toolbar; a longer text is cut with
+**Markup** menu and the status text; at the right **Copy** (the whole translation) and **Open as Scratch** (a
+scratch file with the translation: `.md` for Markdown, `.adoc` for AsciiDoc, else `.txt`,
+[ADR 0066](../adr/0066-scratch-files.md)).
+They are four groups ([ADR 0207](../adr/0207-toolbar-groups.md)): the languages, quality with the markup menu, the
+status and the right side. The markup menu is a non-focusable button reading "Markup: Plain text", "Markup: Markdown"
+or "Markup: AsciiDoc" with one radio item per value and a tooltip; choosing leaves the focus where it was. Its width
+is fixed at the widest value, so choosing never moves the toolbar. The status has a fixed width, so a changing status does not move the toolbar; a longer text is cut with
 an ellipsis and shown whole in a tooltip.
 - Source and Target are searchable: the button opens a list with a search field; typing filters the languages by name
   (any case), Enter picks the selected one (the first after typing, the current one when nothing was typed), Up and
@@ -39,26 +43,51 @@ an ellipsis and shown whole in a tooltip.
 - Both sides are plain text editors in the editor font, without syntax colouring. The right side is read-only: caret,
   selection and copy work. Its text is replaced only when the translation changes, so a selection survives status and
   download updates.
-- Typing is translated 1 s after the last edit. Changing the source, target, quality or the Markdown toggle translates
+- Typing is translated 1 s after the last edit. Changing the source, target, quality or the markup translates
   at once. A new translation cancels the running one. Unchanged sentences come from a per-tab cache, so only edited
   sentences are translated again.
 - Status: "Choose a target language", "Detecting…", "Translating 3 of 40…", "Translated", "Already German" (source and
   target are the same: the right side shows the input), "Language not detected. Choose the source.", "No translation
   from X to Y" (no model route) or the error.
 - Text over 1 MiB, typed or pasted, is kept but not translated: the status says "Text larger than 1 MiB", the right
-  side is empty and nothing runs, also after a change of target, quality or Markdown, until the text is short enough.
+  side is empty and nothing runs, also after a change of target, quality or markup, until the text is short enough.
 - The tab shows the running marker (`ViewActivity.RUNNING`) while a translation waits or runs.
 
 ## What is translated
-- **Plain text** (Markdown off): whitespace and line structure are kept, only the sentences are translated, one by one.
-- **Markdown** (toggle on): front matter, fenced and indented code, HTML blocks and tags, comments, link targets, URLs
+- **Plain text** (markup "Plain text"): whitespace and line structure are kept, only the sentences are translated, one by one.
+- **Markdown** (markup "Markdown"): front matter, fenced and indented code, HTML blocks and tags, comments, link targets, URLs
   and inline code are kept verbatim; heading, list, quote and table markers stay in place; only the text between is
   translated. A paragraph that wraps over several lines (also in a list item or block quote) is translated as a whole:
   its line breaks become one space and the translation stands on one line, which renders the same. A hard line break
   (two spaces or a backslash) ends the paragraph and is kept.
-- In both modes, what is kept verbatim inside a sentence (URLs and e-mail addresses; with Markdown also inline code,
-  link targets, tags and footnote references) reaches the model as `[1]`, `[2]`, ... and is put back in the
-  translation; one the model dropped is appended at the end of the sentence.
+- **AsciiDoc** (markup "AsciiDoc", `AsciidocBlocks`, same stretches as Markdown): kept verbatim are the header after
+  the document title (author, revision line, attribute entries), every attribute entry (`:name: value`, `:name!:`,
+  `:!name:`), block attribute lines (`[source,java]`, `[NOTE]`, `[[id]]`, `[#id.role]`, `[%header,cols="2*"]`),
+  comment lines and comment blocks, listing (`----`), literal (`....`) and passthrough (`++++`) blocks, a paragraph
+  under a `[source]`, `[listing]`, `[literal]`, `[pass]`, `[stem]` or diagram style (also after a blank line), Markdown-style
+  fences (```` ``` ````, ```` ```java ````), an indented literal paragraph (after a blank line, a block title or an opening
+  delimiter, also under a list item; not a list item, and not the description under a `term::`),
+  CSV and DSV tables, listing, literal, passthrough and comment blocks, comments, block attribute lines and block
+  macros inside a table, block macros on their own line (`image::`, `include::`, `video::`, `toc::[]`), conditionals
+  (`ifdef::`, `ifndef::`, `ifeval::`, `endif::`), page (`<<<`) and thematic (`'''`) breaks, the list continuation `+`,
+  and the delimiter lines of open (`--`), example (`====`), sidebar (`****`) and quote (`____`) blocks, whose prose is
+  translated. Titles (`= ` to `====== `), block titles (`.Title`), list items (`*`, `-`, `.`, `1.`, callouts `<1>`,
+  task boxes `[ ]`/`[x]`), admonition paragraphs (`NOTE: ` and the other labels) and table cells are translated with
+  their markers, labels, cell specs (`2+|`, `a|`, `.2+^|`: right before the pipe, after a blank or at the start of the row) and pipes kept; a description list `term:: text` sends term
+  and description as two sentences. A paragraph that wraps is one sentence as in Markdown; a hard line break (` +` at
+  the end) ends it and is kept. Limits: a block attribute line is any line in square brackets; delimited blocks are not
+  nested (a verbatim block ends at its own delimiter); the text of an `a|` cell is read as cell text (a block inside it is kept when it stands on lines of its own); a table cell is
+  one sentence per line; a comment line inside a paragraph ends it.
+- In every mode, what is kept verbatim inside a sentence (URLs and e-mail addresses; with Markdown also inline code,
+  link targets, tags and footnote references; with AsciiDoc the targets of `xref:`, `link:`, URL and `mailto:` macros,
+  `kbd:`, `btn:`, `menu:`, `image:`, `pass:`, `anchor:` and any other `name:target[...]` macro (lower case name,
+  a target without blanks) whole, attribute lists before a mark (`[.role]#text#`, `[#id]*text*`), attribute references `{name}`,
+  cross references `<<id>>`, anchors `[[id]]`, passthroughs `+x+`, `++x++`, and inline code) reaches the model as `[1]`, `[2]`, ... and is put back in the
+  translation; one the model dropped is appended at the end of the sentence. Like Markdown link text, the text of a
+  `link:`, `xref:`, URL or `mailto:` macro, of a `footnote:[]` and of `<<id,text>>` is translated; a macro whose
+  brackets hold an attribute (`=`, as in `[text,window=_blank]`) and the alt text of `image:` are kept whole. The
+  marks `*bold*`, `_italic_`, `#mark#`, `^sup^` and `~sub~` stay in the sentence. All scans are linear (hostile runs of
+  `[[`, `{{`, `::`, `|===` and macro names are tested at 1 MiB).
 
 ## Languages and quality
 Every language with an Opus-MT model (University of Helsinki, Hugging Face ONNX conversions) to or from English is

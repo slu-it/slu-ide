@@ -51,7 +51,8 @@ models for 75 languages, 80 MB), fastText `lid.176` (Meta, CC-BY-SA, needs a rea
   27 MB of heap, later detections instant).
 - **Text:** sentences via `SentenceRanges` (`text-editing`), translated one by one with a per-window cache, so an edit
   retranslates only the changed sentences. With the Markdown toggle on (set from `.md`/`.markdown` file names),
-  markup is kept verbatim and only the text is translated. What is kept inside a sentence (inline code, link targets,
+  markup is kept verbatim and only the text is translated. (Amended: the toggle became a three-way Markup menu with
+  AsciiDoc for `.adoc`/`.asciidoc`, see [translate.md](../features/translate.md).) What is kept inside a sentence (inline code, link targets,
   URLs, tags) travels as placeholders `[1]`, `[2]`, ...; the real-model test chose the form: `[1]` survived German,
   English, Swedish and Chinese (direct and through English, also next to a link's text), `{1}` and `__1__` broke in
   Chinese, `(1)` became "punkt 1" in Swedish, `⟦1⟧` was dropped. A token that lost its closing bracket (`[1[2]`, once
