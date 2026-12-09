@@ -32,6 +32,9 @@ The path of the value at the caret, as crumbs in the status bar below the text, 
 - **Left-click** on a crumb moves the caret to that ancestor: its key for a member, the `-` of an item in a YAML block sequence, else the start of its value. The
   editor keeps the focus, and Back returns.
 - **Right-click** on the item opens the copy menu (below).
+- **In the preview:** right-clicking a node of the JSON or YAML preview offers Copy JSON/YAML Path for it. With live
+  preview on, the items work on an edited file as soon as the page has caught up with the text; until then one
+  disabled note says the page is not current.
 - The index is built in the background: at once, then `max(300 ms, 200 ms per MiB)` after the last change. While a
   newer text waits for its index the last path stays, dimmed, and its crumbs are not clickable.
 

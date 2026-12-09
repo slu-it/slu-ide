@@ -183,6 +183,28 @@ class PreviewInPlaceUiTest {
     }
 
     @Test
+    fun `a morph gives a fold that stands for another node the open state of the new page`(robot: FxRobot) {
+        fun fold(
+            path: String,
+            open: Boolean,
+        ) = "<details data-path=\"$path\"${if (open) " open" else ""}><summary>$path</summary>x</details>"
+        val preview =
+            FakeLivePreview(LiveUpdate.MORPH).apply { appendix = fold("/a", true) + fold("/b", true) }
+        val view = open(robot, preview)
+        view.script("document.querySelector('details[data-path=\"/a\"]').open = false")
+
+        // A new node in front of /a: the elements pair by position, so the one the user closed meets /n.
+        preview.appendix = fold("/n", true) + fold("/a", false) + fold("/b", true)
+        robot.edit(view, "one")
+        awaitPage(view, "one")
+
+        fun open(path: String) = view.script("document.querySelector('details[data-path=\"$path\"]').open")
+        assertEquals(true, open("/n"), "the new node opens")
+        assertEquals(false, open("/a"), "the user's closed fold stays with its node")
+        assertEquals(true, open("/b"))
+    }
+
+    @Test
     fun `a morph keeps a drawing of the same source and replaces one of another`(robot: FxRobot) {
         val preview =
             FakeLivePreview(LiveUpdate.MORPH).apply {

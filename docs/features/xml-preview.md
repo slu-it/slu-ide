@@ -30,13 +30,18 @@ XML files show their highlighted source with a formatted, foldable view beside i
   the `<?xml?>` declaration dropped, a trailing newline. Every text segment is trimmed and put on its own lines, so
   whitespace-sensitive content (mixed content, `xml:space="preserve"`) changes. Character and entity references are
   written decoded, except what the formatter must escape (`&`, `<`, `]]>`, and in attribute values `"`, tab and line
-  breaks, which would read back as spaces). It is the saved text, so unsaved edits are not included, and there is no
-  node limit. If the saved file is invalid or empty nothing is copied and "Not copied: <reason>" (the error notice's
-  text, or "The file is empty") shows beside the button; "Copied" and the message go away after 3 seconds, on the next
+  breaks, which would read back as spaces). It is the text the preview shows (the saved text unless live preview
+  is on), so other unsaved edits are not included, and there is no node limit. If that text is invalid or empty (no
+  valid page was shown) nothing is copied and "Not copied: <reason>" (the error notice's text, or "The file is empty")
+  shows beside the button; "Copied" and the message go away after 3 seconds, on the next
   click and when the file is rendered again.
 - **Scroll sync:** in Split the preview scrolls with the source like the other previews (an element is placed at the
   line its start tag starts on).
-- **Updates on save**, not while typing. A byte order mark is ignored.
+- **Live:** with [live preview](live-preview.md) on (the default) the preview follows the unsaved text once typing
+  pauses, updated in place: folds, selection and scroll position stay. Text that does not parse keeps the last valid
+  page and shows "Showing the last valid text" with the parser's message above it, until it parses again; only a file
+  opened invalid shows the parser's error page. With live preview off, or for a file too large to update live, it
+  updates on save. A byte order mark is ignored.
 - **Errors:** invalid XML shows `Line N, column M: …` above what could be read before it; an undeclared entity is an
   error.
 - **Safe by design:** a DOCTYPE is shown as written but never loaded or expanded, so external entities (XXE) and

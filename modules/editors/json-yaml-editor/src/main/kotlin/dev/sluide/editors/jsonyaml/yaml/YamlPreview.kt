@@ -1,8 +1,10 @@
 package dev.sluide.editors.jsonyaml.yaml
 
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.FoldState
 import dev.sluide.editors.preview.Formatted
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewToggle
 import dev.sluide.editors.preview.loadPage
@@ -53,12 +55,37 @@ internal class YamlPreview : Preview {
         text: String,
         dark: Boolean,
         root: Path,
-    ) {
+    ) = engine.loadPage(build(text, file, dark, root, prepare(engine)).html)
+
+    override val liveUpdate get() = LiveUpdate.MORPH
+
+    /** What [build] needs of the view: whether the page is resolved and its closed folds (immutable). */
+    internal data class State(
+        val resolved: Boolean,
+        val collapsed: Set<String>,
+    )
+
+    /** The [State] for the next build, on the FX thread: reads the folds of the page shown, which [snapshot] files. */
+    override fun prepare(engine: WebEngine): Any? = snapshot(FoldState.read(engine))
+
+    /** Files the [folds] of the page shown under the mode it was rendered in, and gives the state for [resolved]. */
+    internal fun snapshot(folds: Set<String>): State {
         val now = resolved.get()
         // The page in the engine is the one before this render, in the mode it was rendered in.
-        collapsed[shown ?: now] = FoldState.read(engine)
+        collapsed[shown ?: now] = folds
         shown = now
-        engine.loadPage(YamlRenderer.render(text, dark, collapsed[now].orEmpty(), now))
+        return State(now, collapsed[now].orEmpty())
+    }
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage {
+        val (resolved, folds) = state as State? ?: State(false, emptySet())
+        return YamlRenderer.built(text, dark, folds, resolved)
     }
 
     override val syncsScroll get() = true

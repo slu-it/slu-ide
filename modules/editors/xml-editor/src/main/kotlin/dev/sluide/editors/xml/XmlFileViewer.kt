@@ -2,7 +2,9 @@ package dev.sluide.editors.xml
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.readTextSample
+import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.FoldState
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.editors.preview.loadPage
@@ -70,7 +72,21 @@ internal object XmlPreview : Preview {
         text: String,
         dark: Boolean,
         root: Path,
-    ) = engine.loadPage(XmlRenderer.render(text, dark, FoldState.read(engine)))
+    ) = engine.loadPage(build(text, file, dark, root, prepare(engine)).html)
+
+    override val liveUpdate get() = LiveUpdate.MORPH
+
+    /** The folds of the page shown. */
+    override fun prepare(engine: WebEngine): Any? = FoldState.read(engine)
+
+    @Suppress("UNCHECKED_CAST")
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage = XmlRenderer.built(text, dark, state as Set<String>? ?: emptySet())
 
     override val syncsScroll get() = true
 

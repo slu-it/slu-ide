@@ -11,7 +11,8 @@ YAML files show their highlighted source with a formatted, foldable view beside 
   [graph view](github-actions-graph.md); compose files (`compose.yaml`, `docker-compose.yml`, `compose.<part>.yaml`, …)
   open in the [Compose view](docker-compose.md) instead ([ADR 0119](../adr/0119-compose-files.md)).
 - **Live checks:** the source shows errors and warnings as you type ([json-yaml-checks.md](json-yaml-checks.md));
-  the preview still shows its own error on save.
+  an invalid save while a valid page shows keeps that page with a notice; only a file opened invalid shows the
+  preview's own error.
 - **Modes:** the toolbar's **Source**, **Split** and **Preview**. A file opens in **Split**, the focus in the source
   so it can be edited at once ([ADR 0050](../adr/0050-focus-when-a-file-tab-is-shown.md)).
 - **Zoom:** the formatted view zooms as a document: [previews.md](previews.md#zooming-documents).
@@ -37,20 +38,26 @@ YAML files show their highlighted source with a formatted, foldable view beside 
 - **Copy Formatted:** the button after the fold buttons (while the preview shows) puts the formatted text, as the view
   shows it, on the clipboard: block style, indented with 2 spaces, flow collections expanded, scalars as written,
   comments dropped, `---` between documents, a trailing newline (a block scalar that ended the file without one gets
-  `-` chomping, `|-`, so its value stays the same). It reads back as the same YAML. It is the saved text,
-  so unsaved edits are not included, and there is no node limit. If the saved file is invalid or empty (or holds only
-  comments) nothing is copied and "Not copied: <reason>" (the error notice's text, or "The file is empty") shows beside
-  the button; "Copied" and the message go away after 3 seconds, on the next click and when the file is rendered again.
+  `-` chomping, `|-`, so its value stays the same). It reads back as the same YAML. It is the text the
+  preview shows (the saved text unless live preview is on), so other unsaved edits are not included, and there is no
+  node limit. If that text is invalid or empty (or holds only comments; no valid page was shown) nothing is copied and
+  "Not copied: <reason>" (the error notice's text, or "The file is empty") shows beside the button; "Copied" and
+  the message go away after 3 seconds, on the next click and when the file is rendered again.
 - **Reformat in the source** (Code menu, Shortcut+Alt+L) lays out the text of the editor and keeps comments, unlike
   Copy Formatted: [json-yaml-format.md](json-yaml-format.md).
 - **Scroll sync:** in Split the preview scrolls with the source like the other previews (an entry is placed at its
   key's line).
-- **Updates on save**, not while typing. A byte order mark is ignored.
+- **Live:** with [live preview](live-preview.md) on (the default) the preview follows the unsaved text once typing
+  pauses, updated in place: folds, selection and scroll position stay. Text that does not parse keeps the last valid
+  page and shows "Showing the last valid text" with the parser's message above it, until it parses again; only a file
+  opened invalid shows the parser's error page. With live preview off, or for a file too large to update live, it
+  updates on save. Folds are kept apart for the written and the resolved page; toggling Resolved loads the other page
+  whole. A byte order mark is ignored.
 - **Errors:** invalid YAML shows `Line N, column M: …` (with the line the unclosed or misindented part started on)
   above what could be read before it. Tabs used for indentation are errors, as in YAML.
 - **Resolved:** the **Resolved** toggle (tooltip "Show aliases and << merges expanded", after Copy Formatted, while the
-  preview shows; it does not take the focus) shows the saved text with aliases and merges expanded. It belongs to the
-  tab, is off when the tab opens and is not remembered; toggling renders the saved text again in the other mode.
+  preview shows; it does not take the focus) shows the text with aliases and merges expanded. It belongs to the
+  tab, is off when the tab opens and is not remembered; toggling renders the text again in the other mode.
   - An alias is replaced by a copy of its anchored node; it binds to the nearest definition of its name before it in
     the same document (anchors never cross `---`); one without a definition stays `*name`.
   - A `<<` key (plain, untagged) with an alias of a mapping, or a sequence of such aliases, is replaced by those

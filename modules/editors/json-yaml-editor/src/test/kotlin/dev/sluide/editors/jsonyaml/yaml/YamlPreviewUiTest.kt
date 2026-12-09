@@ -1,15 +1,18 @@
 package dev.sluide.editors.jsonyaml.yaml
 
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.sourceArea
 import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.control.Button
+import javafx.scene.control.Label
 import javafx.scene.control.ToggleButton
 import javafx.scene.input.Clipboard
 import javafx.scene.input.ClipboardContent
 import javafx.scene.layout.StackPane
+import javafx.scene.web.WebView
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -20,6 +23,7 @@ import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
@@ -79,6 +83,21 @@ class YamlPreviewUiTest {
         WaitForAsyncUtils.waitForFxEvents()
     }
 
+    /**
+     * Waits until the page shows what a save or reload made of the editor's text: its text is the one shown and no
+     * notice is up ([valid]), or the notice of the last valid page is up. A morphed page has no load to wait for.
+     */
+    private fun awaitSaved(
+        view: PreviewFileView,
+        valid: Boolean = true,
+    ) {
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            val shown = WaitForAsyncUtils.asyncFx<Boolean> { view.shownText == view.source.text }.get()
+            if (valid) shown && view.problemNotice() == null else view.problemNotice() != null
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+    }
+
     private fun PreviewFileView.script(code: String): Any? =
         WaitForAsyncUtils.asyncFx<Any?> { webView.engine.executeScript(code) }.get()
 
@@ -95,7 +114,7 @@ class YamlPreviewUiTest {
     ) {
         robot.interact { sourceArea.replaceText(0, sourceArea.length, content) }
         robot.interact { save() }
-        awaitLoaded(this)
+        awaitSaved(this)
     }
 
     private fun PreviewFileView.close(path: String) =
@@ -351,4 +370,127 @@ class YamlPreviewUiTest {
         whole: String,
         at: String,
     ) = whole.indexOf(at)
+
+    // ---- live preview (ADR 0209): the page follows the editor's text in place
+
+    private fun showLive(
+        robot: FxRobot,
+        content: String = text,
+    ): PreviewFileView {
+        val file = dir.resolve("live.yaml").apply { writeText(content) }
+        val view =
+            WaitForAsyncUtils
+                .asyncFx<PreviewFileView> {
+                    PreviewFileView(file, CoreHighlighters.yaml, YamlPreview(), liveFloor = Duration.ofMillis(50))
+                }.get()
+        robot.interact {
+            container.children.setAll(view.node)
+            view.liveEnabled.set(true)
+        }
+        awaitLoaded(view)
+        view.script("window.__mark = 'kept'")
+        return view
+    }
+
+    private fun PreviewFileView.awaitPage(code: String) =
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { script(code) == true }
+
+    private fun PreviewFileView.mark() = script("window.__mark")
+
+    /** The notice above the page of a text that does not parse, or null while it is hidden. */
+    private fun PreviewFileView.problemNotice(): String? =
+        WaitForAsyncUtils
+            .asyncFx<String?> {
+                val banner = node.lookup(".preview-problem")
+                if (banner?.isVisible == true) (banner.lookup(".label") as Label).text else null
+            }.get()
+
+    private fun FxRobot.edit(
+        view: PreviewFileView,
+        content: String,
+    ) = interact { view.sourceArea.replaceText(0, view.sourceArea.length, content) }
+
+    @Test
+    fun `live - an edit updates the page in place, not by loading it again`(robot: FxRobot) {
+        val view = showLive(robot)
+
+        robot.edit(view, text.replace("x", "zzz"))
+        view.awaitPage("document.body.textContent.indexOf('zzz') >= 0")
+
+        assertEquals("kept", view.mark(), "the page was morphed, not loaded again")
+    }
+
+    @Test
+    fun `live - a closed fold stays closed after an edit elsewhere`(robot: FxRobot) {
+        val view = showLive(robot)
+        view.script("document.querySelector('details[data-path=\"/0/spec\"]').open = false")
+
+        robot.edit(view, text.replace("x", "zzz"))
+        view.awaitPage("document.body.textContent.indexOf('zzz') >= 0")
+
+        assertEquals(false, view.isOpen("/0/spec"))
+        assertEquals(true, view.isOpen("/0/other"))
+        assertEquals("kept", view.mark())
+    }
+
+    @Test
+    fun `live - a text that does not parse keeps the page with a notice, a valid text hides it`(robot: FxRobot) {
+        val view = showLive(robot)
+        val before = view.script("document.querySelector('.fold-tree').innerHTML")
+
+        robot.edit(view, "a: [1, 2\n")
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { view.problemNotice() != null }
+
+        assertTrue(view.problemNotice()!!.startsWith("Showing the last valid text — "), view.problemNotice())
+        assertEquals(before, view.script("document.querySelector('.fold-tree').innerHTML"), "the last valid page stays")
+        assertEquals(null, view.script("document.querySelector('.fold-error')"))
+
+        robot.edit(view, text.replace("x", "zzz"))
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { view.problemNotice() == null }
+        view.awaitPage("document.body.textContent.indexOf('zzz') >= 0")
+        assertEquals("kept", view.mark())
+    }
+
+    @Test
+    fun `live - with Resolved on the page that follows an edit is resolved`(robot: FxRobot) {
+        val view = showLive(robot, "a: &x\n  k: 1\nb: *x\n")
+        robot.toggleResolved()
+        view.awaitScript("document.querySelectorAll('.copied').length > 0")
+        val copied = view.copiedRows() as Int
+        view.script("window.__mark = 'kept'")
+
+        robot.edit(view, "a: &x\n  k: 1\nb: *x\nc: *x\n")
+        view.awaitScript("document.querySelectorAll('.copied').length > $copied")
+
+        assertEquals("kept", view.mark(), "morphed in place")
+    }
+
+    @Test
+    fun `load shows the page of the text it is given and keeps the folds of the page shown`(robot: FxRobot) {
+        // A MORPH preview is never loaded by the view, so its load is driven here, on a bare WebView.
+        val web = WaitForAsyncUtils.asyncFx<WebView> { WebView() }.get()
+        robot.interact { container.children.setAll(web) }
+        val file = dir.resolve("data.yaml")
+        val preview = YamlPreview()
+
+        fun script(code: String) = WaitForAsyncUtils.asyncFx<Any?> { web.engine.executeScript(code) }.get()
+        robot.interact { preview.load(web.engine, file, text, false, dir) }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            script("document.querySelector('details[data-path=\"/0/spec\"]') !== null") == true
+        }
+        script("document.querySelector('details[data-path=\"/0/spec\"]').open = false")
+
+        robot.interact { preview.load(web.engine, file, text.replace("x", "zzz"), true, dir) }
+
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            script("document.body.textContent.indexOf('zzz') >= 0") ==
+                true
+        }
+        assertEquals(
+            false,
+            script("document.querySelector('details[data-path=\"/0/spec\"]').open"),
+            "the fold stays closed",
+        )
+        assertEquals(true, script("document.body.classList.contains('dark')"), "the colours asked for")
+    }
 }

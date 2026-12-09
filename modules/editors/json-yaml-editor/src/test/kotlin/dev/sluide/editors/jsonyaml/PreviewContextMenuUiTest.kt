@@ -61,6 +61,9 @@ class PreviewContextMenuUiTest {
     /** The offsets the source's provider was asked for. */
     private val asked = CopyOnWriteArrayList<Int>()
 
+    /** The `current` the provider was told with each ask. */
+    private val askedCurrent = CopyOnWriteArrayList<Boolean>()
+
     /** What the provider answers; by default one item naming the offset. */
     private var answer: (Int) -> List<MenuItem> = { offset -> listOf(MenuItem("Item for $offset")) }
 
@@ -77,8 +80,9 @@ class PreviewContextMenuUiTest {
         val extensions =
             CodeEditorExtensions().apply {
                 add { editor ->
-                    editor.addPreviewMenuItems { offset, _ ->
+                    editor.addPreviewMenuItems { offset, current ->
                         asked += offset
+                        askedCurrent += current
                         answer(offset)
                     }
                     null
@@ -185,7 +189,8 @@ class PreviewContextMenuUiTest {
 
         val click = page.rightClick("details[data-offset=\"$offset\"] > summary")
 
-        assertEquals(listOf("Item for $offset"), menu().items.map { it.text })
+        // The items of the source, then the Live Preview item below a separator.
+        assertEquals(listOf("Item for $offset", null, "Live Preview"), menu().items.map { it.text })
         assertEquals(listOf(offset), asked.toList())
         val anchor = menu().let { it.anchorX to it.anchorY }
         assertEquals(click.screen.x to click.screen.y, anchor, "the menu is at the pointer")
@@ -199,7 +204,7 @@ class PreviewContextMenuUiTest {
         // The number's own span has no data-offset: the row around it does.
         page.rightClick(".fold-tree div[data-offset] .number")
 
-        assertEquals(listOf("Item for $row"), menu().items.map { it.text })
+        assertEquals(listOf("Item for $row", null, "Live Preview"), menu().items.map { it.text })
         assertEquals(listOf(row), asked.toList())
     }
 
@@ -237,14 +242,14 @@ class PreviewContextMenuUiTest {
     }
 
     @Test
-    fun `no items shows no menu, though the provider was asked`(robot: FxRobot) {
+    fun `no items shows the menu with only Live Preview, though the provider was asked`(robot: FxRobot) {
         answer = { emptyList() }
         val page = show(robot)
 
         page.rightClick(".fold-tree div[data-offset]")
 
         assertEquals(1, asked.size)
-        assertEquals(emptyList(), menusShowing())
+        assertEquals(listOf("Live Preview"), menu().items.map { it.text })
     }
 
     @Test
@@ -264,7 +269,9 @@ class PreviewContextMenuUiTest {
     }
 
     @Test
-    fun `a click on a node without items closes the menu of the click before`(robot: FxRobot) {
+    fun `a click on a node without items replaces the menu of the click before by that of Live Preview alone`(
+        robot: FxRobot,
+    ) {
         val page = show(robot)
         val first = pretty.indexOf("\"a\"")
         answer = { offset -> if (offset == first) listOf(MenuItem("Item")) else emptyList() }
@@ -273,17 +280,36 @@ class PreviewContextMenuUiTest {
 
         page.rightClick(".fold-tree div[data-offset]:not([data-offset=\"$first\"])")
 
-        assertEquals(emptyList(), menusShowing())
+        assertEquals(listOf("Live Preview"), menu().items.map { it.text })
+        assertEquals(1, menusShowing().size)
     }
 
     @Test
-    fun `right-clicking where no node is shows no menu and asks nobody`(robot: FxRobot) {
+    fun `right-clicking where no node is shows the menu with only Live Preview and asks nobody`(robot: FxRobot) {
         val page = show(robot)
 
         page.rightClick(null)
 
-        // The event is handled synchronously, so there is no signal to wait for before checking that no menu showed.
+        assertEquals(listOf("Live Preview"), menu().items.map { it.text })
         assertTrue(asked.isEmpty())
-        assertEquals(emptyList(), menusShowing())
+    }
+
+    @Test
+    fun `a live page that caught up with unsaved text asks with the offsets of that text, as current`(robot: FxRobot) {
+        val page = show(robot)
+        val edited = "{\"zz\": 1, \"b\": 2}"
+
+        robot.interact {
+            page.liveEnabled.set(true)
+            page.source.replaceText(edited)
+        }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            page.script("document.body.textContent.indexOf('zz') >= 0") == true
+        }
+        page.rightClick("div[data-offset] .property")
+
+        assertEquals(listOf(edited.indexOf("\"zz\"")), asked.toList())
+        assertEquals(listOf(true), askedCurrent.toList())
+        assertEquals(listOf("Item for 1", "Live Preview"), menu().items.mapNotNull { it.text })
     }
 }

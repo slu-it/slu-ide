@@ -83,6 +83,12 @@ ratios hold):
   `state`), PEM and SVG build their page with their renderer and load it whole; their renderers return a whole HTML
   string, so the `BuiltPage` has a frame per format and the page's body. SVG reports a text that is not well-formed XML
   as `problem` (StAX with DTDs and external entities off, `SvgSyntax`). Notebooks follow with the fence session.
+- **MORPH formats (done):** JSON, YAML and XML (`JsonPreview`, `YamlPreview`, `XmlPreview`). Their renderers expose
+  `built(...)`, a `BuiltPage` of the same html, the body content, a constant frame per format (the YAML Resolved page
+  has its own, so toggling loads it whole and its folds, kept apart, apply) and the parser's message as `problem`;
+  `prepare` reads the folds (YAML: the Resolved toggle and its fold map, as an immutable `State`), `build` is pure.
+  `fold-tree.js` only defines functions, so a morph needs no re-init. Copy Formatted formats the shown text, so after an
+  invalid save it formats the last valid page's text.
 - **Invalid text:** a `BuiltPage` with a `problem` keeps the shown page if it is a valid one and shows "Showing the
   last valid text — <problem>" above it (a `LimitationBanner` of style class `preview-problem`, not focusable); a later
   valid page hides it. A view that shows no valid page (freshly opened invalid file, or one whose page is the parser's
@@ -98,7 +104,9 @@ ratios hold):
   measurement is forgotten. Measured is a live build's time from the start of its build to its page's `SUCCEEDED`, or,
   in place, to the end of the morph or swap call, which forces the page's layout before it returns, so that the time
   holds the stall a user feels without waiting for a pulse (painting is left out); a page that waited for a whole load
-  is not measured, as its time would hold the load's;
+  is not measured, as its time would hold the load's; the `FoldState.read` in a fold preview's `prepare` runs on
+  the FX thread before the clock starts, so the measurement leaves it out (up to about 72 ms at 30k folds, not
+  measured);
   builds on save are not measured, nor are LOAD previews (their page may arrive long after `load`, e.g. PlantUML's, so
   a `SUCCEEDED` says nothing about their cost): they go by the estimate. The floor and the limit are constructor
   parameters of the view (`liveFloor`, `liveLimit`).

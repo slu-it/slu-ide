@@ -195,9 +195,12 @@
         return !!node && node.nodeType === 3 && !node.data.trim();
     }
 
-    // Gives element the attributes of next; a <details> keeps its open state, the user's fold.
+    // Gives element the attributes of next; a <details> keeps its open state, the user's fold, while it stands for the
+    // same node (equal data-path, both none counting as equal): children are paired by position, so after an insert
+    // the element at a place may be another node's, which takes the open state the new page gives it.
     function syncAttributes(element, next) {
-        var keepOpen = element.tagName === 'DETAILS';
+        var keepOpen = element.tagName === 'DETAILS' &&
+            element.getAttribute('data-path') === next.getAttribute('data-path');
         var i;
         var name;
         for (i = element.attributes.length - 1; i >= 0; i--) {
