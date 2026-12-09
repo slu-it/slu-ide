@@ -15,8 +15,8 @@ internal object InlineSpans {
         text: String,
         start: Int,
         end: Int,
-        markdown: Boolean,
-    ): List<IntRange> = Scanner(text, start, end, markdown).spans()
+        markup: Markup,
+    ): List<IntRange> = Scanner(text, start, end, markup == Markup.MARKDOWN).spans()
 
     private const val MAX_TARGET = 2000
     private const val MAX_LABEL = 500

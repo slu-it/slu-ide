@@ -15,8 +15,8 @@ class MarkdownSegmentsTest {
         text: String,
         translatable: List<String>,
     ) {
-        assertEquals(translatable, sentences(text, true), name)
-        assertRoundTrip(text, true)
+        assertEquals(translatable, sentences(text, Markup.MARKDOWN), name)
+        assertRoundTrip(text, Markup.MARKDOWN)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -27,17 +27,17 @@ class MarkdownSegmentsTest {
         translatable: String,
         spans: List<String>,
     ) {
-        val sentence = TranslationText.segments(text, true).filterIsInstance<Segment.Sentence>().single()
+        val sentence = TranslationText.segments(text, Markup.MARKDOWN).filterIsInstance<Segment.Sentence>().single()
 
         assertEquals(translatable, sentence.text, name)
         assertEquals(spans, sentence.spans, name)
-        assertRoundTrip(text, true)
+        assertRoundTrip(text, Markup.MARKDOWN)
     }
 
     @Test
     fun `line markers stay in place around the translated text`() {
         val text = "## Heading ##\n- [x] Done item\n> > Quoted text\n1) First\n"
-        val segments = TranslationText.segments(text, true)
+        val segments = TranslationText.segments(text, Markup.MARKDOWN)
 
         val result = TranslationText.assemble(text, segments) { it.text.uppercase() }
 
@@ -47,7 +47,7 @@ class MarkdownSegmentsTest {
     @Test
     fun `table cells are translated one by one and the padding stays`() {
         val text = "| Name  | Value |\n| ----- | :---: |\n| One   | Two   |\n"
-        val segments = TranslationText.segments(text, true)
+        val segments = TranslationText.segments(text, Markup.MARKDOWN)
 
         val result = TranslationText.assemble(text, segments) { it.text.uppercase() }
 
@@ -57,7 +57,7 @@ class MarkdownSegmentsTest {
     @Test
     fun `a link keeps its target and the translated text comes between the brackets`() {
         val text = "Read the [user guide](docs/guide.md \"The guide\") first."
-        val segments = TranslationText.segments(text, true)
+        val segments = TranslationText.segments(text, Markup.MARKDOWN)
 
         val result = TranslationText.assemble(text, segments) { "Lies zuerst den [1]Benutzerleitfaden[2]." }
 
@@ -67,7 +67,7 @@ class MarkdownSegmentsTest {
     @Test
     fun `a paragraph that wraps over lines is one sentence with a space for each break`() {
         val text = "It was a long\nsentence that wraps\n   over three lines. Next one."
-        val segments = TranslationText.segments(text, true)
+        val segments = TranslationText.segments(text, Markup.MARKDOWN)
 
         assertEquals(
             listOf("It was a long sentence that wraps over three lines.", "Next one."),
@@ -77,7 +77,7 @@ class MarkdownSegmentsTest {
             "It was a long sentence that wraps over three lines. NEXT ONE.",
             TranslationText.assemble(text, segments) { if (it.text == "Next one.") "NEXT ONE." else it.text },
         )
-        assertRoundTrip(text, true)
+        assertRoundTrip(text, Markup.MARKDOWN)
     }
 
     @Test
@@ -86,24 +86,24 @@ class MarkdownSegmentsTest {
 
         assertEquals(
             listOf("item that wraps here", "second", "quote that wraps here"),
-            sentences(text, true),
+            sentences(text, Markup.MARKDOWN),
         )
         assertEquals(
             "- ITEM THAT WRAPS HERE\n- SECOND\n\n> QUOTE THAT WRAPS HERE\n",
             TranslationText.assemble(
                 text,
-                TranslationText.segments(text, true),
+                TranslationText.segments(text, Markup.MARKDOWN),
             ) {
                 it.text.uppercase()
             },
         )
-        assertRoundTrip(text, true)
+        assertRoundTrip(text, Markup.MARKDOWN)
     }
 
     @Test
     fun `a hard break ends the paragraph and stays verbatim`() {
         val text = "First line  \nSecond line\\\nThird line"
-        val segments = TranslationText.segments(text, true)
+        val segments = TranslationText.segments(text, Markup.MARKDOWN)
 
         assertEquals(
             listOf(
@@ -127,24 +127,27 @@ class MarkdownSegmentsTest {
     fun `another block ends a wrapped paragraph`() {
         val text = "Intro line\n# Heading\nMore text\n- item\nAfter\n```\ncode\n```\nEnd\n---\nLast"
 
-        assertEquals(listOf("Intro line", "Heading", "More text", "item After", "End", "Last"), sentences(text, true))
+        assertEquals(
+            listOf("Intro line", "Heading", "More text", "item After", "End", "Last"),
+            sentences(text, Markup.MARKDOWN),
+        )
     }
 
     @Test
     fun `lines of a paragraph before a table header stay a paragraph`() {
         val text = "Intro line\nA | B\n--|--\nc | d\n"
 
-        assertEquals(listOf("Intro line", "A", "B", "c", "d"), sentences(text, true))
+        assertEquals(listOf("Intro line", "A", "B", "c", "d"), sentences(text, Markup.MARKDOWN))
     }
 
     @Test
     fun `a sentence does not end inside inline code`() {
-        assertEquals(listOf("Run [1] now.", "Then stop."), sentences("Run `a. b` now. Then stop.", true))
+        assertEquals(listOf("Run [1] now.", "Then stop."), sentences("Run `a. b` now. Then stop.", Markup.MARKDOWN))
     }
 
     @Test
     fun `a realistic README round-trips and only prose goes to the model`() {
-        val sentences = sentences(README, true)
+        val sentences = sentences(README, Markup.MARKDOWN)
 
         assertEquals(
             listOf(
@@ -167,7 +170,7 @@ class MarkdownSegmentsTest {
             ),
             sentences.filter { it.isNotBlank() },
         )
-        assertRoundTrip(README, true)
+        assertRoundTrip(README, Markup.MARKDOWN)
         // The code, HTML, comments and definitions are not among the sentences.
         assertEquals(false, sentences.any { "println" in it || "<" in it })
     }

@@ -1,5 +1,6 @@
 package dev.sluide.translation
 
+import dev.sluide.translation.text.Markup
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
@@ -14,7 +15,7 @@ import java.nio.file.Path
 internal sealed interface ReadableFile {
     data class Text(
         val text: String,
-        val markdown: Boolean,
+        val markup: Markup,
     ) : ReadableFile
 
     data class Unreadable(
@@ -24,7 +25,7 @@ internal sealed interface ReadableFile {
 
 internal const val MAX_READ_BYTES = 1024 * 1024
 
-/** Reads [file] (UTF-8, up to 1 MiB); blocking, call it off the FX thread. `.md` and `.markdown` read as Markdown. */
+/** Reads [file] (UTF-8, up to 1 MiB); blocking, call it off the FX thread. The markup follows the name (`Markup.of`). */
 internal fun readableFile(file: Path): ReadableFile {
     val name = file.fileName?.toString() ?: file.toString()
     return try {
@@ -35,7 +36,7 @@ internal fun readableFile(file: Path): ReadableFile {
                 .newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
-        ReadableFile.Text(decoder.decode(ByteBuffer.wrap(bytes)).toString(), isMarkdownName(name))
+        ReadableFile.Text(decoder.decode(ByteBuffer.wrap(bytes)).toString(), Markup.of(name))
     } catch (_: CharacterCodingException) {
         ReadableFile.Unreadable("$name is not UTF-8 text.")
     } catch (_: NoSuchFileException) {
@@ -45,10 +46,4 @@ internal fun readableFile(file: Path): ReadableFile {
     } catch (_: IOException) {
         ReadableFile.Unreadable("$name cannot be read")
     }
-}
-
-/** Whether a file with this name is Markdown, by its extension. */
-internal fun isMarkdownName(name: String?): Boolean {
-    val lower = name?.lowercase() ?: return false
-    return lower.endsWith(".md") || lower.endsWith(".markdown")
 }

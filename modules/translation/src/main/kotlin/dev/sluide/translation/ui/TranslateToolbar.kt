@@ -8,6 +8,7 @@ import dev.sluide.translation.engine.Quality
 import dev.sluide.translation.session.SourceChoice
 import dev.sluide.translation.session.TranslateModel
 import dev.sluide.translation.session.TranslateStatus
+import dev.sluide.translation.text.Markup
 import javafx.scene.control.Button
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Label
@@ -29,8 +30,8 @@ internal fun sourceLabel(
         is SourceChoice.Picked -> source.language.name
     }
 
-/** The scratch file's extension for the translation: `md` with the Markdown toggle on, else `txt`. */
-internal fun scratchExtension(markdown: Boolean): String = if (markdown) "md" else "txt"
+/** The scratch file's extension for the translation: the one of its [markup] (`md`, `adoc` or `txt`). */
+internal fun scratchExtension(markup: Markup): String = markup.extension
 
 /**
  * The toolbar of the Translate tab as groups (ADR 0207): the source and target pickers, quality with the Markdown toggle,
@@ -68,7 +69,7 @@ internal class TranslateToolbar(
             id = "translate-markdown"
             isFocusTraversable = false
             tooltip = Tooltip("Keep Markdown code, links and markup, translate only the text")
-            setOnAction { model.chooseMarkdown(isSelected) }
+            setOnAction { model.chooseMarkup(if (isSelected) Markup.MARKDOWN else Markup.PLAIN) }
         }
     private val status =
         Label().apply {
@@ -103,7 +104,7 @@ internal class TranslateToolbar(
             styleClass += "translate-button"
             isFocusTraversable = false
             tooltip = Tooltip("Open the translation as a scratch file")
-            setOnAction { openScratch(model.output, scratchExtension(model.markdown)) }
+            setOnAction { openScratch(model.output, scratchExtension(model.markup)) }
         }
     private var updating = false
 
@@ -128,7 +129,7 @@ internal class TranslateToolbar(
         } finally {
             updating = false
         }
-        markdown.isSelected = model.markdown
+        markdown.isSelected = model.markup == Markup.MARKDOWN
         status.text = statusText
         copy.isDisable = model.output.isEmpty()
         scratch.isDisable = model.output.isEmpty()

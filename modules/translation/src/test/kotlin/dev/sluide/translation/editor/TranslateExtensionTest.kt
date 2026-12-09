@@ -2,6 +2,7 @@ package dev.sluide.translation.editor
 
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.translation.text.Markup
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node
@@ -15,13 +16,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TranslateExtensionTest {
-    private val translated = mutableListOf<Pair<String, Boolean>>()
+    private val translated = mutableListOf<Pair<String, Markup>>()
 
     private fun editor(
         file: String,
         vararg lines: String,
     ) = FakeEditor(Path.of(file), lines.toList()).also {
-        assertNull(TranslateExtension { text, markdown -> translated += text to markdown }.extend(it))
+        assertNull(TranslateExtension { text, markup -> translated += text to markup }.extend(it))
     }
 
     @Test
@@ -30,7 +31,7 @@ class TranslateExtensionTest {
         item.fire()
 
         assertEquals("Translate Selection", item.text)
-        assertEquals(listOf("two" to false), translated)
+        assertEquals(listOf("two" to Markup.PLAIN), translated)
     }
 
     @Test
@@ -39,16 +40,27 @@ class TranslateExtensionTest {
         item.fire()
 
         assertEquals("Translate", item.text)
-        assertEquals(listOf("one\ntwo\n" to false), translated)
+        assertEquals(listOf("one\ntwo\n" to Markup.PLAIN), translated)
     }
 
     @Test
-    fun `a Markdown file translates as Markdown, by its name`() {
+    fun `a file translates with the markup of its name`() {
         editor("/p/README.md", "# Hi").items(EditorMenuTarget(0, 0, "")).single().fire()
         editor("/p/x.MARKDOWN", "y").items(EditorMenuTarget(0, 0, "")).single().fire()
         editor("/p/x.mdx", "z").items(EditorMenuTarget(0, 0, "")).single().fire()
+        editor("/p/guide.adoc", "= T").items(EditorMenuTarget(0, 0, "")).single().fire()
+        editor("/p/guide.ASCIIDOC", "= U").items(EditorMenuTarget(0, 0, "")).single().fire()
 
-        assertEquals(listOf("# Hi" to true, "y" to true, "z" to false), translated)
+        assertEquals(
+            listOf(
+                "# Hi" to Markup.MARKDOWN,
+                "y" to Markup.MARKDOWN,
+                "z" to Markup.PLAIN,
+                "= T" to Markup.ASCIIDOC,
+                "= U" to Markup.ASCIIDOC,
+            ),
+            translated,
+        )
     }
 
     @Test

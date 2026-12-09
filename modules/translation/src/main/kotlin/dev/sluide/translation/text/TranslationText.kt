@@ -12,7 +12,7 @@ object TranslationText {
     private const val MASK = '\u0001'
 
     /**
-     * The segments of [text] in order, covering it without gaps or overlaps. Plain mode ([markdown] false) keeps
+     * The segments of [text] in order, covering it without gaps or overlaps. Plain mode ([markup] plain) keeps
      * whitespace and line breaks and makes sentences of everything else; Markdown mode also keeps what is not prose
      * (see `MarkdownBlocks`) and protects inline spans. Bare URLs and e-mail addresses are protected in both modes.
      * A stretch with no letter outside the protected spans is kept. Text that looks like a placeholder token is
@@ -21,15 +21,19 @@ object TranslationText {
      */
     fun segments(
         text: String,
-        markdown: Boolean,
+        markup: Markup,
         abbreviations: Set<String> = Abbreviations.ENGLISH,
         placeholders: Placeholders = Placeholders.DEFAULT,
     ): List<Segment> {
-        val stretches = if (markdown) MarkdownBlocks(text).stretches() else lines(text)
+        val stretches =
+            when (markup) {
+                Markup.MARKDOWN -> MarkdownBlocks(text).stretches()
+                Markup.ASCIIDOC, Markup.PLAIN -> lines(text)
+            }
         val segments = ArrayList<Segment>()
         var cursor = 0
         for (stretch in stretches) {
-            for (sentence in sentences(text, stretch, markdown, abbreviations, placeholders)) {
+            for (sentence in sentences(text, stretch, markup, abbreviations, placeholders)) {
                 if (cursor < sentence.range.first) segments += Segment.Kept(cursor until sentence.range.first)
                 segments += sentence
                 cursor = sentence.range.last + 1
@@ -86,13 +90,13 @@ object TranslationText {
     private fun sentences(
         text: String,
         stretch: Stretch,
-        markdown: Boolean,
+        markup: Markup,
         abbreviations: Set<String>,
         placeholders: Placeholders,
     ): List<Segment.Sentence> {
         val start = stretch.range.first
         val end = stretch.range.last + 1
-        val edits = edits(text, stretch, markdown, placeholders)
+        val edits = edits(text, stretch, markup, placeholders)
         val ranges =
             if (edits.isEmpty()) {
                 SentenceRanges.split(text.substring(start, end), abbreviations)
@@ -139,12 +143,12 @@ object TranslationText {
     private fun edits(
         text: String,
         stretch: Stretch,
-        markdown: Boolean,
+        markup: Markup,
         placeholders: Placeholders,
     ): List<Edit> {
         val start = stretch.range.first
         val end = stretch.range.last + 1
-        val found = InlineSpans.find(text, start, end, markdown) + placeholders.occurrences(text, start, end)
+        val found = InlineSpans.find(text, start, end, markup) + placeholders.occurrences(text, start, end)
         // Overlapping spans are merged: a token look-alike can end inside a link's closer, as `\\[0](api.md)` does.
         val spans = ArrayList<IntRange>(found.size)
         for (span in found.sortedBy { it.first }) {

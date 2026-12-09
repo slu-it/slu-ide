@@ -8,6 +8,7 @@ import dev.sluide.translation.session.FakeInstalls
 import dev.sluide.translation.session.ManualScheduler
 import dev.sluide.translation.session.TranslateModel
 import dev.sluide.translation.session.german
+import dev.sluide.translation.text.Markup
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node
@@ -76,7 +77,7 @@ class TranslateTest {
         val translate = translate()
         translate.createTab()
 
-        translate.translate("hello", false)
+        translate.translate("hello", Markup.PLAIN)
 
         assertEquals("Translate 2", opened.single().title.value)
         assertEquals(2, models.size)
@@ -84,11 +85,30 @@ class TranslateTest {
     }
 
     @Test
+    fun `readFile opens a tab with the text of the file and the markup of its name`() {
+        val translate = translate()
+        val file =
+            java.nio.file.Files
+                .writeString(dir.resolve("guide.adoc"), "= Titel")
+        val shown = java.util.concurrent.CountDownLatch(1)
+        translate.openTab = {
+            opened += it
+            shown.countDown()
+        }
+
+        translate.readFile(file) { error("no error expected: $it") }
+
+        assertTrue(shown.await(10, java.util.concurrent.TimeUnit.SECONDS), "the tab opened")
+        assertEquals("= Titel", models.last().text)
+        assertEquals(Markup.ASCIIDOC, models.last().markup)
+    }
+
+    @Test
     fun `close ends the models of the tabs still open`() {
         val translate = translate()
         translate.createTab().dispose()
         translate.createTab()
-        translate.translate("hello", false)
+        translate.translate("hello", Markup.PLAIN)
 
         translate.close()
 

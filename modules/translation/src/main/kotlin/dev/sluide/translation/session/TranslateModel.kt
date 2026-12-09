@@ -9,6 +9,7 @@ import dev.sluide.translation.engine.LanguageDetector
 import dev.sluide.translation.engine.Quality
 import dev.sluide.translation.engine.Route
 import dev.sluide.translation.engine.TranslationEngine
+import dev.sluide.translation.text.Markup
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
@@ -16,7 +17,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The state behind one Translate tab (ADR 0126, ADR 0129), without the toolkit (ADR 0084): the text, the languages,
- * quality and Markdown toggle, and what the translation shows; the sentence cache is the tab's own. Every public call
+ * quality and markup, and what the translation shows; the sentence cache is the tab's own. Every public call
  * and [onChange] belong to the FX thread. A run (detection, route, sentences) goes to [worker], a typing edit's after
  * [delay]; its events come back through [dispatch] (the FX thread in the app), and only the latest run's count. A new
  * run cancels the one before:
@@ -33,7 +34,7 @@ import kotlin.time.Duration.Companion.seconds
  * code the engine does not offer falls back to Detect or no target. The text is never stored.
  *
  * A text longer than [limit] chars is kept but not translated: the run and the timer are cancelled, the output is
- * cleared and the status says so, also after a change of target, quality or Markdown, until the text is short enough.
+ * cleared and the status says so, also after a change of target, quality or markup, until the text is short enough.
  */
 internal class TranslateModel(
     private val engine: TranslationEngine,
@@ -64,7 +65,7 @@ internal class TranslateModel(
 
     var text: String = ""
         private set
-    var markdown: Boolean = false
+    var markup: Markup = Markup.PLAIN
         private set
     var source: SourceChoice =
         preferences.source?.let { code -> sources.firstOrNull { it.code == code } }?.let(SourceChoice::Picked)
@@ -123,11 +124,11 @@ internal class TranslateModel(
     /** Text from an editor or the explorer replaces the text and is translated at once. */
     fun open(
         text: String,
-        markdown: Boolean,
+        markup: Markup,
     ) {
         if (disposed) return
         this.text = text
-        this.markdown = markdown
+        this.markup = markup
         retranslate()
         onChange()
     }
@@ -151,9 +152,9 @@ internal class TranslateModel(
         changed()
     }
 
-    fun chooseMarkdown(markdown: Boolean) {
-        if (disposed || markdown == this.markdown) return
-        this.markdown = markdown
+    fun chooseMarkup(markup: Markup) {
+        if (disposed || markup == this.markup) return
+        this.markup = markup
         retranslate()
         onChange()
     }
@@ -221,7 +222,7 @@ internal class TranslateModel(
         val run = Run()
         this.run = run
         running = true
-        val request = TranslateRequest(text, markdown, source, target, quality)
+        val request = TranslateRequest(text, markup, source, target, quality)
         val job =
             TranslationRun(request, engine, detector, cache, { run.cancelled }) { event ->
                 if (event !is RunEvent.Progress) {

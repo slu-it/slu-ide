@@ -3,6 +3,7 @@ package dev.sluide.translation.session
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.translation.TranslationPreferences
+import dev.sluide.translation.text.Markup
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -64,11 +65,11 @@ class TranslateModelThreadsTest {
     fun `a new run cancels the running one, whose results never show`() {
         engine.hold = "Zwei."
         val model = model()
-        model.open("Eins. Zwei.", markdown = false)
+        model.open("Eins. Zwei.", markup = Markup.PLAIN)
         assertTrue(engine.entered.await(10, TimeUnit.SECONDS))
 
         // The first run's events (its progress with "EINS.") are still queued for the FX thread.
-        model.open("Drei.", markdown = false)
+        model.open("Drei.", markup = Markup.PLAIN)
         pumpUntil { model.status == TranslateStatus.TRANSLATED }
         settle()
 
@@ -82,7 +83,7 @@ class TranslateModelThreadsTest {
     fun `dispose stops a running translation and drops its results`() {
         engine.hold = "Zwei."
         val model = model()
-        model.open("Eins. Zwei.", markdown = false)
+        model.open("Eins. Zwei.", markup = Markup.PLAIN)
         assertTrue(engine.entered.await(10, TimeUnit.SECONDS))
 
         model.dispose()

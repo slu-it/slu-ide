@@ -43,8 +43,8 @@ class LargeTextTest {
         }
 
     private fun read(text: String) {
-        for (markdown in listOf(true, false)) {
-            val segments = TranslationText.segments(text, markdown)
+        for (markup in Markup.entries) {
+            val segments = TranslationText.segments(text, markup)
             TranslationText.assemble(text, segments) { it.text }
         }
     }

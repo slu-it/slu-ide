@@ -8,6 +8,7 @@ import dev.sluide.translation.engine.Quality
 import dev.sluide.translation.engine.Route
 import dev.sluide.translation.engine.TranslationEngine
 import dev.sluide.translation.engine.TranslationException
+import dev.sluide.translation.text.Markup
 import dev.sluide.translation.text.Segment
 import dev.sluide.translation.text.TranslationText
 import java.util.concurrent.CancellationException
@@ -17,7 +18,7 @@ private val log = System.getLogger(TranslationRun::class.java.name)
 /** What one run translates, taken on the FX thread when it is started. */
 internal data class TranslateRequest(
     val text: String,
-    val markdown: Boolean,
+    val markup: Markup,
     val source: SourceChoice,
     val target: Language,
     val quality: Quality,
@@ -108,7 +109,7 @@ internal class TranslationRun(
         if (missing.isNotEmpty()) return report(RunEvent.Missing(source, route, missing))
         if (cancelled()) return
         val abbreviations = if (source.code == "de") Abbreviations.GERMAN else Abbreviations.ENGLISH
-        val segments = TranslationText.segments(request.text, request.markdown, abbreviations)
+        val segments = TranslationText.segments(request.text, request.markup, abbreviations)
         val sentences = segments.filterIsInstance<Segment.Sentence>()
         // This run's own copy: a cached sentence the LRU drops while the run goes on is still shown.
         val translated = HashMap<String, String>()
@@ -137,7 +138,7 @@ internal class TranslationRun(
      */
     private fun detectionText(): String =
         TranslationText
-            .segments(request.text, request.markdown, Abbreviations.ENGLISH)
+            .segments(request.text, request.markup, Abbreviations.ENGLISH)
             .filterIsInstance<Segment.Sentence>()
             .joinToString("\n") { it.text }
 

@@ -8,6 +8,7 @@ import dev.sluide.translation.engine.Language
 import dev.sluide.translation.engine.PairModel
 import dev.sluide.translation.engine.Quality
 import dev.sluide.translation.engine.TranslationException
+import dev.sluide.translation.text.Markup
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -68,7 +69,7 @@ class TranslateModelTest {
     fun `without a target nothing is translated`() {
         val model = model(target = null)
 
-        model.open("Eins. Zwei.", markdown = false)
+        model.open("Eins. Zwei.", markup = Markup.PLAIN)
 
         assertEquals(TranslateStatus.CHOOSE_TARGET, model.status)
         assertEquals("", model.output)
@@ -82,7 +83,7 @@ class TranslateModelTest {
     @Test
     fun `a text over the limit is not translated, whatever changes, until it is short enough`() {
         val model = model(limit = 10)
-        model.open("Eins.", markdown = false)
+        model.open("Eins.", markup = Markup.PLAIN)
         assertEquals("EINS.", model.output)
 
         model.edit("Eins. Zwei. Drei.")
@@ -94,8 +95,8 @@ class TranslateModelTest {
         val before = engine.calls.size
         model.chooseTarget(swedish)
         model.chooseQuality(Quality.HIGH)
-        model.chooseMarkdown(true)
-        model.open("Eins. Zwei. Drei.", markdown = false)
+        model.chooseMarkup(Markup.MARKDOWN)
+        model.open("Eins. Zwei. Drei.", markup = Markup.PLAIN)
         assertEquals(TranslateStatus.TOO_LARGE, model.status)
         assertEquals(before, engine.calls.size)
 
@@ -141,12 +142,12 @@ class TranslateModelTest {
         val model = model()
         model.edit("Eins.")
 
-        model.open("Zwei.", markdown = false)
+        model.open("Zwei.", markup = Markup.PLAIN)
         assertEquals(1, runs)
         assertTrue(scheduler.waiting.isEmpty(), "the open replaces the pending edit")
         model.chooseQuality(Quality.HIGH)
         assertEquals(2, runs)
-        model.chooseMarkdown(true)
+        model.chooseMarkup(Markup.MARKDOWN)
         assertEquals(3, runs)
         model.chooseSource(SourceChoice.Picked(german))
         assertEquals(4, runs)
@@ -159,7 +160,7 @@ class TranslateModelTest {
     @Test
     fun `only edited sentences go to the engine, the others come from the cache`() {
         val model = model()
-        model.open("Eins. Zwei. Drei.", markdown = false)
+        model.open("Eins. Zwei. Drei.", markup = Markup.PLAIN)
         engine.calls.clear()
 
         model.edit("Eins. Vier. Drei. Eins.")
@@ -174,7 +175,7 @@ class TranslateModelTest {
     @Test
     fun `the status counts only the sentences the engine translates, the output grows after each`() {
         val model = model()
-        model.open("Eins. Zwei.", markdown = false)
+        model.open("Eins. Zwei.", markup = Markup.PLAIN)
         model.edit("Eins. Drei. Zwei. Vier.")
         statuses.clear()
         outputs.clear()
@@ -203,7 +204,7 @@ class TranslateModelTest {
         val model = model()
         model.open(
             "# Titel\n\nDas ist `code` mit [Link](https://example.com).\n\n```kotlin\nval x = 1\n```\n",
-            markdown = true,
+            markup = Markup.MARKDOWN,
         )
 
         val text = assertNotNull(detector.lastText)
@@ -214,11 +215,11 @@ class TranslateModelTest {
     @Test
     fun `an undetected language clears the output and asks for the source`() {
         val model = model()
-        model.open("Eins.", markdown = false)
+        model.open("Eins.", markup = Markup.PLAIN)
         assertEquals(german, model.detected)
 
         detector.answer = null
-        model.open("Hm.", markdown = false)
+        model.open("Hm.", markup = Markup.PLAIN)
 
         assertEquals(TranslateStatus.NOT_DETECTED, model.status)
         assertEquals("", model.output)
@@ -227,10 +228,23 @@ class TranslateModelTest {
     }
 
     @Test
+    fun `choosing the markup that is chosen already starts no run`() {
+        val model = model()
+        model.open("Eins.", markup = Markup.ASCIIDOC)
+        val before = runs
+
+        model.chooseMarkup(Markup.ASCIIDOC)
+        assertEquals(before, runs)
+
+        model.chooseMarkup(Markup.MARKDOWN)
+        assertEquals(before + 1, runs)
+    }
+
+    @Test
     fun `the same language shows the text unchanged`() {
         val model = model(target = german)
 
-        model.open("# Titel\n\nEins. `code`", markdown = true)
+        model.open("# Titel\n\nEins. `code`", markup = Markup.MARKDOWN)
 
         assertEquals("# Titel\n\nEins. `code`", model.output)
         assertEquals("Already German", model.status)
@@ -246,7 +260,7 @@ class TranslateModelTest {
         val model = model()
         model.chooseSource(SourceChoice.Picked(finnish))
 
-        model.open("Yksi.", markdown = false)
+        model.open("Yksi.", markup = Markup.PLAIN)
 
         assertEquals("No translation from Finnish to English", model.status)
         assertEquals("", model.output)
@@ -262,7 +276,7 @@ class TranslateModelTest {
         installs.set(second, InstallState.NotInstalled)
         val model = model(target = swedish)
 
-        model.open("Eins.", markdown = false)
+        model.open("Eins.", markup = Markup.PLAIN)
 
         val version = model.outputVersion
         val problem = model.problem
@@ -304,7 +318,7 @@ class TranslateModelTest {
         val pair = PairModel("de", "en", Quality.MEDIUM)
         engine.notInstalled += pair
         val model = model()
-        model.open("Eins.", markdown = false)
+        model.open("Eins.", markup = Markup.PLAIN)
         assertEquals(listOf(pair), model.problem?.missing)
         engine.notInstalled -= pair
         installs.onDownload = {
@@ -323,7 +337,7 @@ class TranslateModelTest {
         val queued = ArrayDeque<Runnable>()
         val model = model(dispatch = queued::add)
 
-        model.open("Eins. Zwei. Drei. Vier.", markdown = false)
+        model.open("Eins. Zwei. Drei. Vier.", markup = Markup.PLAIN)
 
         // Detecting, one progress (the latest of four), done.
         assertEquals(3, queued.size)
@@ -341,10 +355,10 @@ class TranslateModelTest {
     @Test
     fun `a failure before any progress clears the output`() {
         val model = model()
-        model.open("Eins.", markdown = false)
+        model.open("Eins.", markup = Markup.PLAIN)
         detector.error = IllegalStateException("bug")
 
-        model.open("Zwei.", markdown = false)
+        model.open("Zwei.", markup = Markup.PLAIN)
 
         assertEquals(TranslateStatus.FAILED, model.status)
         assertEquals("", model.output)
@@ -360,7 +374,7 @@ class TranslateModelTest {
             if (shown) TranslationException("Model file broken") else IllegalStateException("bug")
         val model = model()
 
-        model.open("Eins. Zwei. Drei.", markdown = false)
+        model.open("Eins. Zwei. Drei.", markup = Markup.PLAIN)
 
         assertEquals(status, model.status)
         assertEquals("EINS.  ", model.output)
@@ -372,7 +386,7 @@ class TranslateModelTest {
     fun `German text is split with the German abbreviations`() {
         val model = model(target = swedish)
 
-        model.open("Wir treffen uns ca. Montag. Gut.", markdown = false)
+        model.open("Wir treffen uns ca. Montag. Gut.", markup = Markup.PLAIN)
         model.chooseSource(SourceChoice.Picked(english))
 
         assertEquals(
@@ -418,8 +432,10 @@ class TranslateModelTest {
         model.edit("Eins.")
 
         model.dispose()
-        model.open("Zwei.", markdown = false)
+        model.open("Zwei.", markup = Markup.PLAIN)
+        model.chooseMarkup(Markup.ASCIIDOC)
 
+        assertEquals(Markup.PLAIN, model.markup)
         assertTrue(scheduler.shut)
         assertTrue(scheduler.waiting.isEmpty())
         assertEquals(0, runs)

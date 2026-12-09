@@ -20,6 +20,7 @@ import dev.sluide.translation.session.TranslateStatus
 import dev.sluide.translation.session.english
 import dev.sluide.translation.session.german
 import dev.sluide.translation.session.swedish
+import dev.sluide.translation.text.Markup
 import javafx.beans.property.SimpleStringProperty
 import javafx.event.Event
 import javafx.geometry.Insets
@@ -162,7 +163,7 @@ class TranslateViewUiTest {
         robot.interact { node("translate-markdown", ToggleButton::class.java).fire() }
 
         assertEquals(Quality.HIGH, fx { model.quality })
-        assertTrue(fx { model.markdown })
+        assertEquals(Markup.MARKDOWN, fx { model.markup })
     }
 
     @Test
@@ -170,7 +171,7 @@ class TranslateViewUiTest {
         robot: FxRobot,
     ) {
         robot.interact { model.chooseTarget(english) }
-        robot.interact { model.open("Hallo Welt.", markdown = false) }
+        robot.interact { model.open("Hallo Welt.", markup = Markup.PLAIN) }
         assertEquals("Hallo Welt.", fx { left.text })
         assertEquals("HALLO WELT.", fx { right.text })
 
@@ -179,7 +180,7 @@ class TranslateViewUiTest {
         assertEquals("LLO", fx { right.selectedText })
         assertFalse(fx { right.isEditable })
 
-        robot.interact { model.open("Guten Tag.", markdown = false) }
+        robot.interact { model.open("Guten Tag.", markup = Markup.PLAIN) }
         assertEquals("GUTEN TAG.", fx { right.text })
     }
 
@@ -188,7 +189,7 @@ class TranslateViewUiTest {
         val missing = PairModel("de", "en", Quality.MEDIUM)
         engine.notInstalled += missing
         robot.interact { model.chooseTarget(english) }
-        robot.interact { model.open("Hallo Welt.", markdown = false) }
+        robot.interact { model.open("Hallo Welt.", markup = Markup.PLAIN) }
         assertEquals("Download (0 MB)", fx { node("translate-download", Button::class.java).text })
 
         robot.interact { node("translate-download", Button::class.java).fire() }
@@ -203,7 +204,7 @@ class TranslateViewUiTest {
     @Test
     fun `Copy and Open as Scratch take the whole translation`(robot: FxRobot) {
         robot.interact { model.chooseTarget(english) }
-        robot.interact { model.open("Hallo Welt.", markdown = false) }
+        robot.interact { model.open("Hallo Welt.", markup = Markup.PLAIN) }
 
         robot.interact { node("translate-copy", Button::class.java).fire() }
         assertEquals("HALLO WELT.", fx { Clipboard.getSystemClipboard().string })
@@ -364,7 +365,7 @@ class TranslateViewUiTest {
             WaitForAsyncUtils.waitForFxEvents()
             robot.interact { view.dispose() }
             robot.interact { model.chooseTarget(english) }
-            robot.interact { model.open("Hallo Welt.", markdown = false) }
+            robot.interact { model.open("Hallo Welt.", markup = Markup.PLAIN) }
 
             val secondOutput =
                 fx {
@@ -385,7 +386,7 @@ class TranslateViewUiTest {
 
         robot.interact { tab.dispose() }
         robot.interact { model.chooseTarget(english) }
-        robot.interact { model.open("Hallo Welt.", markdown = false) }
+        robot.interact { model.open("Hallo Welt.", markup = Markup.PLAIN) }
 
         assertEquals(1, closed)
         assertEquals("", fx { right.text }, "the disposed view no longer follows the model")

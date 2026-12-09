@@ -4,16 +4,16 @@ import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.translation.MAX_READ_BYTES
-import dev.sluide.translation.isMarkdownName
+import dev.sluide.translation.text.Markup
 import javafx.scene.control.MenuItem
 
 /**
  * Adds "Translate Selection" (the selection) or "Translate" (without one: the whole text, unsaved edits included) to
- * the context menu of code editors (ADR 0126); [translate] puts the text in the tool. Markdown files translate as
- * Markdown.
+ * the context menu of code editors (ADR 0126); [translate] puts the text in the tool. The markup follows the file's name
+ * (Markdown, AsciiDoc).
  */
 internal class TranslateExtension(
-    private val translate: (text: String, markdown: Boolean) -> Unit,
+    private val translate: (text: String, markup: Markup) -> Unit,
 ) : CodeEditorExtension {
     override fun extend(editor: ExtensibleCodeEditor): AutoCloseable? {
         editor.addContextMenuItems { target -> menuItems(editor, target) }
@@ -35,7 +35,7 @@ internal class TranslateExtension(
                     val text = if (selection) target.selectedText else wholeText(editor)
                     translate(
                         text,
-                        isMarkdownName(
+                        Markup.of(
                             editor.file.value
                                 ?.fileName
                                 ?.toString(),

@@ -1,6 +1,9 @@
 package dev.sluide.translation
 
+import dev.sluide.translation.text.Markup
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -11,12 +14,40 @@ class ReadableFileTest {
     lateinit var dir: Path
 
     @Test
-    fun `a UTF-8 file is read, Markdown by its name`() {
+    fun `a UTF-8 file is read, its markup follows its name`() {
         val md = Files.writeString(dir.resolve("a.md"), "# Grüße")
+        val adoc = Files.writeString(dir.resolve("a.adoc"), "= Grüße")
         val txt = Files.writeString(dir.resolve("a.txt"), "plain")
 
-        assertEquals(ReadableFile.Text("# Grüße", true), readableFile(md))
-        assertEquals(ReadableFile.Text("plain", false), readableFile(txt))
+        assertEquals(ReadableFile.Text("# Grüße", Markup.MARKDOWN), readableFile(md))
+        assertEquals(ReadableFile.Text("= Grüße", Markup.ASCIIDOC), readableFile(adoc))
+        assertEquals(ReadableFile.Text("plain", Markup.PLAIN), readableFile(txt))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "a.md,MARKDOWN",
+        "A.MD,MARKDOWN",
+        "x.MARKDOWN,MARKDOWN",
+        "x.adoc,ASCIIDOC",
+        "x.ADOC,ASCIIDOC",
+        "x.asciidoc,ASCIIDOC",
+        "X.AsciiDoc,ASCIIDOC",
+        "x.asc,PLAIN",
+        "x.mdx,PLAIN",
+        "x.txt,PLAIN",
+        "adoc,PLAIN",
+    )
+    fun `the markup of a file name is by its extension, any case`(
+        name: String,
+        expected: Markup,
+    ) {
+        assertEquals(expected, Markup.of(name))
+    }
+
+    @Test
+    fun `no file name is plain text`() {
+        assertEquals(Markup.PLAIN, Markup.of(null))
     }
 
     @Test

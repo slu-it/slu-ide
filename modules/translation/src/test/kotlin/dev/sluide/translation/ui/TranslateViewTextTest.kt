@@ -7,6 +7,7 @@ import dev.sluide.translation.session.SourceChoice
 import dev.sluide.translation.session.english
 import dev.sluide.translation.session.german
 import dev.sluide.translation.session.swedish
+import dev.sluide.translation.text.Markup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -57,11 +58,12 @@ class TranslateViewTextTest {
     }
 
     @Test
-    fun `the source picker shows the detected language and the scratch file follows Markdown`() {
+    fun `the source picker shows the detected language and the scratch file follows the markup`() {
         assertEquals("Detect", sourceLabel(SourceChoice.Detect, null))
         assertEquals("Detect (German)", sourceLabel(SourceChoice.Detect, german))
         assertEquals("English", sourceLabel(SourceChoice.Picked(english), german))
-        assertEquals("md", scratchExtension(true))
-        assertEquals("txt", scratchExtension(false))
+        assertEquals("md", scratchExtension(Markup.MARKDOWN))
+        assertEquals("adoc", scratchExtension(Markup.ASCIIDOC))
+        assertEquals("txt", scratchExtension(Markup.PLAIN))
     }
 }

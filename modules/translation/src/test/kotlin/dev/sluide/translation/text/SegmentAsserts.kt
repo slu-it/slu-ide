@@ -5,15 +5,15 @@ import kotlin.test.assertEquals
 /** The sentences of [text] as `Sentence.text`, in order. */
 internal fun sentences(
     text: String,
-    markdown: Boolean,
-): List<String> = TranslationText.segments(text, markdown).filterIsInstance<Segment.Sentence>().map { it.text }
+    markup: Markup,
+): List<String> = TranslationText.segments(text, markup).filterIsInstance<Segment.Sentence>().map { it.text }
 
 /** The text of the kept segments, in order. */
 internal fun kept(
     text: String,
-    markdown: Boolean,
+    markup: Markup,
 ): List<String> =
-    TranslationText.segments(text, markdown).filterIsInstance<Segment.Kept>().map {
+    TranslationText.segments(text, markup).filterIsInstance<Segment.Kept>().map {
         text.substring(it.range.first, it.range.last + 1)
     }
 
@@ -24,10 +24,10 @@ internal fun kept(
  */
 internal fun assertRoundTrip(
     text: String,
-    markdown: Boolean,
+    markup: Markup,
     placeholders: Placeholders = Placeholders.DEFAULT,
 ) {
-    val segments = TranslationText.segments(text, markdown, placeholders = placeholders)
+    val segments = TranslationText.segments(text, markup, placeholders = placeholders)
     var expected = 0
     for (segment in segments) {
         assertEquals(expected, segment.range.first, "gap or overlap before ${segment.range} in <$text>")

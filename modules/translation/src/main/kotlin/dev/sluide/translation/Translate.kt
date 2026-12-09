@@ -14,6 +14,7 @@ import dev.sluide.translation.engine.PairModel
 import dev.sluide.translation.engine.TranslationEngine
 import dev.sluide.translation.session.InstallerModelInstalls
 import dev.sluide.translation.session.TranslateModel
+import dev.sluide.translation.text.Markup
 import dev.sluide.translation.ui.TranslateTab
 import dev.sluide.translation.ui.TranslateView
 import javafx.application.Platform
@@ -98,15 +99,15 @@ class Translate internal constructor(
     /** Opens a new tab with [text] and translates at once (when a target is chosen and the models are in). */
     fun translate(
         text: String,
-        markdown: Boolean,
+        markup: Markup,
     ) {
         val (tab, model) = newTabAndModel()
-        model.open(text, markdown)
+        model.open(text, markup)
         openTab(tab)
     }
 
     /**
-     * Reads the saved [file] (UTF-8, up to 1 MiB) off the FX thread, then [translate]s it (Markdown for `.md`);
+     * Reads the saved [file] (UTF-8, up to 1 MiB) off the FX thread, then [translate]s it (its markup by its name);
      * [onError] gets a readable message on the FX thread when it cannot be read.
      */
     fun readFile(
@@ -118,7 +119,7 @@ class Translate internal constructor(
             dispatch(
                 Runnable {
                     when (result) {
-                        is ReadableFile.Text -> translate(result.text, result.markdown)
+                        is ReadableFile.Text -> translate(result.text, result.markup)
                         is ReadableFile.Unreadable -> onError(result.message)
                     }
                 },

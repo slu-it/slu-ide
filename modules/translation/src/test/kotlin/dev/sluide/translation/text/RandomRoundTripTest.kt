@@ -1,7 +1,7 @@
 package dev.sluide.translation.text
 
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.provider.EnumSource
 import kotlin.random.Random
 
 /**
@@ -10,15 +10,15 @@ import kotlin.random.Random
  * The seed is fixed, so a failure repeats; the message holds the text.
  */
 class RandomRoundTripTest {
-    @ParameterizedTest(name = "markdown = {0}")
-    @ValueSource(booleans = [false, true])
-    fun `random texts round-trip`(markdown: Boolean) {
+    @ParameterizedTest(name = "markup = {0}")
+    @EnumSource(Markup::class)
+    fun `random texts round-trip`(markup: Markup) {
         val random = Random(SEED)
         repeat(ROUNDS) {
             val fragments = random.nextInt(1, MAX_FRAGMENTS)
             val text = (1..fragments).joinToString("") { FRAGMENTS[random.nextInt(FRAGMENTS.size)] }
             for (placeholders in listOf(Placeholders.CURLY, Placeholders.UNDERSCORES, Placeholders.SQUARE)) {
-                assertRoundTrip(text, markdown, placeholders)
+                assertRoundTrip(text, markup, placeholders)
             }
         }
     }

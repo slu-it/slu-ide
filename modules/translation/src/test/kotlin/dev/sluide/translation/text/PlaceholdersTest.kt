@@ -92,13 +92,13 @@ class PlaceholdersTest {
         val token = placeholders.token(0)
         val text = "Use $token as a placeholder in `format`."
 
-        for (markdown in listOf(false, true)) {
-            val sentence = TranslationText.segments(text, markdown, placeholders = placeholders).single()
+        for (markup in Markup.entries) {
+            val sentence = TranslationText.segments(text, markup, placeholders = placeholders).single()
             sentence as Segment.Sentence
-            assertEquals(token, sentence.spans.first(), "$form markdown=$markdown")
-            assertRoundTrip(text, markdown, placeholders)
+            assertEquals(token, sentence.spans.first(), "$form markup=$markup")
+            assertRoundTrip(text, markup, placeholders)
         }
-        val segments = TranslationText.segments(text, true, placeholders = placeholders)
+        val segments = TranslationText.segments(text, Markup.MARKDOWN, placeholders = placeholders)
         assertEquals(text, TranslationText.assemble(text, segments, placeholders) { it.text })
     }
 
@@ -113,7 +113,7 @@ class PlaceholdersTest {
         ],
     )
     fun `Markdown and text that use the square form themselves come back verbatim`(text: String) {
-        for (markdown in listOf(false, true)) assertRoundTrip(text, markdown, Placeholders.SQUARE)
+        for (markup in Markup.entries) assertRoundTrip(text, markup, Placeholders.SQUARE)
     }
 
     @Test
