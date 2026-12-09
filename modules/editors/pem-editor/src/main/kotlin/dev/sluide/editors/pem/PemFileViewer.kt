@@ -2,12 +2,15 @@ package dev.sluide.editors.pem
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.readTextSample
+import dev.sluide.editors.preview.BuiltPage
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileViewer
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.loadPage
 import dev.sluide.textediting.CommentSyntax
 import javafx.scene.web.WebEngine
+import org.jsoup.Jsoup
 import org.springframework.stereotype.Component
 import java.nio.file.Files
 import java.nio.file.Path
@@ -36,7 +39,21 @@ internal object PemPreview : Preview {
         text: String,
         dark: Boolean,
         root: Path,
-    ) = engine.loadPage(PemRenderer.render(text, dark))
+    ) = engine.loadPage(build(text, file, dark, root, null).html)
+
+    override val liveUpdate get() = LiveUpdate.RELOAD
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage {
+        val html = PemRenderer.render(text, dark)
+        // RELOAD loads the html whole: the frame names the format, the body is the page's.
+        return BuiltPage(html, "pem", Jsoup.parse(html).body().html())
+    }
 
     override val defaultMode get() = PreviewMode.PREVIEW
 }
