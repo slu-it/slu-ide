@@ -18,7 +18,9 @@ import java.util.concurrent.CompletableFuture
  * their keys to the set: a result for a text saved over before it arrived still causes one reload, which shows the
  * page of the newer text again.
  *
- * All calls are on the FX thread; [render]'s futures complete on any thread. After [detach] a result is dropped.
+ * Calls come from any thread: a Markdown preview builds its pages on the build thread (ADR 0209), a `.puml` preview
+ * on the FX thread; the state is guarded by a lock, held for no call of [render] or [rerender]. Results are taken in
+ * and [rerender] runs on the FX thread; [render]'s futures complete on any thread. After [detach] a result is dropped.
  */
 internal class DiagramRenders(
     private val render: (source: String, firstLine: Int) -> CompletableFuture<Rendering>,
@@ -45,49 +47,57 @@ internal class DiagramRenders(
 
     private var detached = false
 
+    /** Guards [cache], [pending], [asked] and [detached]. */
+    private val lock = Any()
+
     /**
-     * FX thread. The kept rendering of [source] whose first line is [firstLine] in the caller's numbering, or null: then
-     * it is requested (once while pending) and [rerender] runs on the FX thread when it arrives.
+     * Any thread. The kept rendering of [source] whose first line is [firstLine] in the caller's numbering, or null:
+     * then it is requested (once while pending) and [rerender] runs on the FX thread when it arrives.
      */
     fun get(
         source: String,
         firstLine: Int,
     ): Rendering? {
         val key = Key(source, firstLine)
-        asked += key
-        cache[key]?.let { return it }
-        if (pending.add(key)) render(source, firstLine).thenAccept { rendering -> runLater { arrived(key, rendering) } }
+        val request =
+            synchronized(lock) {
+                asked += key
+                cache[key]?.let { return it }
+                pending.add(key)
+            }
+        if (request) render(source, firstLine).thenAccept { rendering -> runLater { arrived(key, rendering) } }
         return null
     }
 
-    /** FX thread. The kept rendering of [source] with [firstLine], or null; unlike [get] it requests nothing. */
+    /** Any thread. The kept rendering of [source] with [firstLine], or null; unlike [get] it requests nothing. */
     fun peek(
         source: String,
         firstLine: Int,
-    ): Rendering? = cache[Key(source, firstLine)]
+    ): Rendering? = synchronized(lock) { cache[Key(source, firstLine)] }
 
     private fun arrived(
         key: Key,
         rendering: Rendering,
     ) {
-        pending -= key
-        if (detached) return
-        cache[key] = rendering
-        // Never a key the page asks for: it would be requested again and evict another, endlessly.
-        val keys = cache.keys.iterator()
-        while (cache.size > cacheSize && keys.hasNext()) if (keys.next() !in asked) keys.remove()
-        if (key in asked) {
-            // Before the rerender: what the new page asks for is the set the next result is checked against.
-            asked.clear()
-            rerender()
-        }
+        val wanted =
+            synchronized(lock) {
+                pending -= key
+                if (detached) return
+                cache[key] = rendering
+                // Never a key the page asks for: it would be requested again and evict another, endlessly.
+                val keys = cache.keys.iterator()
+                while (cache.size > cacheSize && keys.hasNext()) if (keys.next() !in asked) keys.remove()
+                // Before the rerender: what the new page asks for is the set the next result is checked against.
+                (key in asked).also { if (it) asked.clear() }
+            }
+        if (wanted) rerender()
     }
 
     /**
-     * FX thread. Drops the results of pending requests (the engine cannot cancel them, they are drawn anyway); no
+     * Any thread. Drops the results of pending requests (the engine cannot cancel them, they are drawn anyway); no
      * rerender afterwards.
      */
     fun detach() {
-        detached = true
+        synchronized(lock) { detached = true }
     }
 }

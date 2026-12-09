@@ -4,6 +4,8 @@ import dev.sluide.editors.plantuml.engine.Diagram
 import dev.sluide.editors.plantuml.engine.PlantUml
 import dev.sluide.editors.plantuml.engine.Rendering
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -124,6 +126,24 @@ class DiagramRendersTest {
     }
 
     @Test
+    fun `a result the page did not ask for leaves what it asked for`() {
+        val renders = renders()
+        renders.get("A", 1)
+        renders.get("B", 1)
+        page = {
+            get("B", 1)
+            get("C", 1)
+        }
+        arrive("B")
+
+        // A is no longer on the page; C, which it asks for, still rerenders.
+        arrive("A")
+        arrive("C")
+
+        assertEquals(2, rerenders)
+    }
+
+    @Test
     fun `after detach a result is neither kept nor rerendered`() {
         val renders = renders()
         renders.get("A", 1)
@@ -182,5 +202,38 @@ class DiagramRendersTest {
         assertEquals(1, rerenders)
         val diagram = renders.get(source, 1)?.diagrams?.single()
         assertTrue(diagram is Diagram.Drawn && "Alice" in diagram.lightSvg, "$diagram")
+    }
+
+    @Test
+    fun `pages built on another thread than the FX thread ask while results arrive`() {
+        // A Markdown preview builds its pages on the build thread (ADR 0209), results arrive on the FX thread: here
+        // one thread asks for ever new sources while another takes in their results, which evicts from the cache.
+        val fx = Executors.newSingleThreadExecutor()
+        val failures = ConcurrentLinkedQueue<Throwable>()
+        val renders =
+            DiagramRenders(
+                { source, _ -> CompletableFuture.completedFuture(drawn(source)) },
+                {},
+                { task ->
+                    fx.execute {
+                        try {
+                            task.run()
+                        } catch (e: Throwable) {
+                            failures += e
+                        }
+                    }
+                },
+                cacheSize = 4,
+            )
+        val count = 20_000
+        try {
+            for (i in 0 until count) renders.get("S${i % 64}", i % 7)
+        } catch (e: Throwable) {
+            failures += e
+        }
+        fx.shutdown()
+        assertTrue(fx.awaitTermination(60, TimeUnit.SECONDS))
+
+        assertEquals(emptyList(), failures.map { it.toString() })
     }
 }
