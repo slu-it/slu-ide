@@ -611,4 +611,83 @@ class YamlRendererTest {
         assertTrue(Jsoup.parse(YamlRenderer.render("a: 1", true)).body().hasClass("dark"))
         assertTrue(page("a: 1").body().hasClass("fold-page"))
     }
+
+    @Test
+    fun `built is the page render makes, its body the page's content, its frame the same for any text`() {
+        val folds = setOf("/0/a")
+        val built = YamlRenderer.built("a:\n  b: 1\n", true, folds)
+
+        assertEquals(YamlRenderer.render("a:\n  b: 1\n", true, folds), built.html)
+        assertTrue(built.body.startsWith("<div class=\"fold-tree\">"), built.body)
+        assertTrue(built.html.contains(built.body))
+        assertEquals(YamlRenderer.built("- x\n", false).frame, built.frame)
+        assertEquals(YamlRenderer.built("a: [", false).frame, built.frame, "also the error page's")
+    }
+
+    @Test
+    fun `built has another frame for the resolved page, which morphing the written one could not turn into`() {
+        assertEquals(
+            false,
+            YamlRenderer.built("a: 1\n", false, resolved = true).frame == YamlRenderer.built("a: 1\n", false).frame,
+        )
+    }
+
+    @Test
+    fun `built reports the parser's message as the problem of a text that does not parse`() {
+        val built = YamlRenderer.built("a: [1, 2\n", false)
+
+        val message = assertNotNull(built.problem)
+        assertEquals(message, error(Jsoup.parse(built.html)))
+    }
+
+    @Test
+    fun `built has no problem for valid, empty and cut off texts, resolved or not`() {
+        assertNull(YamlRenderer.built("a: 1\n", false).problem)
+        assertNull(YamlRenderer.built("a: &x 1\nb: *x\n", false, resolved = true).problem)
+        assertNull(YamlRenderer.built("  ", false).problem)
+        assertNull(YamlRenderer.built("- 1\n- 2\n- 3\n", false, maxNodes = 2).problem)
+    }
+
+    @Test
+    fun `built keeps the given folds in a hidden state only for a page that is incomplete`() {
+        val folds = setOf("/0/a")
+        for (
+        (name, built) in
+        listOf(
+            "error" to YamlRenderer.built("a: [1\n", false, folds),
+            "truncated" to YamlRenderer.built("- 1\n- 2\n- 3\n", false, folds, maxNodes = 2),
+            "nothing shown" to YamlRenderer.built("# only a comment\n", false, folds),
+        )
+        ) {
+            assertEquals(1, Jsoup.parse(built.html).select("#fold-state").size, name)
+        }
+        for (
+        (name, built) in
+        listOf(
+            "complete" to YamlRenderer.built("a: 1\n", false, folds),
+            "error, no folds" to YamlRenderer.built("a: [1\n", false),
+            "truncated, no folds" to YamlRenderer.built("- 1\n- 2\n- 3\n", false, emptySet(), maxNodes = 2),
+            "nothing shown, no folds" to YamlRenderer.built("# only a comment\n", false),
+        )
+        ) {
+            assertEquals(0, Jsoup.parse(built.html).select("#fold-state").size, name)
+        }
+    }
+
+    @Test
+    fun `built closes its elements and notes only what was left out`() {
+        val tree = YamlRenderer.built("a: 1\n", false).body
+        assertTrue(tree.startsWith("<div class=\"fold-tree\">") && tree.endsWith("</div>"), tree)
+        assertFalse(tree.contains("Showing the first"), tree)
+        assertTrue(
+            YamlRenderer.built("- 1\n- 2\n- 3\n", false, emptySet(), maxNodes = 2).body.contains("Showing the first"),
+        )
+
+        val error = YamlRenderer.built("a: [1\n", false).body
+        assertTrue(
+            error.startsWith("<p class=\"fold-error\">") && error.contains("</p><div class=\"fold-tree\">"),
+            error,
+        )
+        assertEquals("<p class=\"fold-note\">Empty file</p>", YamlRenderer.built("# only a comment\n", false).body)
+    }
 }

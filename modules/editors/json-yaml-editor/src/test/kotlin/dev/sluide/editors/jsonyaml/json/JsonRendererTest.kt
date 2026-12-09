@@ -337,4 +337,82 @@ class JsonRendererTest {
         assertTrue(Jsoup.parse(JsonRenderer.render("[]", true)).body().hasClass("dark"))
         assertFalse(Jsoup.parse(JsonRenderer.render("[]", false)).body().hasClass("dark"))
     }
+
+    @Test
+    fun `built is the page render makes, its body the page's content, its frame the same for any text`() {
+        val folds = setOf("/a")
+        val built = JsonRenderer.built("{\"a\": {\"b\": 1}}", true, folds)
+
+        assertEquals(JsonRenderer.render("{\"a\": {\"b\": 1}}", true, folds), built.html)
+        assertTrue(built.body.startsWith("<div class=\"fold-tree\">"), built.body)
+        assertTrue(built.html.contains(built.body))
+        assertEquals(JsonRenderer.built("[1]", false).frame, built.frame)
+        assertEquals(JsonRenderer.built("[", false).frame, built.frame, "also the error page's")
+    }
+
+    @Test
+    fun `built reports the parser's message as the problem of a text that does not parse`() {
+        val built = JsonRenderer.built("{\"a\": [1, 2,\n", false)
+
+        val message = assertNotNull(built.problem)
+        assertEquals(message, Jsoup.parse(built.html).selectFirst("p.fold-error")?.text())
+        assertTrue(message.contains("the array opened on line 1 is not closed"), message)
+    }
+
+    @Test
+    fun `built has no problem for valid, empty and cut off texts`() {
+        assertNull(JsonRenderer.built("{\"a\": 1}", false).problem)
+        assertNull(JsonRenderer.built("  ", false).problem)
+        assertNull(JsonRenderer.built("[1, 2, 3, 4]", false, maxValues = 2).problem)
+    }
+
+    @Test
+    fun `built keeps the given folds in a hidden state only for a page that is incomplete`() {
+        val folds = setOf("/a")
+        for (
+        (name, built) in
+        listOf(
+            "error" to JsonRenderer.built("{\"a\": 1", false, folds),
+            "truncated" to JsonRenderer.built("[1, 2, 3, 4]", false, folds, 2),
+            "nothing shown" to JsonRenderer.built("// only a comment", false, folds),
+        )
+        ) {
+            assertEquals(1, Jsoup.parse(built.html).select("#fold-state").size, name)
+        }
+        for (
+        (name, built) in
+        listOf(
+            "complete" to JsonRenderer.built("{\"a\": 1}", false, folds),
+            "error, no folds" to JsonRenderer.built("{\"a\": 1", false),
+            "truncated, no folds" to JsonRenderer.built("[1, 2, 3, 4]", false, emptySet(), 2),
+            "nothing shown, no folds" to JsonRenderer.built("// only a comment", false),
+        )
+        ) {
+            assertEquals(0, Jsoup.parse(built.html).select("#fold-state").size, name)
+        }
+    }
+
+    @Test
+    fun `built closes its elements and notes only what was left out`() {
+        val tree = JsonRenderer.built("{\"a\": 1}", false).body
+        assertTrue(tree.startsWith("<div class=\"fold-tree\">") && tree.endsWith("</div>"), tree)
+        assertFalse(tree.contains("Showing the first"), tree)
+        assertTrue(JsonRenderer.built("[1, 2, 3, 4]", false, emptySet(), 2).body.contains("Showing the first"))
+
+        val error = JsonRenderer.built("{\"a\": 1", false).body
+        assertTrue(
+            error.startsWith("<p class=\"fold-error\">") && error.contains("</p><div class=\"fold-tree\">"),
+            error,
+        )
+        assertEquals("<p class=\"fold-note\">Empty file</p>", JsonRenderer.built("// only a comment", false).body)
+    }
+
+    @Test
+    fun `built shows the error of a text with no value at all, not an empty file`() {
+        val built = JsonRenderer.built("]", false)
+
+        assertNotNull(built.problem)
+        assertTrue(built.body.startsWith("<p class=\"fold-error\">"), built.body)
+        assertFalse(built.body.contains("Empty file"), built.body)
+    }
 }

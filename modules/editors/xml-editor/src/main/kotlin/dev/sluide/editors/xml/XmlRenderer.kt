@@ -1,5 +1,6 @@
 package dev.sluide.editors.xml
 
+import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.HtmlPage
 import dev.sluide.editors.preview.appendFoldState
 import java.util.Locale
@@ -18,6 +19,9 @@ internal object XmlRenderer {
     /** The most nodes (elements, text, comments, …) a page shows; the rest of a larger file is left out with a note. */
     const val MAX_NODES = 100_000
 
+    /** The frame of every page: the same assets and body classes whatever the text. */
+    private const val FRAME = "xml"
+
     private val stylesheet = HtmlPage.resource("/dev/sluide/editors/preview/preview.css")
     private val treeStylesheet = HtmlPage.resource("/dev/sluide/editors/preview/fold-tree.css")
     private val script = HtmlPage.resource("/dev/sluide/editors/preview/preview.js")
@@ -35,35 +39,50 @@ internal object XmlRenderer {
         dark: Boolean,
         collapsed: Set<String>,
         maxNodes: Int,
-    ): String {
+    ): String = built(text, dark, collapsed, maxNodes).html
+
+    /**
+     * The page of [text] as a [BuiltPage] ([render] is its html): its frame is the same for every text, so that a page
+     * is morphed into the shown one; its problem is the parser's message, which the page shows too.
+     */
+    fun built(
+        text: String,
+        dark: Boolean,
+        collapsed: Set<String> = emptySet(),
+        maxNodes: Int = MAX_NODES,
+    ): BuiltPage {
         // Editors may save a byte order mark.
         val source = text.removePrefix("\uFEFF")
         val parsed = if (source.isBlank()) null else XmlParser.parse(source, maxNodes)
-        return HtmlPage.render(
-            dark,
-            listOf(stylesheet, treeStylesheet),
-            listOf(script, treeScript),
-            listOf("fold-page"),
-        ) {
-            val complete = parsed != null && parsed.nodes.isNotEmpty() && parsed.error == null && !parsed.truncated
-            if (collapsed.isNotEmpty() && !complete) appendFoldState(collapsed)
-            if (parsed == null || (parsed.nodes.isEmpty() && parsed.error == null)) {
-                append("<p class=\"fold-note\">Empty file</p>")
-            } else {
-                if (parsed.error != null) {
-                    append("<p class=\"fold-error\">").append(HtmlPage.escape(parsed.error)).append("</p>")
-                }
-                // No line breaks between the blocks: they would show as blank lines.
-                append("<div class=\"fold-tree\">")
-                writeNodes(parsed.nodes, "", collapsed)
-                append("</div>")
-                if (parsed.truncated) {
-                    append("<p class=\"fold-note\">Showing the first ")
-                        .append("%,d".format(Locale.ROOT, maxNodes))
-                        .append(" nodes.</p>")
+        val body =
+            buildString {
+                val complete = parsed != null && parsed.nodes.isNotEmpty() && parsed.error == null && !parsed.truncated
+                if (collapsed.isNotEmpty() && !complete) appendFoldState(collapsed)
+                if (parsed == null || (parsed.nodes.isEmpty() && parsed.error == null)) {
+                    append("<p class=\"fold-note\">Empty file</p>")
+                } else {
+                    if (parsed.error != null) {
+                        append("<p class=\"fold-error\">").append(HtmlPage.escape(parsed.error)).append("</p>")
+                    }
+                    // No line breaks between the blocks: they would show as blank lines.
+                    append("<div class=\"fold-tree\">")
+                    writeNodes(parsed.nodes, "", collapsed)
+                    append("</div>")
+                    if (parsed.truncated) {
+                        append("<p class=\"fold-note\">Showing the first ")
+                            .append("%,d".format(Locale.ROOT, maxNodes))
+                            .append(" nodes.</p>")
+                    }
                 }
             }
-        }
+        val html =
+            HtmlPage.render(
+                dark,
+                listOf(stylesheet, treeStylesheet),
+                listOf(script, treeScript),
+                listOf("fold-page"),
+            ) { append(body) }
+        return BuiltPage(html, FRAME, body, parsed?.error)
     }
 
     private fun StringBuilder.writeNodes(

@@ -1,5 +1,6 @@
 package dev.sluide.editors.jsonyaml.yaml
 
+import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.HtmlPage
 import dev.sluide.editors.preview.appendFoldState
 import java.util.Locale
@@ -40,44 +41,65 @@ internal object YamlRenderer {
         maxNodes: Int,
         resolved: Boolean = false,
         pageLimit: Int = MAX_PAGE_CHARS,
-    ): String {
+    ): String = built(text, dark, collapsed, resolved, maxNodes, pageLimit).html
+
+    /**
+     * The page of [text] as a [BuiltPage] ([render] is its html): its frame is the same for every text but differs
+     * for the [resolved] page, whose folds are kept apart, so that a page is morphed into the shown one only if that
+     * is of the same kind; its problem is the parser's message, which the page shows too.
+     */
+    fun built(
+        text: String,
+        dark: Boolean,
+        collapsed: Set<String> = emptySet(),
+        resolved: Boolean = false,
+        maxNodes: Int = MAX_NODES,
+        pageLimit: Int = MAX_PAGE_CHARS,
+    ): BuiltPage {
         // Editors may save a byte order mark.
         val source = text.removePrefix("\uFEFF")
         val written = if (source.isBlank()) null else YamlParser.parse(source, maxNodes, text.length - source.length)
         val parsed = if (resolved && written != null) YamlResolve.resolve(written, maxNodes) else written
-        return HtmlPage.render(
-            dark,
-            listOf(stylesheet, treeStylesheet),
-            listOf(script, treeScript),
-            listOf("fold-page"),
-        ) {
-            val complete = parsed != null && parsed.documents.isNotEmpty() && parsed.error == null && !parsed.truncated
-            if (parsed == null || (parsed.documents.isEmpty() && parsed.error == null)) {
-                if (collapsed.isNotEmpty()) appendFoldState(collapsed, pageLimit)
-                append("<p class=\"fold-note\">Empty file</p>")
-            } else {
-                if (parsed.error != null) {
-                    append("<p class=\"fold-error\">").append(HtmlPage.escape(parsed.error)).append("</p>")
-                }
-                // No line breaks between the blocks: they would show as blank lines.
-                append("<div class=\"fold-tree\">")
-                val sink = HtmlSink(this, collapsed, pageLimit)
-                YamlLayout(sink).write(parsed.documents)
-                append("</div>")
-                // A page that is not complete or was cut lacks folds; the next render still needs the closed ones, those
-                // it lacks before those it shows (which the page itself reports).
-                if (collapsed.isNotEmpty() && (!complete || sink.cut)) {
-                    appendFoldState(collapsed, pageLimit, sink.paths)
-                }
-                if (sink.cut) {
-                    append("<p class=\"fold-note\">Showing the first part of the page: its size limit was reached.</p>")
-                } else if (parsed.truncated) {
-                    append("<p class=\"fold-note\">Showing the first ")
-                        .append("%,d".format(Locale.ROOT, maxNodes))
-                        .append(" nodes.</p>")
+        val body =
+            buildString {
+                val complete =
+                    parsed != null && parsed.documents.isNotEmpty() && parsed.error == null && !parsed.truncated
+                if (parsed == null || (parsed.documents.isEmpty() && parsed.error == null)) {
+                    if (collapsed.isNotEmpty()) appendFoldState(collapsed, pageLimit)
+                    append("<p class=\"fold-note\">Empty file</p>")
+                } else {
+                    if (parsed.error != null) {
+                        append("<p class=\"fold-error\">").append(HtmlPage.escape(parsed.error)).append("</p>")
+                    }
+                    // No line breaks between the blocks: they would show as blank lines.
+                    append("<div class=\"fold-tree\">")
+                    val sink = HtmlSink(this, collapsed, pageLimit)
+                    YamlLayout(sink).write(parsed.documents)
+                    append("</div>")
+                    // A page that is not complete or was cut lacks folds; the next render still needs the closed ones,
+                    // those it lacks before those it shows (which the page itself reports).
+                    if (collapsed.isNotEmpty() && (!complete || sink.cut)) {
+                        appendFoldState(collapsed, pageLimit, sink.paths)
+                    }
+                    if (sink.cut) {
+                        append(
+                            "<p class=\"fold-note\">Showing the first part of the page: its size limit was reached.</p>",
+                        )
+                    } else if (parsed.truncated) {
+                        append("<p class=\"fold-note\">Showing the first ")
+                            .append("%,d".format(Locale.ROOT, maxNodes))
+                            .append(" nodes.</p>")
+                    }
                 }
             }
-        }
+        val html =
+            HtmlPage.render(
+                dark,
+                listOf(stylesheet, treeStylesheet),
+                listOf(script, treeScript),
+                listOf("fold-page"),
+            ) { append(body) }
+        return BuiltPage(html, if (resolved) "yaml-resolved" else "yaml", body, parsed?.error)
     }
 
     /** Lines as `<div>`s, folds as `<details>`, open unless their path is in [collapsed]. */

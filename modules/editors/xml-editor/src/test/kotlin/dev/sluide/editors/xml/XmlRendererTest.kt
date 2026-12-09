@@ -431,4 +431,72 @@ class XmlRendererTest {
         assertTrue(doc.body().hasClass("dark"))
         assertTrue(doc.body().hasClass("fold-page"))
     }
+
+    @Test
+    fun `built is the page render makes, its body the page's content, its frame the same for any text`() {
+        val folds = setOf("/a[1]")
+        val built = XmlRenderer.built("<a><b><c/></b></a>", true, folds)
+
+        assertEquals(XmlRenderer.render("<a><b><c/></b></a>", true, folds), built.html)
+        assertTrue(built.body.startsWith("<div class=\"fold-tree\">"), built.body)
+        assertTrue(built.html.contains(built.body))
+        assertEquals(XmlRenderer.built("<x/>", false).frame, built.frame)
+        assertEquals(XmlRenderer.built("<x>", false).frame, built.frame, "also the error page's")
+    }
+
+    @Test
+    fun `built reports the parser's message as the problem of a text that does not parse`() {
+        val built = XmlRenderer.built("<a><b></a>", false)
+
+        val message = assertNotNull(built.problem)
+        assertEquals(message, Jsoup.parse(built.html).selectFirst("p.fold-error")?.text())
+    }
+
+    @Test
+    fun `built has no problem for valid, empty and cut off texts`() {
+        assertNull(XmlRenderer.built("<a><b/></a>", false).problem)
+        assertNull(XmlRenderer.built("  ", false).problem)
+        assertNull(XmlRenderer.built("<a><b><c/></b></a>", false, maxNodes = 2).problem)
+    }
+
+    @Test
+    fun `built keeps the given folds in a hidden state only for a page that is incomplete`() {
+        val folds = setOf("/a[1]")
+        for (
+        (name, built) in
+        listOf(
+            "error" to XmlRenderer.built("<a><b>", false, folds),
+            "truncated" to XmlRenderer.built("<a><b><c/></b></a>", false, folds, 2),
+            "nothing shown" to XmlRenderer.built("  ", false, folds),
+        )
+        ) {
+            assertEquals(1, Jsoup.parse(built.html).select("#fold-state").size, name)
+        }
+        for (
+        (name, built) in
+        listOf(
+            "complete" to XmlRenderer.built("<a><b><c/></b></a>", false, folds),
+            "error, no folds" to XmlRenderer.built("<a><b>", false),
+            "truncated, no folds" to XmlRenderer.built("<a><b><c/></b></a>", false, emptySet(), 2),
+            "nothing shown, no folds" to XmlRenderer.built("  ", false),
+        )
+        ) {
+            assertEquals(0, Jsoup.parse(built.html).select("#fold-state").size, name)
+        }
+    }
+
+    @Test
+    fun `built closes its elements and notes only what was left out`() {
+        val tree = XmlRenderer.built("<a><b><c/></b></a>", false).body
+        assertTrue(tree.startsWith("<div class=\"fold-tree\">") && tree.endsWith("</div>"), tree)
+        assertFalse(tree.contains("Showing the first"), tree)
+        assertTrue(XmlRenderer.built("<a><b><c/></b></a>", false, emptySet(), 2).body.contains("Showing the first"))
+
+        val error = XmlRenderer.built("<a><b>", false).body
+        assertTrue(
+            error.startsWith("<p class=\"fold-error\">") && error.contains("</p><div class=\"fold-tree\">"),
+            error,
+        )
+        assertEquals("<p class=\"fold-note\">Empty file</p>", XmlRenderer.built("  ", false).body)
+    }
 }
