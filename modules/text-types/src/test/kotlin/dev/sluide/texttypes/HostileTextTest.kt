@@ -21,6 +21,8 @@ class HostileTextTest {
             "(", "[", "<", "{a:", "**a ", "[a](", "import a,", "import a.", "private ", "public ", "def f(", "):->",
             "function(a:", "<!--", "a:\n", "a:\n ", "`", "| --- ", "'", "\"", "@@ -1 +1 @@\n", "val a: A = ",
             "class A(val ", "when { ", "a!! ", "\$a", "\\", "for a in ", "a = b!!\n",
+            "link:", "xref:", "http://", "include::", "[[", "[%", ":a", "(link:", "(xref:", "(http://", "link:(",
+            "((((link:", "(https://a",
         ],
     )
     fun `a long repetition of a piece is answered quickly`(piece: String) {

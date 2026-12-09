@@ -1,0 +1,18 @@
+= Design note
+
+== Problem
+
+Starting the editor takes too long.
+
+[#approach]
+== Approach
+
+____
+Measure first, then change.
+____
+
+....
+startup: 1.2s
+....
+
+Details in xref:perf.adoc[the performance notes].

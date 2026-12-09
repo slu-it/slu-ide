@@ -9,6 +9,7 @@ internal object BuiltInRules {
             ShebangRule,
             MarkupRule,
             MarkdownRule,
+            AsciidocRule,
             MermaidRule,
             PlantUmlRule,
             DiffRule,

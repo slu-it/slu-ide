@@ -522,6 +522,20 @@ class SpringWiringTest {
                     textTypes.detect("GET /api/users HTTP/1.1\nHost: example.com"),
                     "a raw request",
                 )
+                // AsciiDoc documents with attribute entries stay AsciiDoc against the real data detection.
+                val adocReadme =
+                    "= Thoreau\nJane Doe <jane@example.org>\nv1.2.0, 2026-12-01\n:toc: left\n:icons: font\n" +
+                        ":source-highlighter: rouge\n\nA lightweight IDE.\n\n== Getting started\n\n" +
+                        "[source,bash]\n----\n./gradlew :ide:bootJar\n----\n\nNOTE: Java 25 is required.\n"
+                val adocNotes =
+                    "= Release notes 2.4\n:revnumber: 2.4\n:imagesdir: images\n\n[[highlights]]\n== Highlights\n\n" +
+                        "TIP: Press F1 for help.\n\n. Open a project\n. Run the migration\n"
+                val adocDesign =
+                    "= Design note\n\n== Problem\n\nStarting the editor takes too long.\n\n[#approach]\n" +
+                        "== Approach\n\n____\nMeasure first, then change.\n____\n"
+                listOf(adocReadme, adocNotes, adocDesign).forEachIndexed { index, adoc ->
+                    assertEquals(TextTypes.byExtension("adoc"), textTypes.detect(adoc), "AsciiDoc sample $index")
+                }
                 val prose =
                     mapOf(
                         "a bare URL" to "https://example.com/docs/getting-started",

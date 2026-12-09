@@ -1,0 +1,40 @@
+= Thoreau
+Jane Doe <jane@example.org>
+v1.2.0, 2026-12-01
+:toc: left
+:icons: font
+:source-highlighter: rouge
+
+A lightweight IDE written in Kotlin.
+
+== Getting started
+
+Install the app and open a folder:
+
+[source,bash]
+----
+./gradlew :ide:bootJar
+java -jar ide/build/libs/ide.jar
+----
+
+NOTE: Java 25 is required.
+
+== Features
+
+* Editor with syntax highlighting
+* Git log and diff
+** Blame view
+** Stash handling
+
+.Supported formats
+|===
+|Format |Extension
+
+|AsciiDoc
+|adoc
+
+|Markdown
+|md
+|===
+
+See https://example.org/docs[the documentation] for more.

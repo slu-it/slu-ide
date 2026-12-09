@@ -1,0 +1,18 @@
+= Release notes 2.4
+:revnumber: 2.4
+:imagesdir: images
+
+[[highlights]]
+== Highlights
+
+TIP: Press F1 for help.
+
+WARNING: The old config format is no longer read.
+
+. Open a project
+. Run the migration
+.. Check the log
+
+image::overview.png[Overview]
+
+include::changes.adoc[]

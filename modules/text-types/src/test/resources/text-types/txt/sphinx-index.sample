@@ -1,0 +1,16 @@
+==========
+My Project
+==========
+
+Welcome to the documentation.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Contents
+
+   intro
+   usage
+
+.. note::
+
+   This page is generated.

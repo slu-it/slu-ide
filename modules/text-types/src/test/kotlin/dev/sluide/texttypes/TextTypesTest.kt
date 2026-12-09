@@ -13,6 +13,7 @@ class TextTypesTest {
             listOf(
                 "Plain Text txt",
                 "Markdown md",
+                "AsciiDoc adoc",
                 "JSON json",
                 "YAML yaml",
                 "XML xml",

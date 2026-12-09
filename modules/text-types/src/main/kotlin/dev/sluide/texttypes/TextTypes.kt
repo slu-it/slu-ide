@@ -13,6 +13,7 @@ object TextTypes {
     val NO_EXTENSION = TextType("No extension", null)
 
     internal val MARKDOWN = TextType("Markdown", "md")
+    internal val ASCIIDOC = TextType("AsciiDoc", "adoc")
     internal val JSON = TextType("JSON", "json")
     internal val YAML = TextType("YAML", "yaml")
     internal val XML = TextType("XML", "xml")
@@ -42,6 +43,7 @@ object TextTypes {
         listOf(
             PLAIN_TEXT,
             MARKDOWN,
+            ASCIIDOC,
             JSON,
             YAML,
             XML,

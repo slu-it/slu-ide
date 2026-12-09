@@ -1,5 +1,7 @@
 package dev.sluide.texttypes
 
+import dev.sluide.texttypes.rules.AsciidocRule
+import dev.sluide.texttypes.rules.scored
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
@@ -126,6 +128,64 @@ class TextTypeConfusionTest {
         expected: TextType,
     ) {
         assertEquals(expected, converting(TextTypes.YAML, 80).detect(text))
+    }
+
+    @Test
+    fun `an AsciiDoc README is AsciiDoc and a Markdown README with the same words is Markdown`() {
+        val adoc =
+            "= Shop\n:toc:\n\n== Running\n\n[source,bash]\n----\n./gradlew bootRun\n----\n\nNOTE: Needs Java 25.\n"
+        val markdown =
+            "# Shop\n\n## Running\n\n```bash\n./gradlew bootRun\n```\n\n* See [notes](docs/notes.md)\n* **Needs** Java 25\n"
+        assertEquals(TextTypes.ASCIIDOC, rulesOnly.detect(adoc))
+        assertEquals(TextTypes.MARKDOWN, rulesOnly.detect(markdown))
+    }
+
+    @Test
+    fun `AsciiDoc with a shell comment in its source block stays AsciiDoc`() {
+        val adoc = "= Setup\n\n== Steps\n\n[source,sh]\n----\n# install\nmake install\n----\n\n* done\n"
+        assertEquals(TextTypes.ASCIIDOC, rulesOnly.detect(adoc))
+    }
+
+    @Test
+    fun `a Markdown text with horizontal rules around a list is Markdown, not an AsciiDoc block`() {
+        // Markdown 60 (list, bold); AsciiDoc would count the rule pair as a block and reach 80.
+        val bold = "Notes\n\n----\n\n* one\n* two\n**Important** stuff\n\n----\n"
+        assertEquals(TextTypes.MARKDOWN, rulesOnly.detect(bold))
+        // Markdown 60 (heading, list); the heading inside the "block" must not be taken for a code comment.
+        val heading = "Intro text\n\n----\n\n# Section\n\n* one\n* two\n\n----"
+        assertEquals(TextTypes.MARKDOWN, rulesOnly.detect(heading))
+    }
+
+    @Test
+    fun `a bulleted prose note is Plain Text, not AsciiDoc`() {
+        assertEquals(TextTypes.PLAIN_TEXT, rulesOnly.detect("Things to buy:\n* Milk\n* Bread\n"))
+    }
+
+    @Test
+    fun `YAML key value lines are no AsciiDoc attribute entries`() {
+        val yaml = "name: shop\nversion: 1.2\n\n== not a heading in yaml\n"
+        assertEquals(TextTypes.PLAIN_TEXT, rulesOnly.detect(yaml))
+        assertEquals(TextTypes.YAML, converting(TextTypes.YAML, 80).detect("title: x\nitems:\n  - a\n  - b\n"))
+    }
+
+    @Test
+    fun `AsciiDoc with attribute entries beats a converting YAML guess`() {
+        val adoc = "= Shop\n:toc: left\n:icons: font\n\n== Running\n\nNOTE: x\n"
+        assertEquals(TextTypes.ASCIIDOC, converting(TextTypes.YAML, 60).detect(adoc))
+    }
+
+    @Test
+    fun `a PlantUML diagram with dividers and bullets stays PlantUML above AsciiDoc's 60`() {
+        val puml = "@startuml\n== Init ==\nAlice -> Bob: hi\n\n== Work ==\n* item\n@enduml\n"
+        assertEquals("adoc 60", AsciidocRule.scored(puml))
+        assertEquals(TextTypes.PLANTUML, rulesOnly.detect(puml))
+    }
+
+    @Test
+    fun `a Mermaid diagram stays Mermaid above AsciiDoc's 60`() {
+        val mermaid = "graph TD\n  A --> B\n\n== Notes ==\n* item\n"
+        assertEquals("adoc 60", AsciidocRule.scored(mermaid))
+        assertEquals(TextTypes.MERMAID, rulesOnly.detect(mermaid))
     }
 
     @Test

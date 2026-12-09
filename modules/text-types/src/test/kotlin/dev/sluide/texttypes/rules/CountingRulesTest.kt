@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The rules that count: Markdown's kinds, SQL's statements, the weights of the keyword heuristics. */
+/** The rules that count: Markdown's and AsciiDoc's kinds, SQL's statements, the weights of the keyword heuristics. */
 class CountingRulesTest {
     @ParameterizedTest
     @MethodSource("markdown")
@@ -29,6 +29,47 @@ class CountingRulesTest {
     )
     fun `each kind of Markdown counts as one before a heading`(kind: String) {
         assertEquals("md 60", MarkdownRule.scored("$kind\n\n# Heading\n"))
+    }
+
+    @ParameterizedTest
+    @MethodSource("asciidoc")
+    fun `AsciiDoc scores by the number of kinds of its syntax`(
+        text: String,
+        expected: String,
+    ) {
+        assertEquals(expected, AsciidocRule.scored(text))
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "== Section", ":toc:", ":!toc:", ":imagesdir: img", "[source,kotlin]", "[NOTE]", "[[intro]]", "[#intro]",
+            "NOTE: be careful", "TIP: x", "IMPORTANT: x", "WARNING: x", "CAUTION: x", "xref:a.adoc[A]",
+            "link:a.html[A]", "see (link:a.html[A])", "see https://x.org[X]", "image::a.png[A]",
+            "include::a.adoc[]", "https://x.org[X]", "* item", "** item", ". item", ".. item",
+        ],
+    )
+    fun `each kind of AsciiDoc counts as one next to the title`(kind: String) {
+        assertEquals("adoc 60", AsciidocRule.scored("= Title\n\n$kind\n"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "key: value", "[core]", "NOTE x", "note: x", "Note: x", "TODO: x", "- item", "*", "...and then",
+            "http://x.org", "mylink:a.html[A]", "x-https://x.org[X]", ":tada:", ":PROPERTIES:", ":ID: 123",
+            ":END:", ".. toctree::", "= Another title", "   == Indented", "====== ", ":not an attribute",
+        ],
+    )
+    fun `lines that look a little like AsciiDoc do not count`(line: String) {
+        assertEquals("", AsciidocRule.scored("= Title\n\n$line\n"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["----", "-----", "====", "****", "____", "....", "++++", "|===", "|====", "////"])
+    fun `a delimiter line counts when the same line closes the block`(delimiter: String) {
+        assertEquals("adoc 80", AsciidocRule.scored("= Title\n\n$delimiter\nx\n$delimiter\n"))
+        assertEquals("", AsciidocRule.scored("= Title\n\n$delimiter\nx\n"))
     }
 
     @ParameterizedTest
@@ -68,6 +109,59 @@ class CountingRulesTest {
                 "Run it:\n\n```\nx\n```\n\nSee [docs](d.md)." to "md 90",
                 "```\ncode\n```" to "",
                 "```\n# Title\n- a" to "md 60",
+            )
+
+        @JvmStatic
+        fun asciidoc(): List<Arguments> =
+            cases(
+                "= Title" to "",
+                "= Title\n\n== Section" to "adoc 60",
+                "\n\n= Title\n\nNOTE: x" to "adoc 60",
+                "intro\n\n= Title\n\n" to "",
+                "intro\n\n= Title\n\n== Section" to "",
+                "= Title\r\n\r\n== Section\r\n" to "adoc 60",
+                ":a: 1\n:b: 2" to "",
+                ":a: 1\n\n== Section" to "adoc 60",
+                "key: value\nother: x\n\n== Section" to "",
+                "* a\n* b" to "",
+                "= Title\n\n== S\n\nNOTE: x" to "adoc 80",
+                "= Title\n\n== S\n\nNOTE: x\n\n* a\n" to "adoc 90",
+                "= Title\n\n== S\n\n[source,sh]\n----\n# comment\n----" to "adoc 90",
+                "= Title\n\n.Example\n====\nx\n====" to "adoc 80",
+                "= Title\n\n----\nx\n====" to "",
+                "----\nx\n----\n\n== Section" to "adoc 80",
+                "= Title\n// note\n----\nx\n----" to "adoc 80",
+                "= Title\n\n. item\n----\nx\n----" to "adoc 60",
+                "= Title\n\n...\n----\nx\n----" to "",
+                "= Title\n\n.\n----\nx\n----" to "",
+                "= Title\n\n|====\nx\n|====" to "adoc 80",
+                "= Title\n\n////\nx\n////" to "adoc 80",
+                "= Title\n\n== S\n\n----\n# heading" to "",
+                "= Title\n\n== S\n\n----\nplain code\n" to "adoc 60",
+                "= Title\n\ntext\n----\nx\n----" to "",
+                "Title\n=====\n\nOther\n=====\n" to "",
+                "= Title\n\n== S\n\nsee [a](b.md)" to "",
+                "= Title\n\n== S\n\nNOTE: x\n\n[a](b.md)" to "",
+                "= Title\n\n== S\n\n```\nx\n```" to "",
+                "= Title\n\n== S\n\n# Heading" to "",
+                // Horizontal rules, not blocks: a delimiter line followed by a blank line opens nothing.
+                "Notes\n\n----\n\n* one\n* two\n**Important** stuff\n\n----\n" to "",
+                "Intro text\n\n----\n\n# Section\n\n* one\n* two\n\n----" to "",
+                "= Title\n\n----\n\n* one\n\n----" to "adoc 60",
+                "----\nx\n----" to "",
+                "========\n Build summary\n========" to "",
+                "======\nFAIL: test_add (tests.CalcTest)\n------\nTraceback\n\n======\nFAIL: test_sub\n======" to "",
+                "==========\nMy Project\n==========\n\n.. toctree::\n   :maxdepth: 2\n\n   intro\n" to "",
+                "= Title\n\n.. note::\n   text" to "",
+                "* TODO Buy milk\n:PROPERTIES:\n:ID: 123\n:END:\n** Sub" to "",
+                ":Author: Me\n.. note::\n   Careful" to "",
+                ":tada:\n:rocket:\n\n* one\n* two" to "",
+                // Known losses (ADR 0187), pinned.
+                "NOTE: remember the milk\n* one\n* two" to "adoc 60",
+                "=====\nTitle\n=====\n\n:author: me" to "adoc 80",
+                "= Title\n:toc:\n\n== Section\n\nNOTE: x\n\n* a\n\n[source]\n----\nx\n----\n\n" +
+                    "see [a](b.md) and [c](d.md)" to "",
+                "= Title\n\n== S\n\n----\n# comment\n----\n\n# Heading" to "",
             )
 
         @JvmStatic

@@ -13,7 +13,7 @@ for texts that are something else: a Python `def f():` block, a Markdown heading
 ## Decision
 - A foundation module `modules/text-types` (plain library: no Spring, JavaFX or third-party libraries), package
   `dev.sluide.texttypes`: `TextType(name, extension)`, the list `TextTypes.all` in picker order (Plain Text, Markdown,
-  JSON, YAML, XML, HTML, SVG, CSS, JavaScript, TypeScript, Kotlin, Kotlin Script, Java, Python, Shell Script, SQL,
+  AsciiDoc, JSON, YAML, XML, HTML, SVG, CSS, JavaScript, TypeScript, Kotlin, Kotlin Script, Java, Python, Shell Script, SQL,
   HTTP Request, TOML, Properties, CSV, TSV, Mermaid, PlantUML, KQL, Bicep, Diff, No extension) with `byExtension` (with or
   without dot, any case, never No extension), `TypeScore(type, score)`, the seam `TextTypeSource` and
   `TextTypeDetector(sources).detect(text)`.
@@ -51,6 +51,17 @@ for texts that are something else: a Python `def f():` block, a Markdown heading
   - Markdown by the number of kinds of its syntax (ATX headings, list items, links, tables, bold, block quotes,
     setext headings, front matter, a pair of fences): 2 kinds 60, 3 kinds 80, 4 or a fence pair with another kind 90.
     One kind is never enough: a `# Note` line, a shell script's `#` comments.
+  - AsciiDoc (added 2026-12-09), scored the same way by its kinds (a `= Title` on the first non-blank line, `:name:
+    value` attribute entries with lower-case names, `==` section titles, block attribute lines such as `[source,sh]`,
+    `NOTE:` paragraphs, macros, `* `/`. ` list markers, and a delimited block that its own line closes): 2 kinds 60,
+    3 80, 4 90. The block counts twice but only next to another kind (banners and test reports have such pairs). A
+    fence, a Markdown link or a `#` heading outside a delimited block rules it out (Markdown stays Markdown). A
+    delimiter line right under a text line is a setext heading and one followed by a blank line a thematic break:
+    neither opens a block. A valueless attribute entry counts only for the common switches (`:toc:`) and the unset
+    forms (`:!toc:`), so `:tada:` and Org-mode drawers (`:PROPERTIES:`) do not; `.. name::` is a reStructuredText
+    directive, not a list marker. Inline macros start only at the start of a run of non-space chars, after at most
+    one `(` (linear on hostile text). Known losses: a prose note with a `NOTE:` line and a `* ` list is AsciiDoc 60,
+    and a reStructuredText page with a lower-case field list (`:author: me`) and an overline title is AsciiDoc 80.
 - **Keyword heuristics** for Kotlin, Java, Python, JavaScript, TypeScript and CSS: each sign (a line-start keyword, a
   typical piece of syntax) has a weight, a type's score is the sum of the weights of its signs found, each counted
   once, capped at 90. Signs that two languages share are split by what only one has: `package`/`import` without `;`
