@@ -72,7 +72,10 @@ engine, module `plantuml`; the views that show it (the `.puml` preview, fences, 
   to `NONE`); sequence diagrams, mind maps, JSON and the like need no note.
 - **One render thread and a watchdog.** PlantUML keeps global state (the `dot` path) and interrupts do not cancel it;
   a `dot` that keeps its output open blocks the render forever (measured). Renders run one at a time, in call order, on
-  one daemon thread, which ends when nothing is queued. A render longer than the timeout (20 s) is given up, in one
+  one daemon thread, which ends when nothing is queued. A caller cancels the future of a render it no longer wants
+  (`DiagramRenders.getNewest`, for the live preview of ADR 0209: one text per view, a newer one outdates the older
+  waiting ones): a cancelled render is skipped when the thread takes it, one already drawing runs on, its result is
+  dropped. A render longer than the timeout (20 s) is given up, in one
   step under the engine's lock: its thread is marked abandoned, the child processes of this JVM whose
   `ProcessHandle.Info.command()` is the `dot` that was set, as set or as its real path, are killed (never a search by
   name), and only then do the renders queued behind it start on a fresh thread, so their `dot` is never among the

@@ -188,6 +188,19 @@ under-reports Mermaid and Bicep after the first update; the estimate gates the f
 `sluide.swap` remembers the scroll position and `sluide.restoreScroll()` puts it back after the redraw. A failed diagram
 carries the class `error` on the drawn element itself; fine under SWAP, an attribute would be needed under MORPH.
 
+## PlantUML and the workflow graph (done)
+Both are LOAD previews and report through `onProblem`. `PlantUmlPreview` keeps the last page without a failed diagram
+when a rendering has one (a syntax error, also one of several diagrams: the first failure's message with its line) and
+reports it; a file opened with a failure shows the error page, no notice. It asks `DiagramRenders.getNewest`, which
+cancels the pending requests of other texts: `PlantUml`'s queue skips a cancelled job when its thread takes it (a
+running one finishes and is dropped), so one update per second does not pile up renders of a slow diagram.
+`DiagramRenders.get` (Markdown's fences, several keys per page) cancels nothing; `detach` cancels what is pending. A
+`@start…` line without its `@end…` line also keeps the valid page and is reported. `WorkflowPreview` returns no page
+while a graph shows and a new text is parsed, and keeps the graph when the parser fails twice on the workflow itself,
+reporting the failure (a referenced file's failure and a Fetch References drawing keep their old path: a graph or note
+shown once, parsed again; export and boxes act on the graph shown); the first parse of a view and a view without a graph
+keep the note.
+
 ## HTML (done)
 The HTML preview is a LOAD preview (one `HtmlPreview` per view). Its `load` puts the text into the preview server as
 an in-memory override of exactly that page (keyed by its real path) and loads the same URL; the server answers with it

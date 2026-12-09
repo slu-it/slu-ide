@@ -35,13 +35,16 @@ CSV and TSV, cookie jars, PEM and SVG files and Jupyter notebooks follow your te
 background and loaded; CSV and cookie tables keep their sort and searches. The other previews still update on save
 only, until their changes land.
 
+PlantUML diagrams and the GitHub Actions workflow graph follow too: the page stays until the new drawing or graph
+is there, and a text that does not draw or parse keeps the last good one with the notice below.
+
 ## Text that does not parse
 The preview keeps the last valid page and shows "Showing the last valid text" with the parser's message above it,
-until the text is valid again. JSON, YAML and XML that does not parse, an SVG that is not well-formed XML and a
+until the text is valid again. JSON, YAML and XML that does not parse, an SVG that is not well-formed XML, a
 notebook that is no valid notebook ("Not a valid notebook: …"), a Mermaid file that Mermaid cannot parse (its message,
-e.g. "Parse error on line 2") and a Bicep graph that cannot be read are such texts; a Mermaid file that is invalid
-when it is opened shows Mermaid's message in the page, as before; CSV, cookie jars, PEM and Markdown
-have none.
+e.g. "Parse error on line 2"), a Bicep graph that cannot be read, a PlantUML text with a syntax error and a workflow
+whose parser fails are such texts; a Mermaid file that is invalid when it is opened shows Mermaid's message in the
+page, as before; CSV, cookie jars, PEM and Markdown have none.
 
 ## Too large
 When updating live gets too slow for a file (an update over half a second), the preview shows the saved text only. The

@@ -22,7 +22,10 @@ for later: [plantuml-later.md](../ideas/plantuml-later.md).
 - Before the first drawing of a view the page says "Drawing the diagram…". When the file is saved or changes on disk,
   the diagrams shown stay, with their zoom and scroll position, until the new ones are drawn. Each view keeps the
   drawings of its 4 most recent texts, so saving an earlier text again (after an undo, say) shows it at once. One
-  drawing runs at a time in the whole app; the others wait.
+  drawing runs at a time in the whole app; the others wait. A drawing still waiting when the view asks for a newer
+  text is not drawn at all (ADR 0193); one already running finishes and its result is dropped.
+- **Live:** with the Live Preview switch on ([live-preview.md](live-preview.md)) the diagrams follow the unsaved text
+  once typing has paused; the shown diagrams stay until the new ones are drawn, as on save.
 - An empty file shows nothing. A file without a line starting with `@start`, or whose `@start…` line has no `@end…`
   line (PlantUML then finds no block), says "No @start…/@end… block in this file." and is not drawn.
 - **Several diagrams:** every `@start…`/`@end…` block, and every page of a block (`newpage`), is drawn, top to bottom
@@ -84,6 +87,11 @@ for later: [plantuml-later.md](../ideas/plantuml-later.md).
   "Drawing took longer than 20 s", "Too large to draw: N KiB, at most 512 KiB", "PlantUML failed: …", "PlantUML
   cannot start: …" (PlantUML could not load, e.g. without AWT; every drawing of the run then says so) and "PlantUML is
   not in its sandbox" (a safety check that should never fire).
+- **Live:** a text that does not draw (a syntax error, also in one of several diagrams) leaves the last diagrams
+  without a failure on the page, and a notice above it says "Showing the last valid text — Line N: message" (the
+  first failure; for a `@start…` line without its `@end…` line: "No @end… line for the @start… at line N"); drawing
+  again without failures hides it. A file opened with an error shows the error box, with
+  no notice. Saving follows the same rules.
 - A view keeps what it drew for a text, failures too: a diagram that took too long is tried again only when its text
   changes or the tab is opened again.
 - The text is selectable, red on a light red box (light red on dark red in the dark theme), like a Mermaid file's

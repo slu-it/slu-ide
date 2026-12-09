@@ -22,6 +22,14 @@ and `github-actions` (model and drawing, `WorkflowGraphs`, the `RemoteSources` i
   shows. Meanwhile the preview says "Reading the workflow…". The parser runs about 5 ms on the FX thread for a usual
   workflow; the first workflow after startup takes a moment longer, since the parser (a 278 KB script, read once)
   starts then.
+- - **Live:** with the Live Preview switch on ([live-preview.md](live-preview.md)) the graph follows the unsaved text
+  once typing has paused. While a graph shows, a new text keeps it until its graph is parsed (the "Reading the
+  workflow…" note is for the first parse and for a view without a graph), so no note flashes between two graphs. A
+  parser that fails twice on the workflow itself (see below) keeps the graph and a notice says "Showing the last valid
+  text — The workflow parser failed: …"; a text that parses again hides it. Errors GitHub's parser reports in the
+  workflow (schema errors) are no failure here: they show as a note, as before. A failure of a referenced file only
+  draws the graph with that file's box, as when opening the file; Fetch References is unchanged. Export and a click on a
+  box act on the graph shown.
 - If the parser itself fails (it does not answer within 10 seconds, or cannot start), the preview says so and the
   text is tried once more right away, with a new parser engine; after that, edit the file or reopen it. Saving or
   reloading unchanged text does not try again.
