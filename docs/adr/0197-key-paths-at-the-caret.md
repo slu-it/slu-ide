@@ -5,7 +5,8 @@
   (a third kind of in-process source) and [0141](0141-editor-api-for-language-features.md) (the editor API
   `addPreviewMenuItems`), [0146](0146-navigation.md) (the Navigate item Go to JSON/YAML Path…),
   [0064](0064-json-preview.md) and [0079](0079-yaml-preview.md) (the previews' `data-offset` and right-click menu);
-  amended by [0198](0198-format-sources.md) (a source closed with its editor gives the menu no items); see
+  amended by [0198](0198-format-sources.md) (a source closed with its editor gives the menu no items) and
+  [0209](0209-live-preview.md) (a live preview's menu also shows where the page has no node); see
   [0084](0084-testability-logic-out-of-controls.md)
 - Date: 2026-11-28
 
@@ -111,7 +112,8 @@ format, built in the background like the checks, and shown without a language se
   `PreviewContextMenu` handles `ContextMenuEvent.CONTEXT_MENU_REQUESTED` (the platform's popup trigger), asks the page
   for the node under the point (`sluide.nodeOffsetAt(x, y)`: `elementFromPoint` and its nearest `[data-offset]`, `-1`
   for none; the point is the pointer's place in the view divided by the page zoom) and shows a JavaFX `ContextMenu` at
-  the pointer when the source answers items; no node, no menu. `KeyPathFeature.attach` attaches the provider to the
+  the pointer when the source answers items; no node, no menu (for a preview with a Live Preview item the menu shows
+  without a node too, ADR 0209). `KeyPathFeature.attach` attaches the provider to the
   editor, with the feature's clipboard seam for a choice, and closes it with the attachment. The provider asks
   `placeAt(offset)`; while the editor is dirty the submenu `Copy JSON Path` holds one disabled note `(save first: the
   preview shows the saved file)`, as the offsets are into the saved text; a stale index gives `(checking…)`; no place,

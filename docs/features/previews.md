@@ -29,6 +29,7 @@ JSON, XML and YAML files have a formatted, foldable preview ([JSON](json-preview
 [YAML](yaml-preview.md)).
 
 ## Live updates (`LivePreview`, `Preview.liveUpdate`)
+The user's side of this, the Live Preview toggle and its menu item, is in [live-preview.md](live-preview.md).
 [ADR 0209](../adr/0209-live-preview.md). While live preview is on (`PreviewFileView.liveEnabled`: the window's
 `LivePreview` switch once the view's host has it, else the view's own switch, off) and the preview side shows (Split,
 Preview), a preview with a `liveUpdate` follows the editor's unsaved text: once typing pauses for the debounce
@@ -88,6 +89,13 @@ toolbar, after its other controls (the fold buttons and Copy Formatted) and befo
 while the preview shows.
 The preview observes the property and renders again (`attach`'s rerender) when it changes; a toggle belongs to the view,
 so the preview is created per view. The YAML preview's **Resolved** is the first ([yaml-preview.md](yaml-preview.md)).
+
+## Live Preview toggle
+For a preview with a `liveUpdate`, the first toolbar group holds an icon-only, non-focusable Live Preview toggle after
+the preview's own toggles and before Export, only while the preview shows; the page's context menu has a Live Preview
+check item below the extensions' items (it shows wherever the page is clicked). Both are on the one switch
+([live-preview.md](live-preview.md)). `PreviewToolbar` builds the toggle from the view's `LiveUpdates`,
+`PreviewContextMenu` the item from the view's `liveEnabled`.
 
 ## Double-click to the source (`Preview.jumpsToSource`)
 A preview whose page carries the offsets (`data-o` runs) and lines (`data-line` blocks) of the source it shows (the

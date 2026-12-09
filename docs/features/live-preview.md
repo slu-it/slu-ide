@@ -1,0 +1,28 @@
+# Live preview
+
+Previews follow what you type, not only what you saved. Design: [ADR 0209](../adr/0209-live-preview.md); how the
+views build and load pages: [previews.md](previews.md).
+
+## The switch
+- One switch for the whole app, **on by default**. Toggling it in one preview changes every open preview in every
+  window, and the choice is kept between runs (`~/.sluide/shared.json`, `"preview": {"live": false}`; only off is
+  written).
+- The **Live Preview** toggle is an icon-only button (a lightning flash) in the toolbar, after the preview's own
+  toggles and before Export. It shows only while the preview side shows (Split, Preview, not Source) and only for a
+  preview that can follow the text. The same switch is the **Live Preview** item in the context menu of the preview
+  page, below the other items. There is no key binding.
+
+## What updates and when
+- While it is on and the preview shows, the preview shows your unsaved text once you pause typing (at least a second,
+  longer for slow previews); switching to Split or Preview, or turning the switch on, shows the current text at once.
+  Turning it off shows the saved text again.
+- A preview that cannot follow the text (the toggle is not shown) updates on save, as before.
+
+## Text that does not parse
+The preview keeps the last valid page and shows "Showing the last valid text" with the parser's message above it,
+until the text is valid again.
+
+## Too large
+When updating live gets too slow for a file (an update over half a second), the preview shows the saved text only. The
+toggle then looks dimmed and its tooltip reads "Live Preview: too large for this file"; it stays clickable. Live
+updates resume when the text is shorter than 80 % of that size.

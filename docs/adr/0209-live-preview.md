@@ -1,7 +1,8 @@
 # 0209. Live preview: previews follow the unsaved text
 
-- Status: accepted (the engine; the switch's persistence and controls, the consumers, the in-place updates and the
-  formats follow in their own changes); amends [0017](0017-webview-previews.md); see [0130](0130-soft-wrap.md),
+- Status: accepted (the engine, the switch with its persistence and controls; the consumers, the in-place updates and the
+  formats follow in their own changes); amends [0017](0017-webview-previews.md) and
+  [0197](0197-key-paths-at-the-caret.md) (the page's menu without a node); see [0130](0130-soft-wrap.md),
   [0070](0070-window-services.md), [0054](0054-keep-source-files-small.md), [0190](0190-pages-reach-webkit-with-astral-chars-escaped.md)
 - Date: 2026-12-09
 
@@ -34,8 +35,12 @@ ratios hold):
   switch, on by default, like Soft Wrap (ADR 0130). A `PreviewFileView` binds its own `liveEnabled` to it on the first
   host whose window has it as a window service (ADR 0070) and unbinds on dispose; without such a host (tests, embedded
   views) the view keeps a switch of its own that is **off**, so every test that does not turn it on sees the old
-  update-on-save. Persistence (`shared.json`), the window-service registration and the controls come with the switch's
-  own change; until then the class lives in memory only.
+  update-on-save. It is persisted like Soft Wrap: `"preview": {"live": false}` in `shared.json` (ADR 0101; only `false`
+  is written, other fields of `preview` stay), read on first use, written off the FX thread with changes within 300 ms
+  coalesced and a pending write flushed on quit. `MainWindow` registers the bean as a window service next to
+  `SoftWrap`. The controls: an icon-only Live Preview toggle (flash icon) in the toolbar's first group after the
+  preview's toggles and before Export, and a Live Preview check item in the page's context menu, both for previews
+  with a `liveUpdate` only; the toggle looks dimmed and says "too large for this file" while `liveBlocked`.
 - **What updates:** while the switch is on, the preview has a `liveUpdate` and its side shows (Split, Preview), the
   view renders the editor's text (`source.text`) once typing has paused for the debounce; each edit restarts it
   (`PauseTransition.playFromStart`). Switching from Source to Split or Preview, turning the switch on and showing a
@@ -87,6 +92,13 @@ ratios hold):
 - The engine lives in `LiveUpdates.kt` (switch, debounce, budget, builds), `PageBuilds.kt` (newest wins, FX-free) and
   `LiveBudget.kt`, and the problem notice's rule in `LastValidPage.kt`, so that `PreviewFileView` stays under 600
   lines (ADR 0054).
+
+- **The page's menu without a node (amends ADR 0197's "no node, no menu"):** for a preview with a `liveUpdate`, a
+  right-click anywhere on the page shows the menu, with the source extensions' items only where the pointer is over a
+  node with `data-offset`, and the Live Preview item always (below a separator when there are items above it).
+  Previews whose pages have no `data-offset` nodes (Mermaid, images, HTML) could not reach the item otherwise. The
+  WebView's own menu stays off, a keyboard-triggered request is still ignored, and the menu is never empty. A
+  save-only preview keeps the old rule: no node, no menu, and the request is not consumed.
 
 ## Consequences
 - Every preview that builds pages has them built off the FX thread, also on save: a slow renderer no longer blocks
