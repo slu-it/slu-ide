@@ -1,7 +1,7 @@
 package dev.sluide.editors.markdown.editing
 
-import dev.sluide.editors.markdown.checkChange
-import dev.sluide.editors.markdown.parseMarked
+import dev.sluide.editors.markupediting.checkChange
+import dev.sluide.editors.markupediting.parseMarked
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -14,14 +14,27 @@ import kotlin.test.assertEquals
 internal class LinksTest {
     private val folder = Path.of("/p/docs")
 
-    private fun link(
-        target: String,
-        image: Boolean = false,
-    ) = linkText(Path.of(target), folder, image)
+    /** [MarkdownLinkSyntax]'s link to the file [target], labelled with its file name. */
+    private fun link(target: String) =
+        Path.of(target).let { MarkdownLinkSyntax.fileLink(it.fileName?.toString().orEmpty(), it, folder) }
+
+    private fun folderLink(target: String) =
+        Path.of(target).let { MarkdownLinkSyntax.folderLink(it.fileName?.toString().orEmpty(), it, folder) }
 
     @Test
-    fun `an image is the file name without extension and the relative path`() {
-        assertEquals("![cat](img/cat.png)", link("/p/docs/img/cat.png", image = true))
+    fun `an image is its name and the relative path, inline and on a line of its own alike`() {
+        val file = Path.of("/p/docs/img/cat.png")
+        assertEquals("![cat](img/cat.png)", MarkdownLinkSyntax.image("cat", file, folder, block = false))
+        assertEquals("![cat](img/cat.png)", MarkdownLinkSyntax.image("cat", file, folder, block = true))
+    }
+
+    @Test
+    fun `an image name and path are escaped as every link's`() {
+        val file = Path.of("/p/docs/<img src=x onerror=alert(1)>.png")
+        assertEquals(
+            "![\\<img src=x onerror=alert(1)>](<%3Cimg src=x onerror=alert(1)%3E.png>)",
+            MarkdownLinkSyntax.image("<img src=x onerror=alert(1)>", file, folder, block = false),
+        )
     }
 
     @Test
@@ -35,14 +48,19 @@ internal class LinksTest {
     }
 
     @Test
-    fun `an image name keeps a leading dot and a name without extension`() {
-        assertEquals("![.env](.env)", link("/p/docs/.env", image = true))
-        assertEquals("![Makefile](Makefile)", link("/p/docs/Makefile", image = true))
+    fun `a folder link ends in a slash, escaped as every link`() {
+        assertEquals("[src](../src/)", folderLink("/p/src"))
+        assertEquals("[docs](./)", folderLink("/p/docs"))
+        assertEquals("[sp ace](<sp ace/>)", folderLink("/p/docs/sp ace"))
+        assertEquals("[a#b](sub%23/a%23b/)", folderLink("/p/docs/sub#/a#b"))
     }
 
     @Test
-    fun `an image name drops only the last extension`() {
-        assertEquals("![a.tar](a.tar.gz)", link("/p/docs/a.tar.gz", image = true))
+    fun `percent, hash and question mark in a name are escaped for the preview`() {
+        assertEquals("![a#b](a%23b.png)", MarkdownLinkSyntax.image("a#b", Path.of("/p/docs/a#b.png"), folder, false))
+        assertEquals("[100%.md](100%25.md)", link("/p/docs/100%.md"))
+        assertEquals("[q?.md](q%3F.md)", link("/p/docs/q?.md"))
+        assertEquals("[a b%.md](<a b%25.md>)", link("/p/docs/a b%.md"))
     }
 
     @ParameterizedTest(name = "{0}")
@@ -61,12 +79,12 @@ internal class LinksTest {
 
     @Test
     fun `a relative target and an absolute folder give the target as it is`() {
-        assertEquals("[b.md](a/b.md)", linkText(Path.of("a/b.md"), folder, false))
+        assertEquals("[b.md](a/b.md)", MarkdownLinkSyntax.fileLink("b.md", Path.of("a/b.md"), folder))
     }
 
     @Test
     fun `an absolute target and a relative folder give the absolute path`() {
-        assertEquals("[y.md](/x/y.md)", linkText(Path.of("/x/y.md"), Path.of("rel"), false))
+        assertEquals("[y.md](/x/y.md)", MarkdownLinkSyntax.fileLink("y.md", Path.of("/x/y.md"), Path.of("rel")))
     }
 
     @Test

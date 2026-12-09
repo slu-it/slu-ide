@@ -12,10 +12,10 @@ import dev.sluide.editors.markdown.checks.MarkdownLinkDiagnostics
 import dev.sluide.editors.markdown.checks.WordCountExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownKeys
-import dev.sluide.editors.markdown.editing.RecordingEditor
-import dev.sluide.editors.markdown.editing.images.ImageEditorExtension
 import dev.sluide.editors.markdown.editing.links.MarkdownLinkCompletionSource
 import dev.sluide.editors.markdown.tables.ui.MarkdownTableFormatSource
+import dev.sluide.editors.markupediting.ImageEditorExtension
+import dev.sluide.editors.markupediting.RecordingEditor
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.scene.Parent
 import javafx.scene.control.IndexRange
@@ -32,6 +32,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -84,7 +86,15 @@ class MarkdownEditingContributionUiTest {
                 )
             }
 
-        assertEquals(1, extensions.filterIsInstance<ImageEditorExtension>().size, "the image extension")
+        val images = extensions.filterIsInstance<ImageEditorExtension>().single()
+        listOf("x.md", "X.MARKDOWN", "x.mdx").forEach { name ->
+            val markdown = RecordingEditor(dir.resolve(name))
+            assertNotNull(fx { images.extend(markdown) }, "the image extension takes $name")
+            assertEquals(1, markdown.drops.size, name)
+        }
+        listOf("x.txt", "README", "x.md.bak").forEach { name ->
+            assertNull(fx { images.extend(RecordingEditor(dir.resolve(name))) }, "the image extension leaves $name")
+        }
         assertEquals(1, extensions.filterIsInstance<WordCountExtension>().size, "the word count extension")
         val editor =
             RecordingEditor().apply {

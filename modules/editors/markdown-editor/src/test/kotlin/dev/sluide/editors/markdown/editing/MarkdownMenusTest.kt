@@ -1,6 +1,7 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.markupediting.RecordingEditor
 import javafx.scene.Node
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem

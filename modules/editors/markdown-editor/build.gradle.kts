@@ -23,8 +23,8 @@ dependencies {
     // Markdown editing actions to the window's code editors as an extension (ADR 0145, ADR 0206).
     api(project(":modules:editors:editor-intelligence"))
     // Deliberate module dependency: the syntax-neutral editing helpers (edit targets and changes, document lines, the
-    // Windows key rule) are the editors library markup-editing's, shared with the other markup formats (ADR 0211).
-    // Not api: no public signature of this module has its types.
+    // Windows key rule, the image features behind Markdown's LinkSyntax) are the editors library markup-editing's,
+    // shared with the other markup formats (ADR 0211). Not api: no public signature of this module has its types.
     implementation(project(":modules:editors:markup-editing"))
     // Deliberate module dependency: image downloads of the preview and the export run on logged threads (ADRs 0060,
     // 0061).
@@ -32,11 +32,8 @@ dependencies {
     // Deliberate module dependency: the viewers state their comment syntax, and the list indentation of the Markdown
     // editing actions takes the IndentStyle (text-editing).
     implementation(project(":modules:text-editing"))
-    // Deliberate module dependency: the Markdown source's Paste Image reads the clipboard image, encodes it as PNG and
-    // names the file (ADR 0167, ADR 0206); the explorer's Paste Image uses the same module.
-    implementation(project(":modules:clipboard-images"))
-    // Deliberate module dependency: the folder the last pasted image went to is remembered per project in the project
-    // data (ADR 0090, ADR 0206).
+    // Deliberate module dependency: the contribution hands the window's project data to the image features, which
+    // remember the folder of the last pasted image per project (ADR 0090, ADR 0206).
     implementation(project(":modules:project-data"))
     implementation(libs.spring.context)
     // The icons of the formatting buttons.
@@ -58,6 +55,10 @@ dependencies {
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
     // SourceArea, FakeFenceRenderer and the rest of the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
+    // The marked-text notation (parseMarked, checkChange) and the RecordingEditor of the editing tests.
+    testImplementation(testFixtures(project(":modules:editors:markup-editing")))
+    // LinkEncodingTest writes real PNG files (pngBytes) for the preview to resolve.
+    testImplementation(project(":modules:clipboard-images"))
     // Test-only dependency: AssetFences hands a page Mermaid's assets, which are real and handy for the tests of how a
     // page loads what its fences need (a drawing library, not a type module).
     testImplementation(project(":modules:editors:mermaid-rendering"))

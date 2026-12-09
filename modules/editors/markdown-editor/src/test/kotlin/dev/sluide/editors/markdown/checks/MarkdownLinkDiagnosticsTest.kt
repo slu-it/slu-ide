@@ -1,7 +1,7 @@
 package dev.sluide.editors.markdown.checks
 
 import dev.sluide.editors.intelligence.SourceSeverity
-import dev.sluide.editors.markdown.editing.linkText
+import dev.sluide.editors.markdown.editing.MarkdownLinkSyntax
 import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -130,8 +130,11 @@ class MarkdownLinkDiagnosticsTest {
             "Windows has none of ? | < > : in names",
         )
         val file = folder.resolve(name).createFile()
-        assertEquals(emptyList(), report(linkText(file, folder, image = false)))
-        assertEquals(emptyList(), report(linkText(file, folder, image = true)))
+        assertEquals(emptyList(), report(MarkdownLinkSyntax.fileLink(name, file, folder)))
+        assertEquals(
+            emptyList(),
+            report(MarkdownLinkSyntax.image(name.substringBeforeLast('.'), file, folder, block = false)),
+        )
     }
 
     @Test

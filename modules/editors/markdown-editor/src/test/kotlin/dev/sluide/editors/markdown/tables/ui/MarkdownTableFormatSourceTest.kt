@@ -3,8 +3,8 @@ package dev.sluide.editors.markdown.tables.ui
 import dev.sluide.editors.intelligence.FormatAction
 import dev.sluide.editors.intelligence.FormatRequest
 import dev.sluide.editors.intelligence.FormatResult
-import dev.sluide.editors.markdown.render
-import dev.sluide.editors.markdown.unmark
+import dev.sluide.editors.markupediting.render
+import dev.sluide.editors.markupediting.unmark
 import dev.sluide.textediting.IndentStyle
 import javafx.scene.control.IndexRange
 import java.nio.file.Path

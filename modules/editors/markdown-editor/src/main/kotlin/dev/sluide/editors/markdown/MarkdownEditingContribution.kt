@@ -12,17 +12,15 @@ import dev.sluide.editors.markdown.checks.MarkdownLinkDiagnostics
 import dev.sluide.editors.markdown.checks.WordCountExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingExtension
 import dev.sluide.editors.markdown.editing.MarkdownEditingParts
-import dev.sluide.editors.markdown.editing.images.FxImageDialogs
-import dev.sluide.editors.markdown.editing.images.ImageEditorExtension
-import dev.sluide.editors.markdown.editing.images.ImageSupport
-import dev.sluide.editors.markdown.editing.images.RememberedImageFolder
-import dev.sluide.editors.markdown.editing.images.TaskBackground
+import dev.sluide.editors.markdown.editing.MarkdownLinkSyntax
 import dev.sluide.editors.markdown.editing.isMarkdownSource
 import dev.sluide.editors.markdown.editing.links.MarkdownLinkCompletionSource
 import dev.sluide.editors.markdown.tables.ui.MarkdownTableFormatSource
 import dev.sluide.editors.markdown.tables.ui.MarkdownTableKeys
 import dev.sluide.editors.markdown.tables.ui.showInsertTablePopup
 import dev.sluide.editors.markdown.tables.ui.tableMenuItems
+import dev.sluide.editors.markupediting.ImageEditorExtension
+import dev.sluide.editors.markupediting.ImageSupport
 import dev.sluide.projectdata.ProjectDataStore
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
@@ -59,16 +57,9 @@ class MarkdownEditingContribution(
     ): AutoCloseable {
         val scans = NamedThreads.single("markdown-image-scans")
         val saves = NamedThreads.single("markdown-image-saves")
-        val images =
-            ImageSupport(
-                projectFolder,
-                RememberedImageFolder(projectData),
-                FxImageDialogs(),
-                TaskBackground(backgroundTasks, scans),
-                saves = TaskBackground(backgroundTasks, saves),
-            )
+        val images = ImageSupport(projectFolder, projectData, backgroundTasks, scans, saves)
         addEditorExtension(MarkdownEditingExtension(markdownEditingParts(images)))
-        addEditorExtension(ImageEditorExtension(images))
+        addEditorExtension(ImageEditorExtension(images, { isMarkdownSource(it.toString()) }, MarkdownLinkSyntax))
         addEditorExtension(WordCountExtension())
         // Reformat File and Reformat Selection align the tables: context menu, Shortcut+Alt+L, Code menu (ADR 0198).
         val format = addFormatSource({ isMarkdownSource(it.toString()) }, MarkdownTableFormatSource)

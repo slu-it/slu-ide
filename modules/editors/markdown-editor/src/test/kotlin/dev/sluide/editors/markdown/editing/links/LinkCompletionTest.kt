@@ -1,8 +1,8 @@
 package dev.sluide.editors.markdown.editing.links
 
 import dev.sluide.editors.intelligence.SourceCompletion
-import dev.sluide.editors.markdown.editing.RecordingEditor
-import dev.sluide.editors.markdown.parseMarked
+import dev.sluide.editors.markupediting.RecordingEditor
+import dev.sluide.editors.markupediting.parseMarked
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir

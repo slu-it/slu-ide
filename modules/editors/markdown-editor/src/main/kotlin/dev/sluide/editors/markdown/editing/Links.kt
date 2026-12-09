@@ -1,7 +1,9 @@
 package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.markupediting.LinkSyntax
 import dev.sluide.editors.markupediting.TextChange
+import dev.sluide.editors.markupediting.relativePath
 import javafx.scene.control.IndexRange
 import java.net.URI
 import java.net.URISyntaxException
@@ -25,46 +27,38 @@ internal fun isUrl(text: String): Boolean {
 }
 
 /**
- * The Markdown for a link or, with [image], an image to [target] from a document in [markdownFolder] (both absolute and
- * normalized): `[name.ext](relative/path)`, for an image `![name](relative/path)` with the name without its extension.
- * The path has `/` on every OS and `..` where it goes up; a target equal to the folder is `.`. There is no file system
- * access, so a folder is linked like a file. The text escapes `\`, `[`, `]`, `` ` ``, `*`, `_`, `~` and `<`; the
- * path is wrapped in `<...>` when it has whitespace, parentheses or angle brackets ([destination]). A name with a
- * line break becomes `%0A` in the path, which the preview does not resolve to the file.
+ * The Markdown of the links the image features write (ADR 0206, 0211): `![name](path)` for an image, inline or on a
+ * line of its own alike, `[name](path)` for another file and `[name](path/)` for a folder. The path is the relative one
+ * ([relativePath]): `/` on every OS, `..` where it goes up, `.` for the document's folder itself. The name escapes `\`,
+ * `[`, `]`, `` ` ``, `*`, `_`, `~` and `<`; the path is escaped for the preview and wrapped in `<...>` when it has
+ * whitespace, parentheses or angle brackets ([pathDestination]). A name with a line break becomes `%0A` in the path,
+ * which the preview does not resolve to the file.
  */
-internal fun linkText(
-    target: Path,
-    markdownFolder: Path,
-    image: Boolean,
-): String {
-    val name = target.fileName?.toString().orEmpty()
-    val dot = name.lastIndexOf('.')
-    val label = if (image && dot > 0) name.substring(0, dot) else name
-    return (if (image) "!" else "") + "[" + escapeLabel(label) + "](" +
-        pathDestination(relativePath(target, markdownFolder)) +
-        ")"
-}
+internal object MarkdownLinkSyntax : LinkSyntax {
+    override fun image(
+        name: String,
+        file: Path,
+        fromFolder: Path,
+        block: Boolean,
+    ): String = "!" + link(name, relativePath(file, fromFolder))
 
-/**
- * The path from [folder] to [target] with `/` on every OS, `..` where it goes up, `.` for the folder itself; for
- * another Windows drive the absolute path. Both absolute and normalized; no file system access.
- */
-internal fun relativePath(
-    target: Path,
-    folder: Path,
-): String {
-    val relative =
-        try {
-            folder.relativize(target)
-        } catch (_: IllegalArgumentException) {
-            // No relative path between different roots (Windows drives): the absolute path.
-            val root = target.root
-            return (if (root == null) "" else root.toString().replace('\\', '/')) + names(target)
-        }
-    return if (relative.toString().isEmpty()) "." else names(relative)
-}
+    override fun fileLink(
+        name: String,
+        file: Path,
+        fromFolder: Path,
+    ): String = link(name, relativePath(file, fromFolder))
 
-private fun names(path: Path): String = (0 until path.nameCount).joinToString("/") { path.getName(it).toString() }
+    override fun folderLink(
+        name: String,
+        folder: Path,
+        fromFolder: Path,
+    ): String = link(name, relativePath(folder, fromFolder) + "/")
+
+    private fun link(
+        name: String,
+        path: String,
+    ): String = "[" + escapeLabel(name) + "](" + pathDestination(path) + ")"
+}
 
 internal fun escapeLabel(label: String): String =
     buildString {

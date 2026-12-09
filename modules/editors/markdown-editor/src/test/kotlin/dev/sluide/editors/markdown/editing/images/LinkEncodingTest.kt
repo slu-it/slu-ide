@@ -3,7 +3,7 @@ package dev.sluide.editors.markdown.editing.images
 import dev.sluide.clipboardimages.ClipboardImage
 import dev.sluide.clipboardimages.pngBytes
 import dev.sluide.editors.markdown.MarkdownRenderer
-import dev.sluide.editors.markdown.editing.linkText
+import dev.sluide.editors.markdown.editing.MarkdownLinkSyntax
 import dev.sluide.editors.preview.LinkTarget
 import dev.sluide.editors.preview.resolveLink
 import org.junit.jupiter.api.Assumptions.assumeFalse
@@ -15,7 +15,7 @@ import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The links `linkText` writes for names with `#`, `?` and `%` are the ones the preview resolves, links and images. */
+/** The links [MarkdownLinkSyntax] writes for names with `#`, `?` and `%` are the ones the preview resolves, links and images. */
 class LinkEncodingTest {
     @TempDir
     lateinit var folder: Path
@@ -35,7 +35,7 @@ class LinkEncodingTest {
         assumeFalse(windows && name.any { it in "?|<>:" }, "Windows has none of ? | < > : in names")
         val file = Files.writeString(folder.resolve(name), "x")
 
-        val markdown = linkText(file, folder, image = false)
+        val markdown = MarkdownLinkSyntax.fileLink(name, file, folder)
 
         assertEquals(LinkTarget.File(file), resolveLink(destinationOf(markdown), folder))
     }
@@ -51,7 +51,7 @@ class LinkEncodingTest {
         assumeFalse(windows && name.any { it in "?|<>:" }, "Windows has none of ? | < > : in names")
         val file = Files.write(folder.resolve(name), pngBytes(ClipboardImage(1, 1, intArrayOf(0xFF336699.toInt()))))
 
-        val markdown = linkText(file, folder, image = true)
+        val markdown = MarkdownLinkSyntax.image(name.substringBeforeLast('.'), file, folder, block = false)
         val src = MarkdownRenderer.body(markdown, folder, { null }).select("img").attr("src")
 
         assertTrue(src.startsWith("data:image/png"), "$markdown became $src")

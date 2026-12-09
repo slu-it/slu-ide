@@ -4,32 +4,14 @@ import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.PasteHandler
 import dev.sluide.editors.markupediting.EditingKeys
-import dev.sluide.editors.markupediting.EditingTarget
-import dev.sluide.editors.markupediting.TextChange
-import dev.sluide.textediting.IndentStyle
-import javafx.scene.control.IndexRange
-import javafx.scene.input.Clipboard
-
-/** The plain text of the system clipboard, null when it holds none. */
-internal fun systemClipboardText(): String? = Clipboard.getSystemClipboard().string
+import dev.sluide.editors.markupediting.EditorTarget
+import dev.sluide.editors.markupediting.systemClipboardText
 
 private val MARKDOWN_SUFFIXES = listOf(".md", ".markdown", ".mdx")
 
 /** Whether [name] is the name of a Markdown file: `.md`, `.markdown` or `.mdx`, in any case. */
 internal fun isMarkdownSource(name: String?): Boolean =
     name != null && MARKDOWN_SUFFIXES.any { name.endsWith(it, ignoreCase = true) }
-
-/** An [ExtensibleCodeEditor] as the target of the actions. */
-private class EditorTarget(
-    private val editor: ExtensibleCodeEditor,
-) : EditingTarget {
-    override val text: String get() = editor.text
-    override val selection: IndexRange get() = editor.selection
-    override val editable: Boolean get() = editor.canApplyEdits
-    override val indentStyle: IndentStyle get() = editor.indentStyle
-
-    override fun apply(change: TextChange): Boolean = editor.applyEdits(change.edits, change.selection)
-}
 
 /**
  * The editing helpers of the Markdown source editor (ADR 0206): the formatting toolbar, the Format and Insert menus,

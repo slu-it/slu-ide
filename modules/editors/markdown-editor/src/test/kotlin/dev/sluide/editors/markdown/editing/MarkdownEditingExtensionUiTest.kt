@@ -4,9 +4,10 @@ import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.fullNodes
-import dev.sluide.editors.markdown.applied
-import dev.sluide.editors.markdown.parseMarked
+import dev.sluide.editors.markupediting.RecordingEditor
 import dev.sluide.editors.markupediting.TextChange
+import dev.sluide.editors.markupediting.applied
+import dev.sluide.editors.markupediting.parseMarked
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
