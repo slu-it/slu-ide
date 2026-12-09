@@ -513,6 +513,8 @@ internal class PdfSidePanelUiTest : PdfViewUiFixture() {
         assertEquals(13, fx { view.currentPage.get() })
         assertSame(view.pages, focusOwner())
         fx { list(view).requestFocus() }
+        // Up showed row 13, at the top or the bottom of the list depending on the layout passes in between: bring 14 in.
+        fx { list(view).scrollTo(14) }
         val clicked = checkNotNull(thumbnail(view, 14))
         fx { Event.fireEvent(clicked, click()) }
         assertEquals(14, fx { view.currentPage.get() })

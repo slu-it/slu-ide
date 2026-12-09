@@ -312,6 +312,11 @@ CI once.
   make them. Here the open wins the race to the test's next step; on the x64 runner `PdfHooksUiTest` asked for a page
   text first and waited 30 s for a callback the reopen had dropped. Wait for the open document (`view.info`) before
   asking. Reproduce with a render executor that sleeps before each task.
+- **Rows beside the one a list scrolled to:** `scrollTo(row)` on a `ListView`/`TreeView` (or its flow) promises only
+  that row; whether it lands at the top or the bottom, and so which neighbours show, depends on how many layout passes
+  ran in between. On the x64 runner `PdfSidePanelUiTest` found row 13 at the bottom where the test expected row 14 below
+  it. Bring the row the test clicks into view itself (`list.scrollTo(14)`). Reproduce by running the class with every
+  core busy (`nice` busy loops).
 - **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
   every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
   `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound
