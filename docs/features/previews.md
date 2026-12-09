@@ -192,6 +192,14 @@ as in a browser (see
 - **Scripts:** off by default. The **Scripts** toggle in the toolbar runs them for this tab (the page reloads), after
   a warning: its scripts can read those files and send them to the web. Every newly opened tab starts with scripts
   off again.
+- **Live:** while live preview is on ([live-preview.md](live-preview.md)) the page shows the editor's unsaved text:
+  each update loads the page's same URL again, and the server answers it from memory with that text (UTF-8, the type
+  and headers of the file) instead of the file. Only that page is replaced: its styles, images and scripts come from
+  disk, so unsaved changes of other tabs' CSS or JS are not used; an HTML page of another tab (in an iframe) shows
+  that tab's last loaded text. A page not saved to disk yet has no URL and is
+  refused as before. While **Scripts** is on the page updates on save only, as its scripts would run on every
+  keystroke; turning Scripts on shows the saved text, off the current one (the Live Preview toggle stays visible, as
+  the switch is user-wide). Two tabs of the same file: the last load wins. The text is dropped when the tab closes.
 - **Emoji:** the served file is shown as it is, and JavaFX's web view mis-draws emoji in it (on macOS the text after
   one can vanish). When the file's text has an emoji, a banner above the page names this known limitation; it goes
   when the last emoji is removed and the preview renders again; emoji written as character references

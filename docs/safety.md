@@ -82,7 +82,8 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   Downloaded Schemas) fetches a JSON Schema and its remote `$ref`s over https, bounded to 10 s, 5 MiB and 50 files, with
   host-only messages (ADR 0200). A new exception needs an ADR.
 - Local servers bind `127.0.0.1` with a token in the path and serve only the project folder, or the file's own folder
-  when it is outside any project, without hidden files (ADR 0018).
+  when it is outside any project, without hidden files (ADR 0018); the HTML preview's unsaved text is served from memory only for a
+  page that passes the same checks (ADR 0209).
 
 ## Untrusted input
 - Content from outside the project's control (archives, documents, HTML, XML, CSS, markup in user files) is parsed

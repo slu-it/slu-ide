@@ -130,6 +130,13 @@ ratios hold):
   WebView's own menu stays off, a keyboard-triggered request is still ignored, and the menu is never empty. A
   save-only preview keeps the old rule: no node, no menu, and the request is not consumed.
 
+## HTML (done)
+The HTML preview is a LOAD preview (one `HtmlPreview` per view). Its `load` puts the text into the preview server as
+an in-memory override of exactly that page (keyed by its real path) and loads the same URL; the server answers with it
+only after all its checks (ADR 0018). The override is dropped by `detach`. A preview that offers scripts is not followed
+while the view's Scripts toggle is on (`LiveUpdates`: scripts would run again on each update): it updates on save only,
+and the toggle itself renders the saved or the current text.
+
 ## Consequences
 - Every preview that builds pages has them built off the FX thread, also on save: a slow renderer no longer blocks
   typing. The page load itself still runs on the FX thread; the budget keeps large files to save-only.

@@ -55,3 +55,7 @@ So only HTML needs confining, and an HTTP origin confines it to what a server ha
 - WebKit honours `Referrer-Policy` (tested), so remote requests do not reveal a page's URL.
 - Generated previews load through `loadPage` (ADR 0190), a `loadContent` that escapes astral characters; they need
   no server.
+- Amendment (ADR 0209): a page may be answered from memory with the editor's unsaved text. The override is keyed by
+  the page's real path and used only after every check above (method, host, token, root, hidden, links): it never
+  makes a refused file served, and a page not saved yet is still refused. It is sent as UTF-8 with the file's content
+  type (`charset=utf-8`, which WebKit prefers over a `<meta charset>`, as for files on disk).
