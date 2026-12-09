@@ -1,5 +1,7 @@
 package dev.sluide.editors.mermaidrendering
 
+import dev.sluide.editors.preview.BuiltPage
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewPage
@@ -23,9 +25,19 @@ object MermaidPreview : Preview {
         text: String,
         dark: Boolean,
         root: Path,
-    ) = engine.loadPage(render(text, dark))
+    ) = engine.loadPage(build(text, file, dark, root, null).html)
 
     override val zooms get() = true
+
+    override val liveUpdate get() = LiveUpdate.SWAP
+
+    override fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ) = built(text, dark)
 
     /**
      * The page of [source], with [note] (if any) as a line above the diagram; both are only ever text and the source
@@ -39,7 +51,20 @@ object MermaidPreview : Preview {
         note: String? = null,
         links: Set<String> = emptySet(),
         assets: List<PageAsset> = emptyList(),
-    ): String {
+    ): String = built(source, dark, note, links, assets).html
+
+    /**
+     * [render]'s page as a [BuiltPage]: the frame holds the assets, so pages of
+     * different sources, notes and links have equal frames, and a swap of the body does not parse Mermaid's 3.5 MB
+     * library again. Any thread.
+     */
+    fun built(
+        source: String,
+        dark: Boolean,
+        note: String? = null,
+        links: Set<String> = emptySet(),
+        assets: List<PageAsset> = emptyList(),
+    ): BuiltPage {
         val body =
             Element("body")
                 .addClass("mermaid-file")
@@ -56,6 +81,6 @@ object MermaidPreview : Preview {
                 .attr("data-errors", "")
                 .text(source)
         if (links.isNotEmpty()) pre.attr("data-node-links", links.joinToString(" "))
-        return PreviewPage.render(body, dark, MermaidAssets.all + assets)
+        return PreviewPage.built(body, dark, MermaidAssets.all + assets)
     }
 }
