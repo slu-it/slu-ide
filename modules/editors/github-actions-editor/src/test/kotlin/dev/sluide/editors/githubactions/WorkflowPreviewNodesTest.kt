@@ -71,7 +71,7 @@ class WorkflowPreviewNodesTest {
         val preview = WorkflowPreview(parser, background::addLast, fxThread::addLast).apply { attach({}) { host } }
         preview.page(file, "text", dark = false)
         run()
-        return preview to preview.page(file, "text", dark = false)
+        return preview to checkNotNull(preview.page(file, "text", dark = false))
     }
 
     @Test
@@ -85,6 +85,27 @@ class WorkflowPreviewNodesTest {
         val workflow = Path.of("/repo/.github/workflows/ci.yml")
         assertEquals(listOf(workflow to 2, workflow to 4, workflow to 5, workflow to 6), opened, "0-based lines")
         assertEquals(listOf(URI("$web#L4")), pages)
+    }
+
+    @Test
+    fun `a box opens its source while the graph shown is kept for the text the view has now`() {
+        val (preview, _) = drawn()
+        assertNull(preview.page(file, "edited", dark = false), "the graph stays")
+
+        preview.openNode("j0s0", host)
+
+        assertEquals(listOf(Path.of("/repo/.github/workflows/ci.yml") to 4), opened)
+    }
+
+    @Test
+    fun `a box opens its source when the page was not asked since the graph came, for the text it was drawn from`() {
+        val preview = WorkflowPreview(parser, background::addLast, fxThread::addLast).apply { attach({}) { host } }
+        preview.page(file, "text", dark = false)
+        run()
+
+        preview.openNode("j0s0", host)
+
+        assertEquals(listOf(Path.of("/repo/.github/workflows/ci.yml") to 4), opened)
     }
 
     @Test

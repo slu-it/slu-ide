@@ -27,6 +27,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -59,11 +60,11 @@ class WorkflowPreviewTest {
         while (fxThread.isNotEmpty()) fxThread.removeFirst().run()
     }
 
-    private fun WorkflowPreview.page(text: String) = page(file, text, dark = false)
+    private fun WorkflowPreview.page(text: String) = checkNotNull(page(file, text, dark = false))
 
-    private fun String.isReading() = WorkflowPreview.READING in this && "class=\"mermaid" !in this
+    private fun String?.isReading() = this != null && WorkflowPreview.READING in this && "class=\"mermaid" !in this
 
-    private fun String.isGraphOf(job: String) = "class=\"mermaid" in this && job in this
+    private fun String?.isGraphOf(job: String) = this != null && "class=\"mermaid" in this && job in this
 
     @Test
     fun `the page says it reads the workflow, then the view renders again with the graph, which is kept`() {
@@ -129,8 +130,8 @@ class WorkflowPreviewTest {
         assertEquals(1, rerenders)
         assertTrue(preview.page("new").isGraphOf("new"))
 
-        preview.page("queued")
-        preview.page("newest")
+        assertNull(preview.page(file, "queued", dark = false))
+        assertNull(preview.page(file, "newest", dark = false))
         runBackground()
         runFx()
         assertEquals(listOf("old", "new", "newest"), parsed, "the queued text was outdated before its turn")
@@ -332,6 +333,89 @@ class WorkflowPreviewTest {
         assertTrue(preview.page("flaky").isGraphOf("flaky"))
     }
 
+    private val reports = mutableListOf<String?>()
+
+    private fun WorkflowPreview.shownGraph(text: String): WorkflowPreview {
+        page(text)
+        runBackground()
+        runFx()
+        assertTrue(page(text).isGraphOf(text.trim()))
+        return this
+    }
+
+    @Test
+    fun `while a graph is shown a new text keeps its page until its graph arrives`() {
+        val preview = preview().shownGraph("build")
+
+        assertNull(preview.page(file, "test", dark = false), "no note between two graphs")
+        runBackground()
+        assertNull(preview.page(file, "test", dark = false), "still parsing")
+        runFx()
+
+        assertEquals(2, rerenders)
+        assertTrue(preview.page("test").isGraphOf("test"))
+        assertEquals(listOf("build", "test"), parsed)
+    }
+
+    @Test
+    fun `a parser that fails for a new text keeps the graph shown and reports the failure, a good text hides it`(
+        @TempDir dir: Path,
+    ) {
+        val preview = preview()
+        preview.onProblem { reports += it }
+        preview.shownGraph("build")
+        reports.clear()
+
+        assertNull(preview.page(file, "fail", dark = false))
+        repeat(2) {
+            runBackground()
+            runFx()
+            assertNull(preview.page(file, "fail", dark = false), "the failure note is not shown over the graph")
+        }
+
+        assertEquals(listOf("build", "fail", "fail"), parsed, "tried once more, then kept")
+        assertEquals("The workflow parser failed: broken parser", reports.last())
+        // The view passes the text it gave to load, the failing one: the export writes the graph shown.
+        preview.exports.single().write(file, "fail", dir.resolve("ci.mmd"))
+        assertTrue("build" in dir.resolve("ci.mmd").readText(), "the graph shown can still be exported")
+
+        assertNull(preview.page(file, "good", dark = false))
+        runBackground()
+        runFx()
+        assertTrue(preview.page("good").isGraphOf("good"))
+        assertNull(reports.last())
+    }
+
+    @Test
+    fun `a parser that fails for a new text keeps the graph also when the view registered no report`() {
+        val preview = preview().shownGraph("build")
+
+        repeat(2) {
+            assertNull(preview.page(file, "fail", dark = false))
+            runBackground()
+            runFx()
+        }
+
+        assertNull(preview.page(file, "fail", dark = false))
+        assertEquals(listOf("build", "fail", "fail"), parsed)
+    }
+
+    @Test
+    fun `without a graph shown the note and the failure stay as they are`() {
+        val preview = preview()
+        preview.onProblem { reports += it }
+
+        assertTrue(preview.page("fail").isReading())
+        repeat(2) {
+            runBackground()
+            runFx()
+        }
+
+        assertTrue("The workflow parser failed: broken parser" in preview.page("fail"))
+        assertTrue(preview.page("fail, edited").isReading(), "the failure note is no graph to keep")
+        assertEquals(emptyList(), reports.filterNotNull())
+    }
+
     @Test
     fun `the graph loads Mermaid and then the workflow graph's stylesheet, the note while reading neither`() {
         val preview = preview()
@@ -424,14 +508,118 @@ class WorkflowPreviewTest {
 
         assertEquals(listOf("ci.yml", "called.yml"), parsed)
         assertEquals(1, rerenders)
-        assertTrue("parser failed: broken parser" in preview.page(file, "calls", dark = false), "shown once")
+        assertTrue(
+            "parser failed: broken parser" in checkNotNull(preview.page(file, "calls", dark = false)),
+            "shown once",
+        )
         runBackground()
         runFx()
 
         assertEquals(listOf("ci.yml", "called.yml", "ci.yml", "called.yml"), parsed, "parsed once more")
         assertEquals(2, rerenders)
-        assertTrue("parser failed: broken parser" in preview.page(file, "calls", dark = false), "then kept")
+        assertTrue(
+            "parser failed: broken parser" in checkNotNull(preview.page(file, "calls", dark = false)),
+            "then kept",
+        )
         assertTrue(background.isEmpty())
+    }
+
+    @Test
+    fun `a referenced file whose parser fails is no failure of the workflow, its graph is drawn like a fresh view does`(
+        @TempDir repo: Path,
+    ) {
+        val file = callingRepository(repo)
+        var breakCalled = false
+        val preview =
+            WorkflowPreview(
+                WorkflowParser { fileName, _ ->
+                    if (fileName == "called.yml" && breakCalled) error("broken parser") else CALLS
+                },
+                background::addLast,
+                fxThread::addLast,
+            ).apply { attach({ rerenders++ }) { null } }
+        preview.onProblem { reports += it }
+        preview.page(file, "calls", dark = false)
+        runBackground()
+        runFx()
+        assertTrue(checkNotNull(preview.page(file, "calls", dark = false)).contains("class=\"mermaid"))
+        breakCalled = true
+
+        assertNull(preview.page(file, "calls, edited", dark = false))
+        runBackground()
+        runFx()
+        assertTrue(
+            "parser failed: broken parser" in checkNotNull(preview.page(file, "calls, edited", dark = false)),
+            "shown once, as in a fresh view",
+        )
+        assertNull(
+            preview.page(file, "calls, edited", dark = false),
+            "it was a graph with a box: kept while parsed again",
+        )
+        runBackground()
+        runFx()
+
+        val kept = checkNotNull(preview.page(file, "calls, edited", dark = false))
+        assertTrue("parser failed: broken parser" in kept && "class=\"mermaid" in kept, "kept")
+        assertNull(preview.page(file, "calls, again", dark = false), "a graph with a box, so a newer text keeps it")
+        assertEquals(emptyList(), reports.filterNotNull(), "no notice for a reference")
+    }
+
+    @Test
+    fun `export and boxes act on the page shown, also while a failure graph of a newer text waits to be parsed again`(
+        @TempDir repo: Path,
+    ) {
+        val file = callingRepository(repo)
+        var breakCalled = false
+        val opened = mutableListOf<Pair<Path, Int>>()
+        val host =
+            object : FileViewHost {
+                override fun openFile(file: Path) = false
+
+                override fun openFile(
+                    file: Path,
+                    line: Int,
+                ): Boolean = opened.add(file to line)
+
+                override fun openWebPage(uri: URI) {}
+            }
+        val preview =
+            WorkflowPreview(
+                WorkflowParser { fileName, _ ->
+                    when {
+                        fileName != "called.yml" -> CALLS
+                        breakCalled -> error("broken parser")
+                        else -> job("inner")
+                    }
+                },
+                background::addLast,
+                fxThread::addLast,
+            ).apply { attach({ rerenders++ }) { null } }
+        preview.page(file, "calls", dark = false)
+        runBackground()
+        runFx()
+        val shown = checkNotNull(preview.page(file, "calls", dark = false))
+        val links =
+            Regex("data-node-links=\"([^\"]*)\"")
+                .find(shown)
+                ?.groupValues
+                ?.get(1)
+                .orEmpty()
+                .split(" ")
+        assertTrue(links.any { it.isNotEmpty() }, "the nested job's box links to its source")
+        breakCalled = true
+        assertNull(preview.page(file, "calls, edited", dark = false))
+        runBackground()
+        runFx()
+
+        // The page now shows the graph of the new text with the failed box, which is parsed once more.
+        assertTrue("parser failed: broken parser" in checkNotNull(preview.page(file, "calls, edited", dark = false)))
+        links.forEach { preview.openNode(it, host) }
+        val target = repo.resolve("ci.mmd")
+        preview.exports.single().write(file, "calls, edited", target)
+
+        assertEquals(emptyList(), opened, "the boxes of the old graph are not on the page")
+        assertTrue("parser failed" in target.readText(), "the Mermaid is the graph shown")
     }
 
     @Test

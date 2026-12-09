@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** [WorkflowPreview]'s Fetch References with a fake [RemoteSources]: when it may run, what it draws and keeps. */
@@ -29,7 +30,14 @@ class WorkflowPreviewFetchTest {
     private var rerenders = 0
 
     /** A text starting with `remote` uses `acme/setup@v1`, others have a `run` step. */
-    private val parser = WorkflowParser { _, text -> workflow(text) }
+    private val parser =
+        WorkflowParser { _, text ->
+            if (parserFails) error("broken parser")
+            workflow(text)
+        }
+
+    /** Whether the parser throws, set by a test right before it fetches. */
+    private var parserFails = false
 
     /** The cache of the fake remote sources, filled by readers that may fetch from [repository]. */
     private val cache = mutableMapOf<RemoteFile, RemoteText>()
@@ -99,6 +107,8 @@ class WorkflowPreviewFetchTest {
 
     private fun WorkflowPreview.page(text: String) = page(file, text, dark = false)
 
+    private fun WorkflowPreview.shownPage(text: String) = checkNotNull(page(file, text, dark = false))
+
     private val WorkflowPreview.fetchEnabled get() = !fetchAction.disabled.get()
 
     /** The preview showing the graph of `remote`, parsed from the cache. */
@@ -106,7 +116,7 @@ class WorkflowPreviewFetchTest {
         preview().apply {
             page("remote")
             run(background)
-            assertTrue(page("remote").contains("not fetched"))
+            assertTrue(shownPage("remote").contains("not fetched"))
         }
 
     @Test
@@ -137,14 +147,14 @@ class WorkflowPreviewFetchTest {
 
         preview.fetchAction.run()
         assertFalse(preview.fetchEnabled, "while fetching")
-        assertTrue(WorkflowPreview.FETCHING in preview.page("remote"))
-        assertTrue("not fetched" in preview.page("remote"), "the graph stays meanwhile")
+        assertTrue(WorkflowPreview.FETCHING in preview.shownPage("remote"))
+        assertTrue("not fetched" in preview.shownPage("remote"), "the graph stays meanwhile")
         assertEquals(rendered + 1, rerenders)
         run(fetches)
 
         assertEquals(listOf(false, true), readers)
         assertEquals(rendered + 2, rerenders)
-        val page = preview.page("remote")
+        val page = preview.shownPage("remote")
         assertTrue("acme/setup@v1" in page && "Set up inside" in page, page)
         assertFalse(WorkflowPreview.FETCHING in page)
         assertTrue(preview.fetchEnabled, "fetching again refreshes")
@@ -153,8 +163,41 @@ class WorkflowPreviewFetchTest {
 
         preview.page("remote, edited")
         run(background)
-        assertTrue("Set up inside" in preview.page("remote, edited"), "from the cache")
+        assertTrue("Set up inside" in preview.shownPage("remote, edited"), "from the cache")
         assertEquals(listOf(false, true, false), readers)
+    }
+
+    @Test
+    fun `a fetch whose parser fails shows the failure note and parses again from the cache, as before live updates`() {
+        val preview = drawn()
+        parserFails = true
+
+        preview.fetchAction.run()
+        run(fetches)
+
+        assertTrue("The workflow parser failed: broken parser" in preview.shownPage("remote"), "shown once")
+        parserFails = false
+        run(background)
+        assertTrue("not fetched" in preview.shownPage("remote"), "the parse threw before anything was read")
+    }
+
+    @Test
+    fun `a failure note kept after a fetch is no graph to keep for the next text`() {
+        val preview = preview()
+        // The first parse fails and is tried once more, which draws the graph: the text counts as retried.
+        parserFails = true
+        preview.page("remote")
+        run(background)
+        parserFails = false
+        run(background)
+        assertTrue("not fetched" in preview.shownPage("remote"))
+
+        parserFails = true
+        preview.fetchAction.run()
+        run(fetches)
+        assertTrue("The workflow parser failed: broken parser" in preview.shownPage("remote"), "kept")
+
+        assertTrue(WorkflowPreview.READING in checkNotNull(preview.page("remote, edited")), "a note is no graph")
     }
 
     @Test
@@ -167,9 +210,9 @@ class WorkflowPreviewFetchTest {
 
         assertTrue(cache.isEmpty(), "nothing read once outdated")
         assertTrue(logged.any { "stopped, the workflow changed" in it }, "$logged")
-        assertTrue(preview.page("remote, edited").contains(WorkflowPreview.READING))
+        assertNull(preview.page("remote, edited"), "the graph stays until the new one is there")
         run(background)
-        assertTrue("not fetched" in preview.page("remote, edited"))
+        assertTrue("not fetched" in preview.shownPage("remote, edited"))
         assertTrue(preview.fetchEnabled)
     }
 
@@ -183,7 +226,7 @@ class WorkflowPreviewFetchTest {
         run(fetches)
 
         assertEquals(rendered + 1, rerenders)
-        val page = preview.page("remote")
+        val page = preview.shownPage("remote")
         assertTrue("not fetched" in page && WorkflowPreview.FETCHING !in page, page)
         assertTrue(logged.any { "cancelled" in it && "task#" in it }, "$logged")
         assertTrue(preview.fetchEnabled)
@@ -197,7 +240,7 @@ class WorkflowPreviewFetchTest {
         preview.fetchAction.run()
         run(fetches)
 
-        assertTrue("Repository not found" in preview.page("remote"))
+        assertTrue("Repository not found" in preview.shownPage("remote"))
         assertTrue(logged.any { "failed after" in it && it.endsWith(": Repository not found") }, "$logged")
     }
 
@@ -218,7 +261,7 @@ class WorkflowPreviewFetchTest {
 
         assertEquals(1, rerenders)
         assertEquals(listOf(false), readers)
-        assertTrue("Set up inside" in preview.page("remote"))
+        assertTrue("Set up inside" in preview.shownPage("remote"))
     }
 
     @Test
@@ -228,7 +271,7 @@ class WorkflowPreviewFetchTest {
 
         preview.page("remote")
         run(background)
-        val page = preview.page("remote")
+        val page = preview.shownPage("remote")
         assertTrue("class=\"mermaid" in page && "cache unreadable" in page, page)
         assertTrue(preview.fetchEnabled)
 
@@ -237,7 +280,7 @@ class WorkflowPreviewFetchTest {
 
         assertEquals(listOf(false, true), readers)
         assertTrue(logged.any { "failed after" in it && it.endsWith(": cache unreadable") }, "$logged")
-        assertFalse(WorkflowPreview.FETCHING in preview.page("remote"))
+        assertFalse(WorkflowPreview.FETCHING in preview.shownPage("remote"))
         assertTrue(preview.fetchEnabled, "offered again")
     }
 
@@ -251,7 +294,7 @@ class WorkflowPreviewFetchTest {
         run(fxThread)
 
         assertTrue(logged.any { "failed after" in it && WorkflowPreview.FETCHING_TASK in it }, "$logged")
-        val page = preview.page("remote")
+        val page = preview.shownPage("remote")
         assertTrue("not fetched" in page && WorkflowPreview.FETCHING !in page, page)
         assertTrue(preview.fetchEnabled)
     }

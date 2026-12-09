@@ -5,6 +5,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.mermaidrendering.MermaidPreview
+import dev.sluide.editors.preview.LiveUpdate
 import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewAction
@@ -31,6 +32,7 @@ import java.nio.file.Path
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 private val log = System.getLogger(WorkflowPreview::class.java.name)
 
@@ -45,6 +47,11 @@ private val log = System.getLogger(WorkflowPreview::class.java.name)
  * example), its note shows and the text is tried once more right away; after that the note is kept until the file is
  * edited or opened again. A result for a text that is no longer the latest is dropped; nothing comes after [detach].
  * Calls other than the executors' are on the FX thread, which [runLater] goes back to.
+ *
+ * It follows the unsaved text ([LiveUpdate.LOAD], ADR 0209): while a graph is shown, a new text keeps that page (the
+ * note "Reading the workflow…" is for the first parse and for a view without a graph) until its graph is there, and a
+ * parser that fails twice for it keeps the graph and is reported through [onProblem] with its message. A schema error
+ * is no failure: it is drawn as before, as a note.
  *
  * A workflow in `<root>/.github/workflows/` has its local reusable workflows and actions read from `<root>`
  * ([RepositoryFiles]) and drawn nested; their reading stops once the text is outdated. A parser failure for one of them
@@ -92,6 +99,22 @@ internal class WorkflowPreview(
     /** The input parsed once more after its parser threw; a second failure for it is kept. */
     private var retried: Input? = null
 
+    /** Whether [drawn] is the note of a parser that failed twice, not a graph. */
+    private var drawnThrew = false
+
+    /**
+     * The text and graph of the page shown, if it is a graph (not a note of reading or of a parser failure): a new text
+     * keeps it until its graph is there, a parser failure for it is reported, not shown (ADR 0209), and exports and
+     * boxes act on it. Assigned on the FX thread only; the export reads it from its own thread.
+     */
+    @Volatile
+    private var rendered: Pair<Input, WorkflowGraph>? = null
+
+    /** The input whose parser failed twice while a graph was shown, with the failure's message. */
+    private var problem: Pair<Input, String>? = null
+
+    private var report: ((String?) -> Unit)? = null
+
     /** The input whose parsing is queued or running, if any. */
     private var parsing: Input? = null
 
@@ -110,6 +133,8 @@ internal class WorkflowPreview(
      */
     val fetchAction = PreviewAction(FETCH, FETCH_TOOLTIP, fetchDisabled, ::fetch)
 
+    override val liveUpdate get() = LiveUpdate.LOAD
+
     override val actions get() = listOf(fetchAction)
 
     override val exports by lazy { listOf(WorkflowMermaidExport(::shownGraph)) }
@@ -117,7 +142,11 @@ internal class WorkflowPreview(
     private fun shownGraph(
         file: Path,
         text: String,
-    ): WorkflowGraph? = drawn?.takeIf { it.first == Input(file, text) }?.second
+    ): WorkflowGraph? = (rendered ?: drawn?.takeIf { it.first == Input(file, text) })?.second
+
+    override fun onProblem(report: (String?) -> Unit) {
+        this.report = report
+    }
 
     override fun attach(
         rerender: () -> Unit,
@@ -142,14 +171,19 @@ internal class WorkflowPreview(
         text: String,
         dark: Boolean,
         root: Path,
-    ) = engine.loadPage(page(file, text, dark))
+    ) {
+        page(file, text, dark)?.let(engine::loadPage)
+    }
 
-    /** The page for [text] of [file]: its graph if parsed already, otherwise a note while it is parsed. */
+    /**
+     * The page for [text] of [file]: its graph if parsed already, otherwise a note while it is parsed; null to keep the
+     * page shown.
+     */
     fun page(
         file: Path,
         text: String,
         dark: Boolean,
-    ): String {
+    ): String? {
         val input = Input(file, text)
         if (!detached) latest = input
         return pageOf(input, dark).also { updateFetch() }
@@ -158,19 +192,30 @@ internal class WorkflowPreview(
     private fun pageOf(
         input: Input,
         dark: Boolean,
-    ): String {
+    ): String? {
         val graph = drawn?.takeIf { it.first == input }?.second
-        if (graph != null) return render(graph, dark, if (fetching == input) FETCHING else graph.note)
+        if (graph != null) {
+            rendered = if (drawnThrew) null else input to graph
+            report?.invoke(null)
+            return render(graph, dark, if (fetching == input) FETCHING else graph.note)
+        }
         val failure = failed?.takeIf { it.first == input }?.second
         if (failure != null) {
             // Shown once, while the text is parsed once more.
             failed = null
+            rendered = if (failure.isEmpty) null else input to failure
             return render(failure, dark)
+        }
+        problem?.takeIf { it.first == input }?.let {
+            report?.invoke(it.second)
+            return null
         }
         if (!detached && parsing != input) {
             retried = null
             parse(input)
         }
+        // A graph shown stays until the graph of the new text is there.
+        if (rendered != null) return null
         return note(READING, dark)
     }
 
@@ -194,7 +239,7 @@ internal class WorkflowPreview(
             } finally {
                 // A graph cut short for being outdated is never kept, even if its text is the latest again by now.
                 val kept = graph.takeUnless { drawing.outdated }
-                runLater { parsed(input, kept, drawing.threw, remote != null) }
+                runLater { parsed(input, kept, drawing.threw, drawing.ownThrew, remote != null) }
             }
         }
     }
@@ -211,19 +256,29 @@ internal class WorkflowPreview(
         var threw = false
             private set
 
+        /** Whether the workflow's own parse threw (the first call), not only a referenced file's. */
+        @Volatile
+        var ownThrew = false
+            private set
+
         @Volatile
         var outdated = false
             private set
+
+        private val calls = AtomicInteger()
 
         val cancelled = { (stopped.get() || latest != input).also { if (it) outdated = true } }
 
         private val recording =
             WorkflowParser { fileName, text ->
+                // The workflow itself is parsed first, its references after.
+                val own = calls.getAndIncrement() == 0
                 try {
                     parser.parse(fileName, text)
                 } catch (e: Exception) {
                     // Also for a referenced workflow: its box says the parser failed, so the graph is retried.
                     threw = true
+                    if (own) ownThrew = true
                     throw e
                 }
             }
@@ -261,6 +316,7 @@ internal class WorkflowPreview(
         input: Input,
         graph: WorkflowGraph?,
         threw: Boolean,
+        ownThrew: Boolean,
         withRemote: Boolean,
     ) {
         if (parsing == input) parsing = null
@@ -269,22 +325,39 @@ internal class WorkflowPreview(
             parse(input)
             return
         }
-        keep(input, graph, threw)
+        keep(input, graph, threw, ownThrew, live = true)
     }
 
+    /**
+     * Keeps [graph]. For a [live] parse, while a graph shows, a failure of the workflow's own parse ([ownThrew]) is no
+     * page: the graph stays, the text is tried once more silently, and a second failure is reported. Any other failure
+     * ([threw], a referenced file's or a fetch's) is a graph with a note, kept as before.
+     */
     private fun keep(
         input: Input,
         graph: WorkflowGraph,
         threw: Boolean,
+        ownThrew: Boolean,
+        live: Boolean,
     ) {
-        if (threw && retried != input) {
+        if (live && ownThrew && rendered != null) {
+            // The graph shown stays: its failure is no page. The first failure is tried once more silently.
+            if (retried != input) {
+                retried = input
+                parse(input)
+                return
+            }
+            problem = input to graph.note.orEmpty()
+        } else if (threw && retried != input) {
             retried = input
             failed = input to graph
             if (drawn?.first == input) drawn = null
             parse(input)
         } else {
             drawn = input to graph
+            drawnThrew = ownThrew
             failed = null
+            problem = null
         }
         updateFetch()
         rerender?.invoke()
@@ -321,7 +394,7 @@ internal class WorkflowPreview(
                 val ending = if (latest == null) Ending.CLOSED else Ending.CHANGED
                 task?.let { if (error != null) it.failed(error) else outcomes.end(it, stopped.get(), drawing, ending) }
                 val kept = graph.takeUnless { drawing.outdated }
-                runLater { fetched(input, kept, drawing.threw) }
+                runLater { fetched(input, kept, drawing.threw, drawing.ownThrew) }
             }
         }
     }
@@ -366,6 +439,7 @@ internal class WorkflowPreview(
         input: Input,
         graph: WorkflowGraph?,
         threw: Boolean,
+        ownThrew: Boolean,
     ) {
         if (fetching == input) fetching = null
         if (detached) return
@@ -375,7 +449,8 @@ internal class WorkflowPreview(
             if (input == latest) rerender?.invoke()
             return
         }
-        keep(input, graph, threw)
+        // As before live updates: a failure is a note shown once while the text is parsed again.
+        keep(input, graph, threw, ownThrew, live = false)
     }
 
     /**
@@ -387,8 +462,7 @@ internal class WorkflowPreview(
         id: String,
         host: FileViewHost,
     ) {
-        val input = latest ?: return
-        val graph = drawn?.takeIf { it.first == input }?.second ?: return
+        val (input, graph) = rendered ?: drawn?.takeIf { it.first == latest } ?: return
         when (val location = graph.locations[id]) {
             is SourceLocation.Local -> {
                 localFile(input.file, location.path)?.let { host.openFile(it, location.line - 1) }
