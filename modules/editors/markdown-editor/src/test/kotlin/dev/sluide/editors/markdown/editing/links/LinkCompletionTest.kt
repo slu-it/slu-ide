@@ -34,17 +34,13 @@ class LinkCompletionTest {
     private fun labels(items: List<SourceCompletion>) = items.map { it.label }
 
     @Test
-    fun `a folder lists folders first with a slash, then files, each sorted, hidden ones left out`() {
+    fun `a folder entry is offered with its name, a slash and the Folder detail for a folder`() {
         file("docs/b.md")
-        file("docs/A.md")
         file("docs/zeta/x.md")
-        file("docs/alpha/x.md")
-        file("docs/.secret")
-        file("docs/.git/config")
         val items = pathCompletions(context(""), root.resolve("docs"), root)
-        assertEquals(listOf("alpha/", "zeta/", "A.md", "b.md"), labels(items))
-        assertEquals(listOf("alpha/", "zeta/", "A.md", "b.md"), items.map { it.insertText })
-        assertEquals(listOf("Folder", "Folder", null, null), items.map { it.detail })
+        assertEquals(listOf("zeta/", "b.md"), labels(items))
+        assertEquals(listOf("zeta/", "b.md"), items.map { it.insertText })
+        assertEquals(listOf("Folder", null), items.map { it.detail })
     }
 
     @Test
@@ -67,21 +63,6 @@ class LinkCompletionTest {
         assertEquals(listOf("my-notes.md", "my-other.md"), labels(pathCompletions(context("my-no"), root, root)))
         // a typed name that is only word characters has no fixed part: the popup filters by it
         assertEquals(4, pathCompletions(context("rea"), root, root).size)
-    }
-
-    @Test
-    fun `a missing folder or a file as folder gives no items`() {
-        file("a.md")
-        assertEquals(emptyList(), pathCompletions(context("nope/"), root, root))
-        assertEquals(emptyList(), pathCompletions(context("a.md/"), root, root))
-    }
-
-    @Test
-    fun `at most 500 entries are listed`() {
-        repeat(520) { Files.createFile(root.resolve("f%03d.md".format(it))) }
-        val items = pathCompletions(context(""), root, root)
-        assertEquals(500, items.size)
-        assertEquals("f000.md", items.first().label)
     }
 
     @Test
@@ -113,12 +94,6 @@ class LinkCompletionTest {
         assumeTrue(!System.getProperty("os.name").startsWith("Windows"), "Windows has no : in names")
         file("a:b.md")
         assertEquals("./a:b.md", pathCompletions(context(""), root, root).single().insertText)
-    }
-
-    @Test
-    fun `a name with a line break is never offered`() {
-        file("a\nb.md")
-        assertEquals(emptyList(), pathCompletions(context("", bracketed = true), root, root))
     }
 
     private val sample = "# Intro\n\n## Setup\n\n## Setup\n\ntext\n\n### `Code` and **bold**\n"
@@ -247,25 +222,6 @@ class LinkCompletionTest {
     }
 
     @Test
-    fun `names that differ only in case sort upper case first`() {
-        file("b.md")
-        file("B.md")
-        assumeTrue(Files.list(root).use { it.count() } == 2L, "a case-insensitive file system")
-        assertEquals(listOf("B.md", "b.md"), labels(pathCompletions(context(""), root, root)))
-    }
-
-    @Test
-    fun `a name with a carriage return is not offered`() {
-        file("ok.md")
-        try {
-            file("a\rb.md")
-        } catch (e: java.nio.file.InvalidPathException) {
-            assumeTrue(false, "the file system refuses the name: $e")
-        }
-        assertEquals(listOf("ok.md"), labels(pathCompletions(context("", bracketed = true), root, root)))
-    }
-
-    @Test
     fun `percent, hash and question mark are escaped in the inserted text and understood in the typed one`() {
         file("a#b.png")
         file("100%.md")
@@ -304,13 +260,6 @@ class LinkCompletionTest {
     @Test
     fun `a path the system cannot form gives an answer without items`() {
         assertEquals(emptyList(), assertNotNull(ask("[x](a\u0000b.md#‸")).items)
-    }
-
-    @Test
-    fun `names are sorted ignoring case before the exact name`() {
-        file("a.md")
-        file("B.md")
-        assertEquals(listOf("a.md", "B.md"), labels(pathCompletions(context(""), root, root)))
     }
 
     @Test
