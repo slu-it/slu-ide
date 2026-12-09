@@ -26,7 +26,15 @@ internal class Conversion(
             try {
                 val document = asciidoctor.load(text, options())
                 val html = document.convert()
-                AsciidocResult(html, emptyList(), included(), problems(), emptyMap(), title(document))
+                val title = title(document)
+                AsciidocResult(
+                    PostPass.apply(html, title?.let { documentTitleLine(text) }),
+                    context.diagrams.toList(),
+                    included(),
+                    problems(),
+                    emptyMap(),
+                    title,
+                )
             } catch (e: Throwable) {
                 // Asciidoctor's parser recurses: a list nested a few hundred levels deep overflows the stack. The
                 // instance stays usable afterwards (ADR 0210).
@@ -69,7 +77,11 @@ internal class Conversion(
 
         /** Adds the extensions and the log handler every conversion relies on; once per Asciidoctor instance. */
         fun register(asciidoctor: Asciidoctor) {
-            asciidoctor.javaExtensionRegistry().includeProcessor(RootIncludes())
+            asciidoctor
+                .javaExtensionRegistry()
+                .includeProcessor(RootIncludes())
+                .treeprocessor(LineMarker())
+                .treeprocessor(DiagramMarker())
         }
     }
 }

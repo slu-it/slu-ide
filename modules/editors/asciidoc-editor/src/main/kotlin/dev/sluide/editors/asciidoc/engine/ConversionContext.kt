@@ -1,5 +1,6 @@
 package dev.sluide.editors.asciidoc.engine
 
+import org.asciidoctor.ast.Cursor
 import java.io.IOException
 import java.nio.file.Path
 
@@ -38,6 +39,21 @@ internal class ConversionContext(
     /** What the includes of this conversion may still read ([RootIncludes.MAX_TOTAL_BYTES] in all). */
     var includeBytesLeft = RootIncludes.MAX_TOTAL_BYTES
     val problems = mutableListOf<AsciidocProblem>()
+    val diagrams = mutableListOf<DiagramBlock>()
+
+    /**
+     * The 0-based line in the main file of what [cursor] points at: its own line in the main file, the outermost
+     * `include::` line for a cursor in an included file ([RootIncludes] pushes those as `<path>@<id>`).
+     */
+    fun mainLine(cursor: Cursor): Int {
+        val id = cursor.path?.substringAfterLast('@', "")?.toIntOrNull()
+        return id?.let { occurrences[it - 1].mainLine } ?: (cursor.lineNumber - 1)
+    }
+
+    private val lines: List<String> by lazy { text.split('\n') }
+
+    /** The main file's 0-based [line] without its line break. */
+    fun lineText(line: Int): String = lines[line]
 
     companion object {
         private val local = ThreadLocal<ConversionContext?>()

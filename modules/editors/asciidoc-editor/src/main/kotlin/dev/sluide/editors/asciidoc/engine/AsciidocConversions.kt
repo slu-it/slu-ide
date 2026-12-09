@@ -72,8 +72,10 @@ internal data class AsciidocResult(
 )
 
 /**
- * A PlantUML or Mermaid block. [language] is `plantuml`, `puml` or `mermaid`; [line] is the block's delimiter line
- * (an included block: the `include::` line) and [firstContentLine] the line after it.
+ * A PlantUML or Mermaid block. [language] is `plantuml`, `puml` or `mermaid`; [line] is the block's opening delimiter
+ * line, or its first line for a paragraph form (`[source,mermaid]` before the code, an indented literal), and
+ * [firstContentLine] the line its [code] starts on: the line after the delimiter, or [line] for a paragraph. An
+ * included block has the `include::` line as both.
  */
 internal data class DiagramBlock(
     val language: String,
