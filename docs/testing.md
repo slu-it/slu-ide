@@ -233,6 +233,10 @@ dark (a `.text` selector: a plain `Text` node has no style class) and the generi
   repaint without layout; `outline-color` and a no-op change do not repaint).
 - A page's `<meta>` CSP is enforced with `engine.loadContent`; test the policy on a WebView once (an injected inline
   handler must not run), not only its string.
+- A preview that updates in place (MORPH/SWAP, ADR 0209) loads no page on a save or live update: `loadWorker` is
+  already `SUCCEEDED`, so waiting for it returns before the new page is in, and checks that also hold on the old page
+  pass vacuously (found in the live preview round). Wait for what the update brings: `shownText` equal to the
+  expected text, the `.preview-problem` notice, or the new content in the DOM.
 
 ## Portability: CI runs Linux x64 and macOS
 The sandbox is Linux on ARM with fast cores; CI (`.github/workflows/ci.yml`) runs the full `build` on slower x64 Linux
