@@ -127,6 +127,24 @@ class PageBridgeUiTest {
         }
 
         assertNull(fx { view.shownText })
+        assertNull(view.notice())
+    }
+
+    @Test
+    fun `a stopped view shows no problem notice for a problem that arrives after it`(robot: FxRobot) {
+        val view = open(robot)
+        robot.update(view)
+        val bridge = fx { view.webView.engine.executeScript("sluideBridge") as PageBridge }
+        // The page goes elsewhere on its own: the view stops.
+        val other = dir.resolve("other.html").apply { writeText("x") }
+        robot.interact { view.webView.engine.load(other.toUri().toString()) }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            fx { view.node.lookup(".preview-notice")?.isVisible == true }
+        }
+
+        fx { bridge.problem("late") }
+
+        assertNull(view.notice())
     }
 
     @Test

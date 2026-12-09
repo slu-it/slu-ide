@@ -237,7 +237,8 @@ class PreviewFileView(
     /** Receives the page's link and node clicks, zoom and problems ([PageBridge]); the WebView holds it only weakly. */
     private val bridge =
         PageBridge(::openLink, { id -> host?.let { preview.openNode(id, it) } }, zoom::zoomed) { message ->
-            shownText = lastValid.keptInPage(message)
+            // A problem still on its way from the page that a wipe or stop replaced shows nothing.
+            if (!stopped) shownText = lastValid.keptInPage(message)
         }
 
     private var renderedText: String? = null
