@@ -39,7 +39,7 @@ internal fun assertRoundTrip(
         val original = text.substring(segment.range.first, segment.range.last + 1)
         if (segment is Segment.Sentence) {
             val restored = placeholders.restore(segment.text, segment.spans)
-            assertEquals(collapsed(original), collapsed(restored), "sentence <$original> in <$text>")
+            assertEquals(collapsed(original, markup), collapsed(restored, markup), "sentence <$original> in <$text>")
             wholeExpected.append(restored)
         } else {
             wholeExpected.append(original)
@@ -50,6 +50,10 @@ internal fun assertRoundTrip(
 }
 
 private val LINE_BREAK = Regex("[ \\t]*\\r?\\n(?: {0,3}>[ \\t]?)*[ \\t]*")
+private val PLAIN_LINE_BREAK = Regex("[ \\t]*\\r?\\n[ \\t]*")
 
 /** [text] with every line break, its trailing blanks and the indentation and quote markers after it as one space. */
-private fun collapsed(text: String) = LINE_BREAK.replace(text, " ")
+private fun collapsed(
+    text: String,
+    markup: Markup,
+) = (if (markup == Markup.ASCIIDOC) PLAIN_LINE_BREAK else LINE_BREAK).replace(text, " ")

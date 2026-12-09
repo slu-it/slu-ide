@@ -1,6 +1,6 @@
 package dev.sluide.translation.text
 
-/** Line-level Markdown syntax checks; every function reads one line of [text] from `q` to `end` (exclusive). */
+/** Line-level Markdown (and AsciiDoc) syntax checks; every function reads one line of [text] from `q` to `end` (exclusive). */
 internal object BlockSyntax {
     private const val TAB = 4
 

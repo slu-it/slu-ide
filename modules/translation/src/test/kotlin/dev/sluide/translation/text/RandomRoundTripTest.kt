@@ -5,7 +5,7 @@ import org.junit.jupiter.params.provider.EnumSource
 import kotlin.random.Random
 
 /**
- * Texts of random fragments that start or end Markdown, HTML, URLs and placeholder tokens, in the places where they
+ * Texts of random fragments that start or end Markdown, AsciiDoc, HTML, URLs and placeholder tokens, in the places where they
  * hurt: every text must still be covered without gaps, and every sentence must come back through the placeholders.
  * The seed is fixed, so a failure repeats; the message holds the text.
  */
@@ -76,6 +76,32 @@ class RandomRoundTripTest {
                 "<https://a.b>",
                 "]: ",
                 "===",
+                "[[",
+                "]]",
+                "{",
+                "}",
+                "{name}",
+                "::",
+                "|===\n",
+                "----\n",
+                "....\n",
+                "////\n",
+                "xref:",
+                "link:a[",
+                "<<",
+                ">>",
+                "+",
+                "++",
+                "pass:[",
+                "image::a[",
+                "NOTE: ",
+                " +\n",
+                ":a: b\n",
+                "= ",
+                ".Title\n",
+                "2+|",
+                "ifdef::x[]\n",
+                "'''",
             )
     }
 }

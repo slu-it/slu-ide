@@ -10,7 +10,7 @@ internal class Stretch(
     val gaps: List<IntRange> = emptyList(),
 )
 
-/** The paragraph being collected line by line in Markdown mode, until another block or a hard break ends it. */
+/** The paragraph being collected line by line in Markdown or AsciiDoc mode, until another block or a hard break ends it. */
 internal class Paragraph(
     val first: Int,
     var to: Int,

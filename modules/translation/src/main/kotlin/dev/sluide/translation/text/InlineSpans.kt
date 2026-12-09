@@ -1,10 +1,16 @@
 package dev.sluide.translation.text
 
+import java.util.regex.Pattern
+
 /**
- * The spans of one stretch (a line, a table cell, or a paragraph wrapped over lines) that must not reach the translation model: bare URLs and e-mail addresses (both
- * modes) and, in Markdown, inline code, autolinks, inline HTML tags and comments, footnote references and the
- * `[`/`![` and `](target)`/`][ref]` parts of links and images (the link text stays out of the spans). Backslash
- * escapes are skipped, so an escaped bracket starts nothing.
+ * The spans of one stretch (a line, a table cell, or a paragraph wrapped over lines) that must not reach the translation
+ * model: bare URLs and e-mail addresses (all modes) and, in Markdown, inline code, autolinks, inline HTML tags and
+ * comments, footnote references and the `[`/`![` and `](target)`/`][ref]` parts of links and images (the link text
+ * stays out of the spans). In AsciiDoc: monospace and `+passthrough+` spans, attribute references `{name}`, anchors
+ * `[[id]]`, cross references `<<id>>`, attribute lists before a mark (`[.role]#text#`), and inline macros
+ * (`image:`, `kbd:`, `indexterm:`, and any other `name:target[...]` whole; of `xref:`, `link:`, `mailto:`,
+ * `footnote:[]`, `<<id,text>>` and `url[text]` only the markup around the text). Backslash escapes are skipped,
+ * so an escaped bracket starts nothing.
  *
  * Linear in the stretch: bracket partners and code-span closers are found in one pass, every other search is bounded
  * by a small limit or by a cached position. Spans never cross the end of the stretch.
@@ -16,23 +22,51 @@ internal object InlineSpans {
         start: Int,
         end: Int,
         markup: Markup,
-    ): List<IntRange> = Scanner(text, start, end, markup == Markup.MARKDOWN).spans()
+    ): List<IntRange> = Scanner(text, start, end, markup).spans()
 
     private const val MAX_TARGET = 2000
     private const val MAX_LABEL = 500
     private const val NOT_SEARCHED = -2
+    private const val NO_MACRO = -1
+    private const val MAX_PASSTHROUGH = 3
+    private const val MAX_NAME = 64
+    private const val MARKS = "#*_`^~"
+    private val URL_SCHEMES = setOf("http", "https", "ftp", "irc", "file")
+    private val CUSTOM_NAME: Pattern = Pattern.compile("[a-z][a-z0-9_-]*")
+    private val TEXT_MACROS = setOf("xref", "link", "mailto", "footnote")
+    private val WHOLE_MACROS =
+        setOf(
+            "image",
+            "kbd",
+            "btn",
+            "menu",
+            "anchor",
+            "pass",
+            "stem",
+            "latexmath",
+            "asciimath",
+            "indexterm",
+            "indexterm2",
+            "icon",
+            "audio",
+            "video",
+            "footnoteref",
+        )
 
     private class Scanner(
         private val text: String,
         private val start: Int,
         private val end: Int,
-        private val markdown: Boolean,
+        markup: Markup,
     ) {
+        private val markdown = markup == Markup.MARKDOWN
+        private val ascii = markup == Markup.ASCIIDOC
         private val spans = ArrayList<IntRange>()
         private var spanEnd = start
         private var closers: HashMap<Int, Int>? = null
         private var partners: IntArray? = null
         private var tickClosers: HashMap<Int, Int>? = null
+        private var plusClosers: HashMap<Int, Int>? = null
         private var commentClose = NOT_SEARCHED
         private var escapedOpen = false
 
@@ -42,6 +76,7 @@ internal object InlineSpans {
                 val c = text[i]
                 i =
                     when {
+                        ascii -> asciiAt(i, c)
                         markdown && c == '\\' -> escape(i)
                         markdown && c == '`' -> codeSpan(i)
                         markdown && c == '!' && i + 1 < end && text[i + 1] == '[' -> link(i, i + 1)
@@ -244,7 +279,11 @@ internal object InlineSpans {
             var closes = 0
             while (j < end) {
                 val c = text[j]
-                if (c.isWhitespace() || c == '<' || c == '>' || c == '"' || (markdown && c == ']')) break
+                if (c.isWhitespace() || c == '<' || c == '>' || c == '"' || (markdown && c == ']') ||
+                    (ascii && (c == '[' || c == ']'))
+                ) {
+                    break
+                }
                 if (c == '(') {
                     opens++
                 } else if (c == ')') {
@@ -270,9 +309,225 @@ internal object InlineSpans {
                 }
             }
             if (j <= i + scheme) return i + 1
+            if (ascii && j < end && text[j] == '[') return urlText(i, j)
             add(i, j)
             return j
         }
+
+        /** What starts at [i] in AsciiDoc: macros, references, anchors, passthroughs and code; else URL and e-mail. */
+        private fun asciiAt(
+            i: Int,
+            c: Char,
+        ): Int {
+            val next = if (i + 1 < end) text[i + 1] else ' '
+            return when {
+                c == '\\' -> minOf(end, i + 2)
+                c == '`' -> codeSpan(i)
+                c == '+' -> plus(i)
+                c == '{' -> attributeReference(i)
+                c == '[' && next == '[' -> anchor(i)
+                c == '[' -> attributeList(i)
+                c == '<' && next == '<' -> crossReference(i)
+                c == ']' || c == '>' -> asciiCloser(i)
+                c == '@' -> email(i)
+                c.isLetter() && (i == start || !text[i - 1].isLetterOrDigit()) -> word(i)
+                else -> i + 1
+            }
+        }
+
+        /** A word at its start: an inline macro (`xref:`), a URL, or nothing; the whole word is skipped. */
+        private fun word(i: Int): Int {
+            var w = i
+            while (w < end && text[w].isLetterOrDigit()) w++
+            var name = w
+            val limit = minOf(end, i + MAX_NAME)
+            while (name < limit && (text[name].isLetterOrDigit() || text[name] == '_' || text[name] == '-')) name++
+            if (name < end && text[name] == ':') {
+                val macro = macro(i, name)
+                if (macro != NO_MACRO) return macro
+            }
+            val after = url(i)
+            return if (after > i + 1) after else w
+        }
+
+        /** `name:target[text]` with the macro name from [from] to [colon]: where the scan goes on, or [NO_MACRO]. */
+        private fun macro(
+            from: Int,
+            colon: Int,
+        ): Int {
+            val name = text.substring(from, colon)
+            val lower = name.lowercase()
+            val custom = lower !in TEXT_MACROS && lower !in WHOLE_MACROS
+            val translatable =
+                when {
+                    lower in TEXT_MACROS -> true
+                    !custom -> false
+                    isCustomName(name) -> false
+                    else -> return NO_MACRO
+                }
+            val open = bracketOrSpace.next(colon + 1)
+            if (open < 0 || text[open] != '[' || (custom && open == colon + 1)) return NO_MACRO
+            val close = closingBracket.next(open + 1)
+            if (close < 0 || close - open > MAX_LABEL) return NO_MACRO
+            return bracketed(from, open, close, translatable)
+        }
+
+        /** A macro name of the document's own: lower case letters, digits, `_` and `-`, starting with a letter. */
+        private fun isCustomName(name: String) = CUSTOM_NAME.matcher(name).matches() && name !in URL_SCHEMES
+
+        /** An attribute list `[.role]` or `[#id]` right before a mark (`#`, `*`, `_`, a backtick, `^`, `~`) that opens a span (no blank after it): kept. */
+        private fun attributeList(i: Int): Int {
+            val close = closingBracket.next(i + 1)
+            if (close <= i + 1 || close - i > MAX_LABEL || close + 2 >= end || text[close + 1] !in MARKS ||
+                text[close + 2].isWhitespace()
+            ) {
+                return i + 1
+            }
+            if ((i + 1 until close).any { text[it] == '[' }) return i + 1
+            add(i, close + 1)
+            return close + 1
+        }
+
+        /**
+         * The macro from [from] with its `[` at [open] and `]` at [close]: kept whole, or (when [translatable] and the
+         * text has no attribute, so no `=`) only the part up to `[` and the `]`, the text between them stays prose.
+         */
+        private fun bracketed(
+            from: Int,
+            open: Int,
+            close: Int,
+            translatable: Boolean,
+        ): Int {
+            if (translatable && close > open + 1 && (open + 1 until close).none { text[it] == '=' }) {
+                add(from, open + 1)
+                (closers ?: HashMap<Int, Int>().also { closers = it })[close] = close + 1
+                return open + 1
+            }
+            add(from, close + 1)
+            return close + 1
+        }
+
+        /** A URL followed by `[text]` at [bracket]: like a macro. */
+        private fun urlText(
+            from: Int,
+            bracket: Int,
+        ): Int {
+            val close = closingBracket.next(bracket + 1)
+            if (close < 0 || close - bracket > MAX_LABEL) {
+                add(from, bracket)
+                return bracket
+            }
+            return bracketed(from, bracket, close, true)
+        }
+
+        /** The `]` or `>>` that ends a macro's or cross reference's translated text. */
+        private fun asciiCloser(i: Int): Int {
+            closers?.remove(i)?.let {
+                add(i, it)
+                return it
+            }
+            return i + 1
+        }
+
+        /** `{name}`, an attribute reference. */
+        private fun attributeReference(i: Int): Int {
+            var j = i + 1
+            if (j >= end || !(text[j].isLetterOrDigit() || text[j] == '_')) return i + 1
+            while (j < end && (text[j].isLetterOrDigit() || text[j] == '_' || text[j] == '-' || text[j] == ':')) j++
+            if (j >= end || text[j] != '}') return i + 1
+            add(i, j + 1)
+            return j + 1
+        }
+
+        /** An inline anchor `[[id]]` or `[[id,text]]`. */
+        private fun anchor(i: Int): Int {
+            val close = anchorClose.next(i + 2)
+            if (close <= i + 2 || close - i > MAX_LABEL) return i + 1
+            add(i, close + 2)
+            return close + 2
+        }
+
+        /** A cross reference `<<id>>`, or `<<id,text>>` whose text stays prose. */
+        private fun crossReference(i: Int): Int {
+            val close = referenceClose.next(i + 2)
+            if (close <= i + 2 || close - i > MAX_LABEL) return i + 1
+            val comma = (i + 2 until close).firstOrNull { text[it] == ',' }
+            if (comma == null || comma == close - 1 || comma == i + 2) {
+                add(i, close + 2)
+                return close + 2
+            }
+            add(i, comma + 1)
+            (closers ?: HashMap<Int, Int>().also { closers = it })[close] = close + 2
+            return comma + 1
+        }
+
+        /** A passthrough `+text+`, `++text++` or `+++text+++`. */
+        private fun plus(i: Int): Int {
+            var run = i
+            while (run < end && text[run] == '+') run++
+            val closing = plusClosers()[i] ?: return run
+            val closeEnd = closing + (run - i)
+            add(i, closeEnd)
+            return closeEnd
+        }
+
+        /** Start of each plus run that may open a passthrough to the next run of its length that may close one. */
+        private fun plusClosers(): HashMap<Int, Int> {
+            plusClosers?.let { return it }
+            val starts = ArrayList<Int>()
+            val lengths = ArrayList<Int>()
+            var i = start
+            while (i < end) {
+                if (text[i] != '+') {
+                    i++
+                    continue
+                }
+                var run = i
+                while (run < end && text[run] == '+') run++
+                if ((i == start || text[i - 1] != '\\') && run - i <= MAX_PASSTHROUGH) {
+                    starts += i
+                    lengths += run - i
+                }
+                i = run
+            }
+            val closers = HashMap<Int, Int>()
+            val latest = HashMap<Int, Int>()
+            for (k in starts.indices.reversed()) {
+                val from = starts[k]
+                val to = from + lengths[k]
+                val single = lengths[k] == 1
+                val before = if (from > start) text[from - 1] else ' '
+                val after = if (to < end) text[to] else ' '
+                val opens = to < end && !after.isWhitespace() && (!single || !before.isLetterOrDigit())
+                val closes = from > start && !before.isWhitespace() && (!single || !after.isLetterOrDigit())
+                if (opens) latest[lengths[k]]?.let { closers[from] = it }
+                if (closes) latest[lengths[k]] = from
+            }
+            plusClosers = closers
+            return closers
+        }
+
+        /** The first index at or after a start that [hit] matches, or -1; asked with growing starts, so linear. */
+        private inner class Search(
+            val hit: (Int) -> Boolean,
+        ) {
+            private var searchedFrom = Int.MAX_VALUE
+            private var found = NOT_SEARCHED
+
+            fun next(from: Int): Int {
+                if (found != NOT_SEARCHED && from >= searchedFrom && (found == -1 || found >= from)) return found
+                var i = from
+                while (i < end && !hit(i)) i++
+                found = if (i < end) i else -1
+                searchedFrom = from
+                return found
+            }
+        }
+
+        private val bracketOrSpace = Search { text[it] == '[' || text[it].isWhitespace() }
+        private val closingBracket = Search { text[it] == ']' && text[it - 1] != '\\' }
+        private val anchorClose = Search { text.startsWith("]]", it) && it + 2 <= end }
+        private val referenceClose = Search { text.startsWith(">>", it) && it + 2 <= end }
 
         private fun email(i: Int): Int {
             var from = i

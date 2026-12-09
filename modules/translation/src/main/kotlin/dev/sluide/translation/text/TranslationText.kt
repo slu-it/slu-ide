@@ -13,10 +13,10 @@ object TranslationText {
 
     /**
      * The segments of [text] in order, covering it without gaps or overlaps. Plain mode ([markup] plain) keeps
-     * whitespace and line breaks and makes sentences of everything else; Markdown mode also keeps what is not prose
-     * (see `MarkdownBlocks`) and protects inline spans. Bare URLs and e-mail addresses are protected in both modes.
+     * whitespace and line breaks and makes sentences of everything else; Markdown and AsciiDoc mode also keep what is
+     * not prose (see `MarkdownBlocks`, `AsciidocBlocks`) and protect inline spans. Bare URLs and e-mail addresses are protected in both modes.
      * A stretch with no letter outside the protected spans is kept. Text that looks like a placeholder token is
-     * protected too, so it comes back verbatim. In Markdown mode a paragraph that wraps over lines is one stretch: its
+     * protected too, so it comes back verbatim. In Markdown and AsciiDoc mode a paragraph that wraps over lines is one stretch: its
      * line breaks (with the indentation and quote markers after them) become one space in `Sentence.text`.
      */
     fun segments(
