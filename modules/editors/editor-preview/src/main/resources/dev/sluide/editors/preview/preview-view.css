@@ -19,6 +19,12 @@
     -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
 }
 
+/* The Live Preview toggle (PreviewToolbar) while the file is too large to follow: dimmed, still clickable. Opacity
+   dims the icon in light and dark themes alike, so no colour is set. */
+.preview-live-toggle.preview-live-blocked {
+    -fx-opacity: 0.45;
+}
+
 /* Copy Formatted (CopyFormattedControls): the message beside the button, muted, red when nothing was copied. */
 .preview-copy-message {
     -fx-padding: 0 8 0 4;

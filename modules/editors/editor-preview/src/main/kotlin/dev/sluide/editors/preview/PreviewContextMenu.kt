@@ -1,7 +1,10 @@
 package dev.sluide.editors.preview
 
+import javafx.beans.property.BooleanProperty
+import javafx.scene.control.CheckMenuItem
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.MenuItem
+import javafx.scene.control.SeparatorMenuItem
 import javafx.scene.input.ContextMenuEvent
 import javafx.scene.web.WebView
 import netscape.javascript.JSException
@@ -9,15 +12,22 @@ import netscape.javascript.JSException
 /**
  * The menu of a right-click on a node of the page of [webView]: on the platform's popup trigger (the right button,
  * Ctrl+click on macOS) it asks the page which node is under the pointer (`sluide.nodeOffsetAt`, its `data-offset`) and
- * shows [items] for that offset at the pointer; none when the page has no node there or there are no items. The page
- * itself gets no `contextmenu` event while the WebView's own menu is disabled, so the view handles the JavaFX event.
- * FX thread.
+ * shows [items] for that offset at the pointer; none when the page has no node there or there are no items. A preview
+ * that follows the editor's text ([live], ADR 0209: the view's switch, asked when the menu first shows, as the view
+ * builds it after this menu) adds a Live Preview check item below a separator, and the menu shows wherever the page is
+ * clicked. The page itself gets no `contextmenu` event while the WebView's own menu is disabled, so the view handles
+ * the JavaFX event. FX thread.
  */
 internal class PreviewContextMenu(
     private val webView: WebView,
+    private val live: (() -> BooleanProperty)?,
     private val items: (offset: Int) -> List<MenuItem>,
 ) {
     private val menu = ContextMenu()
+
+    private val liveItem: CheckMenuItem? by lazy(LazyThreadSafetyMode.NONE) {
+        live?.let { switch -> CheckMenuItem("Live Preview").apply { selectedProperty().bindBidirectional(switch()) } }
+    }
 
     init {
         webView.addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { event ->
@@ -41,10 +51,13 @@ internal class PreviewContextMenu(
         screenY: Double,
     ): Boolean {
         menu.hide()
-        val offset = nodeOffsetAt(x / webView.zoom, y / webView.zoom) ?: return false
-        val shown = items(offset)
-        if (shown.isNotEmpty()) {
-            menu.items.setAll(shown)
+        val offset = nodeOffsetAt(x / webView.zoom, y / webView.zoom)
+        if (offset == null && live == null) return false
+        val shown = offset?.let(items).orEmpty()
+        val extra = liveItem?.let { listOfNotNull(SeparatorMenuItem().takeIf { shown.isNotEmpty() }, it) }.orEmpty()
+        val all = shown + extra
+        if (all.isNotEmpty()) {
+            menu.items.setAll(all)
             menu.show(webView, screenX, screenY)
         }
         return true

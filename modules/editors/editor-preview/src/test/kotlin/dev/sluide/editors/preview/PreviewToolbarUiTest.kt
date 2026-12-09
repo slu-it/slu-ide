@@ -20,16 +20,20 @@ import org.jsoup.nodes.Element
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.kordamp.ikonli.javafx.FontIcon
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.net.URI
 import java.nio.file.Path
+import java.time.Duration
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -209,5 +213,102 @@ class PreviewToolbarUiTest {
         // compacted for room it does not take, and that the modes still sit on the first group's row.
         assertFalse(fx { zoomGroup.compactProperty.get() }, "no compaction for a group without room")
         assertEquals(fx { toolbar.leading.first().layoutY }, fx { modes.layoutY }, "one row")
+    }
+
+    private fun liveToggle(robot: FxRobot): ToggleButton {
+        assertEquals(1, robot.lookup(".preview-live-toggle").queryAll<Node>().size, "one Live Preview toggle")
+        return robot.lookup(".preview-live-toggle").queryAs(ToggleButton::class.java)
+    }
+
+    private fun showLive(
+        robot: FxRobot,
+        preview: Preview = FakeLivePreview(),
+    ): PreviewFileView {
+        val file = dir.resolve("a.prv").apply { writeText("zero") }
+        val view =
+            fx {
+                PreviewFileView(
+                    file,
+                    CoreHighlighters.json,
+                    preview,
+                    liveFloor = Duration.ofMillis(50),
+                    liveLimit = Duration.ofMillis(30),
+                )
+            }
+        robot.interact { container.children.setAll(view.node) }
+        return view
+    }
+
+    @Test
+    fun `the Live Preview toggle sits after Soft Wrap and before Export, shows while the preview shows`(
+        robot: FxRobot,
+    ) {
+        val view = showLive(robot)
+        val toggle = liveToggle(robot)
+        val export = checkNotNull(view.export).button
+
+        assertSame(fx { groupOf(view.source.softWrapButton) }, fx { groupOf(toggle) }, "in the first group")
+        assertTrue(fx { toggle.localToScene(0.0, 0.0).x < export.localToScene(0.0, 0.0).x }, "before Export")
+        assertTrue(
+            fx {
+                view.source.softWrapButton
+                    .localToScene(0.0, 0.0)
+                    .x < toggle.localToScene(0.0, 0.0).x
+            },
+            "after Soft Wrap",
+        )
+        for (mode in listOf(PreviewMode.SPLIT, PreviewMode.PREVIEW)) {
+            robot.interact { view.mode.set(mode) }
+            assertTrue(fx { toggle.isVisible && toggle.isManaged }, "shown in $mode")
+        }
+        robot.interact { view.mode.set(PreviewMode.SOURCE) }
+        assertFalse(fx { toggle.isVisible || toggle.isManaged }, "not in Source")
+    }
+
+    @Test
+    fun `a save-only preview has no Live Preview toggle`(robot: FxRobot) {
+        showLive(robot, FakeLivePreview(liveUpdate = null))
+
+        assertTrue(robot.lookup(".preview-live-toggle").queryAll<Node>().isEmpty())
+    }
+
+    @Test
+    fun `the Live Preview toggle is icon-only, not focusable, and switches the view's live updates`(robot: FxRobot) {
+        val view = showLive(robot)
+        val toggle = liveToggle(robot)
+
+        assertFalse(fx { toggle.isFocusTraversable })
+        assertEquals("", fx { toggle.text.orEmpty() })
+        assertIs<FontIcon>(fx { toggle.graphic })
+        assertEquals("Live Preview", fx { toggle.tooltip.text })
+        assertFalse(fx { toggle.isSelected }, "the view's own switch is off without a window")
+        robot.interact { toggle.fire() }
+        assertTrue(fx { view.liveEnabled.get() })
+        robot.interact { view.liveEnabled.set(false) }
+        assertFalse(fx { toggle.isSelected }, "follows the switch")
+    }
+
+    @Test
+    fun `the Live Preview toggle looks blocked and says why while the file is too large, and stays clickable`(
+        robot: FxRobot,
+    ) {
+        val view = showLive(robot)
+        val toggle = liveToggle(robot)
+        robot.interact { view.liveEnabled.set(true) }
+        assertEquals(1.0, fx { toggle.apply { applyCss() }.opacity })
+
+        // RELOAD: 20 ms + 2.5 ms per 1000 characters: 10 000 characters (45 ms) exceed the 30 ms limit.
+        robot.interact { view.source.replaceText("x".repeat(10_000)) }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.liveBlocked.get() } }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertTrue(fx { "preview-live-blocked" in toggle.styleClass })
+        assertEquals("Live Preview: too large for this file", fx { toggle.tooltip.text })
+        assertTrue(fx { toggle.apply { applyCss() }.opacity < 1.0 }, "painted dimmed by the stylesheet")
+        assertFalse(fx { toggle.isDisabled })
+        robot.interact { toggle.fire() }
+        assertFalse(fx { view.liveEnabled.get() }, "clickable")
+        assertFalse(fx { "preview-live-blocked" in toggle.styleClass }, "not blocked while it is off")
+        assertEquals("Live Preview", fx { toggle.tooltip.text })
     }
 }

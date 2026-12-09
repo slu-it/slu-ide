@@ -16,12 +16,18 @@ import javafx.scene.control.ToggleButton
 import javafx.scene.control.ToggleGroup
 import javafx.scene.control.Tooltip
 import javafx.scene.web.WebView
+import org.kordamp.ikonli.javafx.FontIcon
+import org.kordamp.ikonli.materialdesign2.MaterialDesignF
+
+private const val LIVE_TOOLTIP = "Live Preview"
+private const val LIVE_BLOCKED = "preview-live-blocked"
 
 /**
  * The toolbar of a [PreviewFileView] as feature groups (ADR 0207). On the left, the first group: Soft Wrap, what the
  * [preview] has (the scripts toggle, the table of contents' button, the zoom controls of an image or diagram that
  * [zooms][Preview.zooms], the fold controls and the Copy Formatted button), its own [toggles][Preview.toggles]
- * ([toggleButtons]) and Export, which shows in every mode (it exports the shown text offscreen, ADR 0058). Then the
+ * ([toggleButtons]), the Live Preview toggle (icon-only, for a preview that follows the editor's text while its side
+ * shows, ADR 0209) and Export, which shows in every mode (it exports the shown text offscreen, ADR 0058). Then the
  * groups the source's editor extensions added ([contributed], in every mode), as they are. On the right, the
  * preview's own [choices][Preview.choices] ([choiceButtons], dropdowns) and [actions][Preview.actions]
  * ([actionButtons]) as one group, for every other preview the [zoom] controls as a group of their own (a document's,
@@ -41,6 +47,7 @@ internal class PreviewToolbar(
     copy: CopyFormattedControls?,
     webView: WebView,
     softWrap: Node,
+    live: LiveUpdates,
     contributed: ObservableList<Node> = FXCollections.emptyObservableList(),
 ) {
     val buttons =
@@ -119,8 +126,12 @@ internal class PreviewToolbar(
             } else {
                 emptyList()
             }
-        // The toggles of the preview come after its own controls, then Export.
-        val first = ToolbarGroup(listOf(softWrap) + ownControls + toggleButtons + listOfNotNull(export?.button))
+        // The preview's toggles come after its own controls, then the Live Preview toggle, then Export.
+        val first =
+            ToolbarGroup(
+                listOf(softWrap) + ownControls + toggleButtons +
+                    listOfNotNull(liveToggle(preview, live, mode), export?.button),
+            )
         zoom.node.visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
         zoom.node.managedProperty().bind(zoom.node.visibleProperty())
         zoom.install(webView)
@@ -146,6 +157,30 @@ internal class PreviewToolbar(
                 contributed.addListener(ListChangeListener { showLeading() })
                 trailing.setAll(right)
             }
+    }
+
+    /** The Live Preview toggle (ADR 0209): icon-only, for a preview that follows the text, while its side shows. */
+    private fun liveToggle(
+        preview: Preview,
+        live: LiveUpdates,
+        mode: ObjectProperty<PreviewMode>,
+    ): ToggleButton? {
+        if (preview.liveUpdate == null) return null
+        return ToggleButton(null, FontIcon(MaterialDesignF.FLASH)).apply {
+            styleClass += "preview-live-toggle"
+            // A click leaves the focus where it is.
+            isFocusTraversable = false
+            tooltip = Tooltip(LIVE_TOOLTIP)
+            selectedProperty().bindBidirectional(live.enabled)
+            // Dimmed, but clickable, while the file is too large to follow: the tooltip says why.
+            live.blocked.subscribe { blocked ->
+                styleClass.remove(LIVE_BLOCKED)
+                if (blocked) styleClass += LIVE_BLOCKED
+                tooltip.text = if (blocked) "$LIVE_TOOLTIP: too large for this file" else LIVE_TOOLTIP
+            }
+            visibleProperty().bind(mode.map { it != PreviewMode.SOURCE })
+            managedProperty().bind(visibleProperty())
+        }
     }
 
     private fun <T> choiceButton(choice: PreviewChoice<T>): MenuButton {

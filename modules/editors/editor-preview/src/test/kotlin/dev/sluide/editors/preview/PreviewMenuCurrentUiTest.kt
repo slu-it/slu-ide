@@ -162,7 +162,12 @@ class PreviewMenuCurrentUiTest {
 
         assertEquals(listOf(false, true), currents.toList())
         val shown = fx { Window.getWindows().filterIsInstance<ContextMenu>().filter { it.isShowing } }
-        assertEquals(listOf("item"), shown.single().items.map { it.text }, "the provider's items are shown")
+        // The fake is a live preview: its Live Preview item follows the provider's items below a separator.
+        assertEquals(
+            listOf("item", null, "Live Preview"),
+            shown.single().items.map { it.text },
+            "the provider's items are shown",
+        )
     }
 
     @Test

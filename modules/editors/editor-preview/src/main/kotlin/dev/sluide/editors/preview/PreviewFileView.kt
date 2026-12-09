@@ -91,7 +91,9 @@ class PreviewFileView(
     private val engine = webView.engine
 
     init {
-        PreviewContextMenu(webView) { offset -> source.previewMenuItems(offset, pageIsCurrent()) }
+        PreviewContextMenu(webView, preview.liveUpdate?.let { { liveEnabled } }) { offset ->
+            source.previewMenuItems(offset, pageIsCurrent())
+        }
     }
 
     val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
@@ -269,6 +271,7 @@ class PreviewFileView(
             copyFormatted,
             webView,
             source.softWrapButton,
+            live,
             source.toolbarItems,
         )
     private val buttons = toolbar.buttons
