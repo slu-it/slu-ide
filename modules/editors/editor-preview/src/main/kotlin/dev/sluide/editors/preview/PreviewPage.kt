@@ -42,6 +42,42 @@ object PreviewPage {
     }
 
     /**
+     * The page [render] makes of the same arguments as a [BuiltPage] ([Preview.build]), with [problem]: its frame
+     * names the assets in their order, the text marks, the title, the extra styles and the body's classes (but `dark`)
+     * and other attributes, so that pages that differ only in their body content have equal frames. Any thread.
+     */
+    fun built(
+        body: Element,
+        dark: Boolean,
+        assets: List<PageAsset> = emptyList(),
+        textMarks: Boolean = false,
+        title: String? = null,
+        extraStyles: List<String> = emptyList(),
+        problem: String? = null,
+    ): BuiltPage {
+        val distinct = assets.distinct()
+        val groups =
+            listOf(
+                distinct.filter { it.kind == PageAsset.Kind.STYLE }.map { it.resource },
+                distinct.filter { it.kind == PageAsset.Kind.SCRIPT }.flatMap { listOf(it.resource, it.init.orEmpty()) },
+                listOf(textMarks.toString()),
+                listOfNotNull(title),
+                extraStyles,
+                body.classNames().filter { it != "dark" },
+                attributes(body).flatMap { (name, value) -> listOf(name, value) },
+            )
+        // Each group after a `;`, each part after its length, so that no two frames make the same string.
+        val frame =
+            buildString {
+                for (group in groups) {
+                    append(';')
+                    for (part in group) append(part.length).append(':').append(part)
+                }
+            }
+        return BuiltPage(render(body, dark, assets, textMarks, title, extraStyles), frame, body.html(), problem)
+    }
+
+    /**
      * A page of [body] for a browser (an export): class `standalone`, only the stylesheets of [assets], then [styles],
      * and [script] as its only script; it has no theme of its own (the script decides).
      */

@@ -2,12 +2,16 @@ package dev.sluide.editors.preview
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The frame of the preview pages: what a page loads, and in which order. */
@@ -146,6 +150,85 @@ class PreviewPageTest {
         texts.clear()
         texts.get(PageAsset("/a.js", PageAsset.Kind.SCRIPT))
         assertEquals(listOf("/a.js", "/b.css", "/a.js"), reads, "read again after clear")
+    }
+
+    @Test
+    fun `a built page is the rendered page with its body content apart, and keeps its problem`() {
+        val body = body().attr("data-zoom-target", "svg")
+
+        val built =
+            PreviewPage.built(
+                body,
+                dark = true,
+                listOf(one, style),
+                textMarks = true,
+                "t",
+                listOf("y {}"),
+                "bad",
+            )
+
+        assertEquals(PreviewPage.render(body, dark = true, listOf(one, style), true, "t", listOf("y {}")), built.html)
+        assertEquals("<p>hi</p>", built.body)
+        assertEquals("bad", built.problem)
+        assertNull(PreviewPage.built(body, dark = false).problem, "none by default")
+    }
+
+    /** The frame of a page of [body] with the arguments of `built`, changed in the one that [change] names. */
+    private fun frameOf(
+        body: Element,
+        change: String = "",
+        dark: Boolean = false,
+    ) = PreviewPage
+        .built(
+            when (change) {
+                "class" -> body.addClass("other")
+                "attribute" -> body.attr("data-x", "1")
+                else -> body
+            },
+            dark,
+            when (change) {
+                "asset" -> listOf(one)
+                "stylesheet" -> listOf(one, two, style)
+                "init" -> listOf(one, plain)
+                else -> listOf(one, two)
+            },
+            textMarks = change != "marks",
+            title = if (change == "title") "u" else "t",
+            extraStyles = if (change == "style") listOf("z {}") else listOf("y {}"),
+        ).frame
+
+    @Test
+    fun `pages that differ only in their body content, theme or the order of styles and scripts have equal frames`() {
+        val other = Element("body").addClass("own").also { it.appendElement("div").text("another body") }
+
+        assertEquals(frameOf(body()), frameOf(other), "another body")
+        assertEquals(frameOf(body()), frameOf(body(), dark = true), "dark")
+        assertEquals(frameOf(body()), frameOf(body().addClass("dark")), "a dark class of the body's own")
+        assertEquals(
+            PreviewPage.built(body(), false, listOf(style, one)).frame,
+            PreviewPage.built(body(), false, listOf(one, style)).frame,
+            "a stylesheet before or after a script: the page has the same",
+        )
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["asset", "stylesheet", "init", "marks", "title", "style", "class", "attribute"])
+    fun `a page with another frame part has another frame`(change: String) {
+        assertNotEquals(frameOf(body()), frameOf(body(), change))
+    }
+
+    @Test
+    fun `parts that only move to another part or kind of part make another frame`() {
+        fun frame(
+            classes: List<String>,
+            extraStyles: List<String>,
+        ) = PreviewPage
+            .built(Element("body").also { body -> classes.forEach(body::addClass) }, false, extraStyles = extraStyles)
+            .frame
+
+        assertNotEquals(frame(listOf("ab", "c"), emptyList()), frame(listOf("a", "bc"), emptyList()), "within a kind")
+        assertNotEquals(frame(listOf("x"), emptyList()), frame(emptyList(), listOf("x")), "to another kind")
+        assertNotEquals(frame(listOf("a0:b"), emptyList()), frame(listOf("a", "b"), emptyList()), "a part like two")
     }
 
     @Test

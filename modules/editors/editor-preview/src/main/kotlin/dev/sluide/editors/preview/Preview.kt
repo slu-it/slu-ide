@@ -178,6 +178,47 @@ interface Preview {
      * The headings of [text] for the table of contents, or `null` if the preview has none ([hasOutline]).
      */
     fun outline(text: String): List<Heading>? = null
+
+    /**
+     * How the preview follows the editor's unsaved text while live preview is on ([LivePreview], ADR 0209); null: it
+     * updates on save only. With [LiveUpdate.MORPH], [LiveUpdate.SWAP] and [LiveUpdate.RELOAD] the view builds every
+     * page with [prepare] and [build], also on save, and never calls [load]; with [LiveUpdate.LOAD] or null it calls
+     * [load] as before.
+     */
+    val liveUpdate: LiveUpdate? get() = null
+
+    /**
+     * What a live update is expected to cost before one was measured ([LiveBudget]); by default the estimate of
+     * [liveUpdate]'s mechanism. A preview whose updates grow faster with the text overrides it (Markdown).
+     */
+    val liveCost: LiveCost get() = LiveCost.of(liveUpdate)
+
+    /**
+     * Called on the FX thread right before each [build], with the view's engine: what [build] needs of the page shown
+     * or of the view (e.g. its folds), handed to [build] as its `state`. By default nothing.
+     */
+    fun prepare(engine: WebEngine): Any? = null
+
+    /**
+     * The page of [text], the content of [file], as [load] would show it ([dark] colours, files of [root]), with the
+     * [state] [prepare] gave; [BuiltPage.problem] if [text] does not parse. Runs on the shared build thread, not the FX
+     * thread: it touches no FX state and keeps no state between calls but what is safe on any thread. Required for
+     * [LiveUpdate.MORPH], [LiveUpdate.SWAP] and [LiveUpdate.RELOAD].
+     */
+    fun build(
+        text: String,
+        file: Path,
+        dark: Boolean,
+        root: Path,
+        state: Any?,
+    ): BuiltPage = error("This preview does not build its pages")
+
+    /**
+     * Called once by the view, on the FX thread, before the first [load]: a [LiveUpdate.LOAD] preview whose text turns
+     * out not to parse after its asynchronous work keeps its last page and calls [report] on the FX thread with the
+     * parser's message, and with null once a text parses again; the view shows the message above the page.
+     */
+    fun onProblem(report: (String?) -> Unit) {}
 }
 
 /** Whether a `WebView` at [location] shows a page loaded from a string (`loadContent`), which has no location. */
