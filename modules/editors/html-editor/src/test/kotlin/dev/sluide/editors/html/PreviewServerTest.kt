@@ -32,6 +32,8 @@ class PreviewServerTest {
         project.resolve("site/css/style.css").writeText("h1 {}")
         project.resolve("site/data file #1.json").writeText("{}")
         project.resolve("empty.txt").writeText("")
+        project.resolve("site/guide.adoc").writeText("= Guide")
+        project.resolve("site/guide.asciidoc").writeText("= Guide")
         project.resolve(".env").writeText("TOKEN=secret")
         project
             .resolve(".git")
@@ -79,6 +81,17 @@ class PreviewServerTest {
         assertEquals("{}", json.body())
         assertEquals("application/json", json.headers().firstValue("Content-Type").orElse(null))
         assertEquals(200, get(url("empty.txt")).statusCode())
+        for (name in listOf("guide.adoc", "guide.asciidoc")) {
+            assertEquals(
+                "text/asciidoc",
+                get(url("site/$name"))
+                    .headers()
+                    .firstValue("Content-Type")
+                    .orElse(null)
+                    ?.substringBefore(';'),
+                name,
+            )
+        }
     }
 
     @Test

@@ -45,10 +45,11 @@ Ask Claude puts a prompt about the code in an editor into a Claude Code session 
 ## The prompt
 Fixed wording; paths relative to the project folder; lines and columns 1-based. Files are asked about as code,
 except plain-text files (those the editor shows without highlighting: `.txt`, and also languages Thoreau does not
-highlight) Markdown (`.md`, `.markdown`) and AsciiDoc (`.adoc`, `.asciidoc`), which are
-asked about as text, as Read Aloud tells them apart: "Explain what the text in docs/a.md, lines 12-40, says and what it
-is for." / "Explain what docs/a.md says and what it is for." / "Explain what this text from notes.txt (not in the
-project) says:" and the text; unsaved changes as for code, with "text" and "says and what it is for". The code
+highlight), Markdown (`.md`, `.markdown`) and AsciiDoc (`.adoc`, `.asciidoc`), which are asked about as text
+(as Read Aloud tells them apart, except that Read Aloud does not offer AsciiDoc yet): "Explain what the text in
+docs/a.md, lines 12-40, says and what it is for." / "Explain what docs/a.md says and what it is for." / "Explain
+what this text from notes.txt (not in the project) says:" and the text; unsaved changes as for code, with "text"
+and "says and what it is for". The code
 wordings:
 - A saved file in the project folder, by reference only (the sandbox sees the file): "Explain what the code in
   src/Foo.kt, lines 12-40, does and why it exists." / "…, line 12 (columns 5-31), …" / "Explain what src/Foo.kt does

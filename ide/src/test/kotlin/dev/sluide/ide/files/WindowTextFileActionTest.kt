@@ -5,6 +5,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 class WindowTextFileActionTest {
     private val file = Path.of("/p/notes.md")
@@ -43,15 +44,48 @@ class WindowTextFileActionTest {
         "notes.md,true",
         "notes.markdown,true",
         "README.MD,true",
+        "key.asc,false",
         "a.kt,false",
         "txt,false",
         "a.md.bak,false",
+        "guide.adoc,false",
+        "guide.asciidoc,false",
+        "GUIDE.ADOC,false",
     )
-    fun `applies to txt and md files by name, ignoring case`(
+    fun `Read Aloud applies to txt and md files by name, ignoring case, and leaves AsciiDoc out`(
         name: String,
         applies: Boolean,
     ) {
         assertEquals(applies, readAloud(false).action.appliesTo(Path.of("/p/$name")))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "a.txt,true",
+        "notes.md,true",
+        "notes.markdown,true",
+        "guide.adoc,true",
+        "guide.asciidoc,true",
+        "GUIDE.ADOC,true",
+        "Guide.AsciiDoc,true",
+        "key.asc,false",
+        "a.adoc.bak,false",
+        "a.kt,false",
+    )
+    fun `Translate applies to txt, md and AsciiDoc files by name, ignoring case`(
+        name: String,
+        applies: Boolean,
+    ) {
+        val translate =
+            WindowTextFileAction(
+                TextToolLabels.TRANSLATE,
+                { _, _ -> },
+                { false },
+                { true },
+                { UnsavedChoice.CANCEL },
+                {},
+            )
+        assertEquals(applies, translate.action.appliesTo(Path.of("/p/$name")))
     }
 
     @Test
@@ -72,6 +106,15 @@ class WindowTextFileActionTest {
         translate.perform(file)
         assertEquals(listOf(file), translated)
         assertEquals(emptyList(), reads)
+    }
+
+    @Test
+    fun `the explorer action carries the tool's icon and performs the same read`() {
+        val action = readAloud(dirty = false).action
+
+        assertSame(TextToolLabels.READ_ALOUD.icon, action.icon)
+        action.perform(file)
+        assertEquals(listOf(file), reads)
     }
 
     @Test

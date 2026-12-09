@@ -298,6 +298,8 @@ internal object PreviewServer {
             "txt" to "text/plain",
             "csv" to "text/csv",
             "md" to "text/markdown",
+            "adoc" to "text/asciidoc",
+            "asciidoc" to "text/asciidoc",
             "wasm" to "application/wasm",
             "woff" to "font/woff",
             "woff2" to "font/woff2",

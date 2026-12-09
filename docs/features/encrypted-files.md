@@ -156,8 +156,8 @@ shows its message and the dialog stays; Cancel returns `false`.
 
 ## Creating encrypted scratch files
 File → New Scratch File… ([scratch-files.md](scratch-files.md)) lists five encrypted types after the plain ones:
-Plain Text, Markdown, AsciiDoc, JSON and YAML "(encrypted)", files `scratch.txt.sluenc`, `scratch.md.sluenc`, `scratch.adoc.sluenc`,
-`scratch.json.sluenc` and `scratch.yaml.sluenc` (numbered like other scratches).
+Plain Text, Markdown, AsciiDoc, JSON and YAML "(encrypted)", files `scratch.txt.sluenc`, `scratch.md.sluenc`,
+`scratch.adoc.sluenc`, `scratch.json.sluenc` and `scratch.yaml.sluenc` (numbered like other scratches).
 - Picking one opens the New Password dialog above ("New Encrypted Scratch File"); the file is created, empty,
   encrypted and readable by its owner only (`rw-------` on POSIX), on the dialog's background thread (the key
   derivation takes a moment). Cancel creates nothing. If the folder

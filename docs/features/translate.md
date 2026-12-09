@@ -15,9 +15,10 @@ is translated until a target language is chosen.
 - **Translate Selection** in the context menu of every code editor translates the selection; without a selection the
   item reads **Translate** and takes the whole text, unsaved edits included. Text over 1 MiB disables the item
   ("larger than 1 MiB"). Code: `TranslateExtension`.
-- **Translate** in the explorer's context menu of a single `.txt`, `.md` or `.markdown` file translates the saved file.
-  If a tab of it has unsaved changes, a question says so ("Save and Translate", "Translate Saved Version" or Cancel). A
-  file over 1 MiB or not UTF-8 is an error dialog. `Translate.readFile` reads off the FX thread.
+- **Translate** in the explorer's context menu of a single `.txt`, `.md`, `.markdown`, `.adoc` or `.asciidoc` file
+  translates the saved file (AsciiDoc as plain text, markup included, for now). If a tab of it has unsaved
+  changes, a question says so ("Save and Translate", "Translate Saved Version" or Cancel). A file over 1 MiB or not
+  UTF-8 is an error dialog. `Translate.readFile` reads off the FX thread.
 - Text that arrives from an editor or the explorer opens a new tab with it and is translated at once (when a target is
   chosen and the models are installed). The Markdown toggle is set from the file name: on for `.md` and `.markdown`,
   else off.

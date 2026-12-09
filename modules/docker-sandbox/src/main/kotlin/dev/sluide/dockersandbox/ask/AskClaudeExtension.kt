@@ -9,8 +9,8 @@ import java.nio.file.Path
 
 /**
  * Adds the submenu "Ask Claude" with "Explain Selection" (or "Explain File" without a selection) to the context menu
- * of code editors, once `sbx` was found (asked each time the menu opens). Confidential editors get nothing. Plain-text
- * and Markdown files are asked about as text, everything else as code.
+ * of code editors, once `sbx` was found (asked each time the menu opens). Confidential editors get nothing. Plain-text,
+ * Markdown and AsciiDoc files are asked about as text, everything else as code.
  */
 internal class AskClaudeExtension(
     private val askClaude: AskClaude,
@@ -32,7 +32,7 @@ internal class AskClaudeExtension(
                 editor.text,
                 selection.start,
                 selection.end,
-                prose = editor.plainText || isMarkdown(editor.file.value),
+                prose = editor.plainText || isProse(editor.file.value),
             )
         val label = if (selection.length > 0) "Explain Selection" else "Explain File"
         val reason =
@@ -47,13 +47,14 @@ internal class AskClaudeExtension(
     }
 
     /**
-     * Markdown is prose too, as for Read Aloud (ADR 0128): by its name, `.md` or `.markdown` in any case. Without a file
-     * the prompt is about text anyway.
+     * Markdown is prose too, as for Read Aloud (ADR 0128), and so is AsciiDoc, although Read Aloud does not offer it
+     * yet: by the name, `.md`, `.markdown`, `.adoc` or `.asciidoc` in any case. Without a file the prompt is about
+     * text anyway.
      */
-    private fun isMarkdown(file: Path?): Boolean {
-        // No file gives "null", which is no Markdown name.
+    private fun isProse(file: Path?): Boolean {
+        // No file gives "null", which is no prose name.
         val name = file?.fileName.toString().lowercase()
-        return name.endsWith(".md") || name.endsWith(".markdown")
+        return listOf(".md", ".markdown", ".adoc", ".asciidoc").any(name::endsWith)
     }
 
     /** The length of the text the prompt would carry; a reference to a saved file carries none. */

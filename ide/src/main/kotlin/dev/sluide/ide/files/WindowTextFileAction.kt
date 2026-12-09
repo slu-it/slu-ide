@@ -18,11 +18,20 @@ import java.nio.file.Path
 /** The answer to the question asked while a file has unsaved changes. */
 internal enum class UnsavedChoice { SAVE_AND_USE, USE_SAVED, CANCEL }
 
-/** Whether the explorer offers a text tool for [file]: a `.txt`, `.md` or `.markdown` file. */
-internal fun isTextFile(file: Path): Boolean {
+/** Whether [file]'s lower-case name ends with one of the [suffixes]. */
+private fun hasSuffix(
+    file: Path,
+    suffixes: List<String>,
+): Boolean {
     val name = file.fileName?.toString()?.lowercase() ?: return false
-    return name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".markdown")
+    return suffixes.any(name::endsWith)
 }
+
+/** Whether the explorer offers Read Aloud for [file]: a `.txt`, `.md` or `.markdown` file (not AsciiDoc yet). */
+internal fun isReadAloudFile(file: Path): Boolean = hasSuffix(file, listOf(".txt", ".md", ".markdown"))
+
+/** Whether the explorer offers a text tool for [file]: a `.txt`, `.md`, `.markdown`, `.adoc` or `.asciidoc` file. */
+internal fun isTextFile(file: Path): Boolean = hasSuffix(file, listOf(".txt", ".md", ".markdown", ".adoc", ".asciidoc"))
 
 /** How a tool names its explorer action and the question about unsaved changes. */
 internal class TextToolLabels(
@@ -30,6 +39,8 @@ internal class TextToolLabels(
     val action: String,
     val saveButton: String,
     val savedButton: String,
+    /** The files the tool's explorer action applies to. */
+    val appliesTo: (Path) -> Boolean = ::isTextFile,
     val icon: () -> Node,
 ) {
     companion object {
@@ -38,6 +49,7 @@ internal class TextToolLabels(
                 "Read Aloud",
                 "Save and Read Aloud",
                 "Read Saved Version",
+                ::isReadAloudFile,
             ) { FontIcon(MaterialDesignV.VOLUME_HIGH) }
         val OPEN_IN_DEFAULT_APP =
             TextToolLabels(
@@ -55,7 +67,7 @@ internal class TextToolLabels(
 }
 
 /**
- * An explorer action of a tool that takes a `.txt`, `.md` or `.markdown` file (Read Aloud, ADR 0124; Translate,
+ * An explorer action of a tool that takes a text file (Read Aloud, ADR 0124; Translate,
  * ADR 0126): hands the saved file to the tool. When a tab of the file has unsaved changes, it asks first (ADR 0089).
  */
 internal class WindowTextFileAction(
@@ -71,7 +83,7 @@ internal class WindowTextFileAction(
     private val showError: (String) -> Unit,
 ) {
     /** The action in the explorer's context menu, for one text file. */
-    val action = FileAction(labels.action, icon = labels.icon, appliesTo = ::isTextFile, perform = ::perform)
+    val action = FileAction(labels.action, icon = labels.icon, appliesTo = labels.appliesTo, perform = ::perform)
 
     internal fun perform(file: Path) {
         if (mayUseSaved(file, isDirty, save, ask)) readFile(file, showError)

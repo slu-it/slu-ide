@@ -175,8 +175,14 @@ internal class AskClaudeExtensionTest {
     }
 
     @ParameterizedTest
-    @CsvSource("notes.txt, true", "README.md, false", "Guide.MARKDOWN, false")
-    fun `a plain-text or Markdown file is asked about as text`(
+    @CsvSource(
+        "notes.txt, true",
+        "README.md, false",
+        "Guide.MARKDOWN, false",
+        "guide.adoc, false",
+        "Guide.ASCIIDOC, false",
+    )
+    fun `a plain-text, Markdown or AsciiDoc file is asked about as text`(
         name: String,
         plainText: Boolean,
     ) {
