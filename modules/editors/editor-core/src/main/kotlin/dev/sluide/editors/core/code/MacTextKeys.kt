@@ -36,7 +36,8 @@ internal fun installMacTextKeys(
  * the paragraph (and to the previous or next one from there), without Shift, which moves lines ([editorKeys]).
  * Option+Backspace/Delete delete a word, Cmd+Backspace/Delete to the line start or end (one character when already
  * there); with a selection they delete just that. Deleting acts only while the area is editable, each as one undo
- * step. Cmd+Option+Left/Right (back and forward) are not matched.
+ * step. Cmd+Option+Left/Right (back and forward) are not matched. Every key scrolls the caret into view, as RichTextFX
+ * does after its own keys (which these consume before RichTextFX sees them).
  */
 internal fun macTextKeys(area: CodeArea): InputMap<KeyEvent> {
     val meta = KeyCombination.META_DOWN
@@ -50,7 +51,10 @@ internal fun macTextKeys(area: CodeArea): InputMap<KeyEvent> {
     ): InputMap<KeyEvent> {
         val patterns: List<EventPattern<Event, KeyEvent>> = codes.map { keyPressed(it, modifier, anyShift) }
         val pattern: EventPattern<Event, KeyEvent> = anyOf(*patterns.toTypedArray())
-        return InputMap.consume(pattern) { move(if (it.isShiftDown) SelectionPolicy.ADJUST else SelectionPolicy.CLEAR) }
+        return InputMap.consume(pattern) {
+            move(if (it.isShiftDown) SelectionPolicy.ADJUST else SelectionPolicy.CLEAR)
+            area.requestFollowCaret()
+        }
     }
 
     val left = listOf(KeyCode.LEFT, KeyCode.KP_LEFT)
@@ -66,9 +70,11 @@ internal fun macTextKeys(area: CodeArea): InputMap<KeyEvent> {
         navigate(meta, down) { area.end(it) },
         InputMap.consume(anyOf(*up.map { keyPressed(it, alt) }.toTypedArray())) {
             area.moveTo(paragraphTarget(area.text, area.caretPosition, forward = false))
+            area.requestFollowCaret()
         },
         InputMap.consume(anyOf(*down.map { keyPressed(it, alt) }.toTypedArray())) {
             area.moveTo(paragraphTarget(area.text, area.caretPosition, forward = true))
+            area.requestFollowCaret()
         },
         deleteWithTarget(area, alt, KeyCode.BACK_SPACE, forward = false) { area.wordLeft(SelectionPolicy.CLEAR) },
         deleteWithTarget(area, alt, KeyCode.DELETE, forward = true) { area.wordRight(SelectionPolicy.CLEAR) },

@@ -108,6 +108,43 @@ class MacTextKeysUiTest {
         assertEquals(if (shift) caret else expectedCaret, area.anchor)
     }
 
+    // A long first and last line around enough short lines to scroll, in a 400 by 200 area without soft wrap.
+    @ParameterizedTest(name = "{0} {1} from {2}")
+    @CsvSource(
+        "META,RIGHT,0",
+        "META,DOWN,0",
+        "ALT,RIGHT,0",
+        "ALT,DOWN,0",
+        "META,LEFT,-1",
+        "META,UP,-1",
+        "ALT,LEFT,-1",
+        "ALT,UP,-1",
+    )
+    fun `navigation keys scroll the caret into view`(
+        modifier: String,
+        key: String,
+        caret: Int,
+        robot: FxRobot,
+    ) {
+        val long = "word".repeat(100)
+        val text = long + "\n" + "x\n".repeat(60) + long
+        open(robot, text, caret = if (caret < 0) text.length else caret)
+        robot.interact {
+            area.requestFollowCaret()
+            area.layout()
+        }
+        robot.press(area, KeyCode.valueOf(key), alt = modifier == "ALT", meta = modifier == "META")
+        robot.interact { area.layout() }
+
+        val caretBounds = area.caretBounds.orElse(null)
+        val areaBounds = area.localToScreen(area.layoutBounds)
+        assertTrue(
+            // The centre: a caret at column 0 starts a pixel left of the area, the last line's ends below it.
+            caretBounds != null && areaBounds.contains(caretBounds.centerX, caretBounds.centerY),
+            "caret at ${area.caretPosition} shown at $caretBounds, area at $areaBounds",
+        )
+    }
+
     @Test
     fun `option shift up and cmd option left are left to other keys`(robot: FxRobot) {
         open(robot, caret = 8)
