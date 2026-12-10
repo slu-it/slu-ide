@@ -239,14 +239,14 @@ internal class AsciidocBlocks(
         to: Int,
     ) = to - q >= MIN_FENCE && text[q] in "-.+/" && sameChars(q, to, text[q])
 
-    /** The end of the backticks of a fence line (three or more, then maybe a language), or null when it is none. */
+    /** The end of the backticks of a fence line (exactly three, then maybe a language), or null when it is none. */
     private fun backtickFenceEnd(
         q: Int,
         to: Int,
     ): Int? {
         var k = q
         while (k < to && text[k] == '`') k++
-        if (k - q < MIN_TICKS) return null
+        if (k - q != MIN_TICKS) return null
         for (i in k until to) if (text[i] == '`') return null
         return k
     }

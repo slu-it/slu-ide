@@ -205,6 +205,7 @@ class AsciidocBlockEdgesTest {
                     "After.",
                 ),
                 case("a backtick fence holds code", "```\ncode here\n```\nAfter.", "After."),
+                case("four backticks are no fence", "````\nNot code here.\n````\nAfter.", "[1] After."),
                 case("backticks around a word on a line are no fence", "```code``` here", "[1] here"),
                 case("an unclosed backtick fence holds the rest", "Before.\n```\ncode here\nmore", "Before."),
             )
