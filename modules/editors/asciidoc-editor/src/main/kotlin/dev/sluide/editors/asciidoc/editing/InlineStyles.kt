@@ -167,7 +167,7 @@ private val LINE_MARKER =
     Regex("""^(?:(?:={1,6}|#{1,6})[ \t]+|[ \t]*(?:(?:\*{1,5}|-|\.{1,5}|\d{1,9}\.)[ \t]+(?:\[[ x*]][ \t]+)?)?)""")
 
 /** A delimiter line of a block (`----`, `====`, `--`, `|===`, ...): marks do not go on it. */
-private val DELIMITER_LINE = Regex("""^(?:([-=*_.+/])\1{3,}|--|[|,:!]={3,})[ \t]*$""")
+internal val DELIMITER_LINE = Regex("""^(?:([-=*_.+/])\1{3,}|--|[|,:!]={3,})[ \t]*$""")
 
 /** The delimiters of the blocks whose lines are verbatim: no inline marks go inside. */
 private const val VERBATIM_DELIMITERS = "-.+/"
