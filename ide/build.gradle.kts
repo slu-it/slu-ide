@@ -62,6 +62,9 @@ dependencies {
     implementation(project(":modules:editors:notebook-editor"))
     // testNotebookPage: the notebook page with the real Markdown, in NotebookMarkdownTest.
     testImplementation(testFixtures(project(":modules:editors:notebook-editor")))
+    // The AsciiDoc engine (AsciidoctorJ on JRuby): found by component scan, started when AsciiDoc is first needed
+    // (ADR 0210).
+    implementation(project(":modules:editors:asciidoc-editor"))
     // The Mermaid viewer, fence renderer and highlighter: found by component scan (ADR 0203).
     implementation(project(":modules:editors:mermaid-editor"))
     // The GitHub Actions workflow viewer (WorkflowFileViewer): found by component scan (ADR 0203).
@@ -310,6 +313,14 @@ tasks.bootJar {
     setClasspath(files(bootClasspath.filter { file -> file !in jars.files }, linguaSmallModels))
 }
 
+// AsciidoctorJ (ADR 0210): JRuby loads the Asciidoctor gem from the asciidoctorj jar as a file, which a jar nested in
+// the fat jar is not, so Spring Boot unpacks that jar to a temp folder at start. JRuby's native access (jffi) asks for
+// Enable-Native-Access, which the launcher reads from the fat jar's manifest.
+tasks.bootJar {
+    requiresUnpack("**/asciidoctorj-*.jar")
+    manifest { attributes("Enable-Native-Access" to "ALL-UNNAMED") }
+}
+
 // Native app with its own Java runtime (docs/adr/0011-native-app-packaging.md): `jpackageImage` builds Thoreau.app on
 // macOS (a launcher folder on Linux), `jpackageDmg` a disk image with it (macOS only). jpackage cannot cross-build,
 // so like the fat jar it is made on each platform for that platform.
@@ -414,6 +425,10 @@ fun registerJpackage(
                     .last(String::isNotBlank)
                     .split(",")
             addAll(listOf("--add-modules", (found + extra).distinct().joinToString(",")))
+            // JRuby (AsciidoctorJ, ADR 0210) uses sun.misc.Unsafe and native access; without these the JDK warns on
+            // stderr at its start. The native-access flag repeats the jar manifest's for the launcher.
+            addAll(listOf("--java-options", "--sun-misc-unsafe-memory-access=allow"))
+            addAll(listOf("--java-options", "--enable-native-access=ALL-UNNAMED"))
             // jpackage's defaults without `--strip-native-commands`, plus compression (ADR 0011). Native commands stay,
             // so the runtime has bin/java for the JShell engine; lib/ct.sym (javac --release) and Debian's
             // *.debuginfo files are left out.

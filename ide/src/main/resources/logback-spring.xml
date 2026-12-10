@@ -30,6 +30,10 @@
          viewer shows what fails itself (ADR 0192). -->
     <logger name="org.apache.pdfbox" level="ERROR"/>
     <logger name="org.apache.fontbox" level="ERROR"/>
+    <!-- AsciidoctorJ logs every warning of every conversion (each keystroke of a live preview) to the JUL logger
+         "asciidoctor"; the AsciiDoc engine collects them through its own LogHandler and shows them as problems
+         (ADR 0210). -->
+    <logger name="asciidoctor" level="OFF"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
