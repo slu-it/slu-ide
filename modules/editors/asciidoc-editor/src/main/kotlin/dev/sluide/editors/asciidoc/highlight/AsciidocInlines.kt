@@ -24,10 +24,14 @@ import dev.sluide.editors.core.TokenStyle
  *
  * Linear: every search for a closing bracket remembers where it found one (or that there is none) instead of
  * searching again from each opener.
+ *
+ * [onPair] hears of every pair of marks that closes: the position of the opening mark, the end after the closing one
+ * and the length of the mark, so that the word count can drop exactly the marks that pair.
  */
 internal class AsciidocInlines(
     private val text: String,
     private val spans: MutableList<HighlightSpan>,
+    private val onPair: (start: Int, end: Int, length: Int) -> Unit = { _, _, _ -> },
 ) {
     private enum class Mark(
         val char: Char,
@@ -201,6 +205,7 @@ internal class AsciidocInlines(
         opener: Open,
         end: Int,
     ) {
+        onPair(opener.position, end, mark.length)
         open[mark.ordinal] = null
         for (k in open.indices) {
             if ((open[k]?.position ?: -1) > opener.position) open[k] = null
