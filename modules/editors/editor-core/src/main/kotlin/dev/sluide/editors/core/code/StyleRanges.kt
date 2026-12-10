@@ -4,6 +4,7 @@ import dev.sluide.editors.core.StyledRange
 import org.fxmisc.richtext.model.StyleSpan
 import org.fxmisc.richtext.model.StyleSpans
 import org.fxmisc.richtext.model.StyleSpansBuilder
+import java.util.TreeSet
 
 /**
  * The characters whose style differs between [old] and [new], two styles of the same text: from the first differing
@@ -74,11 +75,39 @@ internal fun withStyledRanges(
     offset: Int = 0,
     strip: Set<String> = emptySet(),
 ): StyleSpans<Collection<String>> {
-    var result = if (strip.isEmpty()) spans else spans.mapStyles { style -> style.filterNot { it in strip } }
-    for (range in ranges) {
-        val from = maxOf(range.start - offset, 0)
-        val to = minOf(range.end - offset, spans.length())
-        if (from < to) result = overlayRanges(result, listOf(from until to)) { listOf(range.styleClass) }
+    val stripped = if (strip.isEmpty()) spans else spans.mapStyles { style -> style.filterNot { it in strip } }
+    val length = spans.length()
+    // The ranges clamped to the spans and shifted by the offset, empty ones dropped, each with its index in [ranges].
+    val placed =
+        ranges.mapIndexedNotNull { index, range ->
+            val from = maxOf(range.start - offset, 0)
+            val to = minOf(range.end - offset, length)
+            if (from < to) Placed(index, from, to) else null
+        }
+    if (placed.isEmpty()) return stripped
+    val byStart = placed.sortedBy { it.from }
+    val byEnd = placed.sortedBy { it.to }
+    val builder = StyleSpansBuilder<Collection<String>>()
+    // The ranges covering the current position, by their index in [ranges]: their classes go in list order.
+    val active = TreeSet<Int>()
+    var position = 0
+    var nextStart = 0
+    var nextEnd = 0
+    while (nextEnd < byEnd.size) {
+        val next = minOf(byStart.getOrNull(nextStart)?.from ?: Int.MAX_VALUE, byEnd[nextEnd].to)
+        if (next > position) {
+            builder.add(active.map { ranges[it].styleClass }, next - position)
+            position = next
+        }
+        while (nextEnd < byEnd.size && byEnd[nextEnd].to == position) active.remove(byEnd[nextEnd++].index)
+        while (nextStart < byStart.size && byStart[nextStart].from == position) active.add(byStart[nextStart++].index)
     }
-    return result
+    return stripped.overlay(builder.create()) { token, added -> if (added.isEmpty()) token else token + added }
 }
+
+/** A range of [withStyledRanges] clamped to the spans: the [index] in the list it came from, [from, to). */
+private class Placed(
+    val index: Int,
+    val from: Int,
+    val to: Int,
+)

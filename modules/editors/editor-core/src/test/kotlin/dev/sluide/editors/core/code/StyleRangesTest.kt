@@ -3,10 +3,15 @@ package dev.sluide.editors.core.code
 import dev.sluide.editors.core.StyledRange
 import org.fxmisc.richtext.model.StyleSpans
 import org.fxmisc.richtext.model.StyleSpansBuilder
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 class StyleRangesTest {
     /** Spans from pairs of style and length. */
@@ -53,6 +58,13 @@ class StyleRangesTest {
     fun `no ranges leave the spans as they are`() {
         val spans = tokens(listOf("kw") to 3)
         assertSame(spans, overlayRanges(spans, emptyList()) { listOf("x") })
+    }
+
+    @Test
+    fun `without ranges or strip classes the spans themselves come back`() {
+        val spans = tokens(listOf("kw") to 3)
+        assertSame(spans, withStyledRanges(spans, emptyList()))
+        assertSame(spans, withStyledRanges(spans, listOf(StyledRange(-4, 0, "a"), StyledRange(3, 9, "b"))))
     }
 
     @Test
@@ -118,5 +130,142 @@ class StyleRangesTest {
             listOf(listOf("keyword"), listOf("keyword", "new"), listOf("new"), emptyList()),
             styles(withStyledRanges(spans, listOf(StyledRange(11, 13, "new")), 10, setOf("old"))).map { it.toList() },
         )
+        // Unsorted, one clamped at the start, and a stripped class added again by a range.
+        val ranges = listOf(StyledRange(11, 13, "new"), StyledRange(2, 11, "low"), StyledRange(13, 14, "old"))
+        assertEquals(
+            listOf(listOf("keyword", "low"), listOf("keyword", "new"), listOf("new"), listOf("old")),
+            classesOf(withStyledRanges(spans, ranges, 10, setOf("old"))),
+        )
+    }
+
+    private fun classesOf(spans: StyleSpans<Collection<String>>) = styles(spans).map { it.toList() }
+
+    @Test
+    fun `unsorted ranges add their classes in list order where they overlap`() {
+        val spans = tokens(emptyList<String>() to 6)
+        val styled = withStyledRanges(spans, listOf(StyledRange(2, 6, "late"), StyledRange(0, 4, "early")))
+        assertEquals(
+            listOf(
+                listOf("early"),
+                listOf("early"),
+                listOf("late", "early"),
+                listOf("late", "early"),
+                listOf("late"),
+                listOf("late"),
+            ),
+            classesOf(styled),
+        )
+    }
+
+    @Test
+    fun `a token without a range over it keeps its own style collection`() {
+        val kw = listOf("kw")
+        val styled = withStyledRanges(tokens(kw to 4), listOf(StyledRange(2, 4, "m")))
+        assertSame(kw, styled.getStyleSpan(0).style)
+    }
+
+    @Test
+    fun `three ranges overlapping in one segment add their classes in list order`() {
+        val spans = tokens(listOf("kw") to 6)
+        val ranges = listOf(StyledRange(1, 5, "c"), StyledRange(0, 4, "a"), StyledRange(2, 3, "b"))
+        assertEquals(
+            listOf(
+                listOf("kw", "a"),
+                listOf("kw", "c", "a"),
+                listOf("kw", "c", "a", "b"),
+                listOf("kw", "c", "a"),
+                listOf("kw", "c"),
+                listOf("kw"),
+            ),
+            classesOf(withStyledRanges(spans, ranges)),
+        )
+    }
+
+    @Test
+    fun `a range touching the end of another does not overlap it`() {
+        val spans = tokens(emptyList<String>() to 4)
+        val styled = withStyledRanges(spans, listOf(StyledRange(0, 2, "a"), StyledRange(2, 4, "b")))
+        assertEquals(listOf(listOf("a"), listOf("a"), listOf("b"), listOf("b")), classesOf(styled))
+    }
+
+    @Test
+    fun `ranges fully outside the spans and empty ranges add nothing`() {
+        val spans = tokens(listOf("kw") to 2, emptyList<String>() to 2)
+        val ranges =
+            listOf(StyledRange(-5, -1, "a"), StyledRange(4, 9, "b"), StyledRange(7, 12, "c"), StyledRange(2, 2, "d"))
+        val styled = withStyledRanges(spans, ranges)
+        assertEquals(listOf(listOf("kw"), listOf("kw"), emptyList(), emptyList()), classesOf(styled))
+    }
+
+    /** The result of the old implementation: one overlay of the whole spans per range. */
+    private fun naiveStyledRanges(
+        spans: StyleSpans<Collection<String>>,
+        ranges: List<StyledRange>,
+        offset: Int,
+        strip: Set<String>,
+    ): StyleSpans<Collection<String>> {
+        var result = if (strip.isEmpty()) spans else spans.mapStyles { style -> style.filterNot { it in strip } }
+        for (range in ranges) {
+            val from = maxOf(range.start - offset, 0)
+            val to = minOf(range.end - offset, spans.length())
+            if (from < to) result = overlayRanges(result, listOf(from until to)) { listOf(range.styleClass) }
+        }
+        return result
+    }
+
+    @Test
+    fun `random inputs give the result of one overlay per range`() {
+        val classes = listOf("a", "b", "c", "d")
+        repeat(300) { seed ->
+            val random = Random(seed)
+            val parts =
+                List(random.nextInt(1, 8)) {
+                    classes.shuffled(random).take(random.nextInt(0, 3)) to random.nextInt(1, 6)
+                }
+            val spans = tokens(*parts.toTypedArray())
+            val length = spans.length()
+            val ranges =
+                List(random.nextInt(0, 10)) {
+                    val start = random.nextInt(-5, length + 5)
+                    StyledRange(start, start + random.nextInt(-1, 8), classes.random(random))
+                }
+            val offset = random.nextInt(-3, 6)
+            val strip = classes.filter { random.nextBoolean() }.toSet()
+            assertEquals(
+                classesOf(naiveStyledRanges(spans, ranges, offset, strip)),
+                classesOf(withStyledRanges(spans, ranges, offset, strip)),
+                "seed $seed: $parts $ranges offset $offset strip $strip",
+            )
+        }
+    }
+
+    /** About 240,000 spans of a 1.7 MB text: runs of 7 characters, every other one highlighted. */
+    private fun bigSpans(): StyleSpans<Collection<String>> =
+        StyleSpansBuilder<Collection<String>>()
+            .apply { repeat(240_000) { add(if (it % 2 == 0) listOf("kw") else emptyList(), 7) } }
+            .create()
+
+    /** One run; a quadratic version takes minutes, so the guard ends it after [limit]. */
+    private fun assertFastStyling(
+        ranges: List<StyledRange>,
+        limit: Duration = 3.seconds,
+    ) {
+        val spans = bigSpans()
+        assertTimeoutPreemptively(limit.toJavaDuration()) { withStyledRanges(spans, ranges) }
+    }
+
+    @Test
+    fun `30000 sorted ranges over 240000 spans are styled within seconds`() {
+        assertFastStyling(List(30_000) { StyledRange(it * 56, it * 56 + 10, "m") })
+    }
+
+    @Test
+    fun `30000 overlapping unsorted ranges over 240000 spans are styled within seconds`() {
+        val ranges =
+            List(30_000) {
+                val start = (it * 7919L % 30_000 * 56).toInt()
+                StyledRange(start, start + 100, "m")
+            }
+        assertFastStyling(ranges)
     }
 }

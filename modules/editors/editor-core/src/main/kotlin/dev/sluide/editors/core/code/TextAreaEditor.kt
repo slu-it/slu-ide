@@ -182,7 +182,8 @@ internal class TextAreaEditor(
         errorAt = at
         if (area.length == 0) return
         val styled = area.getStyleSpans(0, area.length)
-        val wanted = withMarks(styled.mapStyles { style -> style.filterNot { it == ERROR || it in overlayClasses() } })
+        val overlay = overlayClasses()
+        val wanted = withMarks(styled.mapStyles { style -> style.filterNot { it == ERROR || it in overlay } })
         val range = changedSpanRange(styled, wanted) ?: return
         area.restyleKeepingView(range.first, wanted.subView(range.first, range.last + 1))
     }
