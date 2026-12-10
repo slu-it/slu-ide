@@ -22,11 +22,21 @@ internal class Grid(
     val rows: List<List<Cell>>,
 )
 
-/** The normalised [text] of a table and, per row and column, where the text of that cell starts in it. */
+/**
+ * The normalised [text] of a table: its opening fence line starts at [fenceStart], and the text of the cell of row and
+ * column starts at `cellStarts[row][column]`.
+ */
 internal class Rendered(
     val text: String,
+    val fenceStart: Int,
     val cellStarts: List<List<Int>>,
 )
+
+/** [this] table written in the normalised form, its columns as they are. */
+internal fun AsciidocTable.normalised(): Rendered {
+    val grid = grid()
+    return render(normalisedAttributes(attributes, grid, columns, 0), grid)
+}
 
 /** The grid of [this] table, a short last row filled up with empty cells. */
 internal fun AsciidocTable.grid(): Grid =
@@ -99,6 +109,7 @@ internal fun render(
 ): Rendered {
     val out = StringBuilder()
     attributes.forEach { out.append(it).append('\n') }
+    val fenceStart = out.length
     out.append("|===")
     val starts = ArrayList<List<Int>>()
     for ((r, row) in grid.rows.withIndex()) {
@@ -113,7 +124,7 @@ internal fun render(
         starts += rowStarts
     }
     out.append("\n|===")
-    return Rendered(out.toString(), starts)
+    return Rendered(out.toString(), fenceStart, starts)
 }
 
 /** The change that replaces [place]'s table by [grid] (its attributes adjusted) with the caret [offset] into cell [row]/[column]. */
@@ -251,7 +262,7 @@ internal fun addRowBelow(
     }
 
 /** How far [caret] is into the text of cell number [cell] of [table], within that text. */
-private fun offsetIn(
+internal fun offsetIn(
     table: AsciidocTable,
     cell: Int,
     caret: Int,

@@ -297,8 +297,11 @@ internal fun asciidocTableAt(
 ): TablePlace? {
     val table = tables.firstOrNull { caret in it.start..it.end } ?: return null
     if (table.nested.any { caret in it }) return null
-    val cells = table.cells
-    val inCells = cells.isNotEmpty() && caret >= cells.first().start && caret < table.closeStart
-    val cell = if (inCells) cells.indexOfLast { it.start < caret }.coerceAtLeast(0) else -1
-    return TablePlace(table, cell)
+    return TablePlace(table, table.cellAt(caret))
+}
+
+/** The number of the cell [caret] is in: the last whose separator it is behind; -1 outside the cells' lines. */
+internal fun AsciidocTable.cellAt(caret: Int): Int {
+    val inCells = cells.isNotEmpty() && caret >= cells.first().start && caret < closeStart
+    return if (inCells) cells.indexOfLast { it.start < caret }.coerceAtLeast(0) else -1
 }
