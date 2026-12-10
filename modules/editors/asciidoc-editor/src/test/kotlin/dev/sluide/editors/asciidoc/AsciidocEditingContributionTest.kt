@@ -17,6 +17,7 @@ import dev.sluide.editors.intelligence.FormatSource
 import dev.sluide.editors.markupediting.ImageEditorExtension
 import dev.sluide.editors.markupediting.ImageSupport
 import dev.sluide.editors.markupediting.RecordingEditor
+import dev.sluide.editors.markupediting.WordCountExtension
 import dev.sluide.projectdata.ProjectDataStore
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -59,13 +60,17 @@ class AsciidocEditingContributionTest {
     )
 
     @Test
-    fun `it adds the editing extension and the image extension to the window's editors`() {
+    fun `it adds the editing, image and word count extensions to the window's editors`() {
         val extensions = mutableListOf<CodeEditorExtension>()
         contribution().contributeTo(extensions).close()
 
-        assertEquals(2, extensions.size, "extensions added")
+        assertEquals(3, extensions.size, "extensions added")
         assertIs<AsciidocEditingExtension>(extensions.first())
         val images = extensions.filterIsInstance<ImageEditorExtension>().single()
+        val count = extensions.filterIsInstance<WordCountExtension>().single()
+        listOf("x.md", "x.txt", "x.adoc.bak").forEach { name ->
+            assertNull(count.extend(RecordingEditor(dir.resolve(name))), "the word count leaves $name")
+        }
         listOf("x.adoc", "X.ASCIIDOC").forEach { name ->
             val editor = RecordingEditor(dir.resolve(name))
             assertNotNull(images.extend(editor), "the image extension takes $name")

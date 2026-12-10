@@ -7,6 +7,7 @@ import dev.sluide.editors.asciidoc.editing.AsciidocEditingExtension
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingParts
 import dev.sluide.editors.asciidoc.editing.AsciidocLinkSyntax
 import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
+import dev.sluide.editors.asciidoc.editing.AsciidocWordCounter
 import dev.sluide.editors.asciidoc.editing.isAsciidocSource
 import dev.sluide.editors.asciidoc.editing.links.AsciidocLinkCompletionSource
 import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableFormatSource
@@ -22,6 +23,7 @@ import dev.sluide.editors.intelligence.IntelligenceContribution
 import dev.sluide.editors.intelligence.IntelligenceWindow
 import dev.sluide.editors.markupediting.ImageEditorExtension
 import dev.sluide.editors.markupediting.ImageSupport
+import dev.sluide.editors.markupediting.WordCountExtension
 import dev.sluide.projectdata.ProjectDataStore
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
@@ -66,8 +68,10 @@ class AsciidocEditingContribution internal constructor(
         handles += AutoCloseable { saves.shutdown() }
         val images = ImageSupport(projectFolder, projectData, backgroundTasks, scans, saves)
         addEditorExtension(AsciidocEditingExtension(asciidocEditingParts(images)))
-        addEditorExtension(ImageEditorExtension(images, { isAsciidocSource(it.toString()) }, AsciidocLinkSyntax))
-        handles += addFormatSource({ isAsciidocSource(it.toString()) }, AsciidocTableFormatSource)
+        val appliesTo: (Path) -> Boolean = ::isAsciidocPath
+        addEditorExtension(ImageEditorExtension(images, appliesTo, AsciidocLinkSyntax))
+        addEditorExtension(WordCountExtension(appliesTo, AsciidocWordCounter, "asciidoc-word-count"))
+        handles += addFormatSource(appliesTo, AsciidocTableFormatSource)
         handles += addCompletionSource(::isAsciidocPath, AsciidocLinkCompletionSource(engine, projectFolder))
         handles += addDiagnosticsSource(::isAsciidocPath, "AsciiDoc", AsciidocDiagnostics(engine, projectFolder))
         return AutoCloseable { handles.closeReversed() }
@@ -83,6 +87,7 @@ class AsciidocEditingContribution internal constructor(
         )
 }
 
+/** Whether [path] is an AsciiDoc file: the extensions of the window that apply to `.adoc` and `.asciidoc` files. */
 private fun isAsciidocPath(path: Path): Boolean = isAsciidocSource(path.fileName?.toString())
 
 /** What the other packages add to the editing helpers (ADR 0212): their keys, hooks and menu items, one line each. */
