@@ -7,27 +7,35 @@ plugins {
 javafx {
     // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars.
     version = libs.versions.javafx.get()
-    // javafx.graphics: the engine runs its ready callbacks on the FX thread (Platform.runLater).
-    modules("javafx.graphics")
+    // javafx.web: the preview is a WebView (ADR 0016); the engine runs its ready callbacks on the FX thread
+    // (Platform.runLater).
+    modules("javafx.controls", "javafx.web")
 }
 
 dependencies {
+    // Deliberate module API dependency: AsciidocFileViewer is a viewer on the editor base, the source side of the
+    // preview is the public CodeEditors, and listings are highlighted through the SyntaxHighlighters; the highlighter is
+    // a SyntaxHighlighter and finds the languages of its source blocks in that registry (ADR 0031, 0203).
+    api(project(":modules:editors:editor-core"))
+    // Deliberate module API dependency: the AsciiDoc preview is a Preview on the preview base (page frame, fences),
+    // and AsciidocFileViewer a PreviewFileViewer (ADR 0203).
+    api(project(":modules:editors:editor-preview"))
     // Deliberate module dependency: the engine's problems carry the editors' SourceSeverity, which the AsciiDoc
     // diagnostics hand on unchanged (ADR 0210).
     implementation(project(":modules:editors:editor-intelligence"))
-    // Deliberate module dependency: the highlighter is a SyntaxHighlighter on the editor base and finds the languages of
-    // its source blocks in the SyntaxHighlighters registry (ADR 0031, 0203).
-    implementation(project(":modules:editors:editor-core"))
     implementation(libs.spring.context)
     // Converts AsciiDoc in-process: Asciidoctor on JRuby (ADR 0210).
     implementation(libs.asciidoctorj)
-    // The engine's post-pass turns the source-line roles into data-line attributes (ADR 0210).
+    // The engine's post-pass turns the source-line roles into data-line attributes (ADR 0210); the preview replaces
+    // the diagram blocks and highlights the listings of the converted page.
     implementation(libs.jsoup)
 
-    // Highlighted, assertFast and the registry builder of editor-core's test fixtures.
-    testImplementation(testFixtures(project(":modules:editors:editor-core")))
-
-    // The UI test runs the app's engine with the real FX thread.
+    // The UI tests run the app's engine with the real FX thread, and the preview in a real web view.
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    // Highlighted, assertFast and the registry builder of editor-core's test fixtures (syntaxHighlighters, also for the
+    // highlighted listings of the preview).
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
+    // FakeFenceRenderer and the rest of the preview base's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }

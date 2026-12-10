@@ -1,0 +1,32 @@
+/*
+ * The AsciiDoc preview (AsciidocPage): takes back what the previews' base stylesheet (preview.css, before this one)
+ * sets and Asciidoctor's default stylesheet (after this one) leaves alone, so that the page looks as Asciidoctor
+ * renders it. Each rule names one of preview.css's selectors, so that Asciidoctor's rules of the same or a higher
+ * specificity still win; `revert` gives the browser's own value. The token colours of the highlighted listings stay.
+ */
+
+h1, h2 {
+    border-bottom: revert;
+}
+
+pre {
+    overflow: revert;
+    border-radius: revert;
+    background: revert;
+}
+
+th, td {
+    border: revert;
+}
+
+th {
+    font-weight: revert;
+}
+
+tr:nth-child(2n) {
+    background: revert;
+}
+
+hr {
+    background: revert;
+}
