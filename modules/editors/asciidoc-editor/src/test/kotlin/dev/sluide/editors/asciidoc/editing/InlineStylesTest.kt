@@ -178,6 +178,8 @@ internal class InlineStylesTest {
                 row(bold, "**⟨*a*\nb⟩**", "**⟨*a*\n*b⟩***"),
                 row(bold, "⟨a\nb⟩c", "*⟨a*\n**b⟩**c"),
                 row(bold, "== T⟨i⟩tle", "== T**⟨i⟩**tle"),
+                row(bold, "a⟨ b⟩", "a *⟨b⟩*"),
+                row(bold, "⟨a ⟩b", "*⟨a⟩* b"),
                 row(bold, "⟨ a \n b ⟩", " *⟨a* \n *b⟩* "),
             )
         }

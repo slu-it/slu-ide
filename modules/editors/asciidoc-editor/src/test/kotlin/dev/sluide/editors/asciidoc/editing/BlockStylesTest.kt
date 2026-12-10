@@ -269,6 +269,7 @@ internal class BlockStylesTest {
                 case("a\n‸", "a\n\n'''‸"),
                 case("a\n\n‸\n\nb", "a\n\n'''‸\n\nb"),
                 case("⟨a⟩", "a\n\n'''‸"),
+                case("⟨\nb⟩", "\nb\n\n'''‸"),
                 case("⟨a\nb⟩\nc", "a\nb\n\n'''‸\n\nc"),
             )
     }

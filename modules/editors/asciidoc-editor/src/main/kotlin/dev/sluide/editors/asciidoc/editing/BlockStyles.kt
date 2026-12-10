@@ -156,8 +156,8 @@ internal fun toggleChecklist(
     val lines = splitLines(text)
     val targets = blockTargets(text, lines, selection)
     val parsed = targets.associateWith { parseListLine(lines[it].of(text)) }
-    val boxes = parsed.values.filter { it.box != null }
-    val box = if (boxes.all { it.box != "[ ]" }) "[ ]" else "[x]"
+    // Without an unchecked box (none at all, or all checked) every line becomes unchecked, else every line checked.
+    val box = if (parsed.values.none { it.box == "[ ]" }) "[ ]" else "[x]"
     val newLines =
         targets.associateWith { index ->
             val line = lines[index].of(text)
