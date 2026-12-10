@@ -52,7 +52,6 @@ class AsciidocEditingContribution internal constructor(
      * built outside its module. The handle ends the sources the contribution added and shuts the image threads
      * ([executor] makes them) down; the extensions' handles end with each editor.
      */
-    @Suppress("UNUSED_PARAMETER") // The sources are for the packages that add them (ADR 0212).
     internal fun contribute(
         addEditorExtension: (CodeEditorExtension) -> Unit,
         addFormatSource: (appliesTo: (Path) -> Boolean, source: FormatSource) -> AutoCloseable,
@@ -72,8 +71,8 @@ class AsciidocEditingContribution internal constructor(
         addEditorExtension(ImageEditorExtension(images, appliesTo, AsciidocLinkSyntax))
         addEditorExtension(WordCountExtension(appliesTo, AsciidocWordCounter, "asciidoc-word-count"))
         handles += addFormatSource(appliesTo, AsciidocTableFormatSource)
-        handles += addCompletionSource(::isAsciidocPath, AsciidocLinkCompletionSource(engine, projectFolder))
-        handles += addDiagnosticsSource(::isAsciidocPath, "AsciiDoc", AsciidocDiagnostics(engine, projectFolder))
+        handles += addCompletionSource(appliesTo, AsciidocLinkCompletionSource(engine, projectFolder))
+        handles += addDiagnosticsSource(appliesTo, "AsciiDoc", AsciidocDiagnostics(engine, projectFolder))
         return AutoCloseable { handles.closeReversed() }
     }
 
