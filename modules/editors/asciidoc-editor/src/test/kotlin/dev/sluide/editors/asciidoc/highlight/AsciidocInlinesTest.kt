@@ -363,4 +363,75 @@ class AsciidocInlinesTest {
         doc.assertNoStyle(TokenStyle.PROPERTY)
         doc.assertNoStyle(TokenStyle.STRING)
     }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "\"`foo`\"", "`it`'s", "a '`b`' c", "x\"`y` z", "`a`\" b", "x'`y` z", "`a`' b", "x``y` z", "`a``` b",
+        ],
+    )
+    fun `monospace does not open after a quote or backtick and does not close before one`(text: String) {
+        adoc("$text\n").assertNoStyle(TokenStyle.STRING)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a&[.r]#b#", "a;[.r]#b#", "a:[.r]#b#", "a}[.r]#b#", "a[.r]#b#", "a_[.r]#b#"])
+    fun `a mark with a prefix opens by the character before the prefix`(text: String) {
+        adoc("$text\n").assertNoStyle(TokenStyle.ANNOTATION)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a [.r]#b#", "a ([.r]#b#)", "a\"[.r]#b#", "a'[.r]#b#", "a`[.r]#b#"])
+    fun `a mark with a prefix after a character that lets it open has the prefix annotated`(text: String) {
+        adoc("$text\n").assertExactly(TokenStyle.ANNOTATION, "[.r]")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a\"*b* c", "a'*b* c", "a`*b* c", "a\"_b_ c", "a'_b_ c"])
+    fun `a bold or italic mark may open after a quote or backtick`(text: String) {
+        val doc = adoc("$text\n")
+        doc.assertExactly(if ('*' in text) TokenStyle.KEYWORD else TokenStyle.TYPE, if ('*' in text) "*b*" else "_b_")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a&#b#", "a&[.r]#b#"])
+    fun `a mark after an ampersand has no mark`(text: String) {
+        adoc("$text *c*\n").assertNoStyle(TokenStyle.ANNOTATION)
+    }
+
+    @Test
+    fun `a single opening mark with a doubled closing run closes with the last character`() {
+        adoc("[.line-through]#C##\n").assertExactly(TokenStyle.ANNOTATION, "[.line-through]")
+        adoc("*C** x\n").assertExactly(TokenStyle.KEYWORD, "*C**")
+        adoc("_a__ x\n").assertExactly(TokenStyle.TYPE, "_a__")
+        adoc("`a`` x\n").assertExactly(TokenStyle.STRING, "`a``")
+    }
+
+    @Test
+    fun `a doubled run before a word opens an unconstrained mark inside a constrained one`() {
+        val doc = adoc("*a **b** c*\n")
+        doc.assertExactly(TokenStyle.KEYWORD, "**b**")
+        doc.assertExactly(TokenStyle.KEYWORD, "*a ")
+        doc.assertExactly(TokenStyle.KEYWORD, " c*")
+    }
+
+    @Test
+    fun `a doubled closing run followed by a word does not close the single mark`() {
+        adoc("*C**d x\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["`a``'", "`a``\"", "`a```", "*C**d", "_a__1"])
+    fun `a doubled closing run before a word or a quote does not close the single mark`(text: String) {
+        adoc("$text x\n").assertNoStyle(TokenStyle.STRING)
+        adoc("$text x\n").assertNoStyle(TokenStyle.KEYWORD)
+        adoc("$text x\n").assertNoStyle(TokenStyle.TYPE)
+    }
+
+    @Test
+    fun `a doubled run that closed a single mark opens no doubled mark`() {
+        val doc = adoc("*C**) x** y\n")
+        doc.assertExactly(TokenStyle.KEYWORD, "*C**")
+        doc.assertUnstyled(") x** y")
+    }
 }

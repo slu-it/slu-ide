@@ -8,9 +8,18 @@ import dev.sluide.editors.core.TokenStyle
  * `#mark#`), attribute references, anchors, cross references, macros and bare URLs. Spans go to [spans] in text
  * order; the marks of a paragraph pair across its lines until [flush] at a blank line or a block.
  *
- * Constrained marks (one character) open only after a non-word character and before a non-blank, and close only after
- * a non-blank and before a non-word character, as Asciidoctor's; doubled marks may sit inside words. The first
- * unclosed opener of a kind pairs with the first closer after it. A mark inside another keeps its own spans and the
+ * Constrained marks (one character) follow Asciidoctor's rules (`asciidoctor.rb`, the constrained quote patterns). A
+ * mark opens before a non-blank and after a character that is none of the word characters (letters, digits, `_`) or
+ * the ones listed here, which is the character before its `[role]` prefix when it has one; it closes after a non-blank
+ * and before a character that is none of the ones listed here:
+ * - `*bold*` and `_italic_`: no `;`, `:` or `}` before the opening mark, no word character after the closing one;
+ * - `` `mono` ``: no `;`, `:`, `}`, `"`, `'` or `` ` `` before the opening mark, no word character, `"`, `'` or `` ` ``
+ *   after the closing one;
+ * - `#mark#`: no `&`, `;`, `:` or `}` before the opening mark, no word character after the closing one.
+ *
+ * Doubled marks may sit inside words. A single opening mark closed by a doubled run (`*C**`, `[.line-through]#C##`)
+ * closes with the last character of the run, the first being text, unless a doubled mark is open or a word character
+ * follows. The first unclosed opener of a kind pairs with the first closer after it. A mark inside another keeps its own spans and the
  * outer one fills the rest, except monospace and passthrough, which hold their content literally.
  *
  * Linear: every search for a closing bracket remembers where it found one (or that there is none) instead of
@@ -138,11 +147,14 @@ internal class AsciidocInlines(
         var length = 1
         while (i + length < end && text[i + length] == c) length++
         val mark = Mark.entries.firstOrNull { it.char == c && it.length == length } ?: return i + length
-        val before = if (i == start) ' ' else text[i - 1]
         val after = if (i + length >= end) ' ' else text[i + length]
+        if (open[mark.ordinal] == null && closesWithLastOfRun(c, i, after)) return i + 2
+        val opening = if (prefixEnd == i) prefixStart else i
+        val before = if (opening == start) ' ' else text[opening - 1]
+        val before1 = if (i == start) ' ' else text[i - 1]
         val constrained = mark.length == 1
-        val canOpen = !after.isWhitespace() && (!constrained || !(isWord(before) || before in NO_OPEN_AFTER))
-        val canClose = !before.isWhitespace() && (!constrained || !isWord(after))
+        val canOpen = !after.isWhitespace() && (!constrained || !(isWord(before) || before in noOpenAfter(c)))
+        val canClose = !before1.isWhitespace() && (!constrained || !(isWord(after) || after in noCloseBefore(c)))
         val opener = open[mark.ordinal]
         if (opener != null && canClose) {
             close(mark, opener, i + length)
@@ -150,6 +162,34 @@ internal class AsciidocInlines(
             open[mark.ordinal] = Open(i, if (prefixEnd == i) prefixStart else -1)
         }
         return i + length
+    }
+
+    /** The characters after which a constrained mark of [c] cannot open, besides word characters. */
+    private fun noOpenAfter(c: Char) =
+        when (c) {
+            '`' -> NO_OPEN_AFTER_MONO
+            '#' -> NO_OPEN_AFTER_MARK
+            else -> NO_OPEN_AFTER
+        }
+
+    /** The characters before which a constrained mark of [c] cannot close, besides word characters. */
+    private fun noCloseBefore(c: Char) = if (c == '`') QUOTES else ""
+
+    /**
+     * Whether the run of [c] at [i], met while no mark of its own length is open, closes the single mark of [c] that
+     * is open, with its last character: a doubled run (`*C**`) has its first as text, and [after] the run does not
+     * forbid a close. A run of one is the single mark itself, which is then not open here, so it is no close.
+     */
+    private fun closesWithLastOfRun(
+        c: Char,
+        i: Int,
+        after: Char,
+    ): Boolean {
+        val single = Mark.entries.first { it.char == c } // the single mark is the first of each character
+        val opener = open[single.ordinal] ?: return false
+        if (isWord(after) || after in noCloseBefore(c)) return false
+        close(single, opener, i + 2)
+        return true
     }
 
     /**
@@ -318,6 +358,9 @@ internal class AsciidocInlines(
 
         /** A constrained mark does not open right after these, as Asciidoctor's. */
         const val NO_OPEN_AFTER = ":;}"
+        const val NO_OPEN_AFTER_MONO = ":;}\"'`"
+        const val NO_OPEN_AFTER_MARK = "&:;}"
+        const val QUOTES = "\"'`"
         const val URL_STOPS = "[<>\""
         const val URL_TRAILING = ".,;:!?'"
         val SCHEMES = setOf("http", "https", "ftp", "irc")
