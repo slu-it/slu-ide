@@ -6,6 +6,7 @@ import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.preview.LivePreview
+import dev.sluide.filewatcher.FileWatcher
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.ClassPathBeanDefinitionScanner
 import org.springframework.core.type.filter.AssignableTypeFilter
@@ -57,6 +58,9 @@ internal val allViewers: List<FileViewer> by lazy {
             }
             scan(*VIEWER_PACKAGES)
         }
+        // The AsciiDoc viewer's previews watch the included files with the app's FileWatcher, from a module outside
+        // the scan; it watches nothing until a view attaches.
+        context.register(FileWatcher::class.java)
         context.refresh()
         context.getBeansOfType(FileViewer::class.java).values.toList()
     }

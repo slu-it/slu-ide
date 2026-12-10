@@ -81,6 +81,20 @@ class AllViewersTest {
     }
 
     @Test
+    fun `among all viewers, AsciiDoc files open as AsciiDoc, and asc files do not`() {
+        for (viewers in allViewersInEitherOrder()) {
+            for (name in listOf("guide.adoc", "notes.ASCIIDOC")) {
+                assertEquals(
+                    "AsciidocFileViewer",
+                    viewerNameFor(viewers, dir.resolve(name).apply { writeText("= T\n") }),
+                )
+            }
+            val key = dir.resolve("key.asc").apply { writeText("-----BEGIN PGP PUBLIC KEY BLOCK-----\n") }
+            assertTrue(viewerNameFor(viewers, key) != "AsciidocFileViewer", "an asc file is a PGP key")
+        }
+    }
+
+    @Test
     fun `among all viewers, PlantUML files open as PlantUML`() {
         for (viewers in allViewersInEitherOrder()) {
             assertEquals(

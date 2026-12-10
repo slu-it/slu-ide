@@ -1,5 +1,6 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.asciidoc.AsciidocFileViewer
 import dev.sluide.editors.bicep.BicepFileViewer
 import dev.sluide.editors.githubactions.WorkflowFileViewer
 import dev.sluide.editors.html.HtmlFileViewer
@@ -36,6 +37,8 @@ class PreviewCommentSyntaxTest {
                 BicepFileViewer(AllHighlighters.registry) to CommentSyntax.SLASHES,
                 WorkflowFileViewer() to CommentSyntax.HASH,
                 PlantUmlFileViewer(AllHighlighters.registry) to CommentSyntax.PLANTUML,
+                // Its constructor takes the module's internal engine: the bean of the viewer scan.
+                allViewers.filterIsInstance<AsciidocFileViewer>().single() to CommentSyntax.LINE_SLASHES,
             )
         for ((viewer, comment) in expected) assertEquals(comment, viewer.comment, viewer::class.simpleName)
     }

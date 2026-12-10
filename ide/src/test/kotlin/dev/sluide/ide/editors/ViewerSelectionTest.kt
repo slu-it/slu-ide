@@ -120,10 +120,12 @@ class ViewerSelectionTest {
     }
 
     @Test
-    fun `among all viewers, only text, Markdown, JSON and YAML show content, whatever the order`() {
+    fun `among all viewers, only text, Markdown, AsciiDoc, JSON and YAML show content, whatever the order`() {
         val expected =
             mapOf(
                 "notes.md" to "MarkdownFileViewer",
+                "notes.adoc" to "AsciidocFileViewer",
+                "notes.asciidoc" to "AsciidocFileViewer",
                 "notes.json" to "JsonFileViewer",
                 "notes.yml" to "YamlFileViewer",
                 "notes.yaml" to "YamlFileViewer",

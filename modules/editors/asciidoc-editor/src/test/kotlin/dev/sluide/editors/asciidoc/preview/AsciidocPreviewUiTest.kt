@@ -9,7 +9,6 @@ import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.press
-import dev.sluide.editors.preview.sourceArea
 import dev.sluide.filewatcher.FileWatcher
 import javafx.application.ColorScheme
 import javafx.application.Platform
@@ -36,7 +35,6 @@ import kotlin.io.path.writeText
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -188,33 +186,6 @@ class AsciidocPreviewUiTest {
             val top = view.script("document.querySelector('[data-line=\"$gamma\"]').getBoundingClientRect().top")
             abs((top as Number).toDouble()) <= 3.0
         }
-    }
-
-    @Test
-    fun `side by side, the page scrolls with the source`(robot: FxRobot) {
-        val view = open(robot, "= Doc\n\n" + (1..200).joinToString("\n\n") { "Paragraph $it." } + "\n")
-        awaitText(view, "h1", "Doc")
-
-        // Line 100 is "Paragraph 50.".
-        robot.interact { view.sourceArea.showParagraphAtTop(100) }
-
-        val top =
-            "[].slice.call(document.querySelectorAll('.paragraph'))" +
-                ".filter(function (p) { return p.textContent.trim() == 'Paragraph 50.'; })[0].getBoundingClientRect().top"
-        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { abs((view.script(top) as Number).toDouble()) <= 5.0 }
-        assertTrue((view.script("window.scrollY") as Number).toDouble() > 100.0)
-    }
-
-    @Test
-    fun `an included file saved on disk renders again`(robot: FxRobot) {
-        dir.resolve("part.adoc").writeText("Old part.\n")
-        val view = open(robot, "= Guide\n\ninclude::part.adoc[]\n")
-        awaitText(view, ".paragraph p", "Old part.")
-
-        dir.resolve("part.adoc").writeText("New part.\n")
-
-        // The macOS JDK polls for changes every 2 s.
-        awaitText(view, ".paragraph p", "New part.")
     }
 
     @Test

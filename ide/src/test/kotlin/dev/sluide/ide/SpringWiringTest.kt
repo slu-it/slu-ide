@@ -28,6 +28,7 @@ import dev.sluide.docker.settings.DockerSettingsPage
 import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.ebooks.EpubFileViewer
 import dev.sluide.editors.area.EditorArea
+import dev.sluide.editors.asciidoc.AsciidocFileViewer
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewer
@@ -215,6 +216,7 @@ class SpringWiringTest {
                         SyntaxHighlighters::class.java,
                         PythonFileViewer::class.java,
                         MarkdownFileViewer::class.java,
+                        AsciidocFileViewer::class.java,
                         FenceRenderers::class.java,
                         // The notebook viewer takes it as an optional parameter; see the page check below.
                         MarkdownRendering::class.java,
@@ -601,6 +603,11 @@ class SpringWiringTest {
                 dir.resolve("notes.md.sluenc").writeBytes(byteArrayOf(0, 1, 2, -1))
                 assertIs<EncryptedFileViewer>(fileViewers.viewerFor(dir.resolve("notes.md.sluenc")))
                 assertIs<MarkdownFileViewer>(fileViewers.contentViewerFor("notes.md"))
+                dir.resolve("guide.adoc").writeText("= Guide\n")
+                assertIs<AsciidocFileViewer>(fileViewers.viewerFor(dir.resolve("guide.adoc")))
+                dir.resolve("notes.adoc.sluenc").writeBytes(byteArrayOf(0, 1, 2, -1))
+                assertIs<EncryptedFileViewer>(fileViewers.viewerFor(dir.resolve("notes.adoc.sluenc")))
+                assertIs<AsciidocFileViewer>(fileViewers.contentViewerFor("notes.adoc"))
                 // An EPUB is a zip: only the ebook reader may take it, not the text viewer.
                 dir.resolve("book.epub").writeBytes(byteArrayOf(80, 75, 3, 4, 0))
                 assertIs<EpubFileViewer>(fileViewers.viewerFor(dir.resolve("book.epub")))

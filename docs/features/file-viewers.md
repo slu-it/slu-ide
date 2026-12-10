@@ -182,7 +182,8 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
   preview zooms as a document, without Fit ([ADR 0083](../adr/0083-zooming-document-previews.md)).
 - Preview viewers (`PreviewFileViewer`) show highlighted, editable source beside a rendered `WebView`, with a Source /
   Split / Preview toolbar; the preview renders the editor's text while live preview is on, else the saved text
-  ([live-preview.md](live-preview.md)): Markdown ([markdown-preview.md](markdown-preview.md)) and
+  ([live-preview.md](live-preview.md)): Markdown ([markdown-preview.md](markdown-preview.md)), AsciiDoc
+  (`AsciidocFileViewer`, `.adoc`, `.asciidoc`, [asciidoc-preview.md](asciidoc-preview.md)) and
   HTML, SVG, CSV/TSV, cookie jars (`CookiesFileViewer`, `.cookies`), notebooks, Mermaid (`MermaidFileViewer`, `.mmd`,
   `.mermaid`), PlantUML (`PlantUmlFileViewer`, `.puml`, `.plantuml`, `.pu`, `.iuml`, [plantuml.md](plantuml.md)),
   JSON (`JsonFileViewer`, `.json`, `.jsonc`, `.geojson`, `.tfstate`, `.babelrc`, `.jshintrc`,
@@ -193,7 +194,7 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
   [docker-compose.md](docker-compose.md)),
   PEM certificates and keys (`PemFileViewer`, `.pem`, `.crt`, `.cer`, `.key`, only with PEM text) and
   the resource graph of Bicep files (`BicepFileViewer`, `.bicep`) in [previews.md](previews.md). Their diffs are highlighted like their source.
-  A preview that answers `Preview.outline` with headings (Markdown) gets a table-of-contents button in the toolbar.
+  A preview that answers `Preview.outline` with headings (Markdown, AsciiDoc) gets a table-of-contents button in the toolbar.
 - Every code view wraps long lines while the user-wide **Soft Wrap** switch is on (toolbar button, context menu,
   Shortcut+Alt+Z; [soft-wrap.md](soft-wrap.md), [ADR 0130](../adr/0130-soft-wrap.md)).
 - `EnvFileViewer` is a `CodeFileViewer` whose `extend` hook adds `EnvValueMasks`: **Show values** as a trailing

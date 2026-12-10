@@ -62,8 +62,8 @@ dependencies {
     implementation(project(":modules:editors:notebook-editor"))
     // testNotebookPage: the notebook page with the real Markdown, in NotebookMarkdownTest.
     testImplementation(testFixtures(project(":modules:editors:notebook-editor")))
-    // The AsciiDoc engine (AsciidoctorJ on JRuby): found by component scan, started when AsciiDoc is first needed
-    // (ADR 0210).
+    // The AsciiDoc viewer, its highlighter and the engine (AsciidoctorJ on JRuby): found by component scan, the engine
+    // started when an AsciiDoc preview is first shown (ADR 0210).
     implementation(project(":modules:editors:asciidoc-editor"))
     // The Mermaid viewer, fence renderer and highlighter: found by component scan (ADR 0203).
     implementation(project(":modules:editors:mermaid-editor"))
