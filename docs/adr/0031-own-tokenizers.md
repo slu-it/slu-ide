@@ -51,3 +51,9 @@ Rejected (again): tm4e, sora-editor and tree-sitter, for the reasons above.
 
 Note 2026-11-30 (ADR 0203): `RSyntaxHighlighter.forLanguage` is gone; the `SyntaxHighlighters` registry finds the
   highlighters by language id.
+
+Note 2026-12-10 (AsciiDoc): `AsciidocHighlighter` (`asciidoc-editor`, package `dev.sluide.editors.asciidoc.highlight`)
+  is a further own tokenizer, registered as `asciidoc` and `adoc`. It also delegates: the content of a source block
+  (`[source,java]`, `[plantuml]`, `[mermaid]` before a `----` or `....` block, a backtick fence or a paragraph) is
+  highlighted by the `SyntaxHighlighters` registry's highlighter for that language, as Markdown's fences are, and a
+  table cell with the `a` style is highlighted as AsciiDoc (AsciiDoc inside AsciiDoc to a fixed depth).

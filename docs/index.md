@@ -56,7 +56,7 @@ updated when the summary or keywords no longer fit.
 | [0028](adr/0028-http-client-secrets.md) | Secrets only from env files; OAuth2 tokens and certificates per window | secrets, private env file, OAuth2, tokens, client certificates, trust-all, saved passphrases | amended by 0122 |
 | [0029](adr/0029-file-name-and-shebang-matching.md) | Viewers match by exact name, extension, pattern, then shebang | name matching, extension, shebang, `NameMatch`, line rules | amends 0004; amended by 0031, 0074, 0119, 0120 |
 | [0030](adr/0030-masking-env-values.md) | `.env` values masked by a style overlay, text untouched | `.env`, masking, `masked` style, `ExtensibleCodeEditor.MASKED`, `EnvValueMasks`, Show values | |
-| [0031](adr/0031-own-tokenizers.md) | Own `SyntaxHighlighter`s for TOML, Bicep and KQL | tokenizers, TOML, Bicep, KQL, `SyntaxHighlighter` | amends 0005, 0029; amended by 0097, 0203 |
+| [0031](adr/0031-own-tokenizers.md) | Own `SyntaxHighlighter`s for TOML, Bicep, KQL and AsciiDoc | tokenizers, TOML, Bicep, KQL, AsciiDoc, `AsciidocHighlighter`, `SyntaxHighlighter` | amends 0005, 0029; amended by 0097, 0203 |
 | [0032](adr/0032-product-name-thoreau.md) | Users see the name Thoreau; the technical name `sluide` stays | Thoreau, `sluide`, naming, bundle identifier, `~/.sluide` | |
 | [0033](adr/0033-zooming-images-and-diagrams.md) | Images and diagrams zoom in the page, reported via `sluideBridge` | zoom, images, SVG, Mermaid, PlantUML, Bicep graph, Fit, `sluideBridge` | amended by 0050, 0083, 0203; see 0193 |
 | [0034](adr/0034-project-picker.md) | Project picker at startup and after the last window closes | project picker, `lastOpened`, implicit exit, recent projects | amends 0014; amended by 0090, 0156 |
