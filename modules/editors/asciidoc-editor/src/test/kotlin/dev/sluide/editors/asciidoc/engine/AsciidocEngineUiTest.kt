@@ -35,8 +35,10 @@ class AsciidocEngineUiTest {
         val onFxThread = CompletableFuture<Boolean>()
 
         engine.whenReady { onFxThread.complete(Platform.isFxApplicationThread()) }
+        // The slow part, JRuby's start, is waited for apart: a callback that never comes then fails within seconds.
+        assertTrue(engine.awaitReady(within(60)))
 
-        assertTrue(onFxThread.get(60, TimeUnit.SECONDS))
+        assertTrue(onFxThread.get(10, TimeUnit.SECONDS))
         var refusal: Throwable? = null
         robot.interact {
             refusal =

@@ -1,8 +1,6 @@
 package dev.sluide.editors.asciidoc.engine
 
 import dev.sluide.editors.intelligence.SourceSeverity
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
@@ -14,6 +12,8 @@ import kotlin.test.assertEquals
 class AsciidocProblemsTest {
     @TempDir
     lateinit var root: Path
+
+    private val engine by lazy { startedEngine() }
 
     private fun convert(text: String) = engine.convert(text, root.resolve("main.adoc"), root)
 
@@ -196,19 +196,5 @@ class AsciidocProblemsTest {
             ),
             result.anchors,
         )
-    }
-
-    companion object {
-        private lateinit var engine: AsciidocEngine
-
-        @BeforeAll
-        @JvmStatic
-        fun start() {
-            engine = startedEngine()
-        }
-
-        @AfterAll
-        @JvmStatic
-        fun close() = engine.close()
     }
 }

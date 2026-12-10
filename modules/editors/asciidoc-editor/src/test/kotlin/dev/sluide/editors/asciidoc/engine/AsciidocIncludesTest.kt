@@ -1,10 +1,8 @@
 package dev.sluide.editors.asciidoc.engine
 
 import dev.sluide.editors.intelligence.SourceSeverity
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Assumptions.assumeTrue
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -25,6 +23,8 @@ private const val MAX_FILE = 5L shl 20
 class AsciidocIncludesTest {
     @TempDir
     lateinit var dir: Path
+
+    private val engine by lazy { startedEngine() }
 
     private lateinit var root: Path
     private lateinit var secret: Path
@@ -299,19 +299,5 @@ class AsciidocIncludesTest {
             listOf(AsciidocProblem(10, SourceSeverity.WARNING, "Tag 'nope' not found in include: tagged.adoc")),
             result.problems,
         )
-    }
-
-    companion object {
-        private lateinit var engine: AsciidocEngine
-
-        @BeforeAll
-        @JvmStatic
-        fun start() {
-            engine = startedEngine()
-        }
-
-        @AfterAll
-        @JvmStatic
-        fun close() = engine.close()
     }
 }

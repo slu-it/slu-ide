@@ -1,7 +1,5 @@
 package dev.sluide.editors.asciidoc.engine
 
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -14,6 +12,8 @@ import kotlin.test.assertTrue
 class AsciidocLinesTest {
     @TempDir
     lateinit var root: Path
+
+    private val engine by lazy { startedEngine() }
 
     private val text =
         """
@@ -191,19 +191,5 @@ class AsciidocLinesTest {
 
         assertEquals(2, lineOf(result, "h1"))
         assertEquals("Title", result.title)
-    }
-
-    companion object {
-        private lateinit var engine: AsciidocEngine
-
-        @BeforeAll
-        @JvmStatic
-        fun start() {
-            engine = startedEngine()
-        }
-
-        @AfterAll
-        @JvmStatic
-        fun close() = engine.close()
     }
 }

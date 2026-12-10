@@ -1,11 +1,10 @@
 package dev.sluide.editors.asciidoc.engine
 
 import dev.sluide.editors.intelligence.SourceSeverity
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 import java.util.Collections
@@ -13,12 +12,15 @@ import java.util.concurrent.CountDownLatch
 import kotlin.io.path.writeText
 import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AsciidocEngineTest {
     @TempDir
     lateinit var root: Path
+
+    private val engine by lazy { startedEngine() }
 
     private fun convert(text: String) = engine.convert(text, root.resolve("main.adoc"), root)
 
@@ -103,6 +105,42 @@ class AsciidocEngineTest {
         assertTrue("next" in convert("next").body)
     }
 
+    @ParameterizedTest
+    @CsvSource("boom,boom", "' ',IllegalStateException")
+    fun `a conversion that fails names the error, or its type without a message`(
+        message: String,
+        reason: String,
+    ) {
+        val failing =
+            AsciidocEngine(
+                { stubAsciidoctor(onLoad = { throw IllegalStateException(message) }) },
+                Runnable::run,
+                { false },
+            )
+        assertTrue(failing.awaitReady(within(10)))
+
+        val result = failing.convert("text", root.resolve("main.adoc"), root)
+
+        assertEquals(
+            listOf(AsciidocProblem(null, SourceSeverity.ERROR, "Asciidoctor could not convert the document: $reason")),
+            result.problems,
+        )
+    }
+
+    @Test
+    fun `the app's engine starts its own Asciidoctor and refuses to convert once closed`() {
+        // A JRuby of its own, shut down again: the other tests share one.
+        val appEngine = AsciidocEngine()
+        assertTrue(appEngine.awaitReady(within(60)))
+
+        appEngine.close()
+
+        // Off the FX thread the closed engine is what refuses.
+        val error =
+            assertFailsWith<IllegalStateException> { appEngine.convert("text", root.resolve("main.adoc"), root) }
+        assertEquals("The AsciiDoc engine is closed", error.message)
+    }
+
     @Test
     fun `three threads converting at once get the results of one thread, each its own problems`() {
         root.resolve("part.adoc").writeText("[[dup]]\nIncluded.\n\n[plantuml]\n----\nA -> B\n----\n")
@@ -131,19 +169,5 @@ class AsciidocEngineTest {
             assertEquals(50, results[index].size)
             assertTrue(results[index].all { it == expected[index] }, "thread $index: ${results[index].distinct()}")
         }
-    }
-
-    companion object {
-        private lateinit var engine: AsciidocEngine
-
-        @BeforeAll
-        @JvmStatic
-        fun start() {
-            engine = startedEngine()
-        }
-
-        @AfterAll
-        @JvmStatic
-        fun close() = engine.close()
     }
 }

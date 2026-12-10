@@ -1,7 +1,5 @@
 package dev.sluide.editors.asciidoc.engine
 
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -12,6 +10,8 @@ import kotlin.test.assertTrue
 class AsciidocDiagramsTest {
     @TempDir
     lateinit var root: Path
+
+    private val engine by lazy { startedEngine() }
 
     private fun convert(text: String) = engine.convert(text, root.resolve("main.adoc"), root)
 
@@ -198,19 +198,5 @@ class AsciidocDiagramsTest {
             result.diagrams,
         )
         assertEquals(5, page(result).select("pre[data-asciidoc-diagram]").size, result.body)
-    }
-
-    companion object {
-        private lateinit var engine: AsciidocEngine
-
-        @BeforeAll
-        @JvmStatic
-        fun start() {
-            engine = startedEngine()
-        }
-
-        @AfterAll
-        @JvmStatic
-        fun close() = engine.close()
     }
 }
