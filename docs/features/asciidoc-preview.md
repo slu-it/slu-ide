@@ -70,4 +70,7 @@
   - the double-click jumps by block only (see above);
   - unsaved edits of an included file in another tab are not shown, only what is saved;
   - a diagram block's title and id are lost (ADR 0210);
+  - the table of contents reads only the file's own text: section titles of included files are not listed, and titles
+    inside an `ifdef::`/`ifndef::` block are listed whether or not the attribute is set (the page's own `:toc:` shows
+    what Asciidoctor rendered);
   - no Export yet.
