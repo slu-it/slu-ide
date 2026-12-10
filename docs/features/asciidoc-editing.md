@@ -90,7 +90,30 @@ The image block always takes the escaped form (its attribute list ignores passth
 `\]`). Each form is proven against the real engine in `AsciidocLinkSyntaxTest`.
 
 ## Tables
-Not built yet.
+Tables are the `|===` … `|===` blocks, optionally under attribute lines (`[%header,cols="3*"]`, `.Title`). They are read
+in both forms, a cell per line (`| a` lines, a blank line between rows) and a row per line (`| a | b`): the cells in text
+order are cut into rows of the column count, which is the `cols` attribute's (`3*`, or the length of a list such as
+`1,2a,^1`), else the number of cells on the first line. The header is `%header` or `options="header"`, or the first line
+that holds a whole row followed by a blank line (Asciidoctor's implicit header). A cell goes on in the following lines
+until the next `|`; `\|` is an escaped pipe; cell specs (`a|`, `^.^|`) are read and kept.
+
+- **Tab / Shift+Tab** select the next / previous cell's text in either form; Tab in the last cell adds a row and selects
+  its first cell. **Enter** in a cell adds an empty row below and moves into its first cell (not on the fence lines).
+  Elsewhere the keys are the lists' and the editor's. A table inside a cell (`!===`) is left alone: no key or edit acts
+  in it.
+- **Table submenu** of the context menu (while the caret is in a cell): Insert Row Above / Below, Insert Column Left /
+  Right, Delete Row, Delete Column, Sort by Column ▸ Ascending / Descending (body rows by that column, numbers first,
+  then text ignoring case, empty cells last; the header stays) and Format Table. The header row cannot be deleted or
+  have a row inserted above it; the only row and the only column cannot be deleted.
+- **The normalised form** is what every structural edit and Format Table write: the attribute lines kept, `cols`
+  updated (`N*` gets the new N, a list gets or loses the entry of the inserted or deleted column; a table without `cols`
+  gets `N*`, as the cell per line form needs it), `%header` added when the header was implicit, `|===`, one `| cell` per
+  line, a blank line between rows, `|===`. Cell text is kept as written (`\|` and continuation lines too).
+- **Reformat File / Selection** (Shortcut+Alt+L, Code menu) writes the tables of the file, or those the selection
+  touches, in the normalised form; tables with cell spans are left as they are.
+- **Insert Table** (toolbar Table button, Insert ▸ Table…): the size popup, then `[%header,cols="N*"]` and a header row of
+  empty cells above the body rows at the caret, on its own lines with blank lines around it, the caret in the first
+  header cell.
 
 ## Link completion
 Not built yet.
@@ -102,7 +125,13 @@ Not built yet.
 Not built yet.
 
 ## Known limits
-Titles underlined on a second line are not converted. There are no tables yet. Smart lists know no lettered or Roman
+Titles underlined on a second line are not converted. A table with cell spans
+(`2+|`, `.2+|`) or duplications (`3*|`) is read-only for the structural edits, Format Table and Enter (Tab still moves
+between its cells in text order), and so is a table with an incomplete last row (Asciidoctor drops it) or with
+`format=` or `separator=` (the menu says why). There is no column alignment: the normalised form is a cell per line.
+Tables nested in a cell (`!===`) are left alone; `,===` and `:===` (CSV and DSV) tables are not read as tables. An
+unclosed table is none. An `a` or `l` cell whose text starts on the line after its `|` is written back with the `|`
+alone on its line, the text with its indentation. Smart lists know no lettered or Roman
 items, `.` items have no checkbox, and an explicit number is not renumbered after a new item (Asciidoctor renumbers a
 list itself in the output). A `-` item directly under a `*` item counts as level 1 for Tab, while Asciidoctor nests it.
 Italic on a word right after `_` (`a_word`) writes `a___word__`, which Asciidoctor reads as italic `_word`.
