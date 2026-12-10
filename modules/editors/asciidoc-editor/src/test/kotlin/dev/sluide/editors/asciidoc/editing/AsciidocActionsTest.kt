@@ -1,6 +1,7 @@
 package dev.sluide.editors.asciidoc.editing
 
 import dev.sluide.editors.markupediting.EditingTarget
+import dev.sluide.editors.markupediting.FakeTarget
 import dev.sluide.editors.markupediting.applied
 import dev.sluide.editors.markupediting.parseMarked
 import org.junit.jupiter.api.Test

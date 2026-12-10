@@ -1,13 +1,9 @@
-package dev.sluide.editors.markdown.editing
+package dev.sluide.editors.markupediting
 
-import dev.sluide.editors.markupediting.EditingTarget
-import dev.sluide.editors.markupediting.TextChange
-import dev.sluide.editors.markupediting.applied
-import dev.sluide.editors.markupediting.parseMarked
 import dev.sluide.textediting.IndentStyle
 
 /** An [EditingTarget] over [marked] text (see [parseMarked]) that records the change applied to it. */
-internal class FakeTarget(
+class FakeTarget(
     marked: String,
     override val editable: Boolean = true,
     private val accepts: Boolean = true,

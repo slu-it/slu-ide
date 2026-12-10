@@ -2,6 +2,7 @@ package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.markupediting.EditingTarget
+import dev.sluide.editors.markupediting.FakeTarget
 import dev.sluide.editors.markupediting.TextChange
 import dev.sluide.editors.markupediting.applied
 import dev.sluide.editors.markupediting.parseMarked

@@ -2,6 +2,7 @@ package dev.sluide.editors.asciidoc.editing
 
 import dev.sluide.editors.markupediting.EditingKeyCombos
 import dev.sluide.editors.markupediting.EditingTarget
+import dev.sluide.editors.markupediting.FakeTarget
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import org.junit.jupiter.api.Test
