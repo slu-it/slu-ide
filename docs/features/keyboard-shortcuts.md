@@ -107,6 +107,21 @@ characters; those actions stay in the toolbar and the menus.
 | Shortcut+V with an image and no text | Opens the Paste Image dialog (name and folder), then inserts `![name](path)` |
 | `(`, `/`, `#` inside a link destination | Open the completion of paths and heading anchors (Enter and Tab take an item, as in other completion popups) |
 
+## AsciiDoc source
+The source of `.adoc` and `.asciidoc` files, in Source and Split mode ([asciidoc-editing.md](asciidoc-editing.md),
+[ADR 0212](../adr/0212-asciidoc-editing-helpers.md)). Each key does nothing while the editor is read-only or locked.
+The Shortcut+Alt keys are not bound on Windows (AltGr reaches JavaFX as Ctrl+Alt); those actions stay in the toolbar and
+the menus. Enter, Tab and Shift+Tab are the editor's own until the packages for lists and tables bind them.
+
+| Keys | Action |
+|---|---|
+| Shortcut+B / Shortcut+I | Bold / italic the selection or the word at the caret |
+| Shortcut+Shift+X / Shortcut+E | Strikethrough (`[.line-through]#…#`) / monospace |
+| Shortcut+Alt+K (Cmd+Option+K on macOS) | Link: `url[selection]` with a URL from the clipboard, else `link:[selection]` |
+| Shortcut+Alt+1 … 5 / Shortcut+Alt+0 (Cmd+Option+1 … 5 / 0 on macOS) | Section level 1 to 5 (`==` to `======`) of the selected lines / paragraph; Shortcut+Alt+6 is not bound, the document title is Format ▸ Section ▸ Document Title |
+| Shortcut+Alt+T (Cmd+Option+T on macOS) | Toggle the checklist box of the selected lines (on GNOME, Ctrl+Alt+T opens a terminal by default: use Format ▸ Toggle Checklist there) |
+| Shortcut+V with a selection | Pastes a URL on the clipboard as a link over the selection (not when the selection is itself a URL) |
+
 ## Code intelligence
 In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (F1 and Escape of the
 hover, Alt+Enter, F2, Shift+F2), of files with in-process checks such as JSON and YAML

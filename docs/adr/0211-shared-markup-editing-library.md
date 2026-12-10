@@ -92,6 +92,11 @@ classes and project-data key.
   `accept` refuses left out; folders first, then by name ignoring case, then exact; at most 500; empty when the folder
   is missing or unreadable; names only, off the FX thread. Markdown's `pathCompletions` keeps the context parsing,
   decoding, `/`-root, the bracketed rule (its `accept`), labels and escaping.
+- **Editing keys and toolbar plumbing (amendment, [0212](0212-asciidoc-editing-helpers.md)):** `isUrl` (what a pasted
+  link may be), `EditingKeyCombos` (bold, italic, strikethrough, code, link, toggle task and `heading(level)`; each
+  format binds them to its own actions) and the toolbar and menu plumbing (`FormatToolbar` with `ToolbarSpec`,
+  `SectionSpec` and `SectionEntry`, `FormatRow`, `editingSubmenu`, `editingMenuItem`) moved to the library; Markdown's
+  `MarkdownKeys`, `MarkdownToolbar` and `MarkdownMenus` keep their texts, ids and style classes and only give specs.
 - Rejected: putting the parts into `editor-intelligence` or `editor-core` (they are about markup documents, not every
   code editor); copying them into the AsciiDoc module (two of each to keep alike).
 
