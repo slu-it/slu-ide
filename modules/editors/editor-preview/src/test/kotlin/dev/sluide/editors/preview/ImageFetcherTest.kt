@@ -1,4 +1,4 @@
-package dev.sluide.editors.markdown
+package dev.sluide.editors.preview
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer

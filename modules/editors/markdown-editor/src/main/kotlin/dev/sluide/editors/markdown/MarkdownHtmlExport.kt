@@ -3,14 +3,14 @@ package dev.sluide.editors.markdown
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.FileExport
+import dev.sluide.editors.preview.HttpImageFetcher
+import dev.sluide.editors.preview.ImageFetcher
+import dev.sluide.editors.preview.embedRemoteImages
 import dev.sluide.editors.preview.writeReplacing
 import org.jsoup.nodes.DataNode
 import org.jsoup.nodes.Element
-import java.net.URI
-import java.net.URISyntaxException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Base64
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
@@ -65,22 +65,7 @@ internal class MarkdownHtmlExport(
                 val body = MarkdownRenderer.body(text, file.parent, highlighters, frontMatter = true, fences = sessions)
                 Triple(body, sessions.drawAll(body), sessions.assets())
             }
-        // Each address is downloaded once, failures included.
-        val downloaded = mutableMapOf<URI, String?>()
-        body.select("img[src]").forEach { image ->
-            val uri = remote(image.attr("src")) ?: return@forEach
-            if (uri !in downloaded) {
-                downloaded[uri] =
-                    images.fetch(uri)?.let { "data:${it.type};base64," + Base64.getEncoder().encodeToString(it.bytes) }
-            }
-            downloaded[uri]?.let { image.attr("src", it) }
-        }
-        val notEmbedded =
-            body
-                .select("img[src]")
-                .map { it.attr("src") }
-                .filterNot { it.startsWith("data:") }
-                .distinct()
+        val notEmbedded = embedRemoteImages(body, images)
         val untypeset = typesetMath(body)
         val css = stylesheet(file).takeIf { it.isRegularFile() }?.readText()?.replace(STYLE_END, "<\\\\/$1")
         val html =
@@ -118,11 +103,4 @@ internal class MarkdownHtmlExport(
         /** A `</style` in the stylesheet would end its element. */
         val STYLE_END = Regex("</(style)", RegexOption.IGNORE_CASE)
     }
-
-    private fun remote(src: String): URI? =
-        try {
-            URI(src.trim()).takeIf { it.scheme?.lowercase() in setOf("http", "https") }
-        } catch (_: URISyntaxException) {
-            null
-        }
 }

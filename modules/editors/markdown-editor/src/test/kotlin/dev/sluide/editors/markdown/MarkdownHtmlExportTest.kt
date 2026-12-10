@@ -4,6 +4,7 @@ import dev.sluide.editors.mermaidrendering.MermaidAssets
 import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.FetchedImage
 import dev.sluide.editors.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir

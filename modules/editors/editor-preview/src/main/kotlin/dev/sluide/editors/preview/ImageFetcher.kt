@@ -1,15 +1,16 @@
-package dev.sluide.editors.markdown
+package dev.sluide.editors.preview
 
 import dev.sluide.backgroundtasks.NamedThreads
-import dev.sluide.editors.preview.PreviewHtml
-import dev.sluide.editors.preview.imageTypes
+import org.jsoup.nodes.Element
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
+import java.net.URISyntaxException
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.util.Base64
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -18,13 +19,13 @@ import java.util.concurrent.TimeoutException
 private val log = System.getLogger(HttpImageFetcher::class.java.name)
 
 /** An image downloaded for an export: its media type and bytes. */
-internal class FetchedImage(
+class FetchedImage(
     val type: String,
     val bytes: ByteArray,
 )
 
 /** Downloads remote images; `null` if [uri] gives no image. Blocking, never on the FX thread. */
-internal fun interface ImageFetcher {
+fun interface ImageFetcher {
     fun fetch(uri: URI): FetchedImage?
 }
 
@@ -32,7 +33,7 @@ internal fun interface ImageFetcher {
  * Downloads images over HTTP(S): status 200, an image type, at most [maxBytes], the whole download within [timeout].
  * The client is only built when the first image is fetched.
  */
-internal class HttpImageFetcher(
+class HttpImageFetcher(
     private val maxBytes: Long = PreviewHtml.MAX_IMAGE_BYTES,
     private val timeout: Duration = Duration.ofSeconds(30),
 ) : ImageFetcher {
@@ -180,3 +181,35 @@ internal class HttpImageFetcher(
         val IMAGE_TYPE = Regex("image/[a-z0-9.+-]+")
     }
 }
+
+/**
+ * Replaces the `src` of each remote (`http`, `https`, any case) image in [body] by a `data:` URI of what [images]
+ * fetches; each address is fetched once, a failed one too. Returns the distinct `src` values that are no `data:` URI
+ * afterwards (local ones that were not embedded, failed downloads, other schemes), in page order. Blocking.
+ */
+fun embedRemoteImages(
+    body: Element,
+    images: ImageFetcher,
+): List<String> {
+    val downloaded = mutableMapOf<URI, String?>()
+    body.select("img[src]").forEach { image ->
+        val uri = remoteAddress(image.attr("src")) ?: return@forEach
+        if (uri !in downloaded) {
+            downloaded[uri] =
+                images.fetch(uri)?.let { "data:${it.type};base64," + Base64.getEncoder().encodeToString(it.bytes) }
+        }
+        downloaded[uri]?.let { image.attr("src", it) }
+    }
+    return body
+        .select("img[src]")
+        .map { it.attr("src") }
+        .filterNot { it.startsWith("data:") }
+        .distinct()
+}
+
+private fun remoteAddress(src: String): URI? =
+    try {
+        URI(src.trim()).takeIf { it.scheme?.lowercase() in setOf("http", "https") }
+    } catch (_: URISyntaxException) {
+        null
+    }
