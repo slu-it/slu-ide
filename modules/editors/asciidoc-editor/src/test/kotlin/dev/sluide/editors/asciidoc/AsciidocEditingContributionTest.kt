@@ -4,7 +4,10 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingExtension
 import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
+import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableFormatSource
+import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableKeys
 import dev.sluide.editors.core.CodeEditorExtension
+import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.FormatSource
@@ -121,5 +124,46 @@ class AsciidocEditingContributionTest {
         handles.closeReversed()
 
         assertEquals(listOf("third", "second", "first"), closed)
+    }
+
+    @Test
+    fun `it registers the table format source for AsciiDoc files and closing it closes that registration`() {
+        val registered = mutableListOf<Triple<(Path) -> Boolean, FormatSource, MutableList<Boolean>>>()
+        val handle =
+            contribution().contribute(
+                { },
+                { appliesTo: (Path) -> Boolean, source: FormatSource ->
+                    val closed = mutableListOf<Boolean>()
+                    registered += Triple(appliesTo, source, closed)
+                    AutoCloseable { closed += true }
+                },
+                { _: (Path) -> Boolean, _: CompletionSource -> AutoCloseable {} },
+                { _: (Path) -> Boolean, _: String, _: DiagnosticsSource -> AutoCloseable {} },
+                { null },
+            )
+
+        assertEquals(listOf(AsciidocTableFormatSource), registered.map { it.second }, "format sources registered")
+        val (appliesTo, source, closed) = registered.single()
+        assertEquals(
+            listOf(true, true, false),
+            listOf("/w/a.adoc", "/w/B.ASCIIDOC", "/w/a.md").map { appliesTo(Path.of(it)) },
+        )
+        assertEquals(emptyList(), closed, "open while the contribution is")
+        handle.close()
+
+        assertEquals(listOf(true), closed, "closed once with the contribution")
+        assertSame(AsciidocTableFormatSource, source)
+    }
+
+    @Test
+    fun `the editing parts have the table keys, the Insert Table hook and the Table menu`() {
+        val parts = asciidocEditingParts()
+
+        assertSame(AsciidocTableKeys, parts.tableKeys)
+        assertNotNull(parts.insertTable)
+        assertEquals(
+            1,
+            parts.extraMenuItems(RecordingEditor().apply { text = "|===\n| a\n|===" }, EditorMenuTarget(1, 3)).size,
+        )
     }
 }

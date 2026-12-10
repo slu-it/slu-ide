@@ -7,6 +7,10 @@ import dev.sluide.editors.asciidoc.editing.AsciidocEditingParts
 import dev.sluide.editors.asciidoc.editing.AsciidocLinkSyntax
 import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
 import dev.sluide.editors.asciidoc.editing.isAsciidocSource
+import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableFormatSource
+import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableKeys
+import dev.sluide.editors.asciidoc.editing.tables.showAsciidocInsertTablePopup
+import dev.sluide.editors.asciidoc.editing.tables.tableMenuItems
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.DiagnosticsSource
@@ -59,6 +63,7 @@ class AsciidocEditingContribution(
         val images = ImageSupport(projectFolder, projectData, backgroundTasks, scans, saves)
         addEditorExtension(AsciidocEditingExtension(asciidocEditingParts(images)))
         addEditorExtension(ImageEditorExtension(images, { isAsciidocSource(it.toString()) }, AsciidocLinkSyntax))
+        handles += addFormatSource({ isAsciidocSource(it.toString()) }, AsciidocTableFormatSource)
         return AutoCloseable { handles.closeReversed() }
     }
 
@@ -78,6 +83,9 @@ internal fun asciidocEditingParts(images: ImageSupport? = null): AsciidocEditing
         listKeys = AsciidocListKeys,
         insertImage = images?.let { it::insertImage },
         insertItems = images?.let { it::insertItems } ?: { emptyList() },
+        tableKeys = AsciidocTableKeys,
+        insertTable = ::showAsciidocInsertTablePopup,
+        extraMenuItems = ::tableMenuItems,
     )
 
 /** Closes [this] from the last added to the first. */
