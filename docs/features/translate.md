@@ -84,7 +84,7 @@ an ellipsis and shown whole in a tooltip.
   a target without blanks) whole, attribute lists before a mark (`[.role]#text#`, `[#id]*text*`), attribute references `{name}`,
   cross references `<<id>>`, anchors `[[id]]`, passthroughs `+x+`, `++x++`, and inline code) reaches the model as `[1]`, `[2]`, ... and is put back in the
   translation; one the model dropped is appended at the end of the sentence. Like Markdown link text, the text of a
-  `link:`, `xref:`, URL or `mailto:` macro, of a `footnote:[]` and of `<<id,text>>` is translated; a macro whose
+  `link:`, `xref:`, URL (also one that starts with an attribute reference, `{url}path[text]`) or `mailto:` macro, of a `footnote:[]` and of `<<id,text>>` is translated; a macro whose
   brackets hold an attribute (`=`, as in `[text,window=_blank]`) and the alt text of `image:` are kept whole. The
   marks `*bold*`, `_italic_`, `#mark#`, `^sup^` and `~sub~` stay in the sentence. All scans are linear (hostile runs of
   `[[`, `{{`, `::`, `|===` and macro names are tested at 1 MiB).

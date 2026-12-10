@@ -429,12 +429,15 @@ internal object InlineSpans {
             return i + 1
         }
 
-        /** `{name}`, an attribute reference. */
+        /** `{name}`, an attribute reference, or a link whose target starts with one. */
         private fun attributeReference(i: Int): Int {
             var j = i + 1
             if (j >= end || !(text[j].isLetterOrDigit() || text[j] == '_')) return i + 1
             while (j < end && (text[j].isLetterOrDigit() || text[j] == '_' || text[j] == '-' || text[j] == ':')) j++
             if (j >= end || text[j] != '}') return i + 1
+            // `{url}target[text]` is a link like `https://x[text]`; the target holds no blank.
+            val open = bracketOrSpace.next(j + 1)
+            if (open >= 0 && text[open] == '[') return urlText(i, open)
             add(i, j + 1)
             return j + 1
         }

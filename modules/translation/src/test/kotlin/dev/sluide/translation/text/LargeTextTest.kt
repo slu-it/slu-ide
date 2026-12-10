@@ -108,6 +108,7 @@ class LargeTextTest {
                 shape("block attribute lines", Shape("[a]\n")),
                 shape("an unclosed listing, each line looked for its end", Shape("code\n", "----\n")),
                 shape("URLs followed by brackets", Shape("https://a.b[")),
+                shape("attribute references followed by brackets", Shape("{a}b[")),
                 shape("dashed words, each a macro name", Shape("a-")),
                 shape("unclosed brackets, then closing ones", Shape("[a ", "x ", "]")),
                 shape("unknown macros without brackets", Shape("a:b ")),
