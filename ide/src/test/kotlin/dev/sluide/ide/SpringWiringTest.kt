@@ -28,6 +28,7 @@ import dev.sluide.docker.settings.DockerSettingsPage
 import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.ebooks.EpubFileViewer
 import dev.sluide.editors.area.EditorArea
+import dev.sluide.editors.asciidoc.AsciidocEditingContribution
 import dev.sluide.editors.asciidoc.AsciidocFileViewer
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.DefaultTextFileViewer
@@ -338,6 +339,7 @@ class SpringWiringTest {
                         CodeIntelligenceWiring::class.java,
                         JsonYamlContribution::class.java,
                         MarkdownEditingContribution::class.java,
+                        AsciidocEditingContribution::class.java,
                         JdtlsLogContribution::class.java,
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
@@ -452,6 +454,7 @@ class SpringWiringTest {
                         CodeIntelligenceWiring::class.java,
                         JsonYamlContribution::class.java,
                         MarkdownEditingContribution::class.java,
+                        AsciidocEditingContribution::class.java,
                         JdtlsLogContribution::class.java,
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
