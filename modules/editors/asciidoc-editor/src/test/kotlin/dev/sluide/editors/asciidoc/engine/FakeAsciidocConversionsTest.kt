@@ -41,4 +41,16 @@ class FakeAsciidocConversionsTest {
         assertEquals(false, fake.awaitReady { true })
         assertEquals(true, fake.awaitReady { false })
     }
+
+    @Test
+    fun `an interrupt while awaitReady waits gives false and keeps the interrupt flag, as the real engine does`() {
+        val fake = FakeAsciidocConversions(onFxThread = { false })
+        Thread.currentThread().interrupt()
+        try {
+            assertEquals(false, fake.awaitReady { false })
+            assertEquals(true, Thread.currentThread().isInterrupted)
+        } finally {
+            Thread.interrupted()
+        }
+    }
 }

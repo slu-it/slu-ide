@@ -76,14 +76,18 @@ internal class FakeAsciidocConversions(
 
     /**
      * Counts a start, then polls until [becomeReady] or [failStart] (from another thread) or [cancelled], which is asked
-     * before readiness, as the real engine does: a cancelled wait is false even for a ready engine.
+     * before readiness, as the real engine does: a cancelled wait is false even for a ready engine, and an interrupted one is false with the flag set again.
      */
     override fun awaitReady(cancelled: () -> Boolean): Boolean {
         check(!onFxThread()) { "AsciiDoc is converted off the FX thread" }
         start()
-        while (!cancelled()) {
-            if (ready || failure != null) return ready
-            Thread.sleep(5)
+        try {
+            while (!cancelled()) {
+                if (ready || failure != null) return ready
+                Thread.sleep(5)
+            }
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
         }
         return false
     }
