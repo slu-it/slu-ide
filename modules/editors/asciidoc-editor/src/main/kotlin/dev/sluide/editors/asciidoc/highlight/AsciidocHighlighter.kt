@@ -19,16 +19,12 @@ internal class AsciidocHighlighter(
 ) : SyntaxHighlighter {
     override fun highlight(text: String): List<HighlightSpan> = Scan(text, 0).run()
 
-    /** The language of the next block or paragraph, from its block attribute line; `null` if it names none. */
-    private class Source(
-        val language: String?,
-    )
-
     private inner class Scan(
         val text: String,
         val depth: Int,
     ) {
         val spans = ArrayList<HighlightSpan>()
+        val lines = AsciidocLines(text)
         val inlines = AsciidocInlines(text, spans)
 
         /** Whether the line being scanned continues the inline text of its paragraph. */
@@ -79,7 +75,7 @@ internal class AsciidocHighlighter(
 
                 start == indent && delimiter(start, end) -> {}
 
-                start == indent && text[start] == '[' && isAttributeLine(start, end) -> {
+                start == indent && text[start] == '[' && lines.isAttributeLine(start, end) -> {
                     attributeLine(start, end)
                 }
 
@@ -98,11 +94,14 @@ internal class AsciidocHighlighter(
             start: Int,
             end: Int,
         ) {
-            if (end - start >= 4 && isRun(start, end, '/')) {
-                val close = closingLine(i) { lineStart, lineEnd -> sameLine(lineStart, lineEnd, start, end) }
-                val blockEnd = if (close < 0) trimmedEnd(text.length) else trimmedEnd(lineEnd(close))
+            if (end - start >= 4 && lines.isRun(start, end, '/')) {
+                val close =
+                    lines.closingLine(
+                        i,
+                    ) { lineStart, lineEnd -> lines.sameLine(lineStart, lineEnd, start, end) }
+                val blockEnd = if (close < 0) lines.trimmedEnd(text.length) else lines.trimmedEnd(lines.lineEnd(close))
                 add(start, blockEnd, TokenStyle.COMMENT)
-                i = if (close < 0) text.length else minOf(lineEnd(close) + 1, text.length)
+                i = if (close < 0) text.length else minOf(lines.lineEnd(close) + 1, text.length)
                 paragraphStart = true
             } else if (end - start == 2 || text[start + 2] != '/') {
                 add(start, end, TokenStyle.COMMENT)
@@ -127,14 +126,14 @@ internal class AsciidocHighlighter(
                     sourceParagraph(start, end)
                 }
 
-                (c == '=' || c == '#') && isSectionTitle(start, end) -> {
+                (c == '=' || c == '#') && lines.isSectionTitle(start, end) -> {
                     add(start, end, TokenStyle.KEYWORD)
                 }
 
                 c == ':' && attributeEntry(start, end) -> {}
 
-                (c == '\'' && end - start >= 3 && isRun(start, end, '\'')) ||
-                    (end - start == 3 && isRun(start, end, '<')) -> {
+                (c == '\'' && end - start >= 3 && lines.isRun(start, end, '\'')) ||
+                    (end - start == 3 && lines.isRun(start, end, '<')) -> {
                     add(start, end, TokenStyle.OPERATOR)
                 }
 
@@ -144,15 +143,99 @@ internal class AsciidocHighlighter(
             }
         }
 
-        /** A line of paragraph text, after the admonition label if [labelled] and it has one. */
+        /**
+         * A line of paragraph text, an item of a list, a list continuation: after the admonition label if
+         * [labelled] and it has one, with a hard line break at its end.
+         */
         fun textLine(
             start: Int,
             end: Int,
             labelled: Boolean,
         ) {
-            inlines.feed(if (labelled) admonition(start, end) else start, end)
-            paragraphStart = false
+            var indent = start
+            while (text[indent] == ' ' || text[indent] == '\t') indent++
             inlineLine = true
+            paragraphStart = false
+            if (end - indent == 1 && text[indent] == '+') {
+                add(indent, end, TokenStyle.OPERATOR)
+                inlineLine = false
+                paragraphStart = true
+                return
+            }
+            val breaks = end - start >= 2 && text[end - 1] == '+' && text[end - 2] == ' '
+            val contentEnd = if (breaks) end - 1 else end
+            val marker = lines.listMarkerEnd(indent, end)
+            val description = if (marker < 0) lines.descriptionMarker(indent, end) else null
+            if (marker >= 0 || description != null) inlines.flush()
+            when {
+                marker >= 0 -> {
+                    add(indent, marker, TokenStyle.OPERATOR)
+                    inlines.feed(marker, contentEnd)
+                }
+
+                description != null -> {
+                    inlines.feed(indent, description.first)
+                    add(description.first, description.last + 1, TokenStyle.OPERATOR)
+                    inlines.feed(description.last + 1, contentEnd)
+                }
+
+                else -> {
+                    inlines.feed(if (labelled) admonition(start, end) else start, contentEnd)
+                }
+            }
+            if (breaks) add(end - 1, end, TokenStyle.OPERATOR)
+        }
+
+        /**
+         * The cells of a table from [from] to [to]: the separators [separator] and the specs before them are
+         * operators, the content of `a` cells is AsciiDoc, the content of the others is prose.
+         */
+        fun cells(
+            from: Int,
+            to: Int,
+            separator: Char,
+        ) {
+            var contentStart = from
+            var asciidoc = false
+            var at = from
+            while (true) {
+                val p = text.indexOf(separator, at)
+                if (p < 0 || p >= to) break
+                at = p + 1
+                if (p > from && text[p - 1] == '\\') continue
+                var specStart = p
+                while (specStart > contentStart && text[specStart - 1] in CELL_SPEC) specStart--
+                if (specStart < p && specStart > 0 && !text[specStart - 1].isWhitespace()) specStart = p
+                cell(contentStart, specStart, asciidoc)
+                add(specStart, p + 1, TokenStyle.OPERATOR)
+                asciidoc = specStart < p && text[p - 1] == 'a'
+                contentStart = p + 1
+            }
+            cell(contentStart, to, asciidoc)
+        }
+
+        /** The content of a cell from [from] to [to]: AsciiDoc if [asciidoc], else prose by lines. */
+        fun cell(
+            from: Int,
+            to: Int,
+            asciidoc: Boolean,
+        ) {
+            if (to <= from) return
+            if (asciidoc) {
+                if (depth >= MAX_DEPTH) return
+                for (span in Scan(text.substring(from, to), depth + 1).run()) {
+                    spans += HighlightSpan(from + span.start, from + span.end, span.style)
+                }
+                return
+            }
+            var lineStart = from
+            while (lineStart < to) {
+                val newline = minOf(lines.lineEnd(lineStart), to)
+                val end = lines.trimmedLineEnd(lineStart, newline)
+                if (end == lineStart) inlines.flush() else inlines.feed(lineStart, end)
+                lineStart = newline + 1
+            }
+            inlines.flush()
         }
 
         /** Styles the admonition label at [start] if there is one; returns where the text after it starts. */
@@ -160,7 +243,7 @@ internal class AsciidocHighlighter(
             start: Int,
             end: Int,
         ): Int {
-            for (label in ADMONITIONS) {
+            for (label in AsciidocLines.ADMONITIONS) {
                 val colon = start + label.length
                 if (text.startsWith(label, start) && colon < end && text[colon] == ':' &&
                     (colon + 1 == end || text[colon + 1] == ' ' || text[colon + 1] == '\t')
@@ -170,15 +253,6 @@ internal class AsciidocHighlighter(
                 }
             }
             return start
-        }
-
-        fun isSectionTitle(
-            start: Int,
-            end: Int,
-        ): Boolean {
-            var marker = start
-            while (marker < end && text[marker] == text[start]) marker++
-            return marker - start <= 6 && marker + 1 < end && (text[marker] == ' ' || text[marker] == '\t')
         }
 
         /** `:name:`, `:name!:` or `:!name:` followed by a value, which may continue on the next lines. */
@@ -217,35 +291,17 @@ internal class AsciidocHighlighter(
                         (text[valueEnd - 1] == '\\' || text[valueEnd - 1] == '+')
                 if (!continued || i >= text.length) return
                 valueStart = i
-                valueEnd = trimmedEnd(lineEnd(i))
-                i = minOf(lineEnd(i) + 1, text.length)
+                valueEnd = lines.trimmedEnd(lines.lineEnd(i))
+                i = minOf(lines.lineEnd(i) + 1, text.length)
                 if (valueEnd <= valueStart) return
             }
-        }
-
-        /** Whether [start] to [end] is one `[...]` whose first closing bracket is the last character. */
-        fun isAttributeLine(
-            start: Int,
-            end: Int,
-        ): Boolean {
-            if (text[end - 1] != ']') return false
-            var depth = 0
-            for (at in start until end) {
-                if (text[at] == '[') {
-                    depth++
-                } else if (text[at] == ']') {
-                    depth--
-                }
-                if (depth == 0) return at == end - 1
-            }
-            return false
         }
 
         fun attributeLine(
             start: Int,
             end: Int,
         ) {
-            val label = ADMONITIONS.firstOrNull { isLabelAt(it, start + 1, end) }
+            val label = AsciidocLines.ADMONITIONS.firstOrNull { lines.isLabelAt(it, start + 1, end) }
             if (label == null) {
                 add(start, end, TokenStyle.ANNOTATION)
             } else {
@@ -253,28 +309,9 @@ internal class AsciidocHighlighter(
                 add(start + 1, start + 1 + label.length, TokenStyle.BUILTIN)
                 add(start + 1 + label.length, end, TokenStyle.ANNOTATION)
             }
-            sourceOf(start, end)?.let { source = it }
+            lines.sourceOf(start, end)?.let { source = it }
             paragraphStart = true
         }
-
-        /** The source language the attribute line [start] to [end] names, as `[source,java]` or `[plantuml]`. */
-        fun sourceOf(
-            start: Int,
-            end: Int,
-        ): Source? {
-            val parts = text.substring(start + 1, end - 1).split(',')
-            val first = parts[0].trim()
-            val style = first.takeWhile { it != '#' && it != '.' && it != '%' }
-            return when {
-                style == "source" -> Source(parts.getOrNull(1)?.let(::languageName))
-                style == "plantuml" || style == "mermaid" -> Source(style)
-                first.isEmpty() && parts.size > 1 -> languageName(parts[1])?.let { Source(it) }
-                else -> null
-            }
-        }
-
-        /** A positional attribute as a language name; `null` for a named attribute (`a=b`) or an empty one. */
-        fun languageName(part: String): String? = part.trim().takeIf { it.isNotEmpty() && '=' !in it }
 
         /** The paragraph from [start] up to a blank line, highlighted as the language of [source]. */
         fun sourceParagraph(
@@ -285,68 +322,14 @@ internal class AsciidocHighlighter(
             source = null
             var last = end
             while (i < text.length) {
-                val newline = lineEnd(i)
-                val lineEnd = trimmedLineEnd(i, newline)
+                val newline = lines.lineEnd(i)
+                val lineEnd = lines.trimmedLineEnd(i, newline)
                 if (lineEnd == i) break
                 last = lineEnd
                 i = minOf(newline + 1, text.length)
             }
             content(start, last, language)
             paragraphStart = true
-        }
-
-        /** Whether [label] is at [at] and followed by `]` or `,`. */
-        fun isLabelAt(
-            label: String,
-            at: Int,
-            end: Int,
-        ): Boolean {
-            val after = at + label.length
-            return text.startsWith(label, at) && after < end && (text[after] == ']' || text[after] == ',')
-        }
-
-        fun isRun(
-            start: Int,
-            end: Int,
-            c: Char,
-        ): Boolean {
-            for (at in start until end) if (text[at] != c) return false
-            return true
-        }
-
-        fun lineEnd(from: Int): Int = text.indexOf('\n', from).let { if (it < 0) text.length else it }
-
-        /** [end] without the carriage return before it. */
-        fun trimmedEnd(end: Int): Int = if (end > 0 && text[end - 1] == '\r') end - 1 else end
-
-        /** The start of the first line from [from] whose text [from]..[to] satisfies [matches]; `-1` if none does. */
-        fun closingLine(
-            from: Int,
-            matches: (Int, Int) -> Boolean,
-        ): Int {
-            var lineStart = from
-            while (lineStart < text.length) {
-                val newline = lineEnd(lineStart)
-                if (matches(lineStart, trimmedLineEnd(lineStart, newline))) return lineStart
-                lineStart = newline + 1
-            }
-            return -1
-        }
-
-        /** Whether the line [start] to [end] has exactly the text of [delimStart] to [delimEnd]. */
-        fun sameLine(
-            start: Int,
-            end: Int,
-            delimStart: Int,
-            delimEnd: Int,
-        ) = end - start == delimEnd - delimStart && text.regionMatches(start, text, delimStart, end - start)
-
-        /** [end] without the line break before it. */
-        fun withoutBreak(end: Int): Int {
-            var at = end
-            if (at > 0 && text[at - 1] == '\n') at--
-            if (at > 0 && text[at - 1] == '\r') at--
-            return at
         }
 
         /** A delimiter line of a block at [start] to [end], which starts it; `false` if the line is none. */
@@ -357,20 +340,20 @@ internal class AsciidocHighlighter(
             val c = text[start]
             val length = end - start
             when {
-                (c == '-' || c == '.') && length >= 4 && isRun(start, end, c) -> {
+                (c == '-' || c == '.') && length >= 4 && lines.isRun(start, end, c) -> {
                     val language = source?.language
                     block(start, end, { from, to -> content(from, to, language) }) { lineStart, lineEnd ->
-                        sameLine(lineStart, lineEnd, start, end)
+                        lines.sameLine(lineStart, lineEnd, start, end)
                     }
                 }
 
-                c == '+' && length >= 4 && isRun(start, end, c) -> {
+                c == '+' && length >= 4 && lines.isRun(start, end, c) -> {
                     block(start, end, { from, to -> content(from, to, null) }) { lineStart, lineEnd ->
-                        sameLine(lineStart, lineEnd, start, end)
+                        lines.sameLine(lineStart, lineEnd, start, end)
                     }
                 }
 
-                (c == '=' || c == '*' || c == '_') && length >= 4 && isRun(start, end, c) -> {
+                (c == '=' || c == '*' || c == '_') && length >= 4 && lines.isRun(start, end, c) -> {
                     add(start, end, TokenStyle.OPERATOR)
                     source = null
                     paragraphStart = true
@@ -382,8 +365,18 @@ internal class AsciidocHighlighter(
                     paragraphStart = true
                 }
 
-                (c == '|' || c == ',' || c == ':' || c == '!') && length >= 4 && isRun(start + 1, end, '=') -> {
-                    block(start, end, { _, _ -> }) { lineStart, lineEnd -> sameLine(lineStart, lineEnd, start, end) }
+                (c == '|' || c == '!') && length >= 4 && lines.isRun(start + 1, end, '=') -> {
+                    block(start, end, { from, to -> cells(from, to, c) }) { lineStart, lineEnd ->
+                        lines.sameLine(lineStart, lineEnd, start, end)
+                    }
+                }
+
+                (c == ',' || c == ':') && length >= 4 && lines.isRun(start + 1, end, '=') -> {
+                    block(
+                        start,
+                        end,
+                        { _, _ -> },
+                    ) { lineStart, lineEnd -> lines.sameLine(lineStart, lineEnd, start, end) }
                 }
 
                 c == '`' -> {
@@ -408,7 +401,7 @@ internal class AsciidocHighlighter(
             if (length < 3 || text.indexOf('`', ticks).let { it in ticks until end }) return false
             val language = fenceLanguage(text.substring(ticks, end)).ifEmpty { source?.language }
             block(start, end, { from, to -> content(from, to, language) }) { lineStart, lineEnd ->
-                lineEnd - lineStart >= length && isRun(lineStart, lineEnd, '`')
+                lineEnd - lineStart >= length && lines.isRun(lineStart, lineEnd, '`')
             }
             return true
         }
@@ -426,12 +419,12 @@ internal class AsciidocHighlighter(
             add(start, end, TokenStyle.OPERATOR)
             source = null
             val contentStart = i
-            val close = closingLine(i, isClose)
-            val contentEnd = withoutBreak(if (close < 0) text.length else close)
+            val close = lines.closingLine(i, isClose)
+            val contentEnd = lines.withoutBreak(if (close < 0) text.length else close)
             if (contentEnd > contentStart) content(contentStart, contentEnd)
             if (close >= 0) {
-                val closeEnd = lineEnd(close)
-                add(close, trimmedLineEnd(close, closeEnd), TokenStyle.OPERATOR)
+                val closeEnd = lines.lineEnd(close)
+                add(close, lines.trimmedLineEnd(close, closeEnd), TokenStyle.OPERATOR)
                 i = minOf(closeEnd + 1, text.length)
             } else {
                 i = text.length
@@ -464,22 +457,11 @@ internal class AsciidocHighlighter(
                 }
             for (span in found) spans += HighlightSpan(from + span.start, from + span.end, span.style)
         }
-
-        /** The end of the line from [start] to [newline] without trailing blanks and carriage return. */
-        fun trimmedLineEnd(
-            start: Int,
-            newline: Int,
-        ): Int {
-            var end = newline
-            while (end > start && (text[end - 1] == '\r' || text[end - 1] == ' ' || text[end - 1] == '\t')) end--
-            return end
-        }
     }
 
     private companion object {
         /** How deep AsciiDoc source blocks of AsciiDoc nest. */
         const val MAX_DEPTH = 3
-
-        val ADMONITIONS = listOf("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
+        const val CELL_SPEC = "0123456789.+*<>^adehlmsv"
     }
 }
