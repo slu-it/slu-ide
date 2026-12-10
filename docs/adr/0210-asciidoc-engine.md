@@ -120,6 +120,20 @@ How `AsciidocPreview` uses the engine ([asciidoc-preview.md](../features/asciido
 - The page loads nothing remote: images that the sanitiser did not embed lose their `src`, and the stylesheet loses
   its `@import`s and remote `url()`s (the gem's one import of Google's fonts is commented out in 2.0.26 already).
 
+## The export (amendment 2026-12-10)
+`AsciidocHtmlExport` ([asciidoc-export.md](../features/asciidoc-export.md)) writes the page `name.html`:
+- It converts on the export thread (`awaitReady { false }` first; an engine that did not start is an `IOException`),
+  in the root of the preview's last build, so that includes resolve as in the page the user sees.
+- Remote images are downloaded at export time through `editor-preview`'s `embedRemoteImages` and `HttpImageFetcher`
+  (10 MiB, 30 s), as the Markdown export does (ADR 0058). Clicking Export is the explicit action that `docs/safety.md`
+  asks for, so this is no exception to "nothing is fetched in the background". The preview still loads nothing remote.
+- `AsciidocResult` gains `stylesheet` and `stylesdir`, read from the document's attributes after the conversion (so
+  also when set in an include). SECURE keeps both (measured with the real engine: `:stylesheet: x.css` gives `x.css`,
+  `stylesdir` is `.` when unset, an unset stylesheet is null, `:stylesheet!:` too). The export inlines the file only
+  when its real path, resolved like Asciidoctor (`stylesdir` against the document's folder), lies inside the root's
+  real path, after the lexical check that comes first (as in `RootIncludes`) and for regular files only; the inlined
+  styles lose their remote parts. The document is untrusted and must not copy files of the machine into a page.
+
 ## Consequences
 - AsciiDoc looks as Asciidoctor renders it, includes and all, with lines, diagrams, problems and anchors from one
   conversion; the views stay free of JRuby (`AsciidocConversions`, `FakeAsciidocConversions` in the tests).

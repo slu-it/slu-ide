@@ -2,7 +2,7 @@
 
 **Modules:** `asciidoc-editor` (`modules/editors/asciidoc-editor`, package `dev.sluide.editors.asciidoc`) —
 `AsciidocFileViewer` (a `PreviewFileViewer`), the preview in `preview` (`AsciidocPreview`, `AsciidocPage`,
-`IncludeWatch`, `AsciidocOutline`), the engine in `engine` ([ADR 0210](../adr/0210-asciidoc-engine.md));
+`IncludeWatch`, `AsciidocOutline`, the export `AsciidocHtmlExport`, see [asciidoc-export.md](asciidoc-export.md)), the engine in `engine` ([ADR 0210](../adr/0210-asciidoc-engine.md));
 `editor-preview` — `PreviewFileView`, `TableOfContents`
 
 - AsciiDoc files (`.adoc`, `.asciidoc`, any case; `.asc` stays a PGP key) open as highlighted source beside a preview
@@ -73,4 +73,4 @@
   - the table of contents reads only the file's own text: section titles of included files are not listed, and titles
     inside an `ifdef::`/`ifndef::` block are listed whether or not the attribute is set (the page's own `:toc:` shows
     what Asciidoctor rendered);
-  - no Export yet.
+  - the HTML export has its own limits ([asciidoc-export.md](asciidoc-export.md)).

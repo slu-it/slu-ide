@@ -98,6 +98,12 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   deep and 1,000 includes per conversion; at most 5 MiB per file and 16 MiB over all includes of one conversion,
   read with `readNBytes` up to the limit, never whole. A refused include is an error on its line, not a read
   (`RootIncludes`, ADR 0210).
+- The `:stylesheet:` of an AsciiDoc document that the HTML export inlines (resolved against `stylesdir`, relative to the
+  document's folder) is read only when its path is inside the project root lexically first (so that a UNC path or
+  `..` is refused before any file system lookup), then its real path (symlinks resolved) is inside the root's real
+  path; only a regular file (a named pipe is refused, it would block), at most 5 MiB, read with `readNBytes` up to the
+  limit; its `@import` rules and plain remote `url()`s are cleaned out on a best-effort basis (`withoutRemote`), which
+  obfuscated spellings get past (`exportStyles`, ADR 0210; the limits are in the export page).
 - PlantUML sources (files, fences) are drawn by the bundled library in its SANDBOX profile: no URL is fetched, only
   the stdlib inside the jar is included, and no local file is read except one known gap (a missing stdlib JSON makes
   PlantUML look for a fixed-name `stdlib/…/*.spm` file in the working folder); a source over 512 KiB is not parsed
