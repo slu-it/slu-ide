@@ -352,7 +352,10 @@
             }
             return best ? best.line : 0;
         },
+        // A page whose body has the class always-light keeps its light colours in a dark scheme too (its preview builds
+        // it light as well).
         setDark: function (dark) {
+            if (document.body.classList.contains('always-light')) dark = false;
             var changed = document.body.classList.contains('dark') !== dark;
             document.body.classList.toggle('dark', dark);
             if (changed) themeListeners.forEach(function (listener) { listener(); });

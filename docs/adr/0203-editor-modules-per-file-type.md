@@ -138,6 +138,9 @@ JSON/YAML advanced-feature rounds, splitting non-editor modules, regrouping the 
 - Page frame order (load-bearing): base CSS, then owner CSS; base `preview.js` (sets `window.sluide`), then
   `TextMarks.SCRIPT`, then owner scripts, then the `init` calls. Resource paths are absolute and unique per module
   (`/dev/sluide/editors/<short>/...`), so no classpath collisions; `text-marks.js` stays beside `TextMarks`.
+- Amendment 2026-12-10 (AsciiDoc preview, [ADR 0210](0210-asciidoc-engine.md)): a page whose body has the class
+  `always-light` stays light in the dark scheme; `sluide.setDark` in `preview.js` leaves such a body light, and its
+  preview builds it with `dark` false. The page frame itself is unchanged; no `Preview` member was added.
 - Contributions: `CodeIntelligenceWiring` injects `List<IntelligenceContribution>` and calls `contribute` once after
   building the window's `CodeIntelligence` (FX thread); it closes the returned handles in its `close()` before the
   intelligence. All `IntelligenceWindow` functions run on the FX thread. `JsonSchemas` stays a singleton bean (in
