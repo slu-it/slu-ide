@@ -137,6 +137,65 @@ class AsciidocLinkCompletionSourceTest {
         assertEquals(emptyList(), labels(":imagesdir: https://example.org/img\n\nimage::|"))
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["//evil/share", "/net/evil/share", "../../outside", "%2E%2E/x", "a\u0000b"])
+    fun `an image target of a document whose imagesdir leaves the root has no items and opens no folder`(
+        imagesdir: String,
+    ) {
+        val fake = FakeAsciidocConversions()
+        fake.becomeReady()
+        fake.answer = { _, _, _ -> FakeAsciidocConversions.result("", imagesdir = imagesdir) }
+        val opened = mutableListOf<Path>()
+        val editor = RecordingEditor(root.resolve("doc.adoc"))
+        editor.text = ":imagesdir: $imagesdir\n\nimage::"
+        val source =
+            AsciidocLinkCompletionSource(fake, { root }, Runnable::run, list = { folder, _ ->
+                opened.add(folder)
+                emptyList()
+            })
+
+        val items = source.complete(editor, editor.text.length)?.get(10, TimeUnit.SECONDS)?.items
+
+        assertEquals(emptyList(), items)
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun `a typed path is listed as typed, outside the root too`() {
+        file("outer.txt")
+        file("sub/doc.adoc")
+        val sub = root.resolve("sub")
+        val document = sub.resolve("doc.adoc")
+
+        assertEquals(
+            listOf("sub/", "outer.txt"),
+            answer("xref:../|", project = sub, document = document)?.items?.map {
+                it.label
+            },
+        )
+        assertEquals(
+            listOf("sub/", "outer.txt"),
+            answer("image::../|", project = sub, document = document)?.items?.map {
+                it.label
+            },
+        )
+    }
+
+    @Test
+    fun `an image target of a document whose imagesdir is a folder inside the root lists it`() {
+        file("img/pic.png")
+        file("a/doc.adoc")
+
+        assertEquals(
+            listOf(
+                "pic.png",
+            ),
+            answer(":imagesdir: ../img\n\nimage::|", document = root.resolve("a/doc.adoc"))?.items?.map {
+                it.label
+            },
+        )
+    }
+
     @Test
     fun `an image target waits for the engine, others do not`() {
         file("pic.png")

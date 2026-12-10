@@ -102,7 +102,8 @@ source (Reformat) are set in `AsciidocEditingContribution`; the Table submenu mo
   paragraphs (after a blank line) and inside `pass:[...]` or a constrained `+...+`. That scan (`opaqueLines`, and a
   regular expression for the passthrough) is a heuristic; the checks do not use it.
 - Paths are listed by markup-editing's `listFolder`; an image's folder comes from the conversion's `imagesdir`
-  (ADR 0210); an include lists only folders whose real path is inside the root. Anchors are the catalog of a
+  (ADR 0210) and is listed only when its normalized path lies inside the root lexically (a document must not make
+  completion open `//host/share`; a path the user types is listed as typed); an include lists only folders whose real path is inside the root. Anchors are the catalog of a
   conversion of the text (or of the other file): explicit ids and the ones Asciidoctor gives sections.
 - **Writing a target.** The inserted text must read back as the name. Asciidoctor changes `--`, `__`, `...`, `'` and
   more in a macro target, and cuts it at `#`, `?` and `{`. So every character is percent-encoded, as UTF-8, except

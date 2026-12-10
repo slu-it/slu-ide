@@ -9,6 +9,7 @@ import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.SourceCompletion
 import dev.sluide.editors.intelligence.SourceCompletions
+import dev.sluide.editors.markupediting.FolderEntry
 import dev.sluide.editors.markupediting.listFolder
 import dev.sluide.editors.markupediting.readSmallText
 import java.nio.file.Path
@@ -34,6 +35,7 @@ internal class AsciidocLinkCompletionSource(
     private val projectFolder: () -> Path?,
     private val executor: Executor = linkCompletionThreads,
     private val engineWait: Duration = Duration.ofSeconds(2),
+    private val list: (Path, String) -> List<FolderEntry> = ::listFolder,
 ) : CompletionSource {
     override val triggerCharacters: List<String> get() = listOf(":", "/", "#", "<")
 
@@ -104,7 +106,7 @@ internal class AsciidocLinkCompletionSource(
             if (context.macro == "include::" && realInside(typedFolder, root) == null) return emptyList()
             // A typed escape is a written form: the popup filters by the label, so it is written the same way.
             val written = context.path.substring(slash) != decodedTarget(context.path.substring(slash))
-            return listFolder(typedFolder, fixed).map { (name, directory) ->
+            return list(typedFolder, fixed).map { (name, directory) ->
                 val suffix = if (directory) "/" else ""
                 // The `./` that keeps a `%` from starting the target is needed only where the target starts.
                 val encoded = AsciidocLinkSyntax.encoded(name).let { if (slash > 0) it.removePrefix("./") else it }
@@ -113,11 +115,13 @@ internal class AsciidocLinkCompletionSource(
             }
         }
 
-        /** The folder the typed path is relative to: the document's, an image's behind its `imagesdir`. */
+        /** The folder the typed path is relative to: the document's, an image's behind its `imagesdir` when that lies inside the root. */
         private fun base(): Path? {
             if (!context.isImage) return folder
             val imagesdir = (convert(text, file) ?: return null).imagesdir ?: return folder
-            return if (URL_SCHEME.containsMatchIn(imagesdir)) null else resolveTarget(folder, decodedTarget(imagesdir))
+            if (URL_SCHEME.containsMatchIn(imagesdir)) return null
+            // The document chooses this folder, so it is opened only inside the root (docs/safety.md, "Untrusted input").
+            return resolveTarget(folder, decodedTarget(imagesdir))?.takeIf { it.startsWith(root) }
         }
 
         private fun otherAnchors(fragment: String): List<SourceCompletion> {
