@@ -156,5 +156,5 @@ and `CellSpecEndRx` as a scan. The limits are in the feature page.
 ## Consequences
 - AsciiDoc and Markdown toolbars and menus are built by the same code and differ in specs.
 - A mark written next to a word is doubled, which Asciidoctor needs; users see `**` inside words.
-- Smart lists, images, tables and link completion are not part of this ADR; their hooks are.
+- Smart lists, images, tables, link completion and the word count are later packages of the same round; each adds its hook to the extension's parts (see above) and has its section here.
 - Added to [../index.md](../index.md).

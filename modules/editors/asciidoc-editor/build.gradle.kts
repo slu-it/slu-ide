@@ -20,9 +20,10 @@ dependencies {
     // Deliberate module API dependency: the AsciiDoc preview is a Preview on the preview base (page frame, fences),
     // and AsciidocFileViewer a PreviewFileViewer (ADR 0203).
     api(project(":modules:editors:editor-preview"))
-    // Deliberate module dependency: the engine's problems carry the editors' SourceSeverity, which the AsciiDoc
-    // diagnostics hand on unchanged (ADR 0210).
-    implementation(project(":modules:editors:editor-intelligence"))
+    // Deliberate module API dependency: AsciidocEditingContribution is an IntelligenceContribution (a public bean type)
+    // that registers the format, completion and diagnostics sources, and the engine's problems carry the editors'
+    // SourceSeverity (ADR 0145, 0210, 0212).
+    api(project(":modules:editors:editor-intelligence"))
     // Deliberate module dependency: the preview renders again when a file its document includes changes on disk; the
     // viewer hands it the app's FileWatcher (ADR 0006, ADR 0210).
     implementation(project(":modules:file-watcher"))
