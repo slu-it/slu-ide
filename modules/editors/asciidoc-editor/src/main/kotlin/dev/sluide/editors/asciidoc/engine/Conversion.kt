@@ -39,13 +39,14 @@ internal class Conversion(
                     title,
                     stylesheet,
                     stylesheet?.let { document.getAttribute("stylesdir")?.toString() },
+                    document.getAttribute("imagesdir")?.toString(),
                 )
             } catch (e: Throwable) {
                 // Asciidoctor's parser recurses: a list nested a few hundred levels deep overflows the stack. The
                 // instance stays usable afterwards (ADR 0210).
                 val reason = e.message?.takeIf(String::isNotBlank) ?: e.javaClass.simpleName
                 context.problems += AsciidocProblem(null, SourceSeverity.ERROR, "$FAILED_MESSAGE: $reason")
-                AsciidocResult(FAILED_BODY, emptyList(), included(), problems(), emptyMap(), null, null, null)
+                AsciidocResult(FAILED_BODY, emptyList(), included(), problems(), emptyMap(), null, null, null, null)
             }
         }
 

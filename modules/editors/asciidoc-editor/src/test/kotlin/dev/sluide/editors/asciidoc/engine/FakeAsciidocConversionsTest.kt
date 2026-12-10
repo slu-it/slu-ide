@@ -33,4 +33,12 @@ class FakeAsciidocConversionsTest {
 
         assertEquals("AsciiDoc is converted off the FX thread", error.message)
     }
+
+    @Test
+    fun `awaitReady asks the cancel check before readiness, as the real engine does`() {
+        val fake = FakeAsciidocConversions().apply { becomeReady() }
+
+        assertEquals(false, fake.awaitReady { true })
+        assertEquals(true, fake.awaitReady { false })
+    }
 }

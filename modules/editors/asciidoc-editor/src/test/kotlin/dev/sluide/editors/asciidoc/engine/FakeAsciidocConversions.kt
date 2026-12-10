@@ -74,15 +74,18 @@ internal class FakeAsciidocConversions(
         callbacks.forEach { dispatch(Runnable(it)) }
     }
 
-    /** Counts a start, then polls until [becomeReady] or [failStart] (from another thread) or [cancelled]. */
+    /**
+     * Counts a start, then polls until [becomeReady] or [failStart] (from another thread) or [cancelled], which is asked
+     * before readiness, as the real engine does: a cancelled wait is false even for a ready engine.
+     */
     override fun awaitReady(cancelled: () -> Boolean): Boolean {
         check(!onFxThread()) { "AsciiDoc is converted off the FX thread" }
         start()
-        while (!ready && failure == null) {
-            if (cancelled()) return false
+        while (!cancelled()) {
+            if (ready || failure != null) return ready
             Thread.sleep(5)
         }
-        return ready
+        return false
     }
 
     override fun convert(
@@ -108,6 +111,7 @@ internal class FakeAsciidocConversions(
             title: String? = null,
             stylesheet: String? = null,
             stylesdir: String? = null,
-        ) = AsciidocResult(body, diagrams, included, problems, anchors, title, stylesheet, stylesdir)
+            imagesdir: String? = null,
+        ) = AsciidocResult(body, diagrams, included, problems, anchors, title, stylesheet, stylesdir, imagesdir)
     }
 }

@@ -133,6 +133,8 @@ How `AsciidocPreview` uses the engine ([asciidoc-preview.md](../features/asciido
   when its real path, resolved like Asciidoctor (`stylesdir` against the document's folder), lies inside the root's
   real path, after the lexical check that comes first (as in `RootIncludes`) and for regular files only; the inlined
   styles lose their remote parts. The document is untrusted and must not copy files of the machine into a page.
+- `AsciidocResult` also has `imagesdir`, the document's `:imagesdir:` as written (null when unset); the link completion
+  and checks resolve `image:` targets against it (ADR 0212).
 
 ## Consequences
 - AsciiDoc looks as Asciidoctor renders it, includes and all, with lines, diagrams, problems and anchors from one

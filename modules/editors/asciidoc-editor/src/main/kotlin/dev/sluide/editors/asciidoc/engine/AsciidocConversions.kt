@@ -76,6 +76,11 @@ internal data class AsciidocResult(
     val stylesheet: String?,
     /** The `:stylesdir:` the [stylesheet] is relative to; `.` when the document sets none, null without a [stylesheet]. */
     val stylesdir: String?,
+    /**
+     * The document's `:imagesdir:` as Asciidoctor resolved it (set in the header or an include), null when the
+     * document sets none. A path or URL, not checked in any way; the folder `image:` targets are relative to.
+     */
+    val imagesdir: String?,
 )
 
 /**

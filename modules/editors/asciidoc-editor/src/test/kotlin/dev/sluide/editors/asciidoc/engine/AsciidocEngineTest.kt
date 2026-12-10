@@ -61,6 +61,15 @@ class AsciidocEngineTest {
     }
 
     @Test
+    fun `the imagesdir attribute is reported as the document sets it`() {
+        assertNull(convert("= T\n\ntext\n").imagesdir)
+        // Measured with the real engine in SECURE mode: the attribute survives as written.
+        assertEquals("img", convert("= T\n:imagesdir: img\n\ntext\n").imagesdir)
+        assertEquals("../up", convert(":imagesdir: ../up\n\ntext\n").imagesdir)
+        assertNull(convert("= T\n:imagesdir: img\n:imagesdir!:\n\ntext\n").imagesdir)
+    }
+
+    @Test
     fun `converts in the SECURE safe mode`() {
         val result = convert("Mode {safe-mode-name}.\n")
 
@@ -85,7 +94,10 @@ class AsciidocEngineTest {
     fun `an empty text gives an empty page`() {
         val result = convert("")
 
-        assertEquals(AsciidocResult("", emptyList(), emptySet(), emptyList(), emptyMap(), null, null, null), result)
+        assertEquals(
+            AsciidocResult("", emptyList(), emptySet(), emptyList(), emptyMap(), null, null, null, null),
+            result,
+        )
     }
 
     @Test
