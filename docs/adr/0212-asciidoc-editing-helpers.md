@@ -132,7 +132,25 @@ source (Reformat) are set in `AsciidocEditingContribution`; the Table submenu mo
   `//host/share`) from an untrusted document, so it is left unchecked.
 
 ## Word count
-Not decided yet.
+`AsciidocWordCounter` (a `WordCounter` of `markup-editing`, registered with a `WordCountExtension` for AsciiDoc sources)
+counts by an exact line scan over the highlighter's line rules (`AsciidocLines`), not by a regex over the text and not
+through Asciidoctor: the conversion is slow and asynchronous, the count must follow every edit. What is kept goes into
+one flow that `WordRules.count` counts; inline marks are deleted so that a marked word stays one, every other skipped
+construct leaves a space. The scan is linear: each line is read a bounded number of times, a block searches its closing
+line once and an unclosed one runs to the end of the text, and the inline scans stop at the characters a name cannot
+contain. A selection is a fragment of its own, as in Markdown (ADR 0206). The inline scan is `AsciidocInlineWords`. A
+mark goes only where `AsciidocInlines` pairs it, as Asciidoctor does: the highlighter reports each pair it closes
+(`onPair`), every mark goes into the flow, and the counter takes out the paired ones once the last line is read, since
+a mark may pair with one lines later. A mark that pairs with none, doubled or single, stays as text and ends the word
+(`a__b`, `a**b`, `3*.5` and `snake_case` are two, two, two and three words); `^x^` and `~x~` pair when no blank lies
+between them. The marks of a paragraph pair across its lines, and a blank line or a block ends the pairing; so do the
+text pieces Asciidoctor substitutes each on its own: a list item (with its continuation lines; a callout `<1>` starts
+one too, a marker inside another paragraph is text, and the lines of a block in a list item are no item's), a
+description list term, a table cell, a section or block title, an image's alt text. A role (`[.role]`, `[#id]`) goes
+with the mark right after it when that pairs, and is text otherwise. The author and revision lines under a level-0 title
+(the first block) are skipped, as Asciidoctor's `parse_header_metadata` reads them; attribute entries follow
+Asciidoctor's name rule (anything but a colon after a word character); a cell spec is Asciidoctor's `CellSpecStartRx`
+and `CellSpecEndRx` as a scan. The limits are in the feature page.
 
 ## Consequences
 - AsciiDoc and Markdown toolbars and menus are built by the same code and differ in specs.

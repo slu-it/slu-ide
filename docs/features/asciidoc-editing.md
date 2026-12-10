@@ -159,7 +159,19 @@ hover name "AsciiDoc"):
 - Internal references (`<<id>>`, `xref:#id`) are not checked by us: Asciidoctor reports them itself.
 
 ## Word count
-Not built yet.
+The status bar shows "N words · M min" for `.adoc` and `.asciidoc` files, or "S of N words" with a selection, as for
+Markdown. It counts what Asciidoctor shows as prose: the text of titles, block titles, paragraphs, list items, table
+cells, the labels of links, URL macros and `<<id,label>>` references, and the first attribute (the alt text) of an
+image. Not counted are listing, literal, passthrough, comment and stem blocks, fences, source paragraphs, indented
+literal paragraphs, comments, attribute entries and lines, directives, the author and revision lines under the document
+title, list markers, section markers, admonition labels, cell specs, anchors, `{name}` references, URLs and the targets
+and options of macros. A mark that pairs, as the highlighter pairs it (`**bold**ing`, `*bold*`), is removed and the word
+goes on; a mark that pairs with none is text and ends the word (`snake_case_name` is three words, `a*b`, `a__b`, `2^10`
+and `x~y` two). Marks pair across the lines of a paragraph or list item, but not from one list item, table cell, title
+or block to the next; a list marker (or callout `<1>`) inside a paragraph is text, as in Asciidoctor. A role before a
+mark (`[.role]#text#`) goes with it; one whose mark does not pair is text, as Asciidoctor shows it. A selection is
+counted as a text of its own, so a selection inside a listing counts its words. The counter is `AsciidocWordCounter`
+(lines) and `AsciidocInlineWords` (inline text).
 
 ## Known limits
 Titles underlined on a second line are not converted. A table with cell spans (`2+|`, `.2+|`) or duplications (`3*|`)
@@ -173,3 +185,8 @@ Smart lists know no lettered or Roman
 items, `.` items have no checkbox, and an explicit number is not renumbered after a new item (Asciidoctor renumbers a
 list itself in the output). A `-` item directly under a `*` item counts as level 1 for Tab, while Asciidoctor nests it.
 Italic on a word right after `_` (`a_word`) writes `a___word__`, which Asciidoctor reads as italic `_word`.
+The word count (above) does not count what Asciidoctor adds or builds: `<<id>>` without a label counts nothing, where
+Asciidoctor shows the title of its target; block macros other than `image::` count nothing (their options are no prose);
+the content of an `a|` table cell counts as prose, not as AsciiDoc, and so does the content of `stem:[...]` and
+`pass:[...]`; an author line is any line under the title, a revision line any line after it that does not start with
+`:`, and the header ends after the revision line.
