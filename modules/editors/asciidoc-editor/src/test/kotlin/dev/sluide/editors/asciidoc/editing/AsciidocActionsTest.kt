@@ -1,5 +1,6 @@
 package dev.sluide.editors.asciidoc.editing
 
+import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableKeys
 import dev.sluide.editors.markupediting.EditingTarget
 import dev.sluide.editors.markupediting.FakeTarget
 import dev.sluide.editors.markupediting.applied
@@ -205,6 +206,14 @@ internal class AsciidocActionsTest {
         assertTrue(actions(target, parts).enter())
         assertEquals(listOf("table.enter"), log)
         assertEquals("T‸x", target.result)
+    }
+
+    @Test
+    fun `Enter after a list item in an a cell continues the list, with the real table and list hooks`() {
+        val target = FakeTarget("[cols=\"1a\"]\n|===\n|\n* one‸\n* two\n|===\n")
+        val parts = AsciidocEditingParts(AsciidocTableKeys, AsciidocListKeys)
+        assertTrue(actions(target, parts).enter())
+        assertEquals("[cols=\"1a\"]\n|===\n|\n* one\n* ‸\n* two\n|===\n", target.result)
     }
 
     @Test

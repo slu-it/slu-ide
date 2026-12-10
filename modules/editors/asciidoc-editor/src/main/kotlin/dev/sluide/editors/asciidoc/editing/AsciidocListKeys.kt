@@ -68,6 +68,9 @@ private fun parseItem(line: String): Item? {
     return Item(match.groupValues[1], marker, match.groupValues[3], box, end)
 }
 
+/** Whether [line] starts a list item (a bullet, a dot, an explicit number). */
+internal fun isListItemLine(line: String): Boolean = parseItem(line) != null
+
 /**
  * Enter, Tab and Shift+Tab on the items of AsciiDoc lists (ADR 0212): `*`, `-`, `.` and explicit-number items, with
  * checklist boxes. Pure text functions; null is "not mine", so the editor's own key runs.

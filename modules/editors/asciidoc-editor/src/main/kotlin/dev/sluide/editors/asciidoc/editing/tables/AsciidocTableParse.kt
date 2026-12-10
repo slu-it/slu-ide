@@ -7,7 +7,8 @@ import dev.sluide.editors.markupediting.splitLines
  * One cell of an AsciiDoc table (ADR 0212, "Tables"): [start] is the offset of its separator or, when it has one, of
  * its cell spec ([spec], e.g. `a`, `^.^`, `2+`); [text] is the cell's source text, trimmed, with `\|` as written and
  * continuation lines as they are, at `[textStart, textEnd)`. An empty cell has [textStart] == [textEnd], where the
- * caret goes: behind its separator and the space after it.
+ * caret goes: behind its separator and the space after it. It is [asciidoc] when its style, its own spec's letter else its
+ * column's from `cols`, is `a`.
  */
 internal class AsciidocCell(
     val start: Int,
@@ -15,6 +16,7 @@ internal class AsciidocCell(
     val textStart: Int,
     val textEnd: Int,
     val text: String,
+    val asciidoc: Boolean = false,
 )
 
 /**
@@ -136,8 +138,8 @@ private class CellBuilder(
     val emptyAt: Int,
     columnStyle: Char?,
 ) {
-    /** The style letter of the cell: its own, else its column's from `cols`. */
-    private val style: Char? = spec.lastOrNull()?.takeIf { it.isLetter() } ?: columnStyle
+    /** The style letter of the cell: its own, else its column's from `cols`, else a blank. */
+    private val style: Char = spec.lastOrNull()?.takeIf { it.isLetter() } ?: columnStyle ?: ' '
 
     var textStart = -1
     var textEnd = -1
@@ -172,7 +174,7 @@ private class CellBuilder(
             AsciidocCell(start, spec, emptyAt, emptyAt, "")
         } else {
             val body = text.substring(textStart, textEnd)
-            AsciidocCell(start, spec, textStart, textEnd, if (textOnNextLine) "\n$body" else body)
+            AsciidocCell(start, spec, textStart, textEnd, if (textOnNextLine) "\n$body" else body, style == 'a')
         }
 }
 

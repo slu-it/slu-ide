@@ -222,6 +222,32 @@ class AsciidocTableKeysTest {
                 case("on the closing fence is the editor's", "[cols=\"2*\"]\n|===\n| a\n|=‸==", null),
                 case("in a table with a span is the editor's", "|===\n2+| a‸\n|===", null),
                 case("outside a table is the editor's", "plain‸ text", null),
+                case("on a list item of an a cell is the list's", "[cols=\"1\"]\n|===\na|\n* one‸\n* two\n|===", null),
+                case(
+                    "on a list item of a cell of an a column is the list's",
+                    "[cols=\"1a\"]\n|===\n|\n* one‸\n* two\n|===",
+                    null,
+                ),
+                case(
+                    "on a list item of a plain cell adds a row",
+                    "[cols=\"1\"]\n|===\n|\n* one‸\n|===",
+                    "[%noheader,cols=\"1\"]\n|===\n| * one\n\n| ‸\n|===",
+                ),
+                case(
+                    "on a list item of a later a cell is the list's",
+                    "[cols=\"2*\"]\n|===\n| plain\na|\n* one‸\n|===",
+                    null,
+                ),
+                case(
+                    "on a list item of a plain cell after an a cell adds a row",
+                    "[cols=\"2*\"]\n|===\na|\n* one\n|\n* two‸\n|===",
+                    "[cols=\"2*\"]\n|===\na|\n* one\n| * two\n\n| ‸\n| \n|===",
+                ),
+                case(
+                    "on a text line of an a cell adds a row",
+                    "[cols=\"1\"]\n|===\na|\none‸\n|===",
+                    "[%noheader,cols=\"1\"]\n|===\na|\none\n\n| ‸\n|===",
+                ),
             )
     }
 }

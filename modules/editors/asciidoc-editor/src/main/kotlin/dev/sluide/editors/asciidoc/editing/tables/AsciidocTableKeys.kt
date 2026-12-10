@@ -1,7 +1,10 @@
 package dev.sluide.editors.asciidoc.editing.tables
 
 import dev.sluide.editors.asciidoc.editing.EditingKeysHook
+import dev.sluide.editors.asciidoc.editing.isListItemLine
 import dev.sluide.editors.markupediting.TextChange
+import dev.sluide.editors.markupediting.lineIndexAt
+import dev.sluide.editors.markupediting.splitLines
 import javafx.scene.control.IndexRange
 
 /**
@@ -14,7 +17,18 @@ internal object AsciidocTableKeys : EditingKeysHook {
     override fun enter(
         text: String,
         selection: IndexRange,
-    ): TextChange? = atCaret(text, selection) { addRowBelow(text, it) }
+    ): TextChange? = atCaret(text, selection) { if (inAsciidocListItem(text, it)) null else addRowBelow(text, it) }
+
+    /** Whether the caret's line is a list item inside an `a` (AsciiDoc) cell: the list keys' Enter, not a new row. */
+    private fun inAsciidocListItem(
+        text: String,
+        caret: Int,
+    ): Boolean {
+        val cell = asciidocTableAt(text, caret)?.let { it.table.cells.getOrNull(it.cell) }
+        if (cell == null || !cell.asciidoc) return false
+        val lines = splitLines(text)
+        return isListItemLine(lines[lineIndexAt(lines, caret)].of(text))
+    }
 
     override fun tab(
         text: String,

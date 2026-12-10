@@ -101,7 +101,7 @@ cell goes on in the following lines until the next `|`; `\|` is an escaped pipe;
 and kept.
 
 - **Tab / Shift+Tab** select the next / previous cell's text in either form; Tab in the last cell adds a row and selects
-  its first cell. **Enter** in a cell adds an empty row below and moves into its first cell (not on the fence lines).
+  its first cell. **Enter** in a cell adds an empty row below and moves into its first cell (not on the fence lines, and not on a list item inside an `a` cell, its own spec or its column's: that is the list's Enter).
   Elsewhere the keys are the lists' and the editor's. A table inside a cell (`!===`) is left alone: no key or edit acts
   in it.
 - **Table submenu** of the context menu (while the caret is in a cell): Insert Row Above / Below, Insert Column Left /
