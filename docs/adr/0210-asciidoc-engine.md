@@ -99,6 +99,27 @@ and export build on it.
 - **Stylesheet.** Asciidoctor's default stylesheet (MIT) is read from the gem inside the asciidoctorj jar
   (`asciidoctorStylesheet()`, the one place that names the gem's version), not vendored.
 
+## The preview (amendment 2026-12-10)
+How `AsciidocPreview` uses the engine ([asciidoc-preview.md](../features/asciidoc-preview.md)):
+- `attach` calls `start()`; the viewer's own preview, which never shows, does not. `build` (on `preview-build`)
+  never waits: `EngineNotReady` gives a "Starting Asciidoctor…" page (another frame, so the document's page loads
+  whole) and, once per preview, `whenReady { rerender() }`; an `IllegalStateException` gives "Asciidoctor could not
+  start: <the cause's message>" and registers nothing. `detach` drops `rerender`, so a late callback does nothing.
+- After each build, the folders of `included` are looked up on the build thread (`IncludeFolders`, against the root's
+  real path) and handed to the FX thread (`runLater`), where `IncludeWatch` watches each once through the app's
+  `FileWatcher`, renders again when one of the files (or the folder itself: lost events or gone) is reported, and
+  releases the folders the latest build no longer needs. A folder reported itself is subscribed again while it
+  exists, the new watch before the old handle closes: the `FileWatcher` drops a gone folder's key, also when the
+  folder was created again within its quiet period (a branch switch), and a new `watch` registers it anew. One that is
+  gone is released, so that the next build watches it again. A missing folder is watched through the nearest one above
+  it that exists, never above the root (for a missing file, `included` names a path below an existing folder inside
+  the root); the creation of the first missing folder is a change. `detach` and `wipe` release all; the set of a build
+  that began before the latest `wipe` or the `detach` is dropped.
+- Each `pre[data-asciidoc-diagram]` takes the next `DiagramBlock` in page order (a look-alike written by hand in a
+  passthrough after the last one stays code), as `FenceBlock(language, code, line, firstContentLine + 1, "Line")`.
+- The page loads nothing remote: images that the sanitiser did not embed lose their `src`, and the stylesheet loses
+  its `@import`s and remote `url()`s (the gem's one import of Google's fonts is commented out in 2.0.26 already).
+
 ## Consequences
 - AsciiDoc looks as Asciidoctor renders it, includes and all, with lines, diagrams, problems and anchors from one
   conversion; the views stay free of JRuby (`AsciidocConversions`, `FakeAsciidocConversions` in the tests).

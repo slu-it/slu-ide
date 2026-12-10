@@ -27,6 +27,8 @@ Markdown follows it in place too: only the changed blocks of the page change, so
 drawn formulas and diagrams whose source did not change stay; new formulas are typeset and new or changed Mermaid
 diagrams drawn, and a PlantUML drawing shows once it is drawn. Scroll sync, double-click to source, the Read Aloud
 highlight, the table of contents and Export follow the text the page shows.
+AsciiDoc follows it in place the same way (only the changed blocks change), with scroll sync, the double-click to its
+block's line and the table of contents ([asciidoc-preview.md](asciidoc-preview.md)).
 Mermaid files and Bicep files follow your text too: the page's body is swapped in place (the 3.5 MB Mermaid library is
 not loaded again) and the diagram drawn again, keeping the zoom and the scroll position; for Bicep the diagram is the
 resource graph.
