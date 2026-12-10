@@ -322,7 +322,8 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
     - `overlay(layer, ranges)` shows `StyledRange`s as a named layer over highlighting and find matches, replacing
       that layer's previous ranges (an empty list clears it); layers stay through background highlighting and find
       updates, and any change of the text (an edit, a reload) clears them, unless they follow edits (below). Ranges
-      are clamped to the text and overlapping ones add both classes; the class names must differ from the
+      are clamped to the text and overlapping ones add both classes (styled in one pass over the spans and the ranges, so
+      30,000 ranges over a 1.7 MB text take well under a second, not minutes); the class names must differ from the
       highlighter's and the find bar's. The class `ExtensibleCodeEditor.MASKED` (`masked`) hides the characters of its
       ranges behind a solid bar (`syntax.css`), also over find matches and on the part of a line too long for all its
       styles ([ADR 0199](../adr/0199-long-lines.md)); the text stays, so copy, find and save use it (the `.env`
