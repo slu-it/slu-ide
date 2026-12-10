@@ -91,6 +91,7 @@ internal class CodeView(
     highlightPause: Duration = HIGHLIGHT_PAUSE,
     followPause: Duration = FOLLOW_PAUSE,
     ownToolbar: Boolean = false,
+    ownStatusLine: Boolean = true,
     macKeys: Boolean = onMac,
     content: FileContent = DiskContent(initialFile),
     private val dispatch: (Runnable) -> Unit = Platform::runLater,
@@ -164,7 +165,7 @@ internal class CodeView(
         BorderPane(pane).apply {
             // Unlike `code-view`, which the scroll panes of diff views have too.
             styleClass += "code-editor"
-            bottom = additions.statusLine
+            if (ownStatusLine) bottom = additions.statusLine
             top = VBox(*listOfNotNull(additions.toolbar.row, banners, additions.banners).toTypedArray())
             stylesheets +=
                 checkNotNull(
@@ -306,6 +307,9 @@ internal class CodeView(
 
     /** The extensions' toolbar items, read-only, in the order added; a view with its own toolbar shows them on top. */
     val toolbarItems: ObservableList<Node> get() = additions.toolbar.items
+
+    /** The status line below the text (ADR 0213); with [ownStatusLine] at the view's bottom, else the embedder's. */
+    val statusLine: StatusLine get() = additions.statusLine
 
     /** The Soft Wrap toggle; a view with its own toolbar shows it first, an embedding view places it. */
     val softWrapButton: Node get() = softWrap.button

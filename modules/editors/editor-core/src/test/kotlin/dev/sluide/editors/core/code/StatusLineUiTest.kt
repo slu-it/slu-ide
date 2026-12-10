@@ -1,5 +1,7 @@
 package dev.sluide.editors.core.code
 
+import dev.sluide.editors.core.CodeEditor
+import dev.sluide.editors.core.CodeEditors
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.StatusLineChoices
@@ -12,6 +14,7 @@ import javafx.collections.SetChangeListener
 import javafx.event.Event
 import javafx.scene.Cursor
 import javafx.scene.Node
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.CheckMenuItem
 import javafx.scene.control.ContextMenu
@@ -63,6 +66,7 @@ class StatusLineUiTest {
     private lateinit var field: TextField
     private val views = HBox()
     private val opened = mutableListOf<CodeView>()
+    private val editors = mutableListOf<CodeEditor>()
 
     @Start
     fun start(stage: Stage) {
@@ -76,6 +80,7 @@ class StatusLineUiTest {
         robot.interact {
             Window.getWindows().filterIsInstance<ContextMenu>().forEach { it.hide() }
             opened.forEach { it.dispose() }
+            editors.forEach { it.dispose() }
         }
     }
 
@@ -357,6 +362,34 @@ class StatusLineUiTest {
             never.host = host(choices)
         }
         assertEquals(0, choices.listeners, "nor one hosted after it was closed")
+    }
+
+    @Test
+    fun `an embedded editor leaves its status line to the embedding view, which can hide the caret position`(
+        robot: FxRobot,
+    ) {
+        val file = dir.resolve("embedded.txt").apply { writeText("one\n") }
+        val own = WaitForAsyncUtils.asyncFx<CodeEditor> { CodeEditors.open(file, null) }.get()
+        val embedded = fx { CodeEditors.open(file, null, ownStatusLine = false) }
+        editors += listOf(own, embedded)
+        robot.interact {
+            views.children += listOf(own.node, embedded.node)
+            own.host = host()
+            embedded.host = host()
+        }
+        assertSame(own.statusLine, fx { own.node.lookup(".code-status-bar") }, "an editor of its own shows it")
+        assertNull(fx { embedded.node.lookup(".code-status-bar") }, "the embedded editor does not")
+
+        robot.interact { views.children.setAll(own.node, VBox(embedded.node, embedded.statusLine)) }
+        val line = embedded.statusLine as Parent
+        assertEquals("2 lines", fx { (line.lookup(".status-lines") as Label).text }, "where the view placed it")
+        val caret = fx { line.lookup(".status-caret") }
+        assertTrue(fx { caret.isVisible })
+
+        robot.interact { embedded.statusLineCaretShown.set(false) }
+        assertFalse(fx { caret.isVisible })
+        robot.interact { embedded.statusLineCaretShown.set(true) }
+        assertTrue(fx { caret.isVisible })
     }
 
     private fun CodeView.statusLineShown() =

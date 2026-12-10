@@ -7,6 +7,7 @@ import dev.sluide.editors.core.code.installMacTextKeys
 import dev.sluide.editors.core.code.onMac
 import dev.sluide.editors.core.code.withinSpanBudget
 import dev.sluide.textediting.CommentSyntax
+import javafx.beans.property.BooleanProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
@@ -137,6 +138,17 @@ interface CodeEditor :
      * is editable.
      */
     override val fileDrop: FileDropTarget
+
+    /**
+     * The status line below the text (ADR 0213): caret position, characters, lines and the items of the window's
+     * [CodeEditorExtensions], shown once the editor has a [host]. An editor opened with `ownStatusLine` shows it at
+     * its bottom, and nothing else may place it; one opened with `ownStatusLine = false` leaves it to the embedding view
+     * to place, e.g. under the whole view.
+     */
+    val statusLine: Node
+
+    /** Whether the [statusLine] shows the caret position (true by default); an embedding view hides it with the text. */
+    val statusLineCaretShown: BooleanProperty
 }
 
 /** A read-only text with line numbers, highlighted like code views, e.g. the body of an HTTP response. */
@@ -266,7 +278,8 @@ object CodeEditors {
      * An editor of [file] highlighted by [highlighter] (plain text without one), whose Shortcut+/ comments lines with
      * [lineComment] (e.g. `#`), or wraps them in [blockComment] (e.g. `/*` and `*/`) without one; with neither, lines
      * cannot be commented. It reads and saves [content], the file on disk by default; other content makes [file] a
-     * virtual path, never read, written or checked for existence ([ContentFileViewer]). Call on the FX thread.
+     * virtual path, never read, written or checked for existence ([ContentFileViewer]). With [ownStatusLine], the editor
+     * shows its [CodeEditor.statusLine] at its bottom; without, the embedding view places it. Call on the FX thread.
      */
     fun open(
         file: Path,
@@ -274,8 +287,17 @@ object CodeEditors {
         lineComment: String? = null,
         blockComment: Pair<String, String>? = null,
         content: FileContent = DiskContent(file),
+        ownStatusLine: Boolean = true,
     ): CodeEditor =
-        CodeViewEditor(CodeView(file, highlighter, CommentSyntax(lineComment, blockComment), content = content))
+        CodeViewEditor(
+            CodeView(
+                file,
+                highlighter,
+                CommentSyntax(lineComment, blockComment),
+                content = content,
+                ownStatusLine = ownStatusLine,
+            ),
+        )
 
     /** An editor of [text], highlighted by [highlighter] (plain without one). Call on the FX thread. */
     fun text(
@@ -451,4 +473,8 @@ private class CodeViewEditor(
     override fun wipe() = view.wipe()
 
     override val fileDrop: FileDropTarget get() = view.extensible.fileDrop
+
+    override val statusLine: Node get() = view.statusLine
+
+    override val statusLineCaretShown: BooleanProperty get() = view.statusLine.caretShown
 }
