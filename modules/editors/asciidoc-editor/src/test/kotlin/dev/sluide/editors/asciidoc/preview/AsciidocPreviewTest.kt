@@ -64,12 +64,27 @@ class AsciidocPreviewTest {
     private fun paragraphs(html: String) = Jsoup.parse(html).select("p").map { it.text() }
 
     @Test
+    fun `the export is HTML, and resolves in the root of the last build, else beside the file`() {
+        engine.becomeReady()
+        val export = preview.exports.single()
+        assertEquals("HTML", export.label)
+        val file = dir.resolve("a/doc.adoc")
+
+        export.write(file, "Text", dir.resolve("first.html"))
+        assertEquals(dir.resolve("a"), engine.calls.last().root, "no build yet")
+
+        preview.build("Text", file, true, dir, null)
+        export.write(file, "Text", dir.resolve("second.html"))
+        assertEquals(dir, engine.calls.last().root, "the root of the preview's build")
+        assertEquals(file, engine.calls.last().file)
+    }
+
+    @Test
     fun `it updates live by morphing, scrolls, jumps and has an outline, all from a root`() {
         assertEquals(LiveUpdate.MORPH, preview.liveUpdate)
         assertEquals(10.0 to 0.57, preview.liveCost.baseMillis to preview.liveCost.millisPer1000Chars)
         assertTrue(preview.syncsScroll && preview.jumpsToSource && preview.hasOutline && preview.usesRoot)
         assertFalse(preview.mirrorsHighlights)
-        assertEquals(emptyList(), preview.exports)
         assertEquals(listOf(Heading(2, "Part", 1)), preview.outline("\n== Part\n"))
         assertEquals("STEM formulas are shown as source text", preview.limitation("stem:[x]"))
     }

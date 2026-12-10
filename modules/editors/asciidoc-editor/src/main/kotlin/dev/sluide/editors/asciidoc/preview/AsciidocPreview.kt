@@ -28,8 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 internal class AsciidocPreview(
     private val engine: AsciidocConversions,
-    fences: FenceRenderers,
-    highlighters: (String) -> SyntaxHighlighter?,
+    private val fences: FenceRenderers,
+    private val highlighters: (String) -> SyntaxHighlighter?,
     watch: (Path, (List<Path>) -> Unit) -> AutoCloseable,
     private val runLater: (Runnable) -> Unit = Platform::runLater,
 ) : Preview {
@@ -39,6 +39,10 @@ internal class AsciidocPreview(
     private val sessions = fences.sessions({ rerender() }, runLater)
 
     private val page = AsciidocPage(highlighters)
+
+    /** The root of the last build, set on the build thread: what the export resolves includes and styles in. */
+    @Volatile
+    private var lastRoot: Path? = null
 
     private val includes = IncludeWatch(watch, { rerender() })
 
@@ -97,6 +101,7 @@ internal class AsciidocPreview(
         state: Any?,
     ): BuiltPage {
         val began = generation.get()
+        lastRoot = root
         val result =
             try {
                 engine.convert(text, file, root)
@@ -110,6 +115,11 @@ internal class AsciidocPreview(
         val included = IncludeFolders.of(result.included, ConversionContext.realPathOrNull(root) ?: root)
         runLater { if (generation.get() == began) includes.follow(included) }
         return page.built(result, file.parent, sessions)
+    }
+
+    /** Built when first asked: the base preview of the file viewer is never shown and never exports. */
+    override val exports by lazy {
+        listOf(AsciidocHtmlExport(engine, highlighters, fences, { file -> lastRoot ?: file.parent }))
     }
 
     override val syncsScroll get() = true
