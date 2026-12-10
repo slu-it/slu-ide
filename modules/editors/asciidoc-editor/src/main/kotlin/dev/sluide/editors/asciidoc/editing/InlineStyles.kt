@@ -173,24 +173,26 @@ private val LINE_MARKER =
 /** A delimiter line of a block (`----`, `====`, `--`, `|===`, ...): marks do not go on it. */
 internal val DELIMITER_LINE = Regex("""^(?:([-=*_.+/])\1{3,}|--|[|,:!]={3,})[ \t]*$""")
 
-/** The delimiters of the blocks whose lines are verbatim: no inline marks go inside. */
-private const val VERBATIM_DELIMITERS = "-.+/"
-
-/** The indexes of the lines that are delimiter lines or lie inside a verbatim block. */
+/** The indexes of the lines that are delimiter lines or lie inside a verbatim block ([verbatimCloser]). */
 internal fun blockLineIndexes(text: String): Set<Int> {
     val result = HashSet<Int>()
     var open: String? = null
     splitLines(text).forEachIndexed { index, line ->
         val content = line.of(text).trimEnd()
+        val closer = verbatimCloser(content)
         when {
             open != null -> {
                 result.add(index)
                 if (content == open) open = null
             }
 
+            closer != null -> {
+                result.add(index)
+                open = closer
+            }
+
             DELIMITER_LINE.matches(content) -> {
                 result.add(index)
-                if (content[0] in VERBATIM_DELIMITERS && content.length >= 4) open = content
             }
         }
     }

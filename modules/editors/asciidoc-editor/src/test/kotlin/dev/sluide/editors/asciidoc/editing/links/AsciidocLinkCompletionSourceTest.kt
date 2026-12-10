@@ -275,6 +275,8 @@ class AsciidocLinkCompletionSourceTest {
             "....\nimage::|\n....",
             "++++\nxref:|\n++++",
             "////\nxref:|\n////",
+            "```yaml\nxref:|\n```",
+            "```\nxref:|\n```",
             "// xref:|",
             "-----\n----\nxref:|\n----\n-----",
         ],

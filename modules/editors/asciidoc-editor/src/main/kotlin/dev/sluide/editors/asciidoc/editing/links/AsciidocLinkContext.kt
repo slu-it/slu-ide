@@ -1,5 +1,7 @@
 package dev.sluide.editors.asciidoc.editing.links
 
+import dev.sluide.editors.asciidoc.editing.verbatimCloser
+
 /**
  * Where the caret is inside the target of a link macro: the [macro] (`xref:`, `include::`, `image::`, `image:`,
  * `link:` or `<<`), the typed [path] (up to `#`, still as written, with its escapes), the [fragment] after a `#` (null
@@ -79,7 +81,7 @@ private fun contextOf(
 
 /**
  * Per line of [lines] whether it is no markup text: inside a delimited listing (`----`), literal (`....`),
- * passthrough (`++++`) or comment (`////`) block, one of their delimiter lines, a `//` comment line (not `///`), or a
+ * passthrough (`++++`) or comment (`////`) block or a backtick fence, one of their delimiter lines, a `//` comment line (not `///`), or a
  * line of an indented literal paragraph (a blank or tab first, after a blank line or another such line). A block ends
  * at a line equal to its opening one (as Asciidoctor requires); one never closed runs to the end.
  */
@@ -90,13 +92,13 @@ internal fun opaqueLines(lines: List<String>): BooleanArray {
     var literal = false
     for ((index, line) in lines.withIndex()) {
         val trimmed = line.trimEnd()
-        val delimiter = trimmed.takeIf { it.length >= 4 && it[0] in "-.+/" && it.all { c -> c == it[0] } }
+        val closer = verbatimCloser(trimmed)
         if (open != null) {
             opaque[index] = true
             if (trimmed == open) open = null
-        } else if (delimiter != null) {
+        } else if (closer != null) {
             opaque[index] = true
-            open = delimiter
+            open = closer
         } else {
             literal = trimmed.isNotEmpty() && line[0] in " \t" && (afterBlank || literal)
             opaque[index] = literal || (trimmed.startsWith("//") && trimmed.getOrNull(2) != '/')

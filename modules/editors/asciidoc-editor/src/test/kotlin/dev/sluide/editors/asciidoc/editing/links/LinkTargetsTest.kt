@@ -51,6 +51,13 @@ class LinkTargetsTest {
     }
 
     @Test
+    fun `a fence of three backticks and an info string hides its lines, four backticks are no fence`() {
+        val lines = "a\n```yaml\nb\n```\nc\n````\nd".split('\n')
+
+        assertEquals(listOf(false, true, true, true, false, false, false), opaqueLines(lines).toList())
+    }
+
+    @Test
     fun `the root is the one the preview computes for the same file and project folder`() {
         val preview =
             AsciidocPreview(

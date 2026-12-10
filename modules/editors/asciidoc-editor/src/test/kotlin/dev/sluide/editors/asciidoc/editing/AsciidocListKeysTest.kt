@@ -126,6 +126,9 @@ internal class AsciidocListKeysTest {
                 case("++++\n* a‸\n++++", "null"),
                 case("////\n* a‸\n////", "null"),
                 case("----\n* a‸", "null"),
+                case("```yaml\n* a‸\n```", "null"),
+                case("```\n* a‸\n```", "null"),
+                case("````\n* a‸\n````", "````\n* a\n* ‸\n````"),
                 case("----\nx\n----\n* a‸", "----\nx\n----\n* a\n* ‸"),
                 case("====\n* a‸\n====", "====\n* a\n* ‸\n===="),
             )

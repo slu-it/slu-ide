@@ -32,7 +32,7 @@ In [keyboard-shortcuts.md](keyboard-shortcuts.md#asciidoc-source). On Windows th
   `*foo*` in bold). A selection that is marked already (marks inside or just outside it, read as marks by that rule)
   loses them; without a selection the word at the caret is used, without a word an empty pair is
   inserted. Several lines are marked per line, skipping blank lines, section markers, list markers, the delimiter lines of
-  blocks and the lines inside verbatim blocks (`----`, `....`, `++++`, `////`); a caret on such a line changes
+  blocks and the lines inside verbatim blocks (`----`, `....`, `++++`, `////`, or a fence of three backticks); a caret on such a line changes
   nothing.
 - **Sections:** `=` is the document title, Section Level 1 to 5 is `==` to `======`, Paragraph removes the marker; the
   same level again makes a paragraph. Lines with the `#` marker are converted too.
@@ -58,7 +58,7 @@ a key neither takes is the editor's own). Items are `*` to `*****`, `-`, `.` to 
   and gap, taking the text behind the caret; a checklist item gets an unchecked `[ ] `, an explicit number the next
   one (the items after it are not renumbered). On an empty item (marker and box only) Enter empties the line: the list
   ends. With the caret before or inside the marker, at the start of the text, with a selection, on a line that is no
-  item or inside a verbatim block (`----`, `....`, `++++`, `////`) it is the editor's Enter.
+  item or inside a verbatim block (`----`, `....`, `++++`, `////`, or a fence of three backticks) it is the editor's Enter.
 - **Tab / Shift+Tab** on the items a selection or the caret touches: one level deeper or shallower by marker length
   (`*` to `**`, `.` to `..`; `-` deepens to `**` and a number to `..`; at most level 5), with the deeper items below
   moving along (text lines, an indented literal paragraph and a block that a `+` line continues stay with the item).
@@ -123,7 +123,7 @@ and kept.
 ## Link completion
 Typing `:`, `/`, `#` or `<` inside the target of a link macro opens a completion (Enter and Tab take an item, as in
 other completion popups). It works in the source of `.adoc` and `.asciidoc` files, not on a comment line (`//`, but
-`///` is none), not inside a listing (`----`), literal (`....`), passthrough (`++++`) or comment (`////`) block, not in
+`///` is none), not inside a listing (`----`), literal (`....`), passthrough (`++++`) or comment (`////`) block or a fence of three backticks, not in
 an indented literal paragraph and not inside `pass:[...]` or `+...+`.
 - **Paths** after `xref:`, `include::`, `image::`, `image:` and `link:` (up to the `[`): the entries of the typed
   folder, relative to the document's folder, folders first with a `/` (they keep completing), hidden entries left out,

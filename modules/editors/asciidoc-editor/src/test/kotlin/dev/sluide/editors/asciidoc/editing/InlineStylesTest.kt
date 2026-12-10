@@ -166,6 +166,10 @@ internal class InlineStylesTest {
                 row(bold, "====\nw‸x\n====", "====\n*w‸x*\n===="),
                 row(bold, "a\n\n**‸**\ntext\n****", "a\n\n**‸**\ntext\n****"),
                 row(bold, "----\nls *f‸oo*\n----", "----\nls *f‸oo*\n----"),
+                // A backtick fence of exactly three backticks and an info string is verbatim, four are not a fence.
+                row(bold, "```yaml\nco‸de\n```", "```yaml\nco‸de\n```"),
+                row(bold, "⟨a\n```\ncode\n```\nb⟩", "*⟨a*\n```\ncode\n```\n*b⟩*"),
+                row(bold, "````\nco‸de\n````", "````\n*co‸de*\n````"),
                 // No word: an empty pair, with the caret between; a caret in an empty pair removes it.
                 row(bold, "‸", "*‸*"),
                 row(bold, "a ‸ b", "a *‸* b"),
