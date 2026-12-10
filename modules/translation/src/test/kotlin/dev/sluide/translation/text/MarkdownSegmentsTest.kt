@@ -370,6 +370,18 @@ class MarkdownSegmentsTest {
                     listOf("![", "](img.png)"),
                 ),
                 Arguments.of(
+                    "link text that starts with a number",
+                    "From [2002 to 2013](a.md) on.",
+                    "From [1]2002 to 2013[2] on.",
+                    listOf("[", "](a.md)"),
+                ),
+                Arguments.of(
+                    "image alt text that is a number",
+                    "See ![2002](a.png) here.",
+                    "See [1]2002[2] here.",
+                    listOf("![", "](a.png)"),
+                ),
+                Arguments.of(
                     "reference link",
                     "See [the docs][d] now.",
                     "See [1]the docs[2] now.",

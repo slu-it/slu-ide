@@ -150,12 +150,10 @@ object TranslationText {
         val start = stretch.range.first
         val end = stretch.range.last + 1
         val inline = InlineSpans.find(text, start, end, markup)
-        // AsciiDoc link text may start with a number (`[2002 to 2013]`): a look-alike that starts on the last character of
-        // an inline span (the `[` of a link) is not a token of ours, the text after it stays translatable.
+        // Link text may start with a number (`[2002 to 2013]`): a look-alike that starts on the last character of an
+        // inline span (the `[` that ends a link's opener) is not a token of ours, the text after it stays translatable.
         val lookAlikes =
-            placeholders.occurrences(text, start, end).filter { look ->
-                markup != Markup.ASCIIDOC || inline.none { look.first > it.first && look.first <= it.last }
-            }
+            placeholders.occurrences(text, start, end).filter { look -> inline.none { look.first == it.last } }
         val found = inline + lookAlikes
         // Overlapping spans are merged: a token look-alike can end inside a link's closer, as `\\[0](api.md)` does.
         val spans = ArrayList<IntRange>(found.size)
