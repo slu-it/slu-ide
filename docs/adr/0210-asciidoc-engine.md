@@ -33,7 +33,7 @@ and export build on it.
 - **One engine per app, started on demand.** `AsciidocEngine` (internal, a Spring singleton, closed with the context)
   implements `AsciidocConversions`: `start()` creates the instance once on the daemon thread `asciidoctor-start` (with
   the class loader of the module as context class loader, so JRuby finds its gems in the fat jar), whoever needs it
-  first calls it (the first AsciiDoc preview or diagnostics run), not the app start. `whenReady` starts the engine
+  first calls it (the first AsciiDoc preview, diagnostics run, link completion for anchors or an image's `imagesdir`, or export), not the app start. `whenReady` starts the engine
   too and runs callbacks on the FX thread once the start ended (a caller that met `EngineNotReady` only registers its
   rerender); `awaitReady(cancelled)` starts it and waits, off the FX thread, and gives false when its thread is
   interrupted. After `close()`, `start` and `whenReady` do nothing (no runtime is built, no callback runs).
