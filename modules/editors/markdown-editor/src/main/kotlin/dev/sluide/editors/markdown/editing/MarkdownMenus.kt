@@ -2,6 +2,8 @@ package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.markupediting.EditingKeys
+import dev.sluide.editors.markupediting.editingMenuItem
+import dev.sluide.editors.markupediting.editingSubmenu
 import javafx.scene.Node
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
@@ -26,21 +28,10 @@ internal class MarkdownMenus(
         val editable = editor.canApplyEdits
         val insert = insertItems()
         return listOfNotNull(
-            submenu("Format", editable, ::formatItems),
-            if (insert.isEmpty()) null else submenu("Insert", editable) { insert },
+            editingSubmenu("Format", editable, ::formatItems),
+            if (insert.isEmpty()) null else editingSubmenu("Insert", editable) { insert },
         )
     }
-
-    private fun submenu(
-        label: String,
-        editable: Boolean,
-        items: () -> List<MenuItem>,
-    ): Menu =
-        if (editable) {
-            Menu(label).apply { this.items += items() }
-        } else {
-            Menu("$label (not editable)").apply { isDisable = true }
-        }
 
     private fun formatItems(): List<MenuItem> =
         listOf(
@@ -73,8 +64,5 @@ internal class MarkdownMenus(
         label: String,
         key: KeyCodeCombination? = null,
         action: () -> Unit,
-    ) = MenuItem(label).apply {
-        accelerator = key?.let { EditingKeys.shownKey(it, windows) }
-        setOnAction { action() }
-    }
+    ) = editingMenuItem(label, key, windows, action)
 }

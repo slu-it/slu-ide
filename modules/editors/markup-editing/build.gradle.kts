@@ -29,6 +29,9 @@ dependencies {
     // Deliberate module API dependency: the image scan and the saving of a pasted image run as background tasks on
     // named threads (ADRs 0060, 0061); ImageSupport's public constructor takes the BackgroundTasks.
     api(project(":modules:background-tasks"))
+    // Deliberate API dependency: the toolbar and menu plumbing shared by the formats (FormatToolbar, ToolbarSpec) takes
+    // the formats' icons (Ikon) and makes FontIcon buttons (ADR 0207, 0212).
+    api(libs.ikonli.javafx)
     // Deliberate module dependency: Paste Image reads the clipboard image, encodes it as PNG and names the file
     // (ADR 0167, ADR 0206), as the explorer does.
     implementation(project(":modules:clipboard-images"))
@@ -43,6 +46,8 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // The UI tests read the code view's RichTextFX area.
     testImplementation(libs.richtextfx)
+    // The icons of the toolbar specs in FormatToolbarUiTest (a FontIcon needs an icon pack to resolve its code).
+    testImplementation(libs.ikonli.materialdesign2)
     // KotlinSampleViewer, a code view to extend, and press, a key through the window (editor-core's fixtures).
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }
