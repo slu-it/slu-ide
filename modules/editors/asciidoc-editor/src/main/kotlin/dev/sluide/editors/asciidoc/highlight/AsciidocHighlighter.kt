@@ -29,6 +29,10 @@ internal class AsciidocHighlighter(
         val depth: Int,
     ) {
         val spans = ArrayList<HighlightSpan>()
+        val inlines = AsciidocInlines(text, spans)
+
+        /** Whether the line being scanned continues the inline text of its paragraph. */
+        var inlineLine = false
 
         /** Whether the next line may start a block: after a blank line, a block line or the start of the text. */
         var paragraphStart = true
@@ -51,6 +55,12 @@ internal class AsciidocHighlighter(
         }
 
         fun line() {
+            inlineLine = false
+            scanLine()
+            if (!inlineLine) inlines.flush()
+        }
+
+        fun scanLine() {
             val start = i
             val newline = text.indexOf('\n', start).let { if (it < 0) text.length else it }
             i = minOf(newline + 1, text.length)
@@ -78,7 +88,7 @@ internal class AsciidocHighlighter(
                 }
 
                 else -> {
-                    paragraphStart = false
+                    textLine(start, end, labelled = false)
                 }
             }
         }
@@ -96,6 +106,7 @@ internal class AsciidocHighlighter(
                 paragraphStart = true
             } else if (end - start == 2 || text[start + 2] != '/') {
                 add(start, end, TokenStyle.COMMENT)
+                inlineLine = true
             } else {
                 paragraphStart = false
             }
@@ -128,25 +139,37 @@ internal class AsciidocHighlighter(
                 }
 
                 else -> {
-                    admonition(start, end)
-                    paragraphStart = false
+                    textLine(start, end, labelled = true)
                 }
             }
         }
 
+        /** A line of paragraph text, after the admonition label if [labelled] and it has one. */
+        fun textLine(
+            start: Int,
+            end: Int,
+            labelled: Boolean,
+        ) {
+            inlines.feed(if (labelled) admonition(start, end) else start, end)
+            paragraphStart = false
+            inlineLine = true
+        }
+
+        /** Styles the admonition label at [start] if there is one; returns where the text after it starts. */
         fun admonition(
             start: Int,
             end: Int,
-        ) {
+        ): Int {
             for (label in ADMONITIONS) {
                 val colon = start + label.length
                 if (text.startsWith(label, start) && colon < end && text[colon] == ':' &&
                     (colon + 1 == end || text[colon + 1] == ' ' || text[colon + 1] == '\t')
                 ) {
                     add(start, colon + 1, TokenStyle.BUILTIN)
-                    return
+                    return colon + 1
                 }
             }
+            return start
         }
 
         fun isSectionTitle(
@@ -166,8 +189,8 @@ internal class AsciidocHighlighter(
             var at = start + 1
             if (at < end && text[at] == '!') at++
             val nameStart = at
-            if (at < end && isNameChar(text[at], first = true)) {
-                while (at < end && isNameChar(text[at], first = false)) at++
+            if (at < end && isAttributeNameChar(text[at], first = true)) {
+                while (at < end && isAttributeNameChar(text[at], first = false)) at++
             }
             if (at == nameStart) return false
             if (at < end && text[at] == '!') at++
@@ -199,11 +222,6 @@ internal class AsciidocHighlighter(
                 if (valueEnd <= valueStart) return
             }
         }
-
-        fun isNameChar(
-            c: Char,
-            first: Boolean,
-        ) = c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c == '_' || (!first && c == '-')
 
         /** Whether [start] to [end] is one `[...]` whose first closing bracket is the last character. */
         fun isAttributeLine(
