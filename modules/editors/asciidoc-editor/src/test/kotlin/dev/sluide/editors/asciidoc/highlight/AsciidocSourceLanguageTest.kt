@@ -27,6 +27,26 @@ class AsciidocSourceLanguageTest {
         }
     }
 
+    @Test
+    fun `a block of another language inside nested AsciiDoc blocks at the depth limit is still highlighted`() {
+        lateinit var self: AsciidocHighlighter
+        val fake = Fake()
+        self = AsciidocHighlighter { if (it == "asciidoc") self else fake(it) }
+        val text =
+            "[source,asciidoc]\n----\n[source,asciidoc]\n-----\n[source,asciidoc]\n------\n" +
+                "[source,java]\n-------\nint x;\n-------\n------\n-----\n----\n"
+        Highlighted(text, self).assertExactly(TokenStyle.NUMBER, "int x;")
+    }
+
+    @Test
+    fun `a section title ends the pending source language`() {
+        val fake = Fake()
+        val doc = adoc("[source,java]\n== Title\nint x;\n", fake)
+        doc.assertExactly(TokenStyle.KEYWORD, "== Title")
+        doc.assertUnstyled("int x;")
+        assertEquals(emptyList(), fake.texts)
+    }
+
     @ParameterizedTest
     @CsvSource(
         "'[source,java]', java",

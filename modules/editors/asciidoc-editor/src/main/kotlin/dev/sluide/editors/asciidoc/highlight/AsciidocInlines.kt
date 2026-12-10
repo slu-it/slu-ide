@@ -110,15 +110,22 @@ internal class AsciidocInlines(
         spans += HighlightSpan(start, end, style)
     }
 
-    /** A backslash before a mark or bracket takes away its meaning: the whole run of it is text. */
+    /**
+     * A backslash before a mark or bracket takes away its meaning: the whole run of it is text. So does one before a
+     * word, which cannot start a macro or URL then.
+     */
     private fun escape(
         i: Int,
         end: Int,
     ): Int {
-        if (i + 1 >= end || text[i + 1] !in ESCAPABLE) return i + 1
+        if (i + 1 >= end) return i + 1
         val c = text[i + 1]
         var at = i + 1
-        while (at < end && text[at] == c) at++
+        if (c in 'a'..'z') {
+            while (at < end && text[at] in 'a'..'z') at++
+        } else if (c in ESCAPABLE) {
+            while (at < end && text[at] == c) at++
+        }
         return at
     }
 

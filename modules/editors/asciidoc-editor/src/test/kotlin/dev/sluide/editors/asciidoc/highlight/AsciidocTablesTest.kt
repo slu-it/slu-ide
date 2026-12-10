@@ -46,6 +46,26 @@ class AsciidocTablesTest {
         assertEquals(listOf("|===", "|", "|", "|==="), doc.operators())
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["h|", "2+|", "e|", "s|", "l|", "m|", "v|", "d|", "^.>|"])
+    fun `a cell with a spec of another style is a prose cell`(spec: String) {
+        val doc = adoc("|===\n$spec== not a title\n|===\n")
+        doc.assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `AsciiDoc cells nest their source blocks of AsciiDoc to a fixed depth`() {
+        lateinit var self: AsciidocHighlighter
+        self = AsciidocHighlighter { if (it == "asciidoc") self else null }
+        val text =
+            "|===\na|\n[source,asciidoc]\n----\n== T1\n[source,asciidoc]\n-----\n== T2\n[source,asciidoc]\n------\n" +
+                "== T3\n[source,asciidoc]\n-------\n== T4\n-------\n------\n-----\n----\n|===\n"
+        val doc = Highlighted(text, self)
+        doc.assertExactly(TokenStyle.KEYWORD, "== T1")
+        doc.assertExactly(TokenStyle.KEYWORD, "== T2")
+        assertEquals(setOf(TokenStyle.STRING), doc.stylesOf("== T3"))
+    }
+
     @Test
     fun `an escaped separator is cell text`() {
         val doc = adoc("|===\n|a \\| b |c\n|===\n")

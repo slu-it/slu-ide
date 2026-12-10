@@ -57,6 +57,17 @@ class AsciidocInlinesTest {
     }
 
     @ParameterizedTest
+    @ValueSource(
+        strings = ["a*b* c", "a_b_ c", "a`b` c", "a+b+ c", "9*b* c", "_*b* c", "x *b*c d", "x *b*9 d", "x *b*_ d"],
+    )
+    fun `a constrained mark next to a word character has no style`(text: String) {
+        val doc = adoc("$text\n")
+        doc.assertNoStyle(TokenStyle.KEYWORD)
+        doc.assertNoStyle(TokenStyle.TYPE)
+        doc.assertNoStyle(TokenStyle.STRING)
+    }
+
+    @ParameterizedTest
     @CsvSource("(*b*), *b*", "\"*b*\", *b*", "*b*., *b*", "-*b*-, *b*", "*b*;, *b*")
     fun `a constrained mark may be surrounded by punctuation`(
         text: String,
@@ -194,6 +205,25 @@ class AsciidocInlinesTest {
     }
 
     @Test
+    fun `every prefix of a line has its own closing bracket`() {
+        val doc = adoc("[.a]*x* and [.bb]_y_ then [#c]`z`\n")
+        doc.assertExactly(TokenStyle.ANNOTATION, "[.a]")
+        doc.assertExactly(TokenStyle.ANNOTATION, "[.bb]")
+        doc.assertExactly(TokenStyle.ANNOTATION, "[#c]")
+    }
+
+    @Test
+    fun `a prefix before a mark that could not open belongs to no later mark`() {
+        adoc("[.r]* x *y*\n").assertNoStyle(TokenStyle.ANNOTATION)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["\\link:a[x]", "\\https://a.b", "\\xref:a[b]", "\\image::a.png[x]"])
+    fun `a backslash before a macro or URL takes its meaning away`(text: String) {
+        adoc("$text\n").assertNoStyle(TokenStyle.ATTRIBUTE)
+    }
+
+    @Test
     fun `a prefix before a mark that cannot close is no annotation`() {
         adoc("a[.role]*b*c\n").assertNoStyle(TokenStyle.ANNOTATION)
     }
@@ -210,12 +240,23 @@ class AsciidocInlinesTest {
 
     @Test
     fun `attribute references accept letters of both cases, digits and underscores`() {
-        val doc = adoc("{z} {Z} {9} {a_b} {a-b}\n")
-        for (name in listOf("{z}", "{Z}", "{9}", "{a_b}", "{a-b}")) doc.assertExactly(TokenStyle.PROPERTY, name)
+        val doc = adoc("{a} {z} {A} {Z} {0} {9} {a_b} {a-b}\n")
+        for (name in listOf(
+            "{a}",
+            "{z}",
+            "{A}",
+            "{Z}",
+            "{0}",
+            "{9}",
+            "{a_b}",
+            "{a-b}",
+        )) {
+            doc.assertExactly(TokenStyle.PROPERTY, name)
+        }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["{-a}", "{a b}", "{}", "{a", "{a-"])
+    @ValueSource(strings = ["{-a}", "{a b}", "{}", "{a", "{a-", "{`}", "{{}", "{@}", "{[}", "{/}", "{:}", "{a`}"])
     fun `a brace text that is no attribute name has no style`(text: String) {
         adoc("$text\n").assertNoStyle(TokenStyle.PROPERTY)
     }
@@ -266,5 +307,60 @@ class AsciidocInlinesTest {
     @ValueSource(strings = ["x:*b*:", "x;*b*;", "{a}*b*"])
     fun `a constrained mark does not open after a colon, a semicolon or a brace`(text: String) {
         adoc("$text\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `a mark that closes inside an outer mark keeps the outer mark open`() {
+        val doc = adoc("x _a *b* c_ y\n")
+        doc.assertExactly(TokenStyle.TYPE, "_a ")
+        doc.assertExactly(TokenStyle.KEYWORD, "*b*")
+        doc.assertExactly(TokenStyle.TYPE, " c_")
+    }
+
+    @Test
+    fun `an anchor closed on the next line is none`() {
+        adoc("x [[a\nb]] y\n").assertNoStyle(TokenStyle.ANNOTATION)
+    }
+
+    @Test
+    fun `two anchors next to each other are both annotations`() {
+        val doc = adoc("[[a]][[b]]\n")
+        doc.assertExactly(TokenStyle.ANNOTATION, "[[a]]")
+        doc.assertExactly(TokenStyle.ANNOTATION, "[[b]]")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["{_} a_ b", "<<_>> a_ b", "[[_]] a_ b", "[._]*b* a_ b"])
+    fun `the characters inside a reference, anchor or prefix open no mark`(text: String) {
+        adoc("$text\n").assertNoStyle(TokenStyle.TYPE)
+    }
+
+    @Test
+    fun `a backslash before a word takes the word and nothing after it`() {
+        adoc("\\xref *b* c\n").assertExactly(TokenStyle.KEYWORD, "*b*")
+    }
+
+    @Test
+    fun `a backslash before a word at the end of the text is fine`() {
+        adoc("\\abc").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `a backslash before a backslash escapes only the next character`() {
+        adoc("\\\\*b* x\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `a backslash before a word leaves the reference and the mark after it`() {
+        val doc = adoc("\\abc{x} \\a``y`` z\n")
+        doc.assertExactly(TokenStyle.PROPERTY, "{x}")
+        doc.assertExactly(TokenStyle.STRING, "``y``")
+    }
+
+    @Test
+    fun `a backslash before a brace or a backtick escapes it`() {
+        val doc = adoc("\\{x} \\`y` z\n")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
+        doc.assertNoStyle(TokenStyle.STRING)
     }
 }

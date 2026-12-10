@@ -76,6 +76,12 @@ class AsciidocPerformanceTest {
     }
 
     @Test
+    fun `AsciiDoc openers whose closers are far away`() {
+        assertFast("AsciiDoc unclosed cross references", adoc, "<<a".repeat(350_000) + "\n>>")
+        assertFast("AsciiDoc unclosed anchors", adoc, "[[a".repeat(350_000) + "\n]]")
+    }
+
+    @Test
     fun `AsciiDoc long attribute entries and blocks`() {
         assertFast("AsciiDoc attribute value", adoc, ":a: " + "x".repeat(n) + " \\\n" + "y".repeat(n) + "\n")
         assertFast("AsciiDoc continued attribute value", adoc, ":a: x \\\n" + "y \\\n".repeat(50_000) + "z\n")

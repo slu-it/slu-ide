@@ -10,7 +10,7 @@ internal class AsciidocLines(
     private val text: String,
 ) {
     /**
-     * The end of the list marker at [at] (`*`, `-`, `.`, `1.`, `a.`, `i)`, with a checklist box) of a line that
+     * The end of the list marker at [at] (`*`, `-`, `.`, `1.`, `a.`, `iv)`, with a checklist box) of a line that
      * ends at [end], when a blank follows it; `-1` if the line starts no list item.
      */
     fun listMarkerEnd(
@@ -34,19 +34,27 @@ internal class AsciidocLines(
         return if (checkbox) box + 3 else after
     }
 
-    /** The end of a marker `1.`, `a.`, `i)` or `iv)` at [at] followed by a blank; `-1` if there is none. */
+    /**
+     * The end of an ordered marker at [at] followed by a blank, as Asciidoctor's: digits and a dot (`10.`), one letter
+     * and a dot (`a.`), or Roman numeral letters and a parenthesis (`iv)`); `-1` if there is none.
+     */
     fun orderedMarkerEnd(
         at: Int,
         end: Int,
     ): Int {
         var j = at
+        val closing: Char
         if (text[at] in '0'..'9') {
-            while (j < end && j - at < MAX_NUMBER_DIGITS && text[j] in '0'..'9') j++
+            while (j < end && text[j] in '0'..'9') j++
+            closing = '.'
+        } else if (at + 1 < end && text[at + 1] == '.') {
+            j = at + 1
+            closing = '.'
         } else {
-            while (j < end && j - at < MAX_ROMAN_LETTERS && (text[j] in 'a'..'z' || text[j] in 'A'..'Z')) j++
-            if (j - at > 1 && (at until j).any { text[it] !in ROMAN_LETTERS }) return -1
+            while (j < end && text[j] in ROMAN_LETTERS) j++
+            closing = ')'
         }
-        if (j >= end - 1 || (text[j] != '.' && text[j] != ')')) return -1
+        if (j >= end - 1 || text[j] != closing) return -1
         return if (text[j + 1] == ' ' || text[j + 1] == '\t') j + 1 else -1
     }
 
@@ -70,6 +78,12 @@ internal class AsciidocLines(
         }
         return null
     }
+
+    /** Whether [start] to [end] is a preprocessor directive (`ifdef::`, `include::` and the like) with its bracket. */
+    fun isDirective(
+        start: Int,
+        end: Int,
+    ) = text[end - 1] == ']' && DIRECTIVES.any { text.startsWith(it, start) }
 
     fun isSectionTitle(
         start: Int,
@@ -146,6 +160,9 @@ internal class AsciidocLines(
         return at
     }
 
+    /** The start of the line after the one that ends at [lineEnd]; the end of the text after the last line. */
+    fun nextLine(lineEnd: Int): Int = minOf(lineEnd + 1, text.length)
+
     fun lineEnd(from: Int): Int = text.indexOf('\n', from).let { if (it < 0) text.length else it }
 
     /** The start of the first line from [from] whose text [from]..[to] satisfies [matches]; `-1` if none does. */
@@ -189,9 +206,8 @@ internal class AsciidocLines(
     }
 
     companion object {
-        const val MAX_NUMBER_DIGITS = 9
-        const val MAX_ROMAN_LETTERS = 4
-        const val ROMAN_LETTERS = "ivxlcdmIVXLCDM"
+        const val ROMAN_LETTERS = "IVXivx"
+        val DIRECTIVES = listOf("ifdef::", "ifndef::", "ifeval::", "endif::", "include::")
         val ADMONITIONS = listOf("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
     }
 }

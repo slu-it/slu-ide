@@ -87,6 +87,11 @@ class AsciidocLineRulesTest {
     }
 
     @Test
+    fun `a closing bracket alone on a line is no block attribute line`() {
+        adoc("text\n\n]\n").assertNoStyle(TokenStyle.ANNOTATION)
+    }
+
+    @Test
     fun `a bracket line with text after the first closing bracket is no block attribute line`() {
         adoc("[a] and [b]\n").assertUnstyled("[a] and [b]")
     }
@@ -116,9 +121,21 @@ class AsciidocLineRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["NOTE:\ntext", "NOTE:\tx", "NOTE:", "NOTE: "])
-    fun `an admonition label may be followed by a tab or the end of the line`(text: String) {
+    @ValueSource(strings = ["NOTE:\tx", "NOTE:  x"])
+    fun `an admonition label may be followed by a tab`(text: String) {
         adoc(text).assertExactly(TokenStyle.BUILTIN, "NOTE:")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["NOTE:\ntext", "NOTE:", "NOTE: ", "NOTE:\t"])
+    fun `an admonition label alone on its line is no admonition`(text: String) {
+        adoc(text).assertNoStyle(TokenStyle.BUILTIN)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["NOTE:b", "NOTE:: x", "NOTE  x", "NOTE x", "NOTE;x", "NOTE"])
+    fun `a label without a colon and a blank after it is no admonition`(text: String) {
+        adoc("intro\n\n$text\n").assertNoStyle(TokenStyle.BUILTIN)
     }
 
     @Test
@@ -164,6 +181,11 @@ class AsciidocLineRulesTest {
     @ValueSource(strings = ["//", "//x", "// x", "//\tx"])
     fun `a double slash followed by anything but a slash is a comment`(comment: String) {
         adoc("$comment\ntext").assertExactly(TokenStyle.COMMENT, comment)
+    }
+
+    @Test
+    fun `three slashes on a later line are no comment block`() {
+        adoc("text\n\n///\nafter\n").assertNoStyle(TokenStyle.COMMENT)
     }
 
     @Test
@@ -221,6 +243,146 @@ class AsciidocLineRulesTest {
     @ParameterizedTest
     @ValueSource(strings = ["''", "<<", "<<<<", "''' x"])
     fun `lines that are no break have no operator`(line: String) {
-        adoc("$line\n").assertNoStyle(TokenStyle.OPERATOR)
+        adoc("intro\n\n$line\n").assertNoStyle(TokenStyle.OPERATOR)
+    }
+
+    @Test
+    fun `a line that is no attribute entry because of a blank in its name is prose`() {
+        adoc(":a b: *x*\n").assertExactly(TokenStyle.KEYWORD, "*x*")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = [":a: \\\nnext", ":a: b c\nnext"])
+    fun `an attribute value continues only after a blank and a backslash or plus`(text: String) {
+        val doc = adoc(text)
+        doc.assertUnstyled("next")
+    }
+
+    @Test
+    fun `an attribute value that is only a backslash is no continuation`() {
+        val doc = adoc(":a: \\\nnext\n")
+        doc.assertExactly(TokenStyle.STRING, "\\")
+        doc.assertUnstyled("next")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["-x", "x-", "-a", "a-", "--x", "x--"])
+    fun `short lines with hyphens are no breaks or delimiters`(text: String) {
+        adoc("$text\n").assertNoStyle(TokenStyle.OPERATOR)
+    }
+
+    @Test
+    fun `lines with slashes and text are prose with inline marks`() {
+        val doc = adoc("/// a *b*\n\n//// c *d*\n")
+        doc.assertNoStyle(TokenStyle.COMMENT)
+        doc.assertExactly(TokenStyle.KEYWORD, "*b*")
+        doc.assertExactly(TokenStyle.KEYWORD, "*d*")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["= T\nAuthor <a@b.c>\n:toc: left\n", "= T\nA <a@b.c>\nv1.0, 2020\n:toc: left\n"])
+    fun `the header entries after the author and revision lines are properties`(text: String) {
+        adoc(text).assertExactly(TokenStyle.PROPERTY, ":toc:")
+    }
+
+    @Test
+    fun `the header ends at the first blank line`() {
+        val doc = adoc("= T\nAuthor\n\ntext\n:x: y\n")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "ifdef::x[]", "ifndef::x[]", "ifeval::[1 == 1]", "endif::[]", "include::a.adoc[]", "ifdef::x,y[]",
+        ],
+    )
+    fun `a preprocessor line leaves the paragraph start as it was`(directive: String) {
+        val doc = adoc("$directive\n:a: b\n$directive\n== S\n")
+        doc.assertExactly(TokenStyle.PROPERTY, ":a:")
+        doc.assertExactly(TokenStyle.KEYWORD, "== S")
+    }
+
+    @Test
+    fun `a preprocessor line inside a paragraph does not start a block`() {
+        val doc = adoc("text\nifdef::x[]\n== S\n:a: b\n")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
+        doc.assertUnstyled("== S")
+    }
+
+    @Test
+    fun `an indented preprocessor line is text`() {
+        val doc = adoc(" ifdef::x[]\n:a: b\n")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
+    }
+
+    @Test
+    fun `a directive line has its macro name and target as an attribute`() {
+        adoc("ifdef::env[]\n").assertExactly(TokenStyle.ATTRIBUTE, "ifdef::env")
+    }
+
+    @Test
+    fun `a directive with text after its bracket is prose`() {
+        adoc("include::a.adoc[] more\n:a: b\n").assertNoStyle(TokenStyle.PROPERTY)
+    }
+
+    @Test
+    fun `a section title of a deeper level does not start a header`() {
+        adoc("== A\ntext\n:x: y\n").assertNoStyle(TokenStyle.PROPERTY)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["=\tT\nAuthor\n:x: y\n", "# T\nAuthor\n:x: y\n"])
+    fun `a level zero title with a tab or in the hash spelling starts a header`(text: String) {
+        adoc(text).assertExactly(TokenStyle.PROPERTY, ":x:")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = [":: x *b*", ":a  *b*", ":a:b *b*", ":a b *b*"])
+    fun `a colon line that is no attribute entry is prose`(text: String) {
+        val doc = adoc("$text\n")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
+        doc.assertExactly(TokenStyle.KEYWORD, "*b*")
+    }
+
+    @Test
+    fun `an attribute entry may have a tab before its value`() {
+        val doc = adoc(":a:\tvalue\n")
+        doc.assertExactly(TokenStyle.PROPERTY, ":a:")
+        doc.assertExactly(TokenStyle.STRING, "value")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = [":a: b\\\nnext", ":a: b+\nnext"])
+    fun `an attribute value continues only after a blank before the backslash or plus`(text: String) {
+        adoc("$text\n").assertUnstyled("next")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["a===", "x====", ";===", "a|==="])
+    fun `a line with a table delimiter after another character is no delimiter`(text: String) {
+        adoc("$text\n").assertNoStyle(TokenStyle.OPERATOR)
+    }
+
+    @Test
+    fun `a level zero title after a block starts no header`() {
+        val doc = adoc("Intro.\n\n= Part Title\nfirst line\n:not: entry\nNOTE: x\n== Not a title")
+        doc.assertExactly(TokenStyle.KEYWORD, "= Part Title")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
+        doc.assertNoStyle(TokenStyle.BUILTIN)
+        doc.assertUnstyled("== Not a title")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["----\nx\n----", "<<<", "[source]\n----\nx\n----", "== S"])
+    fun `a level zero title after any other block starts no header`(block: String) {
+        val doc = adoc("$block\n\n= T\nAuthor\n:not: entry\n")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
+    }
+
+    @Test
+    fun `comments, entries, attribute lines and directives before the title leave the header open`() {
+        val doc = adoc("// c\n:a: b\n[x]\n.t\nifdef::x[]\n\n= T\nAuthor\n:y: z\n")
+        doc.assertExactly(TokenStyle.PROPERTY, ":y:")
     }
 }

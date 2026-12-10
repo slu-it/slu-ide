@@ -22,7 +22,7 @@ class AsciidocBlocksTest {
     @ParameterizedTest
     @ValueSource(strings = ["---", "...", "===", "***", "___", "+++", "-", "|==", "-- x", "---- x", "|===x", "=-=-"])
     fun `lines that are no delimiters have no operator`(line: String) {
-        adoc("$line\n").assertNoStyle(TokenStyle.OPERATOR)
+        adoc("intro\n\n$line\n").assertNoStyle(TokenStyle.OPERATOR)
     }
 
     @Test
@@ -115,10 +115,35 @@ class AsciidocBlocksTest {
     }
 
     @Test
-    fun `a backtick fence closes with a fence at least as long`() {
-        val doc = adoc("````\na\n```\nb\n`````\nafter")
-        doc.assertExactly(TokenStyle.STRING, "a\n```\nb")
+    fun `a backtick fence closes with exactly three backticks`() {
+        val doc = adoc("```\na\n````\nb\n```\nafter")
+        doc.assertExactly(TokenStyle.STRING, "a\n````\nb")
         doc.assertUnstyled("after")
+    }
+
+    @Test
+    fun `a line of three other characters does not close a fence`() {
+        adoc("```\nabc\nx\n```\n").assertExactly(TokenStyle.STRING, "abc\nx")
+    }
+
+    @Test
+    fun `four backticks open no fence`() {
+        adoc("````\na\n").assertNoStyle(TokenStyle.OPERATOR)
+    }
+
+    @Test
+    fun `a title after a fence is a title`() {
+        adoc("```\nx\n```\n== T").assertExactly(TokenStyle.KEYWORD, "== T")
+    }
+
+    @Test
+    fun `table delimiters with colons and commas are operators and their content has no style`() {
+        for (delimiter in listOf(":===", ",===")) {
+            val doc = adoc("$delimiter\na\n$delimiter\n")
+            doc.assertExactly(TokenStyle.OPERATOR, delimiter, 0)
+            doc.assertExactly(TokenStyle.OPERATOR, delimiter, 1)
+            doc.assertUnstyled("a")
+        }
     }
 
     @Test

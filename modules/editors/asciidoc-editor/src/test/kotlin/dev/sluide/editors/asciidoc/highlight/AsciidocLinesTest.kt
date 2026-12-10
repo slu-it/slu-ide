@@ -61,19 +61,35 @@ class AsciidocLinesTest {
         "'9. a', 2",
         "'10. a', 3",
         "'123456789. a', 10",
-        "'1234567890. a', -1",
+        "'1234567890. a', 11",
+        "'01. a', 3",
+        "'1:. a', -1",
+        "'1/. a', -1",
+        "'19. a', 3",
+        "'91. a', 3",
+        "'99. a', 3",
+        "'1x a', -1",
+        "'1: a', -1",
         "'a. a', 2",
         "'z. a', 2",
         "'A. a', 2",
         "'Z. a', 2",
         "'i) a', 2",
-        "'1) a', 2",
+        "'i. a', 2",
+        "'I. a', 2",
+        "'x. a', 2",
+        "'1) a', -1",
         "'iv) a', 3",
-        "'XII. a', 4",
-        "'iiii. a', 5",
-        "'iiiii. a', -1",
+        "'XII) a', 4",
+        "'iiiii) a', 6",
+        "'II. a', -1",
+        "'mix. a', -1",
+        "'iv. a', -1",
+        "'XML. a', -1",
         "'ab. a', -1",
         "'abcd) a', -1",
+        "'a) a', -1",
+        "'m) a', -1",
         "'1.a', -1",
         "'1.', -1",
         "'1. ', 2",
@@ -250,6 +266,14 @@ class AsciidocLinesTest {
     }
 
     @Test
+    fun `the next line starts after the line feed and not after the end of the text`() {
+        assertEquals(2, lines("a\nb").nextLine(1))
+        assertEquals(3, lines("a\nb").nextLine(3))
+        assertEquals(1, lines("a").nextLine(1))
+        assertEquals(1, lines("\n\n").nextLine(0))
+    }
+
+    @Test
     fun `a line ends at its line feed or at the end of the text`() {
         assertEquals(1, lines("a\nb").lineEnd(0))
         assertEquals(1, lines("a\nb").lineEnd(1))
@@ -313,5 +337,21 @@ class AsciidocLinesTest {
         val text = "a\n"
         assertEquals(-1, lines(text).closingLine(2) { start, end -> end == start })
         assertEquals(0, lines(text).closingLine(0) { start, end -> end - start == 1 })
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "'*\t[x] a', 5",
+        "'* \t[x] a', 6",
+        "'* (x] a', 1",
+        "'* [x) a', 1",
+        "'* [xx] a', 1",
+        "'* [x]a', 1",
+    )
+    fun `a checklist box needs its brackets and a blank after it`(
+        text: String,
+        end: Int,
+    ) {
+        assertEquals(end, listMarkerEnd(text))
     }
 }

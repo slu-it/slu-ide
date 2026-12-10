@@ -17,7 +17,7 @@ class AsciidocListsTest {
     @ValueSource(
         strings = [
             "*", "**", "***", "****", "*****", "-", ".", "..", "...", "....", ".....", "1.", "10.", "a.", "Z.", "i)",
-            "iv)", "1)", "XII.",
+            "iv)", "XII)", "10000000000.",
         ],
     )
     fun `list markers of every kind are operators`(marker: String) {
@@ -53,11 +53,11 @@ class AsciidocListsTest {
         strings = [
             "*bold* x", "-item", "*", "-", "------x", "****** six", "------- x", "abc. x", "e.g. x", "1.x", "1 x",
             "a.b. x",
-            "10000000000. x", "-- x", "x * y", "i i) x", "(1) x", "1.) x",
+            "1) x", "II. x", "mix. x", "iv. x", "XML. Then", "-- x", "x * y", "i i) x", "(1) x", "1.) x",
         ],
     )
     fun `text that is no list item has no operator`(line: String) {
-        adoc("$line\n").assertNoStyle(TokenStyle.OPERATOR)
+        adoc("intro\n\n$line\n").assertNoStyle(TokenStyle.OPERATOR)
     }
 
     @ParameterizedTest
@@ -121,7 +121,7 @@ class AsciidocListsTest {
     @ParameterizedTest
     @ValueSource(strings = [":: x", "term::definition", "term::::: x", "term;;; x", "term; x", ";; x", "a:b x"])
     fun `text that is no description list item has no operator`(line: String) {
-        adoc("$line\n").assertNoStyle(TokenStyle.OPERATOR)
+        adoc("intro\n\n$line\n").assertNoStyle(TokenStyle.OPERATOR)
     }
 
     @Test
