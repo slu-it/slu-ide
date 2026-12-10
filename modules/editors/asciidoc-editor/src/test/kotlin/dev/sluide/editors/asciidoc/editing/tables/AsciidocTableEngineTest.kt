@@ -83,6 +83,7 @@ class AsciidocTableEngineTest {
                 case("Sort", HEADER, 2, 2, 1) { t, c -> sortByColumn(t, c, descending = true) },
                 case("Format Table of a row per line table", IMPLICIT, 2, 2, 1, ::formatTable),
                 case("Enter", PLAIN, 3, 2, 0, ::addRowBelow),
+                case("Insert Table", "text\n\n‸", 4, 3, 1) { t, c -> newTable(t, c, 3, 3) },
                 case(
                     "a cell with an escaped pipe and more lines",
                     "[cols=\"2*\"]\n|===\n| x \\| y‸\n| p\nq\n|===",
