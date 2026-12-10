@@ -314,6 +314,10 @@ part 2 of the skill. Special cases:
 - PlantUML (`plantuml-mit`) 1.2026.10: the MIT build, without ELK layout, `<latex>`, JCCKit and QR codes; its stdlib
   (C4, icons, themes) is inside the jar, nothing is downloaded (ADR 0193). After a bump run the `plantuml-editor` module's tests:
   they pin PlantUML's error texts, the SANDBOX refusals and the stdlib that must keep working.
+- AsciidoctorJ 3.0.1 (Asciidoctor 2.0.26, JRuby 9.4.14.0 as it pulls): the AsciiDoc engine (ADR 0210). The fat jar
+  unpacks its jar (`requiresUnpack`), and `asciidoctorStylesheet()` reads the default stylesheet from the gem path,
+  which names Asciidoctor's version. After a bump run the `asciidoc-editor` module's tests (the stylesheet path, the
+  warning texts, the include selection) and a conversion from the fat jar.
 - Lingua 1.2.2: `ide/build.gradle.kts` drops the quadri- and fivegram models from the fat jar (ADR 0126).
 - Ikonli 12.4.0, RichTextFX 0.11.7, RSyntaxTextArea 4.0.1, commonmark 0.30.0, jsoup, ec4j, Kotlin, Spring Boot,
   Spotless/ktlint, TestFX: plain version bumps.

@@ -93,6 +93,11 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   file of at most 5 MiB whose real path (symlinks resolved) is inside the project folder, or inside the file's own
   folder when the file is outside any project; `..` out of that folder, links out, absolute paths and `//host`
   spellings give nothing, and remote values are never fetched without a click (`LocalSchemas.refFor`, ADR 0200).
+- An AsciiDoc `include::` is read only by our include processor, never by Asciidoctor (SECURE mode): only a regular
+  file whose real path (symlinks resolved) is inside the conversion's root; no URL in any scheme; at most 64 levels
+  deep and 1,000 includes per conversion; at most 5 MiB per file and 16 MiB over all includes of one conversion,
+  read with `readNBytes` up to the limit, never whole. A refused include is an error on its line, not a read
+  (`RootIncludes`, ADR 0210).
 - PlantUML sources (files, fences) are drawn by the bundled library in its SANDBOX profile: no URL is fetched, only
   the stdlib inside the jar is included, and no local file is read except one known gap (a missing stdlib JSON makes
   PlantUML look for a fixed-name `stdlib/…/*.spm` file in the working folder); a source over 512 KiB is not parsed
