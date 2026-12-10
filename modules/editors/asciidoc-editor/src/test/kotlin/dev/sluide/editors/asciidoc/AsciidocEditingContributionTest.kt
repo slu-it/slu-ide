@@ -2,10 +2,13 @@ package dev.sluide.editors.asciidoc
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.editors.asciidoc.checks.AsciidocDiagnostics
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingExtension
 import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
+import dev.sluide.editors.asciidoc.editing.links.AsciidocLinkCompletionSource
 import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableFormatSource
 import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableKeys
+import dev.sluide.editors.asciidoc.engine.FakeAsciidocConversions
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.intelligence.CompletionSource
@@ -40,6 +43,7 @@ class AsciidocEditingContributionTest {
         AsciidocEditingContribution(
             ProjectDataStore(dir.resolve("data"), dir.resolve("shared.json"), emptyList()),
             BackgroundTasks(),
+            FakeAsciidocConversions(),
         )
 
     private fun AsciidocEditingContribution.contributeTo(
@@ -115,6 +119,42 @@ class AsciidocEditingContributionTest {
         made: MutableMap<String, ExecutorService>,
         name: String,
     ): ExecutorService = NamedThreads.single(name).also { made[name] = it }
+
+    @Test
+    fun `it adds the link completion and the diagnostics for AsciiDoc files, and its handle closes them`() {
+        val completions = mutableListOf<Pair<(Path) -> Boolean, CompletionSource>>()
+        val diagnostics = mutableListOf<Triple<(Path) -> Boolean, String, DiagnosticsSource>>()
+        val closed = mutableListOf<String>()
+        val handle =
+            contribution().contribute(
+                { },
+                { _: (Path) -> Boolean, _: FormatSource -> AutoCloseable {} },
+                { applies: (Path) -> Boolean, source: CompletionSource ->
+                    completions += applies to source
+                    AutoCloseable { closed += "completion" }
+                },
+                { applies: (Path) -> Boolean, name: String, source: DiagnosticsSource ->
+                    diagnostics += Triple(applies, name, source)
+                    AutoCloseable { closed += "diagnostics" }
+                },
+                { null },
+            )
+
+        assertIs<AsciidocLinkCompletionSource>(completions.single().second)
+        assertEquals("AsciiDoc", diagnostics.single().second)
+        assertIs<AsciidocDiagnostics>(diagnostics.single().third)
+        for (applies in listOf(completions.single().first, diagnostics.single().first)) {
+            assertEquals(
+                listOf(true, true, false, false),
+                listOf("a.adoc", "b.asciidoc", "c.md", "/").map { applies(Path.of(it)) },
+            )
+        }
+        assertEquals(emptyList(), closed, "nothing closed yet")
+
+        handle.close()
+
+        assertEquals(listOf("diagnostics", "completion"), closed)
+    }
 
     @Test
     fun `handles are closed in the reverse order they were added`() {

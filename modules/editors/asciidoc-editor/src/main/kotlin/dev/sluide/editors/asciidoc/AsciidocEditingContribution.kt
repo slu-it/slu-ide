@@ -2,15 +2,18 @@ package dev.sluide.editors.asciidoc
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.editors.asciidoc.checks.AsciidocDiagnostics
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingExtension
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingParts
 import dev.sluide.editors.asciidoc.editing.AsciidocLinkSyntax
 import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
 import dev.sluide.editors.asciidoc.editing.isAsciidocSource
+import dev.sluide.editors.asciidoc.editing.links.AsciidocLinkCompletionSource
 import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableFormatSource
 import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableKeys
 import dev.sluide.editors.asciidoc.editing.tables.showAsciidocInsertTablePopup
 import dev.sluide.editors.asciidoc.editing.tables.tableMenuItems
+import dev.sluide.editors.asciidoc.engine.AsciidocConversions
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.DiagnosticsSource
@@ -35,9 +38,10 @@ import java.util.concurrent.ExecutorService
  */
 @Component
 @Scope("window")
-class AsciidocEditingContribution(
+class AsciidocEditingContribution internal constructor(
     private val projectData: ProjectDataStore,
     private val backgroundTasks: BackgroundTasks,
+    private val engine: AsciidocConversions,
 ) : IntelligenceContribution {
     /**
      * What [contribute] does, over the calls it makes of its window ([IntelligenceWindow.addEditorExtension], the code
@@ -64,6 +68,8 @@ class AsciidocEditingContribution(
         addEditorExtension(AsciidocEditingExtension(asciidocEditingParts(images)))
         addEditorExtension(ImageEditorExtension(images, { isAsciidocSource(it.toString()) }, AsciidocLinkSyntax))
         handles += addFormatSource({ isAsciidocSource(it.toString()) }, AsciidocTableFormatSource)
+        handles += addCompletionSource(::isAsciidocPath, AsciidocLinkCompletionSource(engine, projectFolder))
+        handles += addDiagnosticsSource(::isAsciidocPath, "AsciiDoc", AsciidocDiagnostics(engine, projectFolder))
         return AutoCloseable { handles.closeReversed() }
     }
 
@@ -76,6 +82,8 @@ class AsciidocEditingContribution(
             window.projectFolder,
         )
 }
+
+private fun isAsciidocPath(path: Path): Boolean = isAsciidocSource(path.fileName?.toString())
 
 /** What the other packages add to the editing helpers (ADR 0212): their keys, hooks and menu items, one line each. */
 internal fun asciidocEditingParts(images: ImageSupport? = null): AsciidocEditingParts =

@@ -1,6 +1,7 @@
 package dev.sluide.editors.asciidoc
 
 import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.editors.asciidoc.engine.FakeAsciidocConversions
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
@@ -94,6 +95,7 @@ class AsciidocImagesUiTest {
                 AsciidocEditingContribution(
                     ProjectDataStore(dir.resolve("data"), dir.resolve("shared.json"), emptyList()),
                     BackgroundTasks(),
+                    FakeAsciidocConversions(),
                 ).contribute(
                     { extensions.add(it) },
                     { _, _ -> AutoCloseable {} },
