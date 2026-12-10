@@ -89,7 +89,47 @@ source (Reformat) are set in `AsciidocEditingContribution`; the Table submenu mo
 `TableMenuEntry` (it moves to `markup-editing` when a third format needs it).
 
 ## Completion and checks
-Not decided yet.
+- `AsciidocLinkCompletionSource` (trigger characters `:`, `/`, `#`, `<`) and `AsciidocDiagnostics` (source name
+  "AsciiDoc") are registered by `AsciidocEditingContribution`, which gets the `AsciidocConversions` engine as its
+  constructor parameter. Both run off the FX thread (the completion on a virtual thread `asciidoc-link-completion`)
+  and wait for the engine with `awaitReady`. The backend never cancels a completion's future: after 2 s
+  (`SOURCE_TIMEOUT`) it only drops it. So the completion ends its own wait for a cold engine 2 s after the request
+  (`engineWait`) or when the future is cancelled, and no thread waits on for ever. An engine that fails to start gives
+  no items and no diagnostics.
+- The context of a completion is found by a rule over the caret's line (`asciidocLinkContext`), not by parsing the
+  half-typed text: a macro (also behind a word character: Asciidoctor reads `xlink:` as a link) opens a target up to
+  `[`. Not completed: on comment lines (`//` not followed by `/`), in delimited verbatim blocks, in indented literal
+  paragraphs (after a blank line) and inside `pass:[...]` or a constrained `+...+`. That scan (`opaqueLines`, and a
+  regular expression for the passthrough) is a heuristic; the checks do not use it.
+- Paths are listed by markup-editing's `listFolder`; an image's folder comes from the conversion's `imagesdir`
+  (ADR 0210); an include lists only folders whose real path is inside the root. Anchors are the catalog of a
+  conversion of the text (or of the other file): explicit ids and the ones Asciidoctor gives sections.
+- **Writing a target.** The inserted text must read back as the name. Asciidoctor changes `--`, `__`, `...`, `'` and
+  more in a macro target, and cuts it at `#`, `?` and `{`. So every character is percent-encoded, as UTF-8, except
+  letters and digits (`Character.isLetterOrDigit`), `/`, a `.` followed by a letter or digit, and a `-` or `_`
+  between two letters or digits; a result that starts with `%` gets `./` before it (only where the target starts: `sub/%2Dx.adoc` after a typed folder).
+  `notes (1).adoc` is `notes%20%281%29.adoc` (a dot in front of the extension stays, or the xref would render as an
+  in-page anchor), `-x.adoc` is `./%2Dx.adoc`. When the typed part of the name holds an escape, the labels are given in
+  that written form, so that the popup's prefix filter works. The checks read the written form the same way (they cut
+  at `#` and `?`, then decode).
+- The root is the preview's (`Preview.root`: the project folder when the file lies in it, else the file's folder);
+  `previewRoot` repeats that rule (a test compares the two; for the file system root, which has no folder, it
+  answers with the file itself where `Preview.root` has no answer).
+- **The checks take their targets from the rendered page.** The conversion is made anyway; `a[href]` and `img[src]`
+  of its body, each on the `data-line` of its block (a table cell: the nearest line above), say which written macros
+  Asciidoctor really renders as links and images: a macro in a listing, an indented literal paragraph, `+...+` or
+  `pass:[...]` is text and not checked, `xlink:` and `ximage:` are. A written macro is matched to a rendered value on
+  the lines up to the next block. Asciidoctor's own rule for an xref decides what is a file (`substitutors.rb`): with
+  a `#` after the first character the path is that file, `.adoc` added when it has no extension (`xref:other#a` is
+  `other.adoc#a`); without `#` it is a file only with an extension, else an id, which Asciidoctor reports itself. What
+  stays a heuristic: a macro that is text and an identical one that is a link in the same paragraph are both checked,
+  and a target Asciidoctor changes on rendering (`it's`) is not matched and so not checked.
+- The checks map every `AsciidocProblem` to its whole line (code `asciidoctor`) and add `broken-link` and
+  `broken-anchor` warnings for local targets and `xref:file#id`. Internal references and missing includes are not
+  added to. Another file is only read when it is a regular UTF-8 file of up to 1 MiB whose real path is inside the
+  root (`readSmallText`, `docs/safety.md`). A target is looked up only when its normalized path lies inside the root,
+  as for the export's stylesheet: an absolute or outside path would make the file system contact a host (`/net/...`,
+  `//host/share`) from an untrusted document, so it is left unchecked.
 
 ## Word count
 Not decided yet.

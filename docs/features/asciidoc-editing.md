@@ -121,10 +121,42 @@ and kept.
   first header cell.
 
 ## Link completion
-Not built yet.
+Typing `:`, `/`, `#` or `<` inside the target of a link macro opens a completion (Enter and Tab take an item, as in
+other completion popups). It works in the source of `.adoc` and `.asciidoc` files, not on a comment line (`//`, but
+`///` is none), not inside a listing (`----`), literal (`....`), passthrough (`++++`) or comment (`////`) block, not in
+an indented literal paragraph and not inside `pass:[...]` or `+...+`.
+- **Paths** after `xref:`, `include::`, `image::`, `image:` and `link:` (up to the `[`): the entries of the typed
+  folder, relative to the document's folder, folders first with a `/` (they keep completing), hidden entries left out,
+  at most 500. An image's target is relative to the document's `:imagesdir:` (from the conversion; a URL there gives
+  no items). `include::` lists only what the preview's root allows (inside the project folder, or the file's folder
+  outside a project; a link out of it is not followed), as `RootIncludes` reads. The block macros `include::` and
+  `image::` count at the line's start. A name is inserted so that Asciidoctor reads it back as written: every character
+  but letters and digits, `/`, a `.` before a letter or digit and a `-` or `_` between two of them is percent-encoded
+  (`my%20notes.adoc`, `notes%20%281%29.adoc`, `don%27t`), and a result starting with `%` gets `./` (`./%2Dx.adoc`).
+  A typed escape names the folder, and then the labels are shown in their written form too. A path needs the engine
+  only for an image (its `imagesdir`).
+- **Anchors** after `<<` and `xref:#` (the ids of this text) and after `xref:file.adoc#` (the ids of that AsciiDoc
+  file: a regular UTF-8 file of up to 1 MiB whose real path is inside the root). The ids are those of Asciidoctor's
+  catalog from a conversion of the text (`AsciidocResult.anchors`): explicit ones (`[[id]]`, `[#id]`, `anchor:`) and
+  the ids Asciidoctor gives sections without one (`_first_section`). The engine starts on the first use; the wait for it
+  ends 2 s after the request, then there are no items.
 
 ## Checks
-Not built yet.
+The source is checked in the background with the editor's other in-process checks ([ADR 0212](../adr/0212-asciidoc-editing-helpers.md);
+hover name "AsciiDoc"):
+- **Asciidoctor's own problems** (warnings and errors of the conversion, an include that is missing, outside the
+  project or too big) over the whole line they name, code `asciidoctor`; one that names no line sits on the first.
+- **`broken-link`** (warning) over the target of a `link:`, `image:` or `image::` that names a local file that does not
+  exist (an image's relative to `:imagesdir:`), and of an `xref:` that names a file as Asciidoctor reads it: with a
+  `#` the path before it (`xref:other#a` is `other.adoc`), without one only a name with an extension (`xref:other`
+  is an id, which Asciidoctor reports itself). Only macros Asciidoctor renders as a link or image count (also
+  `xlink:`); text in a listing, an indented literal paragraph, `+...+` or `pass:[...]` does not. URLs, targets with an
+  attribute reference (`{…}`) and `link:#id` are skipped, and so is every target whose path lies outside the project
+  root: it is not looked up at all (an absolute path or `//host/share` would make the system contact a host).
+- **`broken-anchor`** (warning) from the `#` of an `xref:file.adoc#id` whose file has no such id; the file is converted
+  under the same root (only a regular UTF-8 file of up to 1 MiB inside the root, never one behind a link out of it);
+  the file's own name is checked against the editor's text.
+- Internal references (`<<id>>`, `xref:#id`) are not checked by us: Asciidoctor reports them itself.
 
 ## Word count
 Not built yet.

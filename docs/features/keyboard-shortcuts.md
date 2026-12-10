@@ -126,6 +126,7 @@ the menus.
 | Shortcut+Alt+L (Cmd+Option+L on macOS) | Not a key of its own here: the window's Reformat File / Reformat Selection ([Menus](#menus) row), which writes the file's AsciiDoc tables, or those the selection touches, in the normalised form |
 | Arrow keys, Enter / Escape (Insert Table popup) | As in Markdown (table above): size 1 to 10 columns and body rows; Enter inserts the table at the caret, Escape closes |
 | Shortcut+V with an image and no text | Opens the Paste Image dialog (name and folder), then inserts `image:path[name]`, or `image::path[name]` when the image is alone on its line |
+| `:`, `/`, `#`, `<` inside the target of `xref:`, `include::`, `image::`, `image:`, `link:` or after `<<` | Open the completion of paths and anchors (Enter and Tab take an item, as in other completion popups) |
 
 ## Code intelligence
 In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (F1 and Escape of the

@@ -98,6 +98,13 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   deep and 1,000 includes per conversion; at most 5 MiB per file and 16 MiB over all includes of one conversion,
   read with `readNBytes` up to the limit, never whole. A refused include is an error on its line, not a read
   (`RootIncludes`, ADR 0210).
+- The AsciiDoc link completion and checks read another file only for the ids of an `xref:file#`: a regular file of
+  at most 1 MiB, strictly UTF-8, whose real path is inside the conversion's root (a link out of it is not followed),
+  through `readSmallText`. Every other link target is only looked up (`Files.exists`, never opened), and only when its
+  normalized path lies inside the root lexically, as for the stylesheet below: an absolute path, a `//host/share` or
+  an automounter path (`/net/host/...`) in an untrusted document is left unchecked, so that opening a file contacts no
+  host (`AsciidocDiagnostics`, ADR 0212). A symbolic link inside the root that points to a network path is followed, as
+  the app's other file listings do.
 - The `:stylesheet:` of an AsciiDoc document that the HTML export inlines (resolved against `stylesdir`, relative to the
   document's folder) is read only when its path is inside the project root lexically first (so that a UNC path or
   `..` is refused before any file system lookup), then its real path (symlinks resolved) is inside the root's real

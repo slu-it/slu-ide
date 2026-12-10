@@ -100,6 +100,11 @@ classes and project-data key.
 - Rejected: putting the parts into `editor-intelligence` or `editor-core` (they are about markup documents, not every
   code editor); copying them into the AsciiDoc module (two of each to keep alike).
 
+## Reading another file
+`readSmallText(path, maxBytes)` (moved from `markdown-editor`'s `readMarkdownText`, which now calls it with 1 MiB)
+reads the text of a file a link names, for ids and headings: a regular file only (a named pipe would block), at most
+`maxBytes`, strictly UTF-8; null otherwise. The AsciiDoc link completion and checks use it as well (ADR 0212).
+
 ## Consequences
 - The AsciiDoc module gets images, the table popup and the line helpers by implementing `LinkSyntax` and passing its
   predicate; the `LinkSyntax` signature above is what it codes against.
