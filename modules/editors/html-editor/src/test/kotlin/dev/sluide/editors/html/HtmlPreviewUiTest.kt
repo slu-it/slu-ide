@@ -190,7 +190,7 @@ class HtmlPreviewUiTest {
     fun `leaving the page opens the target through the host and shows the file again`(robot: FxRobot) {
         val (file, view) = show(robot)
         val host = RecordingHost()
-        view.host = host
+        robot.interact { view.host = host }
 
         // What a click on a link does: the user presses the mouse, then the page navigates.
         click(robot, view)
@@ -221,7 +221,7 @@ class HtmlPreviewUiTest {
     fun `a link clicked in the page opens its file and the page stays`(robot: FxRobot) {
         val (_, view) = show(robot)
         val host = RecordingHost()
-        view.host = host
+        robot.interact { view.host = host }
 
         // The press a click starts with, then WebKit following the link: no navigation of ours.
         click(robot, view)
@@ -242,7 +242,7 @@ class HtmlPreviewUiTest {
             }
         val view = WaitForAsyncUtils.asyncFx<PreviewFileView> { HtmlFileViewer().open(file) as PreviewFileView }.get()
         val host = RecordingHost()
-        view.host = host
+        robot.interact { view.host = host }
         robot.interact { container.children.setAll(view.node) }
 
         WaitForAsyncUtils.waitFor(

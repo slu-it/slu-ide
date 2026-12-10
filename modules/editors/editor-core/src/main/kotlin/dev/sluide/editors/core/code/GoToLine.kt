@@ -3,6 +3,7 @@ package dev.sluide.editors.core.code
 import dev.sluide.textediting.parseGoTo
 import javafx.scene.control.TextInputDialog
 import javafx.scene.input.KeyCode
+import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.scene.input.KeyEvent
 import org.fxmisc.richtext.CodeArea
@@ -22,8 +23,7 @@ internal class GoToLine(
     /** Asks for the position to go to, given the caret's; `null` if cancelled. Tests replace it, since it blocks. */
     var ask: (current: String) -> String? = ::showDialog
 
-    val keys: InputMap<KeyEvent> =
-        InputMap.consume(keyPressed(KeyCode.G, KeyCombination.SHORTCUT_DOWN)) { goToLine() }
+    val keys: InputMap<KeyEvent> = InputMap.consume(keyPressed(KEYS)) { goToLine() }
 
     fun goToLine() {
         val input = ask("${area.currentParagraph + 1}:${area.caretColumn + 1}") ?: return
@@ -51,6 +51,11 @@ internal class GoToLine(
                 contentText = "Line[:Column]:"
             }.showAndWait()
             .orElse(null)
+
+    companion object {
+        /** Shortcut+G. */
+        val KEYS = KeyCodeCombination(KeyCode.G, KeyCombination.SHORTCUT_DOWN)
+    }
 }
 
 /**

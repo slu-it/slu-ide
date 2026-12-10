@@ -5,8 +5,10 @@ import dev.sluide.editors.core.StatusMetric
 import dev.sluide.editors.core.StatusZone
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
-import javafx.collections.SetChangeListener
+import javafx.event.EventHandler
 import javafx.scene.Node
+import javafx.scene.control.ContextMenu
+import javafx.scene.input.ContextMenuEvent
 import javafx.scene.layout.Region
 import javafx.util.Subscription
 import java.util.EnumMap
@@ -43,7 +45,6 @@ internal class StatusLine : Region() {
             checkNotNull(
                 StatusLine::class.java.getResource("/dev/sluide/editors/core/status-line.css"),
             ).toExternalForm()
-        isFocusTraversable = false
         showChildren()
     }
 
@@ -85,15 +86,25 @@ internal class StatusLine : Region() {
      * right-click anywhere on the line; unsubscribing stops following them, which may outlive the line.
      */
     fun follow(choices: StatusLineChoices): Subscription {
-        val listener = SetChangeListener<StatusMetric> { hide(choices.hidden) }
-        choices.hidden.addListener(listener)
-        hide(choices.hidden)
-        return Subscription { choices.hidden.removeListener(listener) }
-    }
-
-    private fun hide(metrics: Set<StatusMetric>) {
-        hidden = metrics.toSet()
-        requestLayout()
+        val menuItems =
+            StatusLineMenuItems(choices.hidden) { metrics ->
+                hidden = metrics
+                requestLayout()
+            }
+        // Made on the first right-click: a popup needs the toolkit, the line in a unit test has none.
+        var menu: ContextMenu? = null
+        val request =
+            EventHandler<ContextMenuEvent> { event ->
+                event.consume()
+                val showing = menu ?: ContextMenu(*menuItems.items.toTypedArray()).also { menu = it }
+                showing.show(this, event.screenX, event.screenY)
+            }
+        addEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED, request)
+        return Subscription {
+            menuItems.dispose()
+            removeEventHandler(ContextMenuEvent.CONTEXT_MENU_REQUESTED, request)
+            menu?.hide()
+        }
     }
 
     /** Whether [metric] would show if there were room. */

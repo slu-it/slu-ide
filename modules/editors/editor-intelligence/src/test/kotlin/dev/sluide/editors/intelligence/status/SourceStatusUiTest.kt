@@ -128,21 +128,23 @@ internal class SourceStatusUiTest : EditorUiFixture() {
     private fun menus(): List<ContextMenu> =
         fx { Window.getWindows().filterIsInstance<ContextMenu>().filter { it.isShowing } }
 
-    private fun assertAtTheRightEndBehindTheCrumbs() {
-        val (label, crumbs, bar) =
+    /** The label is the last source item of the status line (ADR 0213): behind the crumbs, right before the metrics. */
+    private fun assertBehindTheCrumbsBeforeTheMetrics() {
+        val (label, crumbs, metric) =
             fx {
                 val node = checkNotNull(view).node
                 node.applyCss()
                 (node as Parent).layout()
-                listOf(label(), node.lookup("#key-path-status"), node.lookup(".code-status-bar"))
+                listOf(label(), node.lookup("#key-path-status"), node.lookup(".status-characters"))
                     .map { checkNotNull(it).localToScreen(it.boundsInLocal) }
             }
         assertTrue(label.minX > crumbs.maxX, "behind the crumbs")
-        assertTrue(bar.maxX - label.maxX < 20, "at the right end: ${label.maxX} of ${bar.maxX}")
+        val gap = metric.minX - label.maxX
+        assertTrue(gap > 0 && gap < 20, "right before the first metric: ${label.maxX}, ${metric.minX}")
     }
 
     @Test
-    fun `the label sits at the right end behind the crumbs, a left-click's menu runs an action, a refresh renews it`(
+    fun `the label sits behind the crumbs before the metrics, a left-click's menu runs an action, a refresh renews it`(
         robot: FxRobot,
     ) {
         answer = SourceStatus("Schema: Package", "package.json from the catalog", listOf(action("No Schema")), null)
@@ -150,7 +152,7 @@ internal class SourceStatusUiTest : EditorUiFixture() {
         awaitTrue("the label") { label()?.text == "Schema: Package" }
         awaitTrue("the crumbs") { fx { view?.node?.lookup(".key-path-crumb") } != null }
 
-        assertAtTheRightEndBehindTheCrumbs()
+        assertBehindTheCrumbsBeforeTheMetrics()
         assertEquals("package.json from the catalog", fx { label()?.tooltip?.text })
         assertEquals(0.8, fx { label()?.opacity }, "muted by its stylesheet")
 
@@ -160,10 +162,10 @@ internal class SourceStatusUiTest : EditorUiFixture() {
             keyPaths = intelligence.addKeyPathSource({ true }, "JSON") { _, _, _ -> Root }
         }
         awaitTrue("the new crumbs") { fx { view?.node?.lookup(".key-path-crumb") } != null }
-        assertAtTheRightEndBehindTheCrumbs()
+        assertBehindTheCrumbsBeforeTheMetrics()
 
         click(robot, checkNotNull(label()), MouseButton.SECONDARY)
-        assertEquals(emptyList(), menus(), "a right-click opens no menu")
+        assertEquals(emptyList(), menus(), "a right-click opens no actions menu")
         val beyond = mutableListOf<MouseEvent>()
         robot.interact { container.addEventHandler(MouseEvent.MOUSE_CLICKED) { beyond += it } }
         val centre = fx { checkNotNull(label()).let { it.localToScreen(it.boundsInLocal) } }

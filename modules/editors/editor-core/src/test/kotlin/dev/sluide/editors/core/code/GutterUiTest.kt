@@ -233,7 +233,7 @@ class GutterUiTest {
     fun `clicking a change marker asks the host for the changes at its line`(robot: FxRobot) {
         val view = open("a\nB\nc\n", robot)
         val asked = mutableListOf<Pair<Path, Int>>()
-        view.host =
+        val host =
             object : FileViewHost {
                 override fun openFile(file: Path) = false
 
@@ -246,6 +246,8 @@ class GutterUiTest {
                     asked += file to line
                 }
             }
+        // On the FX thread: a hosted view shows its status line.
+        robot.interact { view.host = host }
         robot.interact { view.showChanges(TextDiff("a\nb\nc\n", listOf(LineChange(1..1, 1..1)))) }
         val caret = view.area.caretPosition
 

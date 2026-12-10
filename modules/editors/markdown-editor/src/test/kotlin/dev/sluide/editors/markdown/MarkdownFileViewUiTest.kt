@@ -330,7 +330,7 @@ class MarkdownFileViewUiTest {
                 "# Title\n\n[web](https://example.com/x) [doc](docs/other.md#part) [here](#title)\n",
             )
         val host = RecordingHost()
-        view.host = host
+        robot.interact { view.host = host }
         val page = view.script("location.href")
 
         for (i in 0..2) view.script("document.querySelectorAll('a')[$i].click()")
@@ -345,7 +345,7 @@ class MarkdownFileViewUiTest {
     fun `a moved file keeps its unsaved source, is saved at its new path and links from there`(robot: FxRobot) {
         val (file, view) = show(robot, "# Before\n\n[other](other.md)\n")
         val host = RecordingHost()
-        view.host = host
+        robot.interact { view.host = host }
         robot.interact { view.sourceArea.replaceText(2, 8, "After") }
         val moved = dir.resolve("docs").createDirectories().resolve("guide.md")
         file.moveTo(moved)
@@ -392,7 +392,7 @@ class MarkdownFileViewUiTest {
     fun `a preview that navigated on its own stops until shown again`(robot: FxRobot) {
         val (_, view) = show(robot, "# Mine\n")
         val host = RecordingHost()
-        view.host = host
+        robot.interact { view.host = host }
         val other = dir.resolve("other.html").apply { writeText("<h1>Other</h1>") }
 
         // No click or key press before: not the user's navigation.

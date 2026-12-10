@@ -141,6 +141,7 @@ internal class CodeView(
         set(value) {
             field = value
             softWrap.attach(value)
+            statusItems.attach(value)
             if (value != null) extensible.hosted(value)
             extensions.attach(value)
         }
@@ -183,6 +184,13 @@ internal class CodeView(
 
     /** Moves the caret to a line the user enters. */
     val goToLine = GoToLine(area, jumpScroll)
+
+    /** Caret position, characters and lines in the status line, from the first host on; the caret opens Go to Line. */
+    private val statusItems =
+        StatusLineItems(area, additions.statusLine, additions.textChanges::addBatch, {
+            goToLine.goToLine()
+            area.requestFocus()
+        })
 
     /** The styles of the text: tokens, find matches and the extensions' overlay layers. */
     private val styles = CodeViewStyles(area, highlighter, findBar, additions.layers)
@@ -543,6 +551,7 @@ internal class CodeView(
         extensible.fileDrop.dragExit()
         longLineWrap.dispose()
         softWrap.dispose()
+        statusItems.dispose()
     }
 
     override fun focusText() = area.requestFocus()
