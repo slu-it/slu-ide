@@ -25,6 +25,39 @@ class AsciidocTableEditsTest {
         return bare
     }
 
+    @Test
+    fun `sorting thirty-two rows keeps the empty cells in their order, as a merge of runs needs`() {
+        val rows =
+            (0 until 32).map { i ->
+                (
+                    if (i % 4 == 3) {
+                        ""
+                    } else if (i < 16) {
+                        "a$i"
+                    } else {
+                        "b$i"
+                    }
+                ) to "r$i"
+            }
+        val text = "[%noheader,cols=\"2*\"]\n|===\n" + rows.joinToString("\n\n") { (a, b) -> "| $a\n| $b" } + "\n|==="
+
+        val sorted = sortByColumn(text, text.indexOf("a0") + 1, descending = false).appliedTo(text)!!
+
+        val expected =
+            rows.filter { it.first.isNotEmpty() }.sortedBy { it.first }.map { it.second } +
+                rows.filter { it.first.isEmpty() }.map { it.second }
+        assertEquals(expected, scanAsciidocTables(sorted).single().rows.map { it[1].text })
+    }
+
+    @Test
+    fun `sorting compares an a cell's text without its leading line break`() {
+        val text = "[%noheader,cols=\"2*\"]\n|===\na|\nb\n| 1\n\na| a\n| 2\n|==="
+
+        val sorted = sortByColumn(text, text.indexOf("b"), descending = false).appliedTo(text)!!
+
+        assertEquals(listOf("2", "1"), scanAsciidocTables(sorted).single().rows.map { it[1].text })
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("edits")
     fun `an edit writes the normalised table with the caret in its cell`(
@@ -122,7 +155,7 @@ class AsciidocTableEditsTest {
                     "Delete Column in the last column puts the caret into the new last one",
                     "[cols=\"2*\"]\n|===\n| a\n| b‸\n\n| c\n| d\n|===",
                     ::deleteColumn,
-                    "[cols=\"1*\"]\n|===\n| ‸a\n\n| c\n|===",
+                    "[%noheader,cols=\"1*\"]\n|===\n| ‸a\n\n| c\n|===",
                 ),
                 case(
                     "Delete Row",
@@ -245,12 +278,6 @@ class AsciidocTableEditsTest {
                     "[[anchor]]\n[%header,cols=\"2*\"]\n|===\n| a‸\n| b\n\n| c\n| d\n|===",
                 ),
                 case(
-                    "Format Table fills a short last row with empty cells",
-                    "[cols=\"2*\"]\n|===\n| a‸\n| b\n\n| c\n|===",
-                    ::formatTable,
-                    "[cols=\"2*\"]\n|===\n| a‸\n| b\n\n| c\n| \n|===",
-                ),
-                case(
                     "Sort ascending puts numbers before text and sorts them as numbers",
                     "[%noheader,cols=\"1*\"]\n|===\n| b‸\n\n| 10\n\n| 9\n\n| a\n\n| -1\n|===",
                     { t, c -> sortByColumn(t, c, descending = false) },
@@ -290,13 +317,73 @@ class AsciidocTableEditsTest {
                     "Format Table gives a table without attribute lines its cols",
                     "|===\n| a‸\n| b\n|===",
                     ::formatTable,
-                    "[cols=\"1*\"]\n|===\n| a‸\n\n| b\n|===",
+                    "[%noheader,cols=\"1*\"]\n|===\n| a‸\n\n| b\n|===",
+                ),
+                case(
+                    "Format Table gives a one-column table with a cols number its star",
+                    "[%noheader,cols=\"1\"]\n|===\n| a‸\n| b\n|===",
+                    ::formatTable,
+                    "[%noheader,cols=\"1\"]\n|===\n| a‸\n\n| b\n|===",
+                ),
+                case(
+                    "Insert Column on a cols number counts the new column",
+                    "[cols=\"2\"]\n|===\n| a‸\n| b\n|===",
+                    { t, c -> insertColumn(t, c, left = false) },
+                    "[cols=\"3*\"]\n|===\n| a\n| ‸\n| b\n|===",
                 ),
                 case(
                     "Format Table gives a table under a title its attribute line",
                     ".Title\n|===\n| a‸ | b\n\n| c | d\n|===",
                     ::formatTable,
                     ".Title\n[%header,cols=\"2*\"]\n|===\n| a‸\n| b\n\n| c\n| d\n|===",
+                ),
+                case(
+                    "Format Table gives a table with no attribute line and no header a bracket line of its cols",
+                    "|===\n| a‸ | b\n| c | d\n|===",
+                    ::formatTable,
+                    "[cols=\"2*\"]\n|===\n| a‸\n| b\n\n| c\n| d\n|===",
+                ),
+                case(
+                    "Format Table replaces a cols that gives no column by the counted ones",
+                    "[cols=\"0*\"]\n|===\n| a‸ | b\n|===",
+                    ::formatTable,
+                    "[cols=\"2*\"]\n|===\n| a‸\n| b\n|===",
+                ),
+                case(
+                    "Format Table replaces a blank cols by the counted ones",
+                    "[cols=\"\"]\n|===\n| a‸ | b\n|===",
+                    ::formatTable,
+                    "[cols=\"2*\"]\n|===\n| a‸\n| b\n|===",
+                ),
+                case(
+                    "Format Table keeps a one-column table with a header as it is",
+                    "[%header,cols=\"1*\"]\n|===\n| a‸\n\n| b\n\n| c\n|===",
+                    ::formatTable,
+                    "[%header,cols=\"1*\"]\n|===\n| a‸\n\n| b\n\n| c\n|===",
+                ),
+                case(
+                    "Format Table adds cols behind the other attributes of its bracket line",
+                    "[%header]\n|===\n| a‸ | b\n\n| c | d\n|===",
+                    ::formatTable,
+                    "[%header,cols=\"2*\"]\n|===\n| a‸\n| b\n\n| c\n| d\n|===",
+                ),
+                case(
+                    "Format Table writes an a cell whose text starts on the next line with the separator alone",
+                    "[cols=\"2*\"]\n|===\na|\n  * it‸em\n| b\n|===",
+                    ::formatTable,
+                    "[cols=\"2*\"]\n|===\na|\n  * it‸em\n| b\n|===",
+                ),
+                case(
+                    "Sort ascending keeps numbers that compare as smaller in order",
+                    "[%noheader,cols=\"1*\"]\n|===\n| 1‸\n\n| 2\n\n| 10\n|===",
+                    { t, c -> sortByColumn(t, c, descending = false) },
+                    "[%noheader,cols=\"1*\"]\n|===\n| 1‸\n\n| 2\n\n| 10\n|===",
+                ),
+                case(
+                    "Sort ascending puts empty cells last in a second column",
+                    "[%noheader,cols=\"2*\"]\n|===\n| ‸\n| 1\n\n| b\n| 2\n\n| \n| 3\n\n| a\n| 4\n|===",
+                    { t, c -> sortByColumn(t, c, descending = false) },
+                    "[%noheader,cols=\"2*\"]\n|===\n| a\n| 4\n\n| b\n| 2\n\n| ‸\n| 1\n\n| \n| 3\n|===",
                 ),
                 case(
                     "Sort puts a number before text that sorts ahead of digits",
@@ -338,6 +425,11 @@ class AsciidocTableEditsTest {
                 refusal("Enter on the opening fence", "[cols=\"2*\"]\n|=‸==\n| a\n| b\n|===", ::addRowBelow),
                 refusal("Enter on the attribute line", "[col‸s=\"2*\"]\n|===\n| a\n| b\n|===", ::addRowBelow),
                 refusal("an edit in a nested table", "|===\na|\n!===\n! x‸\n!===\n|===", ::formatTable),
+                refusal(
+                    "Format Table of a table with a short last row",
+                    "[cols=\"2*\"]\n|===\n| a‸\n| b\n\n| c\n|===",
+                    ::formatTable,
+                ),
                 refusal("an edit outside a table", "plain‸ text", ::formatTable),
             )
     }

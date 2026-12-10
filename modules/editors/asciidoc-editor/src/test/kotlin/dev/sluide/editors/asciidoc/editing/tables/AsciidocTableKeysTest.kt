@@ -71,6 +71,15 @@ class AsciidocTableKeysTest {
     }
 
     @Test
+    fun `Tab into an a cell whose text starts on the next line selects the text without its indentation`() {
+        val (text, selection) = unmark("[cols=\"2*\"]\n|===\n| ‸x\na|\n  * item\n|===")
+
+        val change = AsciidocTableKeys.tab(text, selection, outdent = false)!!
+
+        assertEquals("* item", text.substring(change.selection.start, change.selection.end))
+    }
+
+    @Test
     fun `Tab and Enter in a table of five thousand rows run in linear time`() {
         val body = (1..5_000).joinToString("\n\n") { "| row $it\n| b$it\n| c$it" }
         val text = "[%header,cols=\"3*\"]\n|===\n| h1\n| h2\n| h3\n\n$body\n|===\n"

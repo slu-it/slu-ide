@@ -29,7 +29,7 @@ internal fun tableMenu(
 ): TableMenuEntry? {
     val place = asciidocTableAt(text, caret)?.takeIf { it.cell >= 0 } ?: return null
     if (!editable) return TableMenuEntry("Table (not editable)", enabled = false)
-    if (place.table.readOnly) return TableMenuEntry("Table (cell spans)", enabled = false)
+    if (place.table.readOnly) return TableMenuEntry("Table (${place.table.readOnlyReason})", enabled = false)
     // What the functions refuse (they return null there): the header, the only row, the only column.
     val table = place.table
     val header = table.header && place.cell < table.columns

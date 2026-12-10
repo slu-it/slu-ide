@@ -25,18 +25,22 @@ internal object AsciidocTableKeys : EditingKeysHook {
             val place = asciidocTableAt(text, caret)
             when {
                 place == null || place.cell < 0 -> null
-                outdent -> select(place, maxOf(place.cell - 1, 0))
-                place.cell + 1 < place.table.cells.size -> select(place, place.cell + 1)
+                outdent -> select(text, place, maxOf(place.cell - 1, 0))
+                place.cell + 1 < place.table.cells.size -> select(text, place, place.cell + 1)
                 else -> addRowBelow(text, caret)
             }
         }
 
     private fun select(
+        text: String,
         place: TablePlace,
         cell: Int,
     ): TextChange {
         val target = place.table.cells[cell]
-        return TextChange(emptyList(), IndexRange(target.textStart, target.textEnd))
+        var start = target.textStart
+        // A text that starts on the line after its separator begins at that line's start: skip the indentation.
+        if (target.text.startsWith('\n')) while (text[start].isWhitespace() && start < target.textEnd) start++
+        return TextChange(emptyList(), IndexRange(start, target.textEnd))
     }
 
     private fun atCaret(

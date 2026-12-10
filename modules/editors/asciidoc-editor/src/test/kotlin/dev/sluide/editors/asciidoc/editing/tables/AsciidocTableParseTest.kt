@@ -177,7 +177,7 @@ class AsciidocTableParseTest {
 
         val table = only(text)
 
-        assertEquals(listOf("a", "!===\n! x\n! y\n!==="), table.cells.map { it.text })
+        assertEquals(listOf("a", "\n!===\n! x\n! y\n!==="), table.cells.map { it.text })
         assertEquals(1, table.nested.size)
         assertNull(asciidocTableAt(text, text.indexOf("! x")))
         assertNull(asciidocTableAt(text, text.indexOf("!===")))
@@ -274,7 +274,7 @@ class AsciidocTableParseTest {
         cols: String,
         readOnly: Boolean,
     ) {
-        val table = only("[$cols]\n|===\n| a\n|===")
+        val table = only("[$cols]\n|===\n|===")
 
         assertEquals(readOnly, table.readOnly, cols)
     }
@@ -309,7 +309,9 @@ class AsciidocTableParseTest {
 
     @Test
     fun `a header needs its row to hold all the cells and a blank line behind it`() {
-        assertFalse(only("[cols=\"3*\"]\n|===\n| a | b\n\n| c | d | e\n|===").header, "two of three cells")
+        assertTrue(only("[cols=\"3*\"]\n|===\n| a | b\n\n| c | d | e\n|===").header, "the cell count does not matter")
+        assertFalse(only("|===\n| a\n\nmore | c\n|===").header, "the next line starts no cell")
+        assertTrue(only("|===\n| a\n\n// note\na| c\n|===").header, "a comment line is skipped")
         assertTrue(only("|===\n| a\n\n|===").header, "a header without a body")
         assertFalse(only("|===\n| a\n|===").header, "no blank line")
         assertFalse(only("|===\n| a | b\n| c | d\n\n| e | f\n|===").header, "a second line")
@@ -351,7 +353,7 @@ class AsciidocTableParseTest {
         val table = only(text)
 
         assertEquals(listOf(text.indexOf("!===")..text.indexOf("! x") + 3), table.nested)
-        assertEquals(listOf("!===\n! x"), table.cells.map { it.text })
+        assertEquals(listOf("\n!===\n! x"), table.cells.map { it.text })
     }
 
     @Test
@@ -396,5 +398,134 @@ class AsciidocTableParseTest {
         assertEquals(emptyList(), only(text).cells)
         assertEquals(-1, asciidocTableAt(text, 5)?.cell)
         assertEquals(1, only(text).columns)
+    }
+
+    @Test
+    fun `a plain number in cols is that many columns and a tilde is a column spec`() {
+        assertEquals(3, only("[cols=\"3\"]\n|===\n| a\n| b\n| c\n|===").columns)
+        assertEquals(2, only("[cols=\"~,~\"]\n|===\n| a\n| b\n|===").columns)
+    }
+
+    @Test
+    fun `a spec after text is read as one, as Asciidoctor reads it`() {
+        assertEquals(listOf("a", "b"), only("|===\n| a ^.| b\n|===").cells.map { it.text })
+        assertEquals("^.", only("|===\n| a ^.| b\n|===").cells[1].spec)
+    }
+
+    @Test
+    fun `a comment line between the attribute lines and the fence belongs to them`() {
+        val table = only("[%header]\n// note\n|===\n| a\n|===")
+
+        assertEquals(listOf("[%header]", "// note"), table.attributes)
+        assertTrue(table.header)
+    }
+
+    @Test
+    fun `a table inside a Markdown style code fence is none`() {
+        assertEquals(0, scanAsciidocTables("```text\n|===\n| a\n|===\n```").size)
+        assertEquals(1, scanAsciidocTables("```text\n```\n|===\n| a\n|===").size)
+    }
+
+    @Test
+    fun `an incomplete last row, a foreign format and spans each make the table read-only with a reason`() {
+        assertEquals("irregular cells", only("[cols=\"2*\"]\n|===\n| a\n| b\n\n| c\n|===").readOnlyReason)
+        assertEquals("other cell format", only("[format=csv]\n|===\na,b\n|===").readOnlyReason)
+        assertEquals("other cell format", only("[separator=\"!\"]\n|===\n! a\n|===").readOnlyReason)
+        assertEquals("cell spans", only("|===\n2+| a\n|===").readOnlyReason)
+        assertNull(only("|===\n| a\n|===").readOnlyReason)
+    }
+
+    @Test
+    fun `an a cell whose text starts on the next line keeps its first line with its indentation`() {
+        val table = only("|===\na|\n  * item\n  * more\n|===")
+
+        assertEquals("\n  * item\n  * more", table.cells.single().text)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "cols=\"1000\"", "cols=\"1,999*\"", "cols=\"\"", "cols=\"1000*\"", "cols=\"0*\"", "cols=\"0\"",
+        ],
+    )
+    fun `cols that give up to a thousand columns leave the table editable`(cols: String) {
+        assertFalse(only("[$cols]\n|===\n|===").readOnly, cols)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["cols=\"1001\"", "cols=\"99999999999\"", "cols=\"1,1000*\""])
+    fun `cols that give no or too many columns make the table read-only`(cols: String) {
+        assertTrue(only("[$cols]\n|===\n|===").readOnly, cols)
+        assertTrue(only("[cols=\"${List(1001) { "1" }.joinToString(",")}\"]\n|===\n|===").readOnly, "1001 entries")
+        assertFalse(only("[cols=\"${List(1000) { "1" }.joinToString(",")}\"]\n|===\n|===").readOnly, "1000 entries")
+    }
+
+    @Test
+    fun `attribute lines are brackets, a title or a comment of two slashes`() {
+        assertEquals(listOf("//x"), only("//x\n|===\n| a\n|===").attributes)
+        assertEquals(emptyList(), only("///x\n|===\n| a\n|===").attributes)
+        assertEquals(emptyList(), only("a]\n|===\n| a\n|===").attributes)
+        assertEquals(emptyList(), only("[x] done\n|===\n| a\n|===").attributes)
+        assertEquals(1, scanAsciidocTables("````\n|===\n| a\n|===").size, "four backticks open no code block")
+    }
+
+    @Test
+    fun `an l cell starts on the next line like an a cell and a text on the separator's line stays`() {
+        assertEquals("\n  x", only("|===\nl|\n  x\n|===").cells.single().text)
+        assertEquals("x", only("|===\na| x\n|===").cells.single().text)
+        assertEquals("x", only("|===\nm|\n  x\n|===").cells.single().text)
+        assertEquals("x", only("|===\n^|\n  x\n|===").cells.single().text)
+        assertEquals("x", only("|===\n|\n  x\n|===").cells.single().text)
+    }
+
+    @Test
+    fun `an empty cell's caret place is behind its separator and one blank`() {
+        val text = "|===\n|\n|\t\n| \n|==="
+
+        assertEquals(
+            listOf(
+                text.indexOf("|\n") + 1,
+                text.indexOf("|\t") + 2,
+                text.indexOf("| \n") + 2,
+            ),
+            only(text).cells.map {
+                it.textStart
+            },
+        )
+    }
+
+    @Test
+    fun `a word before a pipe is no spec and the first line with cells gives the columns`() {
+        assertEquals("x word", only("|===\n| x word| b\n|===").cells.first().text)
+        assertEquals(2, only("|===\n\n| a | b\n| c | d\n|===").columns)
+        assertEquals(2, only("|===\n| a | b\n| c | d\n|===").columns)
+    }
+
+    @Test
+    fun `an implicit header needs one non-blank line, a blank one and then a cell`() {
+        assertFalse(only("|===\n\n\n| A | B\n| c | d\n|===").header, "a blank line first")
+        assertTrue(only("|===\n| a\n\n\n| c\n|===").header, "blank lines are skipped")
+        assertFalse(only("|===\n| a\n| b\n\n| c\n|===").header, "no blank line behind the first")
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["cols=\"0*\"", "cols=\"0\"", "cols=\"\"", "cols=\" \""])
+    fun `a cols that gives no column counts as no cols, the first line gives the columns`(cols: String) {
+        val table = only("[$cols]\n|===\n| a | b\n|===")
+
+        assertFalse(table.readOnly, cols)
+        assertEquals(2, table.columns, cols)
+        assertEquals(1, table.rows.size, cols)
+    }
+
+    @Test
+    fun `a cell without a style letter takes the style of its column from cols`() {
+        val table = only("[cols=\"1,3a\"]\n|===\n| x |\n  indented literal\n|===")
+
+        assertEquals(listOf("x", "\n  indented literal"), table.cells.map { it.text })
+        assertEquals("\n  b", only("[cols=\"2*l\"]\n|===\n| a |\n  b\n|===").cells[1].text)
+        assertEquals("b", only("[cols=\"1,3a\"]\n|===\n| x m|\n  b\n|===").cells[1].text)
+        assertEquals("\n  b", only("[cols=\"1,3a\"]\n|===\n| x ^|\n  b\n|===").cells[1].text)
+        assertEquals("b", only("[cols=\"1,3\"]\n|===\n| x |\n  b\n|===").cells[1].text)
     }
 }

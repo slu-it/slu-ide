@@ -192,6 +192,36 @@ class AsciidocTableFormatSourceTest {
         }, text)
     }
 
+    @Test
+    fun `a caret behind the tables moves by their growth, also when text comes before them`() {
+        assertEquals("$TABLE_1\n\n$TABLE_2\n\nen‸d", reformat("$ROWS_1\n\n$ROWS_2\n\nen‸d"))
+        assertEquals("x\n\n$TABLE_1\n\n$TABLE_2\n\nen‸d", reformat("x\n\n$ROWS_1\n\n$ROWS_2\n\nen‸d"))
+        assertEquals(
+            "x\n\n$TABLE_1\n\n[cols=\"1*\"]\n|===\n| x‸\n|===",
+            reformat("x\n\n$ROWS_1\n\n[cols=\"1*\"]\n|===\n|   x‸  \n|==="),
+        )
+    }
+
+    @Test
+    fun `a caret before the fence of a table that gains an attribute line stays below that line`() {
+        assertEquals(
+            "x\n\n[%header,cols=\"2*\"]\n‸|===\n| a\n| b\n\n| c\n| d\n|===",
+            reformat("x\n\n‸|===\n| a | b\n\n| c | d\n|==="),
+        )
+        assertEquals(
+            ".Ti‸tle\n[%header,cols=\"2*\"]\n|===\n| a\n| b\n\n| c\n| d\n|===",
+            reformat(".Ti‸tle\n|===\n| a | b\n\n| c | d\n|==="),
+        )
+    }
+
+    @Test
+    fun `a selection that ends where a table starts formats that table`() {
+        assertEquals(
+            "x\n\n[%header,cols=\"2*\"]\n‸|===\n| a\n| b\n\n| 1\n| 2\n|===",
+            reformat("x⟨\n\n⟩$ROWS_1"),
+        )
+    }
+
     private companion object {
         const val ROWS_1 = "|===\n| a | b\n\n| 1 | 2\n|==="
         const val TABLE_1 = "[%header,cols=\"2*\"]\n|===\n| a\n| b\n\n| 1\n| 2\n|==="

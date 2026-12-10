@@ -104,10 +104,6 @@ characters; those actions stay in the toolbar and the menus.
 | Arrow keys (Insert Table popup) | Right / Left: one column more / fewer, Down / Up: one row more / fewer (1 to 10 each) |
 | Enter / Escape (Insert Table popup) | Insert the table of the size shown at the caret / close without inserting; the editor gets the focus back |
 | Shortcut+V with a selection | Pastes a URL on the clipboard as a link over the selection (not when the selection is itself a URL) |
-| Enter | In a table cell: add an empty row below the caret's and move into its first cell, writing the table in the normalised form (not on the `\|===` lines, and not in a table with cell spans: the editor's Enter) |
-| Tab / Shift+Tab | In a table: select the next / previous cell's text, in a cell per line and a row per line table (Tab in the last cell adds a row; in a table with cell spans it moves in text order and does not add one) |
-| Shortcut+Alt+L (Cmd+Option+L on macOS) | Not a key of its own here: the window's Reformat File / Reformat Selection ([Menus](#menus) row), which writes the file's AsciiDoc tables, or those the selection touches, in the normalised form |
-| Arrow keys, Enter / Escape (Insert Table popup) | As in Markdown (table above): size 1 to 10 columns and body rows; Enter inserts the table at the caret, Escape closes |
 | Shortcut+V with an image and no text | Opens the Paste Image dialog (name and folder), then inserts `![name](path)` |
 | `(`, `/`, `#` inside a link destination | Open the completion of paths and heading anchors (Enter and Tab take an item, as in other completion popups) |
 
@@ -125,8 +121,8 @@ the menus.
 | Shortcut+Alt+1 … 5 / Shortcut+Alt+0 (Cmd+Option+1 … 5 / 0 on macOS) | Section level 1 to 5 (`==` to `======`) of the selected lines / paragraph; Shortcut+Alt+6 is not bound, the document title is Format ▸ Section ▸ Document Title |
 | Shortcut+Alt+T (Cmd+Option+T on macOS) | Toggle the checklist box of the selected lines (on GNOME, Ctrl+Alt+T opens a terminal by default: use Format ▸ Toggle Checklist there) |
 | Shortcut+V with a selection | Pastes a URL on the clipboard as a link over the selection (not when the selection is itself a URL) |
-| Enter | In a list: continue the item (a new item with the same marker, a checklist item with `[ ]`, an explicit number the next one); on an empty item: end the list. In a table cell: add an empty row below the caret's and move into its first cell, writing the table in the normalised form (not on the `\|===` lines, and not in a table with cell spans: the editor's Enter) |
-| Tab / Shift+Tab | In a list: the item or the selected items one level deeper / shallower with their deeper items; elsewhere as in the [code editor](#code-editor). In a table: select the next / previous cell's text, in a cell per line and a row per line table (Tab in the last cell adds a row; in a table with cell spans it moves in text order and does not add one) |
+| Enter | In a list: continue the item (a new item with the same marker, a checklist item with `[ ]`, an explicit number the next one); on an empty item: end the list. In a table cell: add an empty row below the caret's and move into its first cell, writing the table in the normalised form (not on the `\|===` lines, and not in a read-only table (cell spans, irregular cells, other cell formats): the editor's Enter) |
+| Tab / Shift+Tab | In a list: the item or the selected items one level deeper / shallower with their deeper items; elsewhere as in the [code editor](#code-editor). In a table: select the next / previous cell's text, in a cell per line and a row per line table (Tab in the last cell adds a row; in a read-only table (cell spans, irregular cells, other cell formats) it moves in text order and does not add one) |
 | Shortcut+Alt+L (Cmd+Option+L on macOS) | Not a key of its own here: the window's Reformat File / Reformat Selection ([Menus](#menus) row), which writes the file's AsciiDoc tables, or those the selection touches, in the normalised form |
 | Arrow keys, Enter / Escape (Insert Table popup) | As in Markdown (table above): size 1 to 10 columns and body rows; Enter inserts the table at the caret, Escape closes |
 | Shortcut+V with an image and no text | Opens the Paste Image dialog (name and folder), then inserts `image:path[name]`, or `image::path[name]` when the image is alone on its line |

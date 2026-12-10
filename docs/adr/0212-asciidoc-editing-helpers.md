@@ -79,8 +79,10 @@ Tables are edited as cells, not as text columns: a table is read into its cells 
 line, `cols` or the first line giving the column count, `%header` or the implicit header), and each structural edit
 writes the whole table in one normalised form, a `| cell` per line with a blank line between rows, instead of aligning
 columns as Markdown does: AsciiDoc cells span lines and carry specs, so alignment would fight the source. The
-attribute lines stay and `cols` follows the columns (a table without `cols` gets `N*`, `%header` is added when the
-header was implicit), because the normalised form has no implicit header and no first-line column count. A table with
+attribute lines stay and `cols` follows the columns (a table without `cols`, or with one that gives no column, gets
+`N*`; `%header` is added when the header was implicit, `%noheader` to a one-column table of several rows without a
+header), because the normalised form has no implicit header and no first-line column count.
+A table with
 cell spans or duplications is read-only for the edits, Tab moves through its cells in text order; a nested `!===` table
 is not edited. The table hooks of `AsciidocEditingParts` (`tableKeys`, `insertTable`, `extraMenuItems`) and the format
 source (Reformat) are set in `AsciidocEditingContribution`; the Table submenu model is a copy of Markdown's small

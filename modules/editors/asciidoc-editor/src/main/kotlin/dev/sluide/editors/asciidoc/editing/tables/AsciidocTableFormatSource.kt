@@ -33,10 +33,9 @@ internal object AsciidocTableFormatSource : FormatSource {
             val rendered = table.normalised()
             out.append(text, position, table.start).append(rendered.text)
             position = table.end
-            if (request.caret >= table.start && request.caret <= table.end) {
+            // A caret behind the table takes the close-fence case of caretIn, which shifts it by the table's growth.
+            if (request.caret >= table.start) {
                 caret = table.start + shift + caretIn(table, rendered, request.caret)
-            } else if (request.caret > table.end) {
-                caret = request.caret + shift + rendered.text.length - (table.end - table.start)
             }
             shift += rendered.text.length - (table.end - table.start)
         }

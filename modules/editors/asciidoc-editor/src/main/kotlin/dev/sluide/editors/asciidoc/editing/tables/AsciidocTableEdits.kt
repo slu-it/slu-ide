@@ -38,13 +38,8 @@ internal fun AsciidocTable.normalised(): Rendered {
     return render(normalisedAttributes(attributes, grid, columns, 0), grid)
 }
 
-/** The grid of [this] table, a short last row filled up with empty cells. */
-internal fun AsciidocTable.grid(): Grid =
-    Grid(
-        columns,
-        header,
-        rows.map { row -> row.map { Cell(it.spec, it.text) } + List(columns - row.size) { Cell.EMPTY } },
-    )
+/** The grid of [this] table; a table with an incomplete last row is read-only and never gets here. */
+internal fun AsciidocTable.grid(): Grid = Grid(columns, header, rows.map { row -> row.map { Cell(it.spec, it.text) } })
 
 /**
  * The attribute lines of a table that has [grid]'s shape after an edit that changed its columns from [oldColumns] by
@@ -59,15 +54,22 @@ internal fun normalisedAttributes(
     at: Int,
 ): List<String> {
     var result = attributes
-    if (grid.header && "header" !in optionsOf(result)) result = withBracketLine(result, ::addHeader)
+    val options = optionsOf(result)
+    if (grid.header && "header" !in options) result = withBracketLine(result) { addOption(it, "header") }
+    // A cell per line with a blank line behind the first is Asciidoctor's implicit header in a one-column table.
+    if (!grid.header && grid.columns == 1 && grid.rows.size > 1 && "noheader" !in options) {
+        result = withBracketLine(result) { addOption(it, "noheader") }
+    }
     val cols = colsMatch(result)
     if (cols == null) return withBracketLine(result) { addAttribute(it, "cols=\"${grid.columns}*\"") }
-    if (grid.columns == oldColumns) return result
     val (index, match) = cols
     val value = match.colsValue()
-    val entries = expandCols(value).orEmpty().map { it.ifEmpty { "1" } }.toMutableList()
+    val declared = expandCols(value).orEmpty()
+    // A cols that gives no column (blank, 0) counts as none: it is replaced by the counted columns.
+    if (grid.columns == oldColumns && declared.isNotEmpty()) return result
+    val entries = declared.map { it.ifEmpty { "1" } }.toMutableList()
     val written =
-        if (Regex("""\d+\*""").matches(value.trim())) {
+        if (declared.isEmpty() || Regex("""\d+\*?""").matches(value.trim())) {
             "${grid.columns}*"
         } else {
             if (grid.columns > oldColumns) entries.add(at.coerceIn(0, entries.size), "1") else entries.removeAt(at)
@@ -88,10 +90,13 @@ private fun withBracketLine(
     return attributes.toMutableList().also { it[index] = change(it[index]) }
 }
 
-private fun addHeader(line: String): String {
+private fun addOption(
+    line: String,
+    option: String,
+): String {
     val content = line.removePrefix("[").removeSuffix("]")
     val first = content.substringBefore(',')
-    return if ('=' in first) "[%header,$content]" else "[" + first + "%header" + content.removePrefix(first) + "]"
+    return if ('=' in first) "[%$option,$content]" else "[" + first + "%$option" + content.removePrefix(first) + "]"
 }
 
 private fun addAttribute(
@@ -117,9 +122,15 @@ internal fun render(
         val rowStarts = ArrayList<Int>()
         for ((c, cell) in row.withIndex()) {
             if (c > 0) out.append('\n')
-            out.append(cell.spec).append("| ")
-            rowStarts += out.length
-            out.append(cell.text)
+            out.append(cell.spec).append('|')
+            if (cell.text.startsWith('\n')) {
+                out.append(cell.text)
+                rowStarts += out.length - cell.text.length + 1
+            } else {
+                out.append(' ')
+                rowStarts += out.length
+                out.append(cell.text)
+            }
         }
         starts += rowStarts
     }
@@ -228,8 +239,8 @@ internal fun sortByColumn(
         val body = grid.rows.drop(firstBody)
         val order =
             body.indices.sortedWith { i, j ->
-                val a = body[i][column].text
-                val b = body[j][column].text
+                val a = body[i][column].text.removePrefix("\n")
+                val b = body[j][column].text.removePrefix("\n")
                 when {
                     a.isEmpty() && b.isEmpty() -> 0
                     a.isEmpty() -> 1
