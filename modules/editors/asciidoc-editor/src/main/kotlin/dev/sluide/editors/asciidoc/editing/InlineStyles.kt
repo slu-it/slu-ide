@@ -177,7 +177,7 @@ internal val DELIMITER_LINE = Regex("""^(?:([-=*_.+/])\1{3,}|--|[|,:!]={3,})[ \t
 private const val VERBATIM_DELIMITERS = "-.+/"
 
 /** The indexes of the lines that are delimiter lines or lie inside a verbatim block. */
-private fun blockLineIndexes(text: String): Set<Int> {
+internal fun blockLineIndexes(text: String): Set<Int> {
     val result = HashSet<Int>()
     var open: String? = null
     splitLines(text).forEachIndexed { index, line ->
