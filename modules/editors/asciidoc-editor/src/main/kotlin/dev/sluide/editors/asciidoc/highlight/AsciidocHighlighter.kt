@@ -53,10 +53,23 @@ internal class AsciidocHighlighter(
                 return
             }
             when {
-                text.startsWith("//", start) -> comment(start, end)
-                start == indent && text[start] == '[' && isAttributeLine(start, end) -> attributeLine(start, end)
-                start == indent && paragraphStart -> blockStart(start, end)
-                else -> paragraphStart = false
+                text.startsWith("//", start) -> {
+                    comment(start, end)
+                }
+
+                start == indent && delimiter(start, end) -> {}
+
+                start == indent && text[start] == '[' && isAttributeLine(start, end) -> {
+                    attributeLine(start, end)
+                }
+
+                start == indent && paragraphStart -> {
+                    blockStart(start, end)
+                }
+
+                else -> {
+                    paragraphStart = false
+                }
             }
         }
 
@@ -66,7 +79,7 @@ internal class AsciidocHighlighter(
             end: Int,
         ) {
             if (end - start >= 4 && isRun(start, end, '/')) {
-                val close = closingLine(i, start, end)
+                val close = closingLine(i) { lineStart, lineEnd -> sameLine(lineStart, lineEnd, start, end) }
                 val blockEnd = if (close < 0) trimmedEnd(text.length) else trimmedEnd(lineEnd(close))
                 add(start, blockEnd, TokenStyle.COMMENT)
                 i = if (close < 0) text.length else minOf(lineEnd(close) + 1, text.length)
@@ -235,31 +248,120 @@ internal class AsciidocHighlighter(
         /** [end] without the carriage return before it. */
         fun trimmedEnd(end: Int): Int = if (end > 0 && text[end - 1] == '\r') end - 1 else end
 
-        /**
-         * The start of the first line from [from] that is exactly the delimiter [delimStart] to [delimEnd]; `-1` if
-         * there is none.
-         */
+        /** The start of the first line from [from] whose text [from]..[to] satisfies [matches]; `-1` if none does. */
         fun closingLine(
             from: Int,
-            delimStart: Int,
-            delimEnd: Int,
+            matches: (Int, Int) -> Boolean,
         ): Int {
             var lineStart = from
-            val length = delimEnd - delimStart
             while (lineStart < text.length) {
                 val newline = lineEnd(lineStart)
-                var end = newline
-                while (end > lineStart &&
-                    (text[end - 1] == '\r' || text[end - 1] == ' ' || text[end - 1] == '\t')
-                ) {
-                    end--
-                }
-                if (end - lineStart == length && text.regionMatches(lineStart, text, delimStart, length)) {
-                    return lineStart
-                }
+                if (matches(lineStart, trimmedLineEnd(lineStart, newline))) return lineStart
                 lineStart = newline + 1
             }
             return -1
+        }
+
+        /** Whether the line [start] to [end] has exactly the text of [delimStart] to [delimEnd]. */
+        fun sameLine(
+            start: Int,
+            end: Int,
+            delimStart: Int,
+            delimEnd: Int,
+        ) = end - start == delimEnd - delimStart && text.regionMatches(start, text, delimStart, end - start)
+
+        /** [end] without the line break before it. */
+        fun withoutBreak(end: Int): Int {
+            var at = end
+            if (at > 0 && text[at - 1] == '\n') at--
+            if (at > 0 && text[at - 1] == '\r') at--
+            return at
+        }
+
+        /** A delimiter line of a block at [start] to [end], which starts it; `false` if the line is none. */
+        fun delimiter(
+            start: Int,
+            end: Int,
+        ): Boolean {
+            val c = text[start]
+            val length = end - start
+            when {
+                (c == '-' || c == '.' || c == '+') && length >= 4 && isRun(start, end, c) -> {
+                    block(start, end) { lineStart, lineEnd -> sameLine(lineStart, lineEnd, start, end) }
+                }
+
+                (c == '=' || c == '*' || c == '_') && length >= 4 && isRun(start, end, c) -> {
+                    add(start, end, TokenStyle.OPERATOR)
+                    paragraphStart = true
+                }
+
+                c == '-' && length == 2 && text[start + 1] == '-' -> {
+                    add(start, end, TokenStyle.OPERATOR)
+                    paragraphStart = true
+                }
+
+                (c == '|' || c == ',' || c == ':' || c == '!') && length >= 4 && isRun(start + 1, end, '=') -> {
+                    block(start, end) { lineStart, lineEnd -> sameLine(lineStart, lineEnd, start, end) }
+                }
+
+                c == '`' -> {
+                    return fence(start, end)
+                }
+
+                else -> {
+                    return false
+                }
+            }
+            return true
+        }
+
+        /** A backtick fence of at least three backticks and an info string without backticks. */
+        fun fence(
+            start: Int,
+            end: Int,
+        ): Boolean {
+            var ticks = start
+            while (ticks < end && text[ticks] == '`') ticks++
+            val length = ticks - start
+            if (length < 3 || text.indexOf('`', ticks).let { it in ticks until end }) return false
+            block(start, end) { lineStart, lineEnd ->
+                lineEnd - lineStart >= length && isRun(lineStart, lineEnd, '`')
+            }
+            return true
+        }
+
+        /**
+         * The block opened by the line [start] to [end] with its content up to the line [isClose] accepts, or to the
+         * end of the text. The delimiter lines are operators, the content a string.
+         */
+        fun block(
+            start: Int,
+            end: Int,
+            isClose: (Int, Int) -> Boolean,
+        ) {
+            add(start, end, TokenStyle.OPERATOR)
+            val contentStart = i
+            val close = closingLine(i, isClose)
+            val contentEnd = withoutBreak(if (close < 0) text.length else close)
+            add(contentStart, contentEnd, TokenStyle.STRING)
+            if (close >= 0) {
+                val closeEnd = lineEnd(close)
+                add(close, trimmedLineEnd(close, closeEnd), TokenStyle.OPERATOR)
+                i = minOf(closeEnd + 1, text.length)
+            } else {
+                i = text.length
+            }
+            paragraphStart = true
+        }
+
+        /** The end of the line from [start] to [newline] without trailing blanks and carriage return. */
+        fun trimmedLineEnd(
+            start: Int,
+            newline: Int,
+        ): Int {
+            var end = newline
+            while (end > start && (text[end - 1] == '\r' || text[end - 1] == ' ' || text[end - 1] == '\t')) end--
+            return end
         }
     }
 
