@@ -39,6 +39,15 @@ class AsciidocSourceLanguageTest {
     }
 
     @Test
+    fun `an underlined title ends the pending source language`() {
+        val fake = Fake()
+        val doc = adoc("[source,java]\nTitle\n-----\nint x;\n", fake)
+        doc.assertExactly(TokenStyle.KEYWORD, "Title")
+        doc.assertUnstyled("int x;")
+        assertEquals(emptyList(), fake.texts)
+    }
+
+    @Test
     fun `a section title ends the pending source language`() {
         val fake = Fake()
         val doc = adoc("[source,java]\n== Title\nint x;\n", fake)

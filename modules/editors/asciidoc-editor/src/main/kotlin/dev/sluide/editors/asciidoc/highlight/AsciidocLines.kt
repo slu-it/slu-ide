@@ -94,6 +94,32 @@ internal class AsciidocLines(
         return marker - start <= 6 && marker + 1 < end && (text[marker] == ' ' || text[marker] == '\t')
     }
 
+    /** Whether the line [start] to [end] may be the text of an underlined title: no `.` first, a letter or digit in it. */
+    fun isTitleText(
+        start: Int,
+        end: Int,
+    ) = text[start] != '.' && (start until end).any { text[it].isLetterOrDigit() }
+
+    /**
+     * The level (0 to 4 for `=`, `-`, `~`, `^`, `+`) of the title [start] to [end] when the line [underlineStart] to
+     * [underlineEnd] underlines it: one of those characters repeated, its length in characters less than two off the
+     * title's; `-1` if it does not. The same rule as `AsciidocOutline.underlineLevel` in the preview package (which
+     * counts levels from 1), Asciidoctor's `setext_section_title?`; the two are separate because the outline reads
+     * lines and this reads offsets.
+     */
+    fun underlineLevel(
+        start: Int,
+        end: Int,
+        underlineStart: Int,
+        underlineEnd: Int,
+    ): Int {
+        if (underlineEnd <= underlineStart) return -1
+        val level = UNDERLINES.indexOf(text[underlineStart])
+        if (level < 0 || !isRun(underlineStart, underlineEnd, text[underlineStart])) return -1
+        val difference = text.codePointCount(start, end) - (underlineEnd - underlineStart)
+        return if (difference in -1..1) level else -1
+    }
+
     /** Whether [start] to [end] is one `[...]` whose first closing bracket is the last character. */
     fun isAttributeLine(
         start: Int,
@@ -207,6 +233,7 @@ internal class AsciidocLines(
 
     companion object {
         const val ROMAN_LETTERS = "IVXivx"
+        const val UNDERLINES = "=-~^+"
         val DIRECTIVES = listOf("ifdef::", "ifndef::", "ifeval::", "endif::", "include::")
         val ADMONITIONS = listOf("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
     }

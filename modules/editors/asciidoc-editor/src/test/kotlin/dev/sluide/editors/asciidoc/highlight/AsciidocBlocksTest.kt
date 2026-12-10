@@ -39,7 +39,7 @@ class AsciidocBlocksTest {
     @ValueSource(strings = ["----", "....", "++++"])
     fun `the content of a verbatim or passthrough block is one string`(delimiter: String) {
         val content = "// no *comment*\n= no title\n\n[no] {attr} <<x>>"
-        val doc = adoc("text\n$delimiter\n$content\n$delimiter\nafter *x*\n")
+        val doc = adoc("some text\n$delimiter\n$content\n$delimiter\nafter *x*\n")
         doc.assertExactly(TokenStyle.STRING, content)
         doc.assertExactly(TokenStyle.OPERATOR, delimiter, 0)
         doc.assertExactly(TokenStyle.OPERATOR, delimiter, 1)
@@ -94,7 +94,7 @@ class AsciidocBlocksTest {
 
     @Test
     fun `a delimiter line interrupts a paragraph`() {
-        val doc = adoc("text\n----\ncode\n----\n")
+        val doc = adoc("some text\n----\ncode\n----\n")
         doc.assertExactly(TokenStyle.STRING, "code")
     }
 

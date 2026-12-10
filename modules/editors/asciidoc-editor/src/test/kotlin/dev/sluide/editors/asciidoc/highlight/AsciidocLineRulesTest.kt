@@ -1,9 +1,11 @@
 package dev.sluide.editors.asciidoc.highlight
 
+import dev.sluide.editors.core.HighlightSpan
 import dev.sluide.editors.core.TokenStyle
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** Titles, attribute entries, block attribute lines and titles, comments, admonition labels and breaks. */
 class AsciidocLineRulesTest {
@@ -384,5 +386,121 @@ class AsciidocLineRulesTest {
     fun `comments, entries, attribute lines and directives before the title leave the header open`() {
         val doc = adoc("// c\n:a: b\n[x]\n.t\nifdef::x[]\n\n= T\nAuthor\n:y: z\n")
         doc.assertExactly(TokenStyle.PROPERTY, ":y:")
+    }
+
+    @Test
+    fun `an underlined title is a title and does not open a block`() {
+        val doc = adoc("Underlined Title\n----------------\n\nSome text.\n\n== Next\n")
+        doc.assertExactly(TokenStyle.KEYWORD, "Underlined Title")
+        doc.assertExactly(TokenStyle.KEYWORD, "----------------")
+        doc.assertUnstyled("Some text.")
+        doc.assertExactly(TokenStyle.KEYWORD, "== Next")
+        doc.assertNoStyle(TokenStyle.OPERATOR)
+        doc.assertNoStyle(TokenStyle.STRING)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["=", "-", "~", "^", "+"])
+    fun `every underline character makes a title`(underline: String) {
+        val doc = adoc("Title\n${underline.repeat(5)}")
+        doc.assertExactly(TokenStyle.KEYWORD, "Title")
+        doc.assertExactly(TokenStyle.KEYWORD, underline.repeat(5))
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [4, 5, 6])
+    fun `an underline one character off the title is still its underline`(length: Int) {
+        adoc("Title\n${"-".repeat(length)}\n").assertExactly(TokenStyle.KEYWORD, "-".repeat(length))
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [1, 2, 3, 7, 8])
+    fun `an underline two or more characters off the title is none`(length: Int) {
+        adoc("Title\n${"-".repeat(length)}\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `an underline of mixed characters or another character is none`() {
+        adoc("Title\n--~--\n").assertNoStyle(TokenStyle.KEYWORD)
+        adoc("Title\n*****\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `a title length counts characters, not code units`() {
+        adoc("😀😀 a\n~~~~\n").assertExactly(TokenStyle.KEYWORD, "~~~~")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = [". x\n---", "...\n---", "-- \n---", "* \n---", "\t \n---", "!!!\n---", "###\n---"])
+    fun `text that is no title text is not underlined`(text: String) {
+        adoc("$text\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `the second line of a paragraph over an underline is no title`() {
+        val doc = adoc("first\nsecond\n------\ncode\n------\n")
+        doc.assertNoStyle(TokenStyle.KEYWORD)
+        doc.assertExactly(TokenStyle.STRING, "code")
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = ["[[id]]", ".Block title", ":a: b", "[quote]", "ifdef::x[]", "// comment", "include::a.adoc[]"],
+    )
+    fun `block metadata and directives before a title leave the block start open`(before: String) {
+        adoc("$before\nTitle\n-----\n").assertExactly(TokenStyle.KEYWORD, "Title")
+    }
+
+    @Test
+    fun `an underlined title of four characters is a title and not a listing`() {
+        val doc = adoc("Text\n----\nafter\n")
+        doc.assertExactly(TokenStyle.KEYWORD, "Text")
+        doc.assertExactly(TokenStyle.KEYWORD, "----")
+        doc.assertNoStyle(TokenStyle.OPERATOR)
+        doc.assertUnstyled("after")
+    }
+
+    @Test
+    fun `a listing delimiter after a blank line still opens a block`() {
+        val doc = adoc("Text\n\n----\ncode\n----\n")
+        doc.assertNoStyle(TokenStyle.KEYWORD)
+        doc.assertExactly(TokenStyle.STRING, "code")
+    }
+
+    @Test
+    fun `an underlined level zero title starts the document header`() {
+        adoc("Doc Title\n=========\nAuthor\n:toc: left\n").assertExactly(TokenStyle.PROPERTY, ":toc:")
+    }
+
+    @Test
+    fun `an underlined title closes the header like other titles`() {
+        adoc("Part\n~~~~\nfirst\n:not: entry\n").assertNoStyle(TokenStyle.PROPERTY)
+    }
+
+    @Test
+    fun `a paragraph line before an underlined title line keeps it in the paragraph`() {
+        adoc("para\nTitle\n-----\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `an attribute entry over a dashed line is an entry and not a title`() {
+        val doc = adoc(":a: b\n-----\n")
+        doc.assertExactly(TokenStyle.PROPERTY, ":a:")
+        doc.assertNoStyle(TokenStyle.KEYWORD)
+    }
+
+    @Test
+    fun `an underlined title has the two lines as its only spans, also with marks in its text`() {
+        val doc = adoc("Use *b* now\n-----------\n")
+        assertEquals(
+            listOf(HighlightSpan(0, 11, TokenStyle.KEYWORD), HighlightSpan(12, 23, TokenStyle.KEYWORD)),
+            doc.spans,
+        )
+    }
+
+    @Test
+    fun `an underlined level zero title after a block starts no header`() {
+        val doc = adoc("Intro.\n\nPart\n====\nfirst\n:not: entry\n")
+        doc.assertNoStyle(TokenStyle.PROPERTY)
     }
 }

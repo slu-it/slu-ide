@@ -112,7 +112,8 @@ internal object AsciidocOutline {
 
     /**
      * The level of the title [text] when [underline] underlines it (Asciidoctor's `setext_section_title?`): one
-     * character of `=-~^+` repeated, its length in characters less than two off the text's.
+     * character of `=-~^+` repeated, its length in characters less than two off the text's. The syntax highlighter
+     * reads the same rule in `AsciidocLines.underlineLevel` (highlight package), on offsets instead of lines.
      */
     private fun underlineLevel(
         text: String,

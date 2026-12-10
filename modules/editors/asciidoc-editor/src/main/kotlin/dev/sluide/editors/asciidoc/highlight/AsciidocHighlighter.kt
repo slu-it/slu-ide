@@ -145,6 +145,8 @@ internal class AsciidocHighlighter(
                     source = null
                 }
 
+                c != ':' && underlinedTitle(start, end) -> {}
+
                 source != null -> {
                     sourceParagraph(start, end)
                 }
@@ -161,6 +163,27 @@ internal class AsciidocHighlighter(
                     textLine(start, end, labelled = true)
                 }
             }
+        }
+
+        /**
+         * A title of text at [start] to [end] underlined by the next line (`Title` over `-----`), checked before the
+         * delimiters, as Asciidoctor does; `false` if the next line is no underline of it.
+         */
+        fun underlinedTitle(
+            start: Int,
+            end: Int,
+        ): Boolean {
+            if (!lines.isTitleText(start, end)) return false
+            val underlineEnd = lines.trimmedLineEnd(i, lines.lineEnd(i))
+            val level = lines.underlineLevel(start, end, i, underlineEnd)
+            if (level < 0) return false
+            add(start, end, TokenStyle.KEYWORD)
+            add(i, underlineEnd, TokenStyle.KEYWORD)
+            header = !contentSeen && level == 0
+            contentSeen = true
+            source = null
+            i = lines.nextLine(lines.lineEnd(i))
+            return true
         }
 
         /**
