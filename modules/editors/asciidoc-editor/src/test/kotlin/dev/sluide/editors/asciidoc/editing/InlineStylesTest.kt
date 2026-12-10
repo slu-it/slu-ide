@@ -161,11 +161,17 @@ internal class InlineStylesTest {
                 row(bold, "⟨a\n----\ncode\n----\nb⟩", "*⟨a*\n----\ncode\n----\n*b⟩*"),
                 row(bold, "====\n⟨a\n====⟩", "====\n*⟨a⟩*\n===="),
                 row(bold, "⟨....\nx\n....\ny⟩", "....\nx\n....\n*⟨y⟩*"),
+                row(bold, "----\nco‸de\n----", "----\nco‸de\n----"),
+                row(bold, "----‸\ncode\n----", "----‸\ncode\n----"),
+                row(bold, "====\nw‸x\n====", "====\n*w‸x*\n===="),
+                row(bold, "a\n\n**‸**\ntext\n****", "a\n\n**‸**\ntext\n****"),
+                row(bold, "----\nls *f‸oo*\n----", "----\nls *f‸oo*\n----"),
                 // No word: an empty pair, with the caret between; a caret in an empty pair removes it.
                 row(bold, "‸", "*‸*"),
                 row(bold, "a ‸ b", "a *‸* b"),
                 row(bold, "*‸*", "‸"),
-                row(bold, "**‸**", "‸"),
+                // Alone on a line `****` is a sidebar delimiter (the action writes `*‸*` there): no change.
+                row(bold, "**‸**", "**‸**"),
                 // Several lines: per line, no blank line inside a mark, no section marker or list marker.
                 row(bold, "⟨a\n\nb⟩", "*⟨a*\n\n*b⟩*"),
                 row(bold, "⟨== Title\ntext⟩", "== *⟨Title*\n*text⟩*"),

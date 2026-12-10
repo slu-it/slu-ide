@@ -32,7 +32,8 @@ In [keyboard-shortcuts.md](keyboard-shortcuts.md#asciidoc-source). On Windows th
   `*foo*` in bold). A selection that is marked already (marks inside or just outside it, read as marks by that rule)
   loses them; without a selection the word at the caret is used, without a word an empty pair is
   inserted. Several lines are marked per line, skipping blank lines, section markers, list markers, the delimiter lines of
-  blocks and the lines inside verbatim blocks (`----`, `....`, `++++`, `////`).
+  blocks and the lines inside verbatim blocks (`----`, `....`, `++++`, `////`); a caret on such a line changes
+  nothing.
 - **Sections:** `=` is the document title, Section Level 1 to 5 is `==` to `======`, Paragraph removes the marker; the
   same level again makes a paragraph. Lines with the `#` marker are converted too.
 - **Lists:** `* `, `. `, `* [ ] ` on the selected lines, toggled off when all have it; a line with another marker

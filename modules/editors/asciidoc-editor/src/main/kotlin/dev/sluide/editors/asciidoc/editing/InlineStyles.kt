@@ -57,7 +57,8 @@ internal enum class InlineStyle(
  *   marked they are unmarked; when some are, only the others get marks; when none is but the whole selection is, the
  *   marks around it go.
  * - Without a selection the word at the caret is used (letters, digits, `_` and `'`) and the caret stays in it.
- *   Without a word an empty pair is inserted with the caret between; a caret in an empty pair removes it.
+ *   Without a word an empty pair is inserted with the caret between; a caret in an empty pair removes it. A caret on
+ *   a delimiter line or inside a verbatim block (listing, literal, passthrough, comment) changes nothing.
  */
 internal fun toggleInline(
     text: String,
@@ -111,6 +112,9 @@ private fun toggleAtCaret(
     caret: Int,
     style: InlineStyle,
 ): TextChange {
+    // On a delimiter line or in a verbatim block a mark is literal text, and changing one breaks the block or the code.
+    val blocked = lineIndexAt(splitLines(text), caret) in blockLineIndexes(text)
+    if (blocked) return TextChange(emptyList(), IndexRange(caret, caret))
     var wordStart = caret
     while (wordStart > 0 && isWordCodePoint(text.codePointBefore(wordStart))) {
         wordStart -= Character.charCount(text.codePointBefore(wordStart))
