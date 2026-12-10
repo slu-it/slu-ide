@@ -26,7 +26,15 @@ dependencies {
     // Deliberate module dependency: the preview renders again when a file its document includes changes on disk; the
     // viewer hands it the app's FileWatcher (ADR 0006, ADR 0210).
     implementation(project(":modules:file-watcher"))
+    // Deliberate module dependency: the syntax-neutral editing helpers (edit targets and changes, document lines, the
+    // Windows key rule, the format toolbar and menu plumbing, the shared key combinations) are the editors library
+    // markup-editing's, shared with the other markup formats (ADR 0211, 0212). Not api: no public signature of this
+    // module has its types.
+    implementation(project(":modules:editors:markup-editing"))
     implementation(libs.spring.context)
+    // The icons of the formatting buttons (ADR 0207, 0212).
+    implementation(libs.ikonli.javafx)
+    implementation(libs.ikonli.materialdesign2)
     // Converts AsciiDoc in-process: Asciidoctor on JRuby (ADR 0210).
     implementation(libs.asciidoctorj)
     // The engine's post-pass turns the source-line roles into data-line attributes (ADR 0210); the preview replaces
@@ -41,6 +49,8 @@ dependencies {
     // Highlighted, assertFast and the registry builder of editor-core's test fixtures (syntaxHighlighters, also for the
     // highlighted listings of the preview).
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
+    // The marked-text notation (parseMarked, checkChange) and the RecordingEditor of the editing tests.
+    testImplementation(testFixtures(project(":modules:editors:markup-editing")))
     // FakeFenceRenderer and the rest of the preview base's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-preview")))
 }
