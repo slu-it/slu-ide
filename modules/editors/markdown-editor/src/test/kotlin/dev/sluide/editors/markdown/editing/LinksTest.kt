@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 import java.util.stream.Stream
 import kotlin.test.assertEquals
@@ -96,29 +95,6 @@ internal class LinksTest {
     @Test
     fun `a target equal to the folder links to a dot`() {
         assertEquals("[docs](.)", link("/p/docs"))
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(
-        strings = [
-            "https://example.com", "http://a.b/c?d=e", "mailto:a@b.c", "HTTPS://EXAMPLE.COM",
-            "  https://example.com\n",
-        ],
-    )
-    fun `urls are recognized`(text: String) {
-        assertEquals(true, isUrl(text))
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @ValueSource(
-        strings = [
-            "", " ", "example.com", "ftp://a.b", "see https://example.com", "https://a.b c", "https://", "www.",
-            "www.example.com",
-            "mailto:", "https://a.b\nhttps://c.d", "file:///etc/passwd",
-        ],
-    )
-    fun `other text is no url`(text: String) {
-        assertEquals(false, isUrl(text))
     }
 
     @ParameterizedTest(name = "{0}")

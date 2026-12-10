@@ -2,6 +2,7 @@ package dev.sluide.editors.markdown.editing
 
 import dev.sluide.editors.markupediting.EditingTarget
 import dev.sluide.editors.markupediting.TextChange
+import dev.sluide.editors.markupediting.isUrl
 import javafx.scene.control.IndexRange
 
 /**

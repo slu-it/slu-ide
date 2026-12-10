@@ -13,19 +13,6 @@ import java.nio.file.Path
 /** A URI scheme at the start of a destination (`http:`, `mailto:`, `file:`). */
 internal val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
 
-private val URL_PREFIXES = listOf("http://", "https://", "mailto:")
-
-/**
- * Whether [text] is one URL, for pasting over a selection: a single token (surrounding whitespace ignored) that starts
- * with `http://`, `https://` or `mailto:` (any case) and has something behind that. `www.x` is no URL: as a link
- * destination it would be a relative path.
- */
-internal fun isUrl(text: String): Boolean {
-    val token = text.trim()
-    if (token.any { it.isWhitespace() }) return false
-    return URL_PREFIXES.any { token.length > it.length && token.startsWith(it, ignoreCase = true) }
-}
-
 /**
  * The Markdown of the links the image features write (ADR 0206, 0211): `![name](path)` for an image, inline or on a
  * line of its own alike, `[name](path)` for another file and `[name](path/)` for a folder. The path is the relative one
