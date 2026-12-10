@@ -53,6 +53,18 @@ shape does not, and later packages add lists, images, tables, link completion an
   four subgroups, the compact Format dropdown, the key labels), `FormatRow`, `editingSubmenu` (the "X (not editable)"
   rule) and `editingMenuItem`. `markup-editing` takes `ikonli-javafx` for them.
 
+## Lists and images
+Not decided yet.
+
+## Tables
+Not decided yet.
+
+## Completion and checks
+Not decided yet.
+
+## Word count
+Not decided yet.
+
 ## Consequences
 - AsciiDoc and Markdown toolbars and menus are built by the same code and differ in specs.
 - A mark written next to a word is doubled, which Asciidoctor needs; users see `**` inside words.

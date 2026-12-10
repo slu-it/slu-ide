@@ -49,6 +49,24 @@ In [keyboard-shortcuts.md](keyboard-shortcuts.md#asciidoc-source). On Windows th
   selected URL becomes `url[]` with the caret in the brackets. A `]` in the text is escaped.
 - Pasting a URL over a selected text makes `url[selection]` (not when the selection is itself a URL).
 
+## Smart lists
+Not built yet.
+
+## Images
+Not built yet.
+
+## Tables
+Not built yet.
+
+## Link completion
+Not built yet.
+
+## Checks
+Not built yet.
+
+## Word count
+Not built yet.
+
 ## Known limits
 Titles underlined on a second line are not converted. There are no smart lists, images or tables yet. Italic on a
 word right after `_` (`a_word`) writes `a___word__`, which Asciidoctor reads as italic `_word`.
