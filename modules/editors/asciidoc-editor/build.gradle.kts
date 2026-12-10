@@ -23,6 +23,9 @@ dependencies {
     // Deliberate module dependency: the engine's problems carry the editors' SourceSeverity, which the AsciiDoc
     // diagnostics hand on unchanged (ADR 0210).
     implementation(project(":modules:editors:editor-intelligence"))
+    // Deliberate module dependency: the preview renders again when a file its document includes changes on disk; the
+    // viewer hands it the app's FileWatcher (ADR 0006, ADR 0210).
+    implementation(project(":modules:file-watcher"))
     implementation(libs.spring.context)
     // Converts AsciiDoc in-process: Asciidoctor on JRuby (ADR 0210).
     implementation(libs.asciidoctorj)
@@ -33,6 +36,8 @@ dependencies {
     // The UI tests run the app's engine with the real FX thread, and the preview in a real web view.
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    // The tests scroll the source's RichTextFX area (SourceArea).
+    testImplementation(libs.richtextfx)
     // Highlighted, assertFast and the registry builder of editor-core's test fixtures (syntaxHighlighters, also for the
     // highlighted listings of the preview).
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
