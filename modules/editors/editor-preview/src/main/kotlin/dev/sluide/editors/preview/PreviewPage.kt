@@ -79,19 +79,19 @@ object PreviewPage {
 
     /**
      * A page of [body] for a browser (an export): class `standalone`, only the stylesheets of [assets], then [styles],
-     * and [script] as its only script; it has no theme of its own (the script decides).
+     * and [script] as its only script (none: the page has no script element); it has no theme of its own (the script decides).
      */
     fun standalone(
         body: Element,
         assets: List<PageAsset>,
         title: String?,
         styles: List<String>,
-        script: String,
+        script: String?,
     ): String =
         HtmlPage.render(
             false,
             styles(assets) + styles,
-            listOf(script),
+            listOfNotNull(script),
             listOf("standalone") + body.classNames(),
             title,
         ) {

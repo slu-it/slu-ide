@@ -84,6 +84,14 @@ class PreviewPageTest {
     }
 
     @Test
+    fun `a standalone page without a script has no script element`() {
+        val page = Jsoup.parse(PreviewPage.standalone(body(), listOf(one, style), "t", listOf("y {}"), null))
+
+        assertEquals(emptyList(), page.select("script").map { it.data().trim() })
+        assertEquals(listOf(base, "/* owner style */", "y {}"), page.select("head style").map { it.data().trim() })
+    }
+
+    @Test
     fun `the body's attributes stay on the page's body, escaped`() {
         val body = body().attr("data-zoom-target", "a \"b\" <c>")
 
