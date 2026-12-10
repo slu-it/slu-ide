@@ -22,8 +22,9 @@ dependencies {
     // line endings and changes on disk (text-editing). An api dependency: ExtensibleCodeEditor's positions are
     // text-editing's TextPosition (ADR 0141).
     api(project(":modules:text-editing"))
-    // Deliberate module dependency: the soft wrap switch of the editors is kept in the shared data file; SoftWrap takes
-    // the ProjectDataStore (ADR 0101, ADR 0130).
+    // Deliberate module dependency: the soft wrap switch of the editors and the status line metrics the user hides are
+    // kept in the shared data file; SoftWrap and SharedStatusLineChoices take the ProjectDataStore (ADR 0101, ADR 0130,
+    // ADR 0213).
     implementation(project(":modules:project-data"))
     // Deliberate module API dependency: EditorSettingsPage is a SettingsPage (ADR 0008, ADR 0067).
     api(project(":modules:settings"))
