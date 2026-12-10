@@ -150,10 +150,15 @@ interface ExtensibleCodeEditor : GutterColumns {
     fun addBanner(node: Node): AutoCloseable = AutoCloseable {}
 
     /**
-     * Shows [node] in the status bar below the text, after the items added before it, until the handle is closed. FX
-     * thread. [addStylesheet] reaches only the text area, not the status bar: a styled item brings its own stylesheet.
+     * Shows [node] in [zone] of the status line below the text (ADR 0213), after the items added before it to that
+     * zone, until the handle is closed. FX thread. [addStylesheet] reaches only the text area, not the status line: a
+     * styled item brings its own stylesheet. A narrow line shrinks the items towards their minimum widths before it
+     * drops metrics: a label item gets an ellipsis, so give it a tooltip with its full text.
      */
-    fun addStatusItem(node: Node): AutoCloseable = AutoCloseable {}
+    fun addStatusItem(
+        node: Node,
+        zone: StatusZone = StatusZone.SOURCE,
+    ): AutoCloseable = AutoCloseable {}
 
     /**
      * Makes the editor read-only until every returned lock is closed (closing one twice is harmless): typing and

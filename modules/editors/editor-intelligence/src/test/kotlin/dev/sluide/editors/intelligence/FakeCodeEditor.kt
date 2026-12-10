@@ -4,6 +4,7 @@ import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.StatusZone
 import dev.sluide.editors.core.TextChange
 import dev.sluide.textediting.IndentStyle
 import javafx.beans.property.ReadOnlyIntegerProperty
@@ -150,7 +151,10 @@ internal open class FakeCodeEditor(
         return AutoCloseable { banners -= node }
     }
 
-    override fun addStatusItem(node: Node): AutoCloseable {
+    override fun addStatusItem(
+        node: Node,
+        zone: StatusZone,
+    ): AutoCloseable {
         statusItems += node
         return AutoCloseable { statusItems -= node }
     }

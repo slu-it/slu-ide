@@ -1,0 +1,27 @@
+/*
+ * The status line below a file editor's text (StatusLine, ADR 0213): the caret position and the extensions' place items
+ * on the left, their source items and the metrics on the right. On the line itself, as an embedding view places it
+ * outside the code view. Only looked-up colours, so it follows the theme without dark rules. UI, so the system font
+ * (the view inherits the editor's).
+ */
+
+.code-status-bar {
+    -fx-font-family: "System";
+    -fx-font-style: normal;
+    -fx-font-weight: normal;
+    -fx-padding: 2 6 2 6;
+    -fx-background-color: derive(-fx-background, 4%);
+    -fx-border-color: derive(-fx-background, -12%) transparent transparent transparent;
+}
+
+/* The metrics (characters, lines, ...) a little dimmed, as the word count was (word-count.css in markup-editing). */
+.status-metric {
+    -fx-text-fill: -fx-text-background-color;
+    -fx-opacity: 0.8;
+}
+
+/* Between two metrics: the look of the toolbars' divider (.toolbar-divider in wrapping-toolbar.css); keep in sync. */
+.status-divider {
+    -fx-background-color: -fx-text-base-color;
+    -fx-opacity: 0.25;
+}

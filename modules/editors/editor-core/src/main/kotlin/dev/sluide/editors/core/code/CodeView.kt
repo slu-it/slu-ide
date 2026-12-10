@@ -163,7 +163,7 @@ internal class CodeView(
         BorderPane(pane).apply {
             // Unlike `code-view`, which the scroll panes of diff views have too.
             styleClass += "code-editor"
-            bottom = additions.statusBar
+            bottom = additions.statusLine
             top = VBox(*listOfNotNull(additions.toolbar.row, banners, additions.banners).toTypedArray())
             stylesheets +=
                 checkNotNull(

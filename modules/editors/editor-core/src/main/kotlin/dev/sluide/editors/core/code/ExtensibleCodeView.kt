@@ -6,6 +6,7 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.GutterColumns
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.core.PasteHandler
+import dev.sluide.editors.core.StatusZone
 import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.TextChange
 import dev.sluide.editors.core.ViewActivity
@@ -206,7 +207,10 @@ internal class ExtensibleCodeView(
 
     override fun addBanner(node: Node): AutoCloseable = additions.addBanner(node)
 
-    override fun addStatusItem(node: Node): AutoCloseable = additions.addStatusItem(node)
+    override fun addStatusItem(
+        node: Node,
+        zone: StatusZone,
+    ): AutoCloseable = additions.addStatusItem(node, zone)
 
     override fun lock(): AutoCloseable = additions.locks.lock()
 

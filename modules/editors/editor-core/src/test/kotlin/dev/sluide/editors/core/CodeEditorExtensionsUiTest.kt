@@ -505,18 +505,28 @@ class CodeEditorExtensionsUiTest {
     }
 
     @Test
-    fun `an extension's status item shows below the text until closed`(robot: FxRobot) {
+    fun `an extension's status items show below the text in their zones until closed`(robot: FxRobot) {
         val view = shown(robot, DefaultTextFileViewer(), file("notes.txt"))
         val item = Label("status item")
+        val place = Label("place item")
         val handle = WaitForAsyncUtils.asyncFx<AutoCloseable> { view.extensible.addStatusItem(item) }.get()
+        val placeHandle =
+            WaitForAsyncUtils.asyncFx<AutoCloseable> { view.extensible.addStatusItem(place, StatusZone.PLACE) }.get()
         robot.interact { container.layout() }
 
         val bar = robot.lookup(".code-status-bar").queryAs(Node::class.java)
         assertTrue(bar.isVisible)
         val areaBottom = view.area.localToScene(view.area.layoutBounds).maxY
         assertTrue(item.localToScene(item.layoutBounds).minY >= areaBottom, "item below the text area")
+        val placeBounds = place.localToScene(place.layoutBounds)
+        val barBounds = bar.localToScene(bar.layoutBounds)
+        assertTrue(placeBounds.minX - barBounds.minX < 20, "the place item at the left end")
+        assertTrue(barBounds.maxX - item.localToScene(item.layoutBounds).maxX < 20, "a source item by default, right")
 
-        robot.interact { handle.close() }
+        robot.interact {
+            handle.close()
+            placeHandle.close()
+        }
         robot.interact { container.layout() }
         assertFalse(bar.isVisible)
         assertNull(item.scene)

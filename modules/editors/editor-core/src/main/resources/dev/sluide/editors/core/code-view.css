@@ -2,8 +2,8 @@
  * Code views (CodeView) around their text area, which syntax.css styles: banners at the top, e.g. when the file
  * changed on disk while the view has unsaved changes, or for generated files like uv.lock and Windows-1252 files (an
  * informative blue), and the find bar above them, with the matches it marks in the text; a code view of its own also
- * has a row of Soft Wrap and the toolbar items its extensions add, at the very top. Dark rules use single classes, see
- * syntax.css.
+ * has a row of Soft Wrap and the toolbar items its extensions add, at the very top. The status line below the text
+ * brings its own stylesheet (status-line.css). Dark rules use single classes, see syntax.css.
  */
 
 /*
@@ -14,18 +14,6 @@
     -fx-font-family: "System";
     -fx-font-style: normal;
     -fx-font-weight: normal;
-}
-
-/* The extensions' status items below the text (StatusBar); hidden and unmanaged while it has none. */
-.code-status-bar {
-    -fx-font-family: "System";
-    -fx-font-style: normal;
-    -fx-font-weight: normal;
-    -fx-spacing: 8;
-    -fx-alignment: center-left;
-    -fx-padding: 2 6 2 6;
-    -fx-background-color: derive(-fx-background, 4%);
-    -fx-border-color: derive(-fx-background, -12%) transparent transparent transparent;
 }
 
 .editor-banner {

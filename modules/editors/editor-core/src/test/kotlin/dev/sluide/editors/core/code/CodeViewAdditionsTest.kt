@@ -17,28 +17,6 @@ import kotlin.test.assertTrue
 /** The locks and activities that extensions add to a code view; how the view shows them is `CodeEditorExtensionsUiTest`'s. */
 class CodeViewAdditionsTest {
     @Test
-    fun `status items show in order, the bar shows only while it has items, closing twice is harmless`() {
-        val bar = StatusBar()
-        val first = Region()
-        val second = Region()
-        assertFalse(bar.isVisible)
-        assertFalse(bar.isManaged)
-
-        val one = bar.add(first)
-        val two = bar.add(second)
-        assertEquals(listOf<Node>(first, second), bar.children.toList())
-        assertTrue(bar.isVisible && bar.isManaged)
-
-        one.close()
-        one.close()
-        assertEquals(listOf<Node>(second), bar.children.toList())
-        assertTrue(bar.isVisible, "the second is still there")
-        two.close()
-        assertFalse(bar.isVisible)
-        assertFalse(bar.isManaged)
-    }
-
-    @Test
     fun `trailing toolbar items go to the right end of the row, all items stay in the order added`() {
         val wrap = Region()
         val toolbar = ToolbarItems(ownRow = true, own = listOf(wrap))
