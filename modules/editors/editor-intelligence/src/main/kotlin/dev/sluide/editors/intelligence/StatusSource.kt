@@ -5,7 +5,8 @@ import java.nio.file.Path
 
 /**
  * A status of the text of an editor no language server serves (ADR 0145 amendment), such as the schema that applies:
- * a label at the right end of the editor's status bar, with a menu of actions, and an optional banner above the text.
+ * a label in the editor's status line before its metrics (ADR 0213), with a menu of actions, and an optional banner
+ * above the text.
  * Registered with [CodeIntelligence.addStatusSource]; asked once when an editor attaches, then after each change with
  * the delay of the key paths, at most once at a time per editor.
  */
@@ -19,7 +20,7 @@ interface StatusSource {
 }
 
 /**
- * What a [StatusSource] shows: [label] in the status bar, [tooltip] on it, [actions] in the menu a click on it opens,
+ * What a [StatusSource] shows: [label] in the status line, [tooltip] on it, [actions] in the menu a click on it opens,
  * and [banner] above the text (`null`: none).
  */
 data class SourceStatus(

@@ -20,12 +20,11 @@ private val SOURCE_STATUS_CSS: String =
     checkNotNull(SourceStatusItem::class.java.getResource("source-status.css")).toExternalForm()
 
 /**
- * The status of a [dev.sluide.editors.intelligence.StatusSource] (ADR 0145 amendment): its label at the right end of the
- * editor's status bar, in the row of the key path crumbs (the item grows over the rest of the bar and puts the label at
- * its right end), with the tooltip; a left-click on the label opens a `ContextMenu` of the actions, which run with the
- * editor. The banner, if any, is one editor banner with a button per action; the same message and action labels keep
+ * The status of a [dev.sluide.editors.intelligence.StatusSource] (ADR 0145 amendment): its label in the editor's
+ * status line, behind the key path crumbs and before the metrics (ADR 0213), with the tooltip; a left-click on the
+ * label opens a `ContextMenu` of the actions, which run with the editor. The banner, if any, is one editor banner with a button per action; the same message and action labels keep
  * the shown banner (its buttons run the newest actions), so a click or the hover is not lost to a rebuild. A `null`
- * status takes the item out of the bar and the banner away. Nothing takes the focus. FX thread.
+ * status takes the item out of the line and the banner away. Nothing takes the focus. FX thread.
  */
 internal class SourceStatusItem(
     private val editor: ExtensibleCodeEditor,
@@ -41,11 +40,11 @@ internal class SourceStatusItem(
             }
         }
 
-    /** The item; the same node while attached, in the status bar while a status shows. */
+    /** The item; the same node while attached, in the status line while a status shows. */
     val node =
         HBox(label).apply {
             id = "source-status"
-            // On the item itself: the editor's stylesheets apply to the text area only, not to the status bar beside it.
+            // On the item itself: the editor's stylesheets apply to the text area only, not to the status line below it.
             stylesheets += SOURCE_STATUS_CSS
             alignment = Pos.CENTER_RIGHT
             HBox.setHgrow(this, Priority.ALWAYS)

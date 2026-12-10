@@ -1,0 +1,66 @@
+# 0213. Status line of text editors
+
+- Status: accepted
+- Date: 2026-12-10
+
+## Context
+The code views had a status bar below the text that was only a hook: each code editor extension appended a node
+(`ExtensibleCodeEditor.addStatusItem`, [ADR 0108](0108-code-editor-extensions-and-context-menu.md),
+[0141](0141-editor-api-for-language-features.md), [0151](0151-workspace-folders-per-project.md)), so the items stood
+in the order their extensions happened to add them, and the bar showed only in the editors that had an item: the
+Markdown/AsciiDoc word count with a reading time, the JSON/YAML key path crumbs and schema status, the Python project.
+`SourceStatusItem.keepLast()` re-added the schema status to keep it behind the crumbs. Nothing showed the caret
+position, the size, the encoding or the line endings of a file, and each editor looked different. The user wants all
+text editors to show such information in one place, structured the same way everywhere.
+
+## Decision
+- **Three zones, the same in every file editor** (`StatusLine` in `editor-core`, replacing `StatusBar`). Left: the
+  caret position, then the *place* items features contribute (where in the text the caret is: the JSON/YAML key path).
+  Right: the *source* items features contribute (what the file is or comes from: its schema, its Python project), then
+  the core *metrics* at the far right in a fixed order. An item missing for a file type leaves no gap. Extensions
+  choose the zone with `addStatusItem(node, zone)`, `StatusZone.PLACE` or `StatusZone.SOURCE` (the default, so items
+  added before this decision land on the right); within a zone, items stand in the order added. This amends the
+  "status items in add order" of ADR 0108 and 0151: the order holds per zone only.
+- **Core metrics**, in this order (`StatusMetric`): caret position `Ln 12, Col 5` (1-based, a tab one column, as Go to
+  Line's prefill; a click opens Go to Line as Shortcut+G does and leaves the focus in the text); words `1,234 words`
+  (prose files only: plain text and the markup editors' counters); characters `8,020 chars` (the editor's length in
+  UTF-16 units, each line break one); lines `412 lines` (as the gutter numbers them); size `4.3 kB` (the live text as
+  saving would write it, decimal units, exact bytes in the tooltip); encoding `UTF-8` / `Windows-1252`; line endings
+  `LF` / `CRLF`. With a selection, words and characters read `56 of 1,234 words`, `310 of 8,020 chars`. Numbers are
+  grouped by the locale (`NumberFormat.getIntegerInstance()`), the caret position's are not (Go to Line takes them as
+  typed). Caret position, characters and lines come first; words and size, and encoding and line endings with their
+  conversions, follow as items of the same line, each plugged in under its `StatusMetric` key.
+- **No time estimate.** The reading time the Markdown and AsciiDoc word count showed (`· 7 min`, 200 words a minute)
+  was a silent guess the user did not find useful; it goes, and no listening time comes for Read Aloud.
+- **Narrow width:** the zones' items shrink first, down to their minimum widths (a label to an ellipsis, with its full
+  text in its tooltip); then metrics drop one at a time: line endings, encoding, lines, size, characters, words, the
+  caret position last. The decision is a pure function of the measured widths (`shownMetrics`), taken anew on every
+  layout, since the metrics' widths change while typing.
+- **Visibility choices:** all metrics show by default. A right-click anywhere on the line opens a menu of check items
+  (Caret Position, Words, Characters, Lines, File Size, Encoding, Line Endings). The choices are the window service
+  `StatusLineChoices`; `SharedStatusLineChoices` keeps them user-wide in `shared.json`, field `statusLine`
+  (`{"hidden": ["LINE_ENDINGS", ...]}`, only the hidden ones; none removes the field; unknown names are ignored), read
+  once and written on every change, on the FX thread (a small file, as the saved colours). One instance serves every
+  window, so a choice applies at once to every open editor. A view without the service keeps choices of its own.
+  A view unsubscribes from the shared choices when it is disposed.
+- **Which editors:** every file editor, from the moment its view gets its first host: code and plain-text views, the
+  source sides of previews and run views, decrypted confidential files (the metrics reveal nothing). Not the editors
+  of `CodeEditors.text` (dialogs, the Databases console, the todo description, tool texts), which have no status
+  line at all, nor diff views or terminals. A code view without a host shows the line only while it has items, as the
+  status bar did.
+- **Embedding:** `CodeEditor.statusLine` is the line; `CodeEditors.open(..., ownStatusLine = false)` leaves it out of
+  the editor's bottom so that the embedding view places it (a preview under the whole view, in every mode). One owner,
+  never both. `CodeEditor.statusLineCaretShown` hides the caret position, e.g. while a preview shows only its page.
+- **Look:** the system font, the former status bar's fill and top border, the metrics a little dimmed (opacity 0.8),
+  a faint 1 px divider between two metrics (the look of `.toolbar-divider`, ADR 0207). Only looked-up colours, so no
+  dark rules. The stylesheet (`status-line.css`) sits on the line itself, since an embedding view places it outside the
+  code view. Nothing in it is focus-traversable; it takes no keys.
+
+## Consequences
+- Every file editor is one status-line row taller once it is hosted; tests that click at positions in a code view see
+  the text move up by that row.
+- The existing items stay on the right (the `SOURCE` default) until their features choose their zones; the word count
+  becomes the words metric.
+- Not decided here, kept as ideas: a status line under run views' output, an indentation item, a language item, a
+  shared byte-size formatter for the existing copies.
+- Listed in [../index.md](../index.md).

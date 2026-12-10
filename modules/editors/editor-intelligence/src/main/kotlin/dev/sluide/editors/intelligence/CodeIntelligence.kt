@@ -309,8 +309,8 @@ class CodeIntelligence internal constructor(
 
     /**
      * Gives editors whose file [appliesTo] (and that no language server serves) the status of [source] (ADR 0145
-     * amendment): a label at the right end of the status bar with a menu of its actions, and a banner, until the handle
-     * is closed. The first registered that applies wins. FX thread.
+     * amendment): a label in the status line before its metrics (ADR 0213) with a menu of its actions, and a banner,
+     * until the handle is closed. The first registered that applies wins. FX thread.
      */
     fun addStatusSource(
         appliesTo: (Path) -> Boolean,

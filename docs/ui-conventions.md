@@ -84,8 +84,14 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   does for the toolbar, banners and find bar (the ebook reader's Contents and Search panels showed in the code font
   until they did). Plain `Text` nodes in a cell (a `TextFlow`) get no `.text` style class: give them a class of their
   own to colour them, or they stay black in the dark theme.
-- Below the text: `CodeEditor.addStatusItem` adds items to a bar below the editor text (hidden while empty), e.g.
-  the Python project of a file (ADR 0151).
+- Below the text: every file editor has a status line (ADR 0213, `docs/features/status-line.md`): the caret position
+  and *place* items on the left, *source* items and the metrics (words, characters, lines, size, encoding, line
+  endings) on the right. A feature adds an item with `ExtensibleCodeEditor.addStatusItem(node, zone)`:
+  `StatusZone.PLACE` for where the caret is (the JSON/YAML key path), `StatusZone.SOURCE` (the default) for what the
+  file is or comes from (its schema, its Python project); a zone keeps the order added. Items are not focusable,
+  bring their own stylesheet and shrink before metrics drop, so a label item has a tooltip with its full text. An
+  embedding view opens its editor with `ownStatusLine = false` and places `CodeEditor.statusLine` itself, binding
+  `statusLineCaretShown` to whether the text shows. `CodeEditors.text` editors have none.
 
 ## Tool and service tabs
 - Tools menu (Coloring, Codecs, Converting, Read Aloud, Translate, Barcodes), Services menu (Databases, Docker) and Games menu
