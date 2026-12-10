@@ -32,7 +32,8 @@ dependencies {
     // module has its types.
     implementation(project(":modules:editors:markup-editing"))
     // Deliberate module dependency: the image features of the editors scan the project and save pasted images as
-    // tasks of the window's BackgroundTasks, on logged NamedThreads (ADR 0060, 0061, 0211).
+    // tasks of the window's BackgroundTasks, on logged NamedThreads, as does the link completion's virtual thread
+    // (ADR 0060, 0061, 0211, 0212).
     implementation(project(":modules:background-tasks"))
     // Deliberate module dependency: the contribution hands the window's project data to the image features, which
     // remember the folder of the last pasted image per project (ADR 0090, 0211).
