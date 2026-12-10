@@ -1,35 +1,117 @@
 package dev.sluide.editors.asciidoc
 
+import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingExtension
+import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.FormatSource
+import dev.sluide.editors.markupediting.ImageEditorExtension
+import dev.sluide.editors.markupediting.ImageSupport
+import dev.sluide.editors.markupediting.RecordingEditor
+import dev.sluide.projectdata.ProjectDataStore
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.concurrent.ExecutorService
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * What [AsciidocEditingContribution] adds to its window: the editing extension (it only has to exist here; what it adds
- * to an editor is `AsciidocEditingUiTest`'s). Needs no display: the extension builds its buttons only when an editor
- * is extended.
+ * to an editor is `AsciidocEditingUiTest`'s) and the image features, whose threads end with its handle. Needs no
+ * display: the extensions build their buttons only when an editor is extended.
  */
 class AsciidocEditingContributionTest {
-    @Test
-    fun `it adds the editing extension to the window's editors`() {
-        val extensions = mutableListOf<CodeEditorExtension>()
-        AsciidocEditingContribution().contribute(
-            extensions::add,
-            { _: (Path) -> Boolean, _: FormatSource -> AutoCloseable {} },
-            { _: (Path) -> Boolean, _: CompletionSource -> AutoCloseable {} },
-            { _: (Path) -> Boolean, _: String, _: DiagnosticsSource -> AutoCloseable {} },
-            { null },
+    @TempDir
+    lateinit var dir: Path
+
+    private fun contribution() =
+        AsciidocEditingContribution(
+            ProjectDataStore(dir.resolve("data"), dir.resolve("shared.json"), emptyList()),
+            BackgroundTasks(),
         )
 
-        assertEquals(1, extensions.size, "extensions added")
-        assertIs<AsciidocEditingExtension>(extensions.single())
+    private fun AsciidocEditingContribution.contributeTo(
+        extensions: MutableList<CodeEditorExtension>,
+        executor: (String) -> ExecutorService = NamedThreads::single,
+    ) = contribute(
+        extensions::add,
+        { _: (Path) -> Boolean, _: FormatSource -> AutoCloseable {} },
+        { _: (Path) -> Boolean, _: CompletionSource -> AutoCloseable {} },
+        { _: (Path) -> Boolean, _: String, _: DiagnosticsSource -> AutoCloseable {} },
+        { dir },
+        executor,
+    )
+
+    @Test
+    fun `it adds the editing extension and the image extension to the window's editors`() {
+        val extensions = mutableListOf<CodeEditorExtension>()
+        contribution().contributeTo(extensions).close()
+
+        assertEquals(2, extensions.size, "extensions added")
+        assertIs<AsciidocEditingExtension>(extensions.first())
+        val images = extensions.filterIsInstance<ImageEditorExtension>().single()
+        listOf("x.adoc", "X.ASCIIDOC").forEach { name ->
+            val editor = RecordingEditor(dir.resolve(name))
+            assertNotNull(images.extend(editor), "the image extension takes $name")
+            assertEquals(1, editor.drops.size, name)
+        }
+        listOf("x.md", "x.txt", "x.adoc.bak").forEach { name ->
+            assertNull(images.extend(RecordingEditor(dir.resolve(name))), "the image extension leaves $name")
+        }
     }
+
+    @Test
+    fun `the parts give lists their keys and the Image button its hook only with the image features`() {
+        val withoutImages = asciidocEditingParts()
+        assertSame(AsciidocListKeys, withoutImages.listKeys)
+        assertNull(withoutImages.insertImage)
+        assertTrue(withoutImages.insertItems(RecordingEditor()).isEmpty())
+
+        val scans = NamedThreads.single("test-scans")
+        val saves = NamedThreads.single("test-saves")
+        try {
+            val images =
+                ImageSupport(
+                    { dir },
+                    ProjectDataStore(dir.resolve("data"), dir.resolve("shared.json"), emptyList()),
+                    BackgroundTasks(),
+                    scans,
+                    saves,
+                )
+            val parts = asciidocEditingParts(images)
+            assertNotNull(parts.insertImage)
+            assertSame(AsciidocListKeys, parts.listKeys)
+        } finally {
+            scans.shutdown()
+            saves.shutdown()
+        }
+    }
+
+    @Test
+    fun `closing the contribution shuts the image executors down`() {
+        val made = mutableMapOf<String, ExecutorService>()
+        val handle = contribution().contributeTo(mutableListOf()) { name -> recorded(made, name) }
+
+        assertEquals(setOf("asciidoc-image-scans", "asciidoc-image-saves"), made.keys)
+        made.values.forEach { assertFalse(it.isShutdown, "running while the window is open") }
+        handle.close()
+
+        made.forEach { (name, executor) -> assertTrue(executor.isShutdown, "$name shut down") }
+    }
+
+    private fun recorded(
+        made: MutableMap<String, ExecutorService>,
+        name: String,
+    ): ExecutorService = NamedThreads.single(name).also { made[name] = it }
 
     @Test
     fun `handles are closed in the reverse order they were added`() {
@@ -39,20 +121,5 @@ class AsciidocEditingContributionTest {
         handles.closeReversed()
 
         assertEquals(listOf("third", "second", "first"), closed)
-    }
-
-    @Test
-    fun `its handle closes without error while it holds no sources yet`() {
-        val extensions = mutableListOf<CodeEditorExtension>()
-        val handle =
-            AsciidocEditingContribution().contribute(
-                extensions::add,
-                { _: (Path) -> Boolean, _: FormatSource -> AutoCloseable {} },
-                { _: (Path) -> Boolean, _: CompletionSource -> AutoCloseable {} },
-                { _: (Path) -> Boolean, _: String, _: DiagnosticsSource -> AutoCloseable {} },
-                { null },
-            )
-
-        handle.close()
     }
 }

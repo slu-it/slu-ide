@@ -1,16 +1,25 @@
 package dev.sluide.editors.asciidoc
 
+import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingExtension
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingParts
+import dev.sluide.editors.asciidoc.editing.AsciidocLinkSyntax
+import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
+import dev.sluide.editors.asciidoc.editing.isAsciidocSource
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.intelligence.CompletionSource
 import dev.sluide.editors.intelligence.DiagnosticsSource
 import dev.sluide.editors.intelligence.FormatSource
 import dev.sluide.editors.intelligence.IntelligenceContribution
 import dev.sluide.editors.intelligence.IntelligenceWindow
+import dev.sluide.editors.markupediting.ImageEditorExtension
+import dev.sluide.editors.markupediting.ImageSupport
+import dev.sluide.projectdata.ProjectDataStore
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
 import java.nio.file.Path
+import java.util.concurrent.ExecutorService
 
 /**
  * The editing helpers of AsciiDoc sources in one window (ADR 0212): the formatting toolbar, the Format and Insert
@@ -22,24 +31,34 @@ import java.nio.file.Path
  */
 @Component
 @Scope("window")
-class AsciidocEditingContribution : IntelligenceContribution {
+class AsciidocEditingContribution(
+    private val projectData: ProjectDataStore,
+    private val backgroundTasks: BackgroundTasks,
+) : IntelligenceContribution {
     /**
      * What [contribute] does, over the calls it makes of its window ([IntelligenceWindow.addEditorExtension], the code
      * intelligence's `addFormatSource`, `addCompletionSource` and `addDiagnosticsSource`,
      * [IntelligenceWindow.projectFolder]), so that a test can record them: a window's code intelligence cannot be
-     * built outside its module. The handle ends the sources the contribution added; the extensions' handles end with
-     * each editor.
+     * built outside its module. The handle ends the sources the contribution added and shuts the image threads
+     * ([executor] makes them) down; the extensions' handles end with each editor.
      */
-    @Suppress("UNUSED_PARAMETER") // The sources and the folder are for the packages that add them (ADR 0212).
+    @Suppress("UNUSED_PARAMETER") // The sources are for the packages that add them (ADR 0212).
     internal fun contribute(
         addEditorExtension: (CodeEditorExtension) -> Unit,
         addFormatSource: (appliesTo: (Path) -> Boolean, source: FormatSource) -> AutoCloseable,
         addCompletionSource: (appliesTo: (Path) -> Boolean, source: CompletionSource) -> AutoCloseable,
         addDiagnosticsSource: (appliesTo: (Path) -> Boolean, name: String, source: DiagnosticsSource) -> AutoCloseable,
         projectFolder: () -> Path?,
+        executor: (name: String) -> ExecutorService = NamedThreads::single,
     ): AutoCloseable {
         val handles = mutableListOf<AutoCloseable>()
-        addEditorExtension(AsciidocEditingExtension(asciidocEditingParts()))
+        val scans = executor("asciidoc-image-scans")
+        handles += AutoCloseable { scans.shutdown() }
+        val saves = executor("asciidoc-image-saves")
+        handles += AutoCloseable { saves.shutdown() }
+        val images = ImageSupport(projectFolder, projectData, backgroundTasks, scans, saves)
+        addEditorExtension(AsciidocEditingExtension(asciidocEditingParts(images)))
+        addEditorExtension(ImageEditorExtension(images, { isAsciidocSource(it.toString()) }, AsciidocLinkSyntax))
         return AutoCloseable { handles.closeReversed() }
     }
 
@@ -54,7 +73,12 @@ class AsciidocEditingContribution : IntelligenceContribution {
 }
 
 /** What the other packages add to the editing helpers (ADR 0212): their keys, hooks and menu items, one line each. */
-internal fun asciidocEditingParts(): AsciidocEditingParts = AsciidocEditingParts()
+internal fun asciidocEditingParts(images: ImageSupport? = null): AsciidocEditingParts =
+    AsciidocEditingParts(
+        listKeys = AsciidocListKeys,
+        insertImage = images?.let { it::insertImage },
+        insertItems = images?.let { it::insertItems } ?: { emptyList() },
+    )
 
 /** Closes [this] from the last added to the first. */
 internal fun List<AutoCloseable>.closeReversed() = asReversed().forEach(AutoCloseable::close)
