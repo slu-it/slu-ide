@@ -45,7 +45,9 @@ class AsciidocLineRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["::", ":a:b", ":a b:", ":: x", ":!:"])
+    @ValueSource(
+        strings = ["::", ":a:b", ":a b:", ":: x", ":!:", "key: value", "xyz:v:", "a:b: c", ":-a: x", ":a-b!!:"],
+    )
     fun `a line that is not an attribute entry has no property`(line: String) {
         adoc("$line\n").assertUnstyled(line)
     }
@@ -113,6 +115,12 @@ class AsciidocLineRulesTest {
         doc.assertUnstyled("Mind the gap.")
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["NOTE:\ntext", "NOTE:\tx", "NOTE:", "NOTE: "])
+    fun `an admonition label may be followed by a tab or the end of the line`(text: String) {
+        adoc(text).assertExactly(TokenStyle.BUILTIN, "NOTE:")
+    }
+
     @Test
     fun `an admonition label in the middle of a sentence or paragraph is text`() {
         val doc = adoc("Please NOTE: this\nline\nNOTE: that\nand NOTE:x\n\nNOTES: a\nNOTE:b\n")
@@ -152,9 +160,23 @@ class AsciidocLineRulesTest {
         doc.assertUnstyled("text")
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["//", "//x", "// x", "//\tx"])
+    fun `a double slash followed by anything but a slash is a comment`(comment: String) {
+        adoc("$comment\ntext").assertExactly(TokenStyle.COMMENT, comment)
+    }
+
     @Test
-    fun `a bare double slash is a comment`() {
-        adoc("//\ntext").assertExactly(TokenStyle.COMMENT, "//")
+    fun `slashes with text after four of them are no comment block`() {
+        adoc("//// x\nafter\n\n*bold*\n").assertNoStyle(TokenStyle.COMMENT)
+    }
+
+    @Test
+    fun `a comment line in a paragraph does not end the marks around it`() {
+        val doc = adoc("*bold\n// note\nmore*\n")
+        doc.assertExactly(TokenStyle.COMMENT, "// note")
+        doc.assertExactly(TokenStyle.KEYWORD, "*bold\n")
+        doc.assertExactly(TokenStyle.KEYWORD, "\nmore*")
     }
 
     @ParameterizedTest

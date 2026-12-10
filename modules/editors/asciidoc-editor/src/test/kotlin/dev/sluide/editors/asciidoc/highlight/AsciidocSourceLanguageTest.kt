@@ -191,6 +191,13 @@ class AsciidocSourceLanguageTest {
     }
 
     @Test
+    fun `an indented line after a source attribute line starts the source paragraph`() {
+        val fake = Fake()
+        adoc("[source,java]\n  int x;\n\nplain\n", fake).assertExactly(TokenStyle.NUMBER, "  int x;")
+        assertEquals(listOf("java"), fake.asked)
+    }
+
+    @Test
     fun `a source paragraph without a language is a string`() {
         val doc = adoc("[source]\nint x = 1;\n\nplain\n", Fake())
         doc.assertExactly(TokenStyle.STRING, "int x = 1;")

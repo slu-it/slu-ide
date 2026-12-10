@@ -40,6 +40,13 @@ class AsciidocTablesTest {
     }
 
     @Test
+    fun `a cell whose text only ends in a is no AsciiDoc cell`() {
+        val doc = adoc("|===\n|xa|== not a title\n|===\n")
+        doc.assertNoStyle(TokenStyle.KEYWORD)
+        assertEquals(listOf("|===", "|", "|", "|==="), doc.operators())
+    }
+
+    @Test
     fun `an escaped separator is cell text`() {
         val doc = adoc("|===\n|a \\| b |c\n|===\n")
         assertEquals(listOf("|===", "|", "|", "|==="), doc.operators())

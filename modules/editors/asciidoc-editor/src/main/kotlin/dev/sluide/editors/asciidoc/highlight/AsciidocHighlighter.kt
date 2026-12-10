@@ -58,13 +58,10 @@ internal class AsciidocHighlighter(
 
         fun scanLine() {
             val start = i
-            val newline = text.indexOf('\n', start).let { if (it < 0) text.length else it }
+            val newline = lines.lineEnd(start)
             i = minOf(newline + 1, text.length)
-            var end = newline
-            while (end > start && (text[end - 1] == '\r' || text[end - 1] == ' ' || text[end - 1] == '\t')) end--
-            var indent = start
-            while (indent < end && (text[indent] == ' ' || text[indent] == '\t')) indent++
-            if (indent == end) {
+            val end = lines.trimmedLineEnd(start, newline)
+            if (lines.indentEnd(start, end) == end) {
                 paragraphStart = true
                 return
             }
@@ -73,13 +70,13 @@ internal class AsciidocHighlighter(
                     comment(start, end)
                 }
 
-                start == indent && delimiter(start, end) -> {}
+                delimiter(start, end) -> {}
 
-                start == indent && text[start] == '[' && lines.isAttributeLine(start, end) -> {
+                text[start] == '[' && lines.isAttributeLine(start, end) -> {
                     attributeLine(start, end)
                 }
 
-                start == indent && paragraphStart -> {
+                paragraphStart -> {
                     blockStart(start, end)
                 }
 
@@ -99,7 +96,14 @@ internal class AsciidocHighlighter(
                     lines.closingLine(
                         i,
                     ) { lineStart, lineEnd -> lines.sameLine(lineStart, lineEnd, start, end) }
-                val blockEnd = if (close < 0) lines.trimmedEnd(text.length) else lines.trimmedEnd(lines.lineEnd(close))
+                val blockEnd =
+                    if (close <
+                        0
+                    ) {
+                        lines.withoutBreak(text.length)
+                    } else {
+                        lines.trimmedLineEnd(close, lines.lineEnd(close))
+                    }
                 add(start, blockEnd, TokenStyle.COMMENT)
                 i = if (close < 0) text.length else minOf(lines.lineEnd(close) + 1, text.length)
                 paragraphStart = true
@@ -152,8 +156,7 @@ internal class AsciidocHighlighter(
             end: Int,
             labelled: Boolean,
         ) {
-            var indent = start
-            while (text[indent] == ' ' || text[indent] == '\t') indent++
+            val indent = lines.indentEnd(start, end)
             inlineLine = true
             paragraphStart = false
             if (end - indent == 1 && text[indent] == '+') {
@@ -202,10 +205,10 @@ internal class AsciidocHighlighter(
                 val p = text.indexOf(separator, at)
                 if (p < 0 || p >= to) break
                 at = p + 1
-                if (p > from && text[p - 1] == '\\') continue
+                if (text[p - 1] == '\\') continue
                 var specStart = p
                 while (specStart > contentStart && text[specStart - 1] in CELL_SPEC) specStart--
-                if (specStart < p && specStart > 0 && !text[specStart - 1].isWhitespace()) specStart = p
+                if (specStart < p && !text[specStart - 1].isWhitespace()) specStart = p
                 cell(contentStart, specStart, asciidoc)
                 add(specStart, p + 1, TokenStyle.OPERATOR)
                 asciidoc = specStart < p && text[p - 1] == 'a'
@@ -220,9 +223,7 @@ internal class AsciidocHighlighter(
             to: Int,
             asciidoc: Boolean,
         ) {
-            if (to <= from) return
             if (asciidoc) {
-                if (depth >= MAX_DEPTH) return
                 for (span in Scan(text.substring(from, to), depth + 1).run()) {
                     spans += HighlightSpan(from + span.start, from + span.end, span.style)
                 }
@@ -284,14 +285,14 @@ internal class AsciidocHighlighter(
             var valueStart = from
             var valueEnd = end
             while (true) {
-                while (valueStart < valueEnd && (text[valueStart] == ' ' || text[valueStart] == '\t')) valueStart++
+                valueStart = lines.indentEnd(valueStart, valueEnd)
                 add(valueStart, valueEnd, TokenStyle.STRING)
                 val continued =
                     valueEnd - valueStart >= 2 && text[valueEnd - 2] == ' ' &&
                         (text[valueEnd - 1] == '\\' || text[valueEnd - 1] == '+')
                 if (!continued || i >= text.length) return
                 valueStart = i
-                valueEnd = lines.trimmedEnd(lines.lineEnd(i))
+                valueEnd = lines.trimmedLineEnd(i, lines.lineEnd(i))
                 i = minOf(lines.lineEnd(i) + 1, text.length)
                 if (valueEnd <= valueStart) return
             }

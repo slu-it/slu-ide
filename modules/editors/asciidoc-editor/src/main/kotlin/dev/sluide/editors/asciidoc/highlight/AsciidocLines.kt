@@ -136,10 +136,17 @@ internal class AsciidocLines(
         return true
     }
 
-    fun lineEnd(from: Int): Int = text.indexOf('\n', from).let { if (it < 0) text.length else it }
+    /** The end of the blanks from [start] on, at most to [end]. */
+    fun indentEnd(
+        start: Int,
+        end: Int,
+    ): Int {
+        var at = start
+        while (at < end && (text[at] == ' ' || text[at] == '\t')) at++
+        return at
+    }
 
-    /** [end] without the carriage return before it. */
-    fun trimmedEnd(end: Int): Int = if (end > 0 && text[end - 1] == '\r') end - 1 else end
+    fun lineEnd(from: Int): Int = text.indexOf('\n', from).let { if (it < 0) text.length else it }
 
     /** The start of the first line from [from] whose text [from]..[to] satisfies [matches]; `-1` if none does. */
     fun closingLine(

@@ -32,6 +32,17 @@ class AsciidocListsTest {
         adoc("  ** nested\n").assertExactly(TokenStyle.OPERATOR, "**")
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["\t* item", " \t. item", "    1. item"])
+    fun `a list marker after blanks of any kind is an operator`(line: String) {
+        adoc("$line\n").assertExactly(TokenStyle.OPERATOR, line.trim().substringBefore(' '))
+    }
+
+    @Test
+    fun `a description marker ends the marks around it`() {
+        adoc("*a\nterm:: b*\n").assertNoStyle(TokenStyle.KEYWORD)
+    }
+
     @Test
     fun `a list marker after a paragraph line starts an item`() {
         adoc("text\n* item\n").assertExactly(TokenStyle.OPERATOR, "*")

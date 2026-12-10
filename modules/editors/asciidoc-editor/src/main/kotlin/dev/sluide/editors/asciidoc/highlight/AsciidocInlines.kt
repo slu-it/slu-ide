@@ -96,7 +96,7 @@ internal class AsciidocInlines(
                     c == '{' -> reference(i, end)
                     c == '<' -> crossReference(i, end)
                     c == '[' -> bracket(i, end)
-                    c in 'a'..'z' || c in 'A'..'Z' -> word(i, start, end)
+                    c in 'a'..'z' -> word(i, start, end)
                     else -> i + 1
                 }
         }
@@ -251,7 +251,7 @@ internal class AsciidocInlines(
     ): Int {
         if (i > start && isWord(text[i - 1])) return i + 1
         var at = i
-        while (at < end && (text[at] in 'a'..'z' || text[at] in 'A'..'Z')) at++
+        while (at < end && text[at] in 'a'..'z') at++
         if (at >= end || text[at] != ':') return at
         val name = text.substring(i, at)
         return when {
