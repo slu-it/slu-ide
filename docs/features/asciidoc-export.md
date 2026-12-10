@@ -17,7 +17,9 @@ Decision in [ADR 0210](../adr/0210-asciidoc-engine.md) ("The export"); the model
   are never read; on Windows they become UNC paths in the shared local-image embedding (`LinkTarget`), a known limit of
   that embedding, for the preview and the other exports too.
 - **Diagrams**: PlantUML and Mermaid blocks are drawn (light) by the fence renderers, as Markdown's export draws fences;
-  one that cannot be drawn is a problem line. `[source,x]` listings are highlighted as in the preview.
+  one that cannot be drawn is a problem line. The renderers draw a light and a dark variant; the export keeps only
+  the light one (the dark `div.diagram-dark` and `img.plantuml-dark` are removed from the file) and centres a
+  Mermaid diagram as the preview does (`asciidoc-export.css`). `[source,x]` listings are highlighted as in the preview.
 - **Extra styles**, after the built-in ones and in this order: the document's `:stylesheet:` when it names a regular
   file inside the project (resolved like Asciidoctor: `stylesdir` if set, relative to the document's folder; set in the
   header or in an include), then `<name>.css` beside the file. Each is at most 5 MiB, its `@import` rules and plain remote

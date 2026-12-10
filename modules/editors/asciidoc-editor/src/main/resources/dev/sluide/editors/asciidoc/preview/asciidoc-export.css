@@ -1,0 +1,14 @@
+/*
+ * The exported page (AsciidocHtmlExport) only: a drawn Mermaid diagram (`div.diagram`, drawn in place of its
+ * `pre.mermaid` by MermaidFences.drawAll) is centred as the preview centres `pre.mermaid` (mermaid.css) and fits the
+ * page's width. PlantUML's own stylesheet centres its images.
+ */
+.diagram {
+    margin: 0 0 16px 0;
+    text-align: center;
+}
+
+.diagram svg {
+    max-width: 100%;
+    height: auto;
+}

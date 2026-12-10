@@ -4,10 +4,13 @@ import dev.sluide.editors.asciidoc.engine.startedEngine
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.loadPage
 import dev.sluide.filewatcher.FileWatcher
 import javafx.application.Platform
+import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.layout.StackPane
+import javafx.scene.web.WebView
 import javafx.stage.Stage
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
@@ -84,6 +87,30 @@ class AsciidocExportUiTest {
 
         assertTrue("Hello export." in dir.resolve("doc.html").readText())
         assertEquals(emptyList(), reports)
+    }
+
+    /**
+     * A computed-style check: only a web view applies the page's stylesheets. The exported page's Mermaid diagram is
+     * centred as the preview centres its diagrams.
+     */
+    @Test
+    fun `an exported Mermaid diagram is centred`(robot: FxRobot) {
+        val export = AsciidocHtmlExport(engine, { null }, diagramShapes(), { dir })
+        val html = export.render(dir.resolve("doc.adoc"), "[mermaid]\n----\ngraph TD; A-->B\n----\n").html
+        val webView = WaitForAsyncUtils.asyncFx<WebView> { WebView() }.get()
+        robot.interact { container.children.setAll(webView) }
+
+        WaitForAsyncUtils.asyncFx<Unit> { webView.engine.loadPage(html) }.get()
+        WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) {
+            WaitForAsyncUtils.asyncFx<Boolean> { webView.engine.loadWorker.state == Worker.State.SUCCEEDED }.get()
+        }
+        val align =
+            WaitForAsyncUtils
+                .asyncFx<Any?> {
+                    webView.engine.executeScript("getComputedStyle(document.querySelector('.diagram')).textAlign")
+                }.get()
+
+        assertEquals("center", align)
     }
 
     private companion object {

@@ -7,6 +7,7 @@ import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.FileExport
 import dev.sluide.editors.preview.HttpImageFetcher
 import dev.sluide.editors.preview.ImageFetcher
+import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.PreviewPage
 import dev.sluide.editors.preview.embedRemoteImages
 import dev.sluide.editors.preview.writeReplacing
@@ -62,7 +63,10 @@ internal class AsciidocHtmlExport(
         val (body, notDrawn, assets) =
             fences.sessions({}, {}).use { sessions ->
                 val body = parts.sanitized(result, file.parent, sessions)
-                Triple(body, sessions.drawAll(body), sessions.assets())
+                val notDrawn = sessions.drawAll(body)
+                // The page is light only: the dark drawings (Mermaid's, PlantUML's) are dead weight in the file.
+                body.select(".diagram-dark, img.plantuml-dark").remove()
+                Triple(body, notDrawn, sessions.assets())
             }
         val notEmbedded = embedRemoteImages(body, images)
         AsciidocBody.wrapContent(body)
@@ -70,7 +74,7 @@ internal class AsciidocHtmlExport(
         val html =
             PreviewPage.standalone(
                 body.addClass(AsciidocBody.LIGHT),
-                listOf(AsciidocBody.RESET) + assets,
+                listOf(AsciidocBody.RESET, EXPORT_STYLE) + assets,
                 result.title ?: file.fileName.toString(),
                 listOf(withoutRemote(asciidoctorStylesheet())) + styles.styles,
                 null,
@@ -95,3 +99,6 @@ internal class ExportedPage(
     val html: String,
     val problems: List<String>,
 )
+
+/** The rules of the exported page alone: a drawn Mermaid diagram is centred as in the preview. */
+private val EXPORT_STYLE = PageAsset("/dev/sluide/editors/asciidoc/preview/asciidoc-export.css", PageAsset.Kind.STYLE)

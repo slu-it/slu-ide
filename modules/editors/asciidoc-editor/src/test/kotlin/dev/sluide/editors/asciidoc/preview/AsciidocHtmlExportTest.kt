@@ -180,6 +180,18 @@ class AsciidocHtmlExportTest {
     }
 
     @Test
+    fun `a drawn diagram has its light drawing only, whichever renderer drew it`() {
+        val shaped = AsciidocHtmlExport(engine, { null }, diagramShapes(), { root })
+
+        val page = page("[mermaid]\n----\ngraph TD; A-->B\n----\n\n[plantuml]\n----\na -> b\n----\n", shaped)
+
+        val document = Jsoup.parse(page.html)
+        assertEquals(1, document.select(".diagram-light svg").size, "one Mermaid drawing")
+        assertEquals(1, document.select("img.plantuml-light").size, "one PlantUML drawing")
+        assertEquals(0, document.select(".diagram-dark, .plantuml-dark").size, document.body().html())
+    }
+
+    @Test
     fun `a source listing is highlighted`() {
         val html = page("[source,kotlin]\n----\nval a = 1\n----\n").html
 
