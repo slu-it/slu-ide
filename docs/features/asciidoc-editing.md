@@ -51,10 +51,43 @@ In [keyboard-shortcuts.md](keyboard-shortcuts.md#asciidoc-source). On Windows th
 - Pasting a URL over a selected text makes `url[selection]` (not when the selection is itself a URL).
 
 ## Smart lists
-Not built yet.
+Enter, Tab and Shift+Tab on the items of lists (`AsciidocListKeys`; the table keys are asked first, then the list's, and
+a key neither takes is the editor's own). Items are `*` to `*****`, `-`, `.` to `.....` and explicit numbers (`1.`),
+`*` and `-` items with their checklist box (`[ ]`, `[x]`, `[*]`), optionally indented.
+- **Enter** with the caret behind the marker (and box) and the item's text start: a new item below with the same marker
+  and gap, taking the text behind the caret; a checklist item gets an unchecked `[ ] `, an explicit number the next
+  one (the items after it are not renumbered). On an empty item (marker and box only) Enter empties the line: the list
+  ends. With the caret before or inside the marker, at the start of the text, with a selection, on a line that is no
+  item or inside a verbatim block (`----`, `....`, `++++`, `////`) it is the editor's Enter.
+- **Tab / Shift+Tab** on the items a selection or the caret touches: one level deeper or shallower by marker length
+  (`*` to `**`, `.` to `..`; `-` deepens to `**` and a number to `..`; at most level 5), with the deeper items below
+  moving along (text lines, an indented literal paragraph and a block that a `+` line continues stay with the item).
+  Asciidoctor nests by marker, not by length, so Shift+Tab to level 1 writes the marker of the nearest level-1 item
+  above (`1.` above gives the next number, `-` gives `-`), or `*` or `.` without one. An item goes at most one level
+  deeper than the item above it, and Shift+Tab at level 1 does nothing; the key is consumed then. A delimited block
+  ends the list unless the line above its opening delimiter is `+`, which attaches it (a list inside an attached
+  block is its own list and does not move along). On lines without an item the key is the editor's
+  own.
 
 ## Images
-Not built yet.
+Insert Image… (Insert menu, toolbar Image button), Paste Image (Shortcut+V with an image and no text) and drops of
+explorer entries onto the source work as in Markdown, through markup-editing's `ImageSupport` and
+`ImageEditorExtension` (ADR 0211; the remembered image folder is the same). `AsciidocLinkSyntax` writes:
+- an image as `image::path[name]` on a line of its own, `image:path[name]` inside text;
+- an `.adoc` or `.asciidoc` file as `xref:path[name]`, any other file as `link:path[name]`, a folder as
+  `link:path/[name]`.
+
+The path is relative to the document (`/` on every OS, `..` where it goes up). Link and inline image targets go
+through Asciidoctor's quotes, replacements and attribute substitutions (`don't`, `a--b`, `__init__`, `x^2^`, `{empty}`,
+`#` and `?` as fragment and query), so every character is percent-encoded as UTF-8 except letters, digits, `/`, a `.`
+before a letter or digit (Asciidoctor only replaces `...`; an encoded extension dot would turn an xref into an in-page
+anchor) and a `-` or `_` between two letters or digits; a target that starts with `%` gets `./` before it (an xref
+target must start with a word character). A label of letters, digits, spaces and a `.`, `-` or `_` between two letters
+or digits is written as it is; any other is written between `++` (passthrough). A label with `+` falls back to the
+escaped form, and so does an inline image label with `"`: in a link `]` is `\]` and a text with `=` is quoted, in an
+image's alt text `]` and `"` are the character references `&#93;` and `&quot;` and a text with `,` or `=` is quoted.
+The image block always takes the escaped form (its attribute list ignores passthroughs, and it does not unescape
+`\]`). Each form is proven against the real engine in `AsciidocLinkSyntaxTest`.
 
 ## Tables
 Not built yet.
@@ -69,5 +102,7 @@ Not built yet.
 Not built yet.
 
 ## Known limits
-Titles underlined on a second line are not converted. There are no smart lists, images or tables yet. Italic on a
-word right after `_` (`a_word`) writes `a___word__`, which Asciidoctor reads as italic `_word`.
+Titles underlined on a second line are not converted. There are no tables yet. Smart lists know no lettered or Roman
+items, `.` items have no checkbox, and an explicit number is not renumbered after a new item (Asciidoctor renumbers a
+list itself in the output). A `-` item directly under a `*` item counts as level 1 for Tab, while Asciidoctor nests it.
+Italic on a word right after `_` (`a_word`) writes `a___word__`, which Asciidoctor reads as italic `_word`.

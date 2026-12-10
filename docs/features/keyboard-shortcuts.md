@@ -111,7 +111,7 @@ characters; those actions stay in the toolbar and the menus.
 The source of `.adoc` and `.asciidoc` files, in Source and Split mode ([asciidoc-editing.md](asciidoc-editing.md),
 [ADR 0212](../adr/0212-asciidoc-editing-helpers.md)). Each key does nothing while the editor is read-only or locked.
 The Shortcut+Alt keys are not bound on Windows (AltGr reaches JavaFX as Ctrl+Alt); those actions stay in the toolbar and
-the menus. Enter, Tab and Shift+Tab are the editor's own until the packages for lists and tables bind them.
+the menus. Enter, Tab and Shift+Tab are the editor's own except in lists.
 
 | Keys | Action |
 |---|---|
@@ -121,6 +121,9 @@ the menus. Enter, Tab and Shift+Tab are the editor's own until the packages for 
 | Shortcut+Alt+1 … 5 / Shortcut+Alt+0 (Cmd+Option+1 … 5 / 0 on macOS) | Section level 1 to 5 (`==` to `======`) of the selected lines / paragraph; Shortcut+Alt+6 is not bound, the document title is Format ▸ Section ▸ Document Title |
 | Shortcut+Alt+T (Cmd+Option+T on macOS) | Toggle the checklist box of the selected lines (on GNOME, Ctrl+Alt+T opens a terminal by default: use Format ▸ Toggle Checklist there) |
 | Shortcut+V with a selection | Pastes a URL on the clipboard as a link over the selection (not when the selection is itself a URL) |
+| Enter | In a list: continue the item (a new item with the same marker, a checklist item with `[ ]`, an explicit number the next one); on an empty item: end the list |
+| Tab / Shift+Tab | In a list: the item or the selected items one level deeper / shallower with their deeper items; elsewhere as in the [code editor](#code-editor) |
+| Shortcut+V with an image and no text | Opens the Paste Image dialog (name and folder), then inserts `image:path[name]`, or `image::path[name]` when the image is alone on its line |
 
 ## Code intelligence
 In code editors of files a language server serves, e.g. Python, and, for the diagnostics keys (F1 and Escape of the
@@ -366,6 +369,7 @@ The dialog that asks which Claude Code session should explain a selection ([ask-
 | Option+drag (macOS) / Ctrl+drag (Windows, Linux) entries onto a folder or the empty area | Copy them instead of moving (after a confirmation) |
 | Escape while dragging entries | Cancel the drag |
 | Drag entries onto a Markdown source | Insert links to them at the drop point (images as `![…](…)`); nothing is moved |
+| Drag entries onto an AsciiDoc source | Insert links to them at the drop point (images as `image:…[…]`, `.adoc` files as `xref:`); nothing is moved |
 | Enter or Space on the collapsed explorer's stripe | Expand the explorer |
 
 ## Terminal

@@ -54,7 +54,25 @@ shape does not, and later packages add lists, images, tables, link completion an
   rule) and `editingMenuItem`. `markup-editing` takes `ikonli-javafx` for them.
 
 ## Lists and images
-Not decided yet.
+- Lists have no indentation to follow, so the list keys (`AsciidocListKeys`, a pure `EditingKeysHook`) work on the
+  marker: Tab adds a character to a `*` or `.` marker (so that a caret at the line start stays), `-` and a number
+  become `**` and `..`. Asciidoctor nests by marker, not by length (the engine nests `b` in `1. a` / `. b`), so
+  Shift+Tab to level 1 takes the marker of the nearest level-1 item above (a number counted on). An item goes one
+  level deeper than the item above it at most (Asciidoctor needs a parent level), to level 5 at most; the subtree is
+  the deeper items below it up to the next item that is not deeper. A text line after a blank ends the list (an
+  indented one is a literal paragraph of the item), and so does a delimited block unless a `+` line is directly above
+  its opening delimiter, which attaches it: delimiter lines are paired (a delimiter closes the open block with the same
+  delimiter, else it opens one; a verbatim block takes every line up to its closer) and an attached block is skipped.
+  Lines of verbatim blocks are never items (the detection of the inline styles).
+- Images use markup-editing's `ImageSupport` and `ImageEditorExtension` (ADR 0211) with `AsciidocLinkSyntax`. The
+  forms were measured with the real engine, which decided the details: link and inline image targets are substituted
+  like text, so they are percent-encoded except letters, digits, `/`, a `.` before a letter or digit (an encoded
+  extension dot turns an xref into an in-page anchor) and a `-` or `_` between two letters or digits (and `./` before a
+  leading `%`); labels that hold more than letters, digits, spaces and joined `.`, `-` or `_` are `++` passthroughs,
+  except labels with `+` and inline image labels with `"`, which keep the escaped form; the image block does not
+  unescape `\]` in its alt text and ignores passthroughs (it writes `&#93;` and `&quot;`, and quotes a text with `,` or
+  `=`). The contribution takes the `ProjectDataStore` and `BackgroundTasks` of the window and ends the image threads
+  with its handle.
 
 ## Tables
 Not decided yet.
