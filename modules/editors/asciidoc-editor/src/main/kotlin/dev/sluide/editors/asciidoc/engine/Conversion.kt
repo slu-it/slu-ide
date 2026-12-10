@@ -28,6 +28,8 @@ internal class Conversion(
                 val document = asciidoctor.load(text, options())
                 val html = document.convert()
                 val title = title(document)
+                // After the conversion: an attribute set below the header or in an include counts as well.
+                val stylesheet = document.getAttribute("stylesheet")?.toString()
                 AsciidocResult(
                     PostPass.apply(html, title?.let { documentTitleLine(text) }),
                     context.diagrams.toList(),
@@ -35,13 +37,15 @@ internal class Conversion(
                     problems(),
                     anchors(document),
                     title,
+                    stylesheet,
+                    stylesheet?.let { document.getAttribute("stylesdir")?.toString() },
                 )
             } catch (e: Throwable) {
                 // Asciidoctor's parser recurses: a list nested a few hundred levels deep overflows the stack. The
                 // instance stays usable afterwards (ADR 0210).
                 val reason = e.message?.takeIf(String::isNotBlank) ?: e.javaClass.simpleName
                 context.problems += AsciidocProblem(null, SourceSeverity.ERROR, "$FAILED_MESSAGE: $reason")
-                AsciidocResult(FAILED_BODY, emptyList(), included(), problems(), emptyMap(), null)
+                AsciidocResult(FAILED_BODY, emptyList(), included(), problems(), emptyMap(), null, null, null)
             }
         }
 

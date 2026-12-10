@@ -69,6 +69,13 @@ internal data class AsciidocResult(
     val anchors: Map<String, Int>,
     /** The document title as plain text, null without one. */
     val title: String?,
+    /**
+     * The document's `:stylesheet:` as Asciidoctor resolved it (set in the header or an include), null when the
+     * document sets none; Asciidoctor's own default is not reported. A path or URL, not checked in any way.
+     */
+    val stylesheet: String?,
+    /** The `:stylesdir:` the [stylesheet] is relative to; `.` when the document sets none, null without a [stylesheet]. */
+    val stylesdir: String?,
 )
 
 /**

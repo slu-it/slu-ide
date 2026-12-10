@@ -70,6 +70,16 @@ class AsciidocIncludesTest {
     }
 
     @Test
+    fun `a stylesheet set in an included file is reported`() {
+        root.resolve("attrs.adoc").writeText(":stylesheet: inc.css\n:stylesdir: styles\n")
+
+        val result = convert("= Doc\n\ninclude::attrs.adoc[]\n\ntext\n")
+
+        assertEquals("inc.css", result.stylesheet)
+        assertEquals("styles", result.stylesdir)
+    }
+
+    @Test
     fun `an absolute path out of the root is refused`() {
         assertRefused(convert(main(secret.toString())), "Include outside the project: $secret")
     }

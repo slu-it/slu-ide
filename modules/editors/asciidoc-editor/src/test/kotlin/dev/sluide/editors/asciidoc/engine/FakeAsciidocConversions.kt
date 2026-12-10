@@ -106,6 +106,8 @@ internal class FakeAsciidocConversions(
             problems: List<AsciidocProblem> = emptyList(),
             anchors: Map<String, Int> = emptyMap(),
             title: String? = null,
-        ) = AsciidocResult(body, diagrams, included, problems, anchors, title)
+            stylesheet: String? = null,
+            stylesdir: String? = null,
+        ) = AsciidocResult(body, diagrams, included, problems, anchors, title, stylesheet, stylesdir)
     }
 }

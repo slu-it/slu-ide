@@ -43,6 +43,24 @@ class AsciidocEngineTest {
     }
 
     @Test
+    fun `the stylesheet attribute is reported as the document sets it, with its folder`() {
+        val plain = convert("= T\n\ntext\n")
+        assertNull(plain.stylesheet)
+        assertNull(plain.stylesdir)
+        // Measured with the real engine in SECURE mode: the attributes survive, Asciidoctor's default folder is ".".
+        val header = convert("= T\n:stylesheet: my.css\n\ntext\n")
+        assertEquals("my.css", header.stylesheet)
+        assertEquals(".", header.stylesdir)
+        val withDir = convert("= T\n:stylesheet: my.css\n:stylesdir: sub\n\ntext\n")
+        assertEquals("sub", withDir.stylesdir)
+        assertEquals("../../etc/passwd", convert(":stylesheet: ../../etc/passwd\n\ntext\n").stylesheet)
+        assertNull(convert("= T\n:stylesheet!:\n\ntext\n").stylesheet)
+        val noDir = convert("= T\n:stylesheet: my.css\n:stylesdir!:\n\ntext\n")
+        assertEquals("my.css", noDir.stylesheet)
+        assertNull(noDir.stylesdir)
+    }
+
+    @Test
     fun `converts in the SECURE safe mode`() {
         val result = convert("Mode {safe-mode-name}.\n")
 
@@ -67,7 +85,7 @@ class AsciidocEngineTest {
     fun `an empty text gives an empty page`() {
         val result = convert("")
 
-        assertEquals(AsciidocResult("", emptyList(), emptySet(), emptyList(), emptyMap(), null), result)
+        assertEquals(AsciidocResult("", emptyList(), emptySet(), emptyList(), emptyMap(), null, null, null), result)
     }
 
     @Test
