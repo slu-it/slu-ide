@@ -1,39 +1,30 @@
 package dev.sluide.editors.markdown.editing
 
+import dev.sluide.editors.markupediting.EditingKeyCombos
 import dev.sluide.editors.markupediting.EditingKeys
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 
-/** The keys of the Markdown editing actions (ADR 0206); the tooltips and menu items show them, the extension binds them. */
+/**
+ * The keys of the Markdown editing actions (ADR 0206): the shared ones ([EditingKeyCombos]), Enter and Tab; the
+ * tooltips and menu items show them, the extension binds them.
+ */
 internal object MarkdownKeys {
-    private val SHORTCUT = KeyCombination.SHORTCUT_DOWN
-    private val ALT = KeyCombination.ALT_DOWN
     private val SHIFT = KeyCombination.SHIFT_DOWN
 
-    val BOLD = KeyCodeCombination(KeyCode.B, SHORTCUT)
-    val ITALIC = KeyCodeCombination(KeyCode.I, SHORTCUT)
-    val STRIKETHROUGH = KeyCodeCombination(KeyCode.X, SHORTCUT, SHIFT)
-    val CODE = KeyCodeCombination(KeyCode.E, SHORTCUT)
-    val LINK = KeyCodeCombination(KeyCode.K, SHORTCUT, ALT)
-    val TOGGLE_TASK = KeyCodeCombination(KeyCode.T, SHORTCUT, ALT)
+    val BOLD = EditingKeyCombos.BOLD
+    val ITALIC = EditingKeyCombos.ITALIC
+    val STRIKETHROUGH = EditingKeyCombos.STRIKETHROUGH
+    val CODE = EditingKeyCombos.CODE
+    val LINK = EditingKeyCombos.LINK
+    val TOGGLE_TASK = EditingKeyCombos.TOGGLE_TASK
     val ENTER = KeyCodeCombination(KeyCode.ENTER)
     val TAB = KeyCodeCombination(KeyCode.TAB)
     val SHIFT_TAB = KeyCodeCombination(KeyCode.TAB, SHIFT)
 
-    private val DIGITS =
-        listOf(
-            KeyCode.DIGIT0,
-            KeyCode.DIGIT1,
-            KeyCode.DIGIT2,
-            KeyCode.DIGIT3,
-            KeyCode.DIGIT4,
-            KeyCode.DIGIT5,
-            KeyCode.DIGIT6,
-        )
-
     /** The key of a heading [level] (1..6), or of a paragraph with 0. */
-    fun heading(level: Int) = KeyCodeCombination(DIGITS[level], SHORTCUT, ALT)
+    fun heading(level: Int) = EditingKeyCombos.heading(level)
 }
 
 /**
