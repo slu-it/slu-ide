@@ -142,5 +142,6 @@ class AsciidocBlocksTest {
         val doc = adoc("$delimiter\n= not a title\n$delimiter=\n$delimiter\nafter\n")
         doc.assertExactly(TokenStyle.OPERATOR, delimiter, 0)
         doc.assertNoStyle(TokenStyle.KEYWORD)
+        doc.assertNoStyle(TokenStyle.STRING)
     }
 }
