@@ -67,22 +67,34 @@ abstract class FileExplorerViewUiFixture {
     @AfterEach
     fun closeWatcher() = watcher.close()
 
+    /**
+     * Runs [read] on the FX thread, at once if already on it. Reads of the scene graph go through it: a lookup from the
+     * test thread walks the children while the FX thread may change them (a watch reporting a change reads a folder
+     * again), which can fail with an IndexOutOfBoundsException.
+     */
+    protected fun <T> onFx(read: () -> T): T =
+        if (Platform.isFxApplicationThread()) read() else WaitForAsyncUtils.asyncFx<T> { read() }.get()
+
     /** The texts of the shown rows, top to bottom. */
     protected fun renderedNames(robot: FxRobot): List<String> =
-        robot
-            .lookup(".tree-cell")
-            .queryAllAs(TreeCell::class.java)
-            .sortedBy { it.index } // lookups return cells in no particular order
-            .mapNotNull { it.text }
+        onFx {
+            robot
+                .lookup(".tree-cell")
+                .queryAllAs(TreeCell::class.java)
+                .sortedBy { it.index } // lookups return cells in no particular order
+                .mapNotNull { it.text }
+        }
 
     protected fun cellNamed(
         robot: FxRobot,
         name: String,
     ): TreeCell<*> =
-        robot
-            .lookup(".tree-cell")
-            .queryAllAs(TreeCell::class.java)
-            .first { it.text == name }
+        onFx {
+            robot
+                .lookup(".tree-cell")
+                .queryAllAs(TreeCell::class.java)
+                .first { it.text == name }
+        }
 
     /** Opens the context menu as a right-click on [node] (or the [keyboard]) does, and returns its item [text]. */
     protected fun menuItemFor(
