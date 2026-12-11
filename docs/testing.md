@@ -314,7 +314,7 @@ CI once.
   asking. Reproduce with a render executor that sleeps before each task.
 - **Rows beside the one a list scrolled to:** `scrollTo(row)` on a `ListView`/`TreeView` (or its flow) promises only
   that row; whether it lands at the top or the bottom, and so which neighbours show, depends on how many layout passes
-  ran in between. On the x64 runner `PdfSidePanelUiTest` found row 13 at the bottom where the test expected row 14 below
+  ran in between. On the x64 runner `PdfSideThumbnailsUiTest` found row 13 at the bottom where the test expected row 14 below
   it. Bring the row the test clicks into view itself (`list.scrollTo(14)`). Reproduce by running the class with every
   core busy (`nice` busy loops).
 - **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
