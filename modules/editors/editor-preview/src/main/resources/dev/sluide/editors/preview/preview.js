@@ -285,6 +285,12 @@
         void document.body.offsetHeight;
     }
 
+    // The task box (a checkbox in a list item) under the viewport point (x, y) in CSS pixels, or null.
+    function taskBoxAt(x, y) {
+        var element = document.elementFromPoint(x, y);
+        return element && element.matches('li input[type=checkbox]') ? element : null;
+    }
+
     window.sluide = {
         // The source offset (data-offset) of the node under the viewport point (x, y) in CSS pixels, -1 for none. The view
         // asks it for a right-click: a WebView with its own menu disabled gets no contextmenu event from the page.
@@ -301,18 +307,29 @@
         },
         // Where the viewport point (x, y) in CSS pixels is in the source, as a JSON string {"o": N or null,
         // "line": L or null} for the view's double-click: o is the source offset of the character under it (a
-        // data-o text run, the text marks' offsetAt), line the data-line of the nearest block around it; null on a link.
+        // data-o text run, the text marks' offsetAt), line the data-line of the nearest block around it; null on a link
+        // or a task box.
         sourceAt: function (x, y) {
             var marks = window.sluide && window.sluide.marks;
             var offset = marks && marks.offsetAt ? marks.offsetAt(x, y) : null;
             var element = document.elementFromPoint(x, y);
-            // A link is the user's to follow, not a place to jump to.
+            // A link is the user's to follow, a task box to click (taskBoxAt), not a place to jump to.
             if (element && element.closest('a[href]')) return null;
+            if (taskBoxAt(x, y)) return null;
             var block = element ? element.closest('[data-line]') : null;
             return JSON.stringify({
                 o: typeof offset === 'number' ? offset : null,
                 line: block ? parseInt(block.getAttribute('data-line'), 10) : null
             });
+        },
+        // The source line (0-based) of the task item whose box (a checkbox in a list item) is under the viewport point
+        // (x, y) in CSS pixels: the data-line of the nearest block around the box; -1 off such a box or without one.
+        // A click on it flips the box in the source (PreviewTaskToggle).
+        taskBoxAt: function (x, y) {
+            var box = taskBoxAt(x, y);
+            var block = box ? box.closest('[data-line]') : null;
+            var line = block ? parseInt(block.getAttribute('data-line'), 10) : -1;
+            return line >= 0 ? line : -1;
         },
         // Scrolls so that source line `line` (0-based) is at the top, interpolating between the blocks around it.
         scrollToLine: function (line) {

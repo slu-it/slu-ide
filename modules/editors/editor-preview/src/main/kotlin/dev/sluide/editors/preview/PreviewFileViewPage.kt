@@ -82,7 +82,11 @@ internal fun PreviewFileView.onLoaded() {
         stop("The page tried to reload itself. It is not shown, so that it cannot keep doing so.")
         return
     }
-    if (preview.hasOwnScript) (engine.executeScript("window") as JSObject).setMember("sluideBridge", bridge)
+    if (preview.hasOwnScript) {
+        (engine.executeScript("window") as JSObject).setMember("sluideBridge", bridge)
+        // Kept by updates in place, which keep the body's classes.
+        if (preview.togglesTasks) engine.executeScript("document.body.classList.add('task-boxes')")
+    }
     zoom.applyTo()
     applyTheme()
     scroll.restore()

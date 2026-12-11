@@ -69,6 +69,26 @@ interface Preview {
      */
     val jumpsToSource: Boolean get() = false
 
+    /**
+     * The box of the task item that starts on [line] (0-based) of [text], or null if no task item starts there; a
+     * primary click on a task box in the page flips it in the source while the page is current (`PreviewTaskToggle`).
+     * By default null: the preview's boxes are not clickable. A preview that implements it sets [togglesTasks] too, and
+     * renders its boxes as `disabled` inputs, so that the page never flips them itself. [line] comes from the page and
+     * may lie beyond [text] (raw HTML can carry any `data-line`): the answer is null then, never an exception. Called on
+     * the FX thread.
+     */
+    fun taskBox(
+        text: String,
+        line: Int,
+    ): TaskBox? = null
+
+    /**
+     * Whether the preview finds the task items of its pages ([taskBox]): only then does a click on a box ask the page and
+     * [taskBox], and the boxes show a pointer (the view sets the body class `task-boxes` on every page of its own that it
+     * loads, if the page has our script, [hasOwnScript]). Its boxes are `disabled` inputs.
+     */
+    val togglesTasks: Boolean get() = false
+
     /** Whether [load] uses its `root`, so that the page has to be loaded again when the root changes. */
     val usesRoot: Boolean get() = false
 

@@ -56,6 +56,12 @@ li > input[type=checkbox] {
     margin: 0 0.4em 0 -1.4em;
 }
 
+/* A click on a task box flips it in the source (PreviewTaskToggle), on the pages of previews that find their task
+   items: the view sets the class on them. */
+body.task-boxes li input[type=checkbox] {
+    cursor: pointer;
+}
+
 a {
     color: #0969da;
     text-decoration: none;

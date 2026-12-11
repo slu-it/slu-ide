@@ -12,6 +12,7 @@ internal fun PreviewFileView.wire() {
     pane.bottom = source.statusLine
     noticeView.watch(webView)
     DoubleClickJump(webView, source, { preview.jumpsToSource }, ::pageIsCurrent, ::showPosition)
+    PreviewTaskToggle(webView, source, { preview.togglesTasks }, preview::taskBox, ::pageIsCurrent, live::changed)
     if (toc != null) {
         // A press anywhere in the view, also in the web view, outside the table closes it.
         pane.addEventFilter(MouseEvent.MOUSE_PRESSED, tocLink::closeOnPress)

@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * text (they make its frame) and ends with [appendix]. [beforeBuild] runs first in every build on the build thread, so
  * that a test can hold or slow one. Its [exports] and Copy Formatted ([folds], [copiesFormatted], unless it [zooms])
  * record the text they are given in [exported] and [formattedTexts]; it shows the source's highlight if it
- * [mirrorsHighlights].
+ * [mirrorsHighlights]. Its task boxes are those [taskBoxOf] gives.
  */
 class FakeLivePreview(
     override val liveUpdate: LiveUpdate? = LiveUpdate.RELOAD,
@@ -26,6 +26,7 @@ class FakeLivePreview(
     override val syncsScroll: Boolean = false,
     override val zooms: Boolean = false,
     override val offersScripts: Boolean = false,
+    override val togglesTasks: Boolean = false,
 ) : Preview {
     val built = CopyOnWriteArrayList<String>()
     val loaded = CopyOnWriteArrayList<String>()
@@ -57,6 +58,10 @@ class FakeLivePreview(
     @Volatile
     var appendix: String = ""
 
+    /** The task boxes [taskBox] finds, by default none; asked on the FX thread. */
+    @Volatile
+    var taskBoxOf: (text: String, line: Int) -> TaskBox? = { _, _ -> null }
+
     /** What [onProblem] was given; call it on the FX thread. */
     var report: ((String?) -> Unit)? = null
         private set
@@ -70,6 +75,11 @@ class FakeLivePreview(
     override val folds get() = !zooms && !offersScripts
 
     override val copiesFormatted get() = folds
+
+    override fun taskBox(
+        text: String,
+        line: Int,
+    ): TaskBox? = taskBoxOf(text, line)
 
     override fun wipe() {
         wipes.incrementAndGet()

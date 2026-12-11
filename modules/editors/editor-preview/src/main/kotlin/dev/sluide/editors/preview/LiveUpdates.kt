@@ -94,7 +94,11 @@ internal class LiveUpdates(
         pause.playFromStart()
     }
 
-    /** Whether the view follows the editor may have changed (its mode, the switch, typing paused): updates at once. */
+    /**
+     * Whether the view follows the editor may have changed (its mode, the switch, typing paused), or a click in the page
+     * changed the text (a task box, `PreviewTaskToggle`): updates at once. A debounce still pending then finds the
+     * text shown already.
+     */
     fun changed() {
         if (followed() != null) update()
     }

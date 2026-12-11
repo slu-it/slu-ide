@@ -5,6 +5,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.fail
@@ -35,6 +36,12 @@ class PreviewDefaultsTest {
             assertFailsWith<IllegalStateException> { plain.build("a", Path.of("a"), false, Path.of("."), null) }
         assertEquals("This preview does not build its pages", failure.message)
         plain.onProblem { fail("never reported") }
+    }
+
+    @Test
+    fun `a preview's task boxes are not clickable unless it says so`() {
+        assertNull(plain.taskBox("- [ ] a", 0))
+        assertFalse(plain.togglesTasks)
     }
 
     @Test

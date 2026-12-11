@@ -30,20 +30,44 @@ fun primaryMouseEvent(type: EventType<MouseEvent>) =
 
 /**
  * Fires the click event that ends [clickCount] clicks of [button] at ([x], [y]) of this view's web view, as a pointer
- * over it would (the point's scene and screen coordinates are the web view's own mapped); FX thread.
+ * over it would (the point's scene and screen coordinates are the web view's own mapped); a pointer that moved between
+ * press and release is not [stillSincePress]. FX thread.
  */
 fun PreviewFileView.clickAt(
     x: Double,
     y: Double,
     button: MouseButton = MouseButton.PRIMARY,
     clickCount: Int = 2,
+    stillSincePress: Boolean = true,
+) = fireAt(MouseEvent.MOUSE_CLICKED, x, y, button, clickCount, stillSincePress, popupTrigger = false)
+
+/**
+ * Fires the press of [button] at ([x], [y]) of this view's web view, as [clickAt] does its click; a press that opens a
+ * context menu on this platform is a [popupTrigger]. FX thread.
+ */
+fun PreviewFileView.pressAt(
+    x: Double,
+    y: Double,
+    button: MouseButton = MouseButton.PRIMARY,
+    popupTrigger: Boolean = false,
+) = fireAt(MouseEvent.MOUSE_PRESSED, x, y, button, 1, true, popupTrigger)
+
+private fun PreviewFileView.fireAt(
+    type: EventType<MouseEvent>,
+    x: Double,
+    y: Double,
+    button: MouseButton,
+    clickCount: Int,
+    stillSincePress: Boolean,
+    popupTrigger: Boolean,
 ) {
     val scene = webView.localToScene(x, y)
     val screen = webView.localToScreen(x, y)
+    val pressed = type == MouseEvent.MOUSE_PRESSED
     Event.fireEvent(
         webView,
         MouseEvent(
-            MouseEvent.MOUSE_CLICKED,
+            type,
             scene.x,
             scene.y,
             screen.x,
@@ -54,12 +78,12 @@ fun PreviewFileView.clickAt(
             false,
             false,
             false,
+            pressed && button == MouseButton.PRIMARY,
+            pressed && button == MouseButton.MIDDLE,
+            pressed && button == MouseButton.SECONDARY,
             false,
-            false,
-            false,
-            false,
-            false,
-            true,
+            popupTrigger,
+            stillSincePress,
             null,
         ),
     )

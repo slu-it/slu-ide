@@ -2,9 +2,11 @@ package dev.sluide.editors.preview
 
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
+import javafx.concurrent.Worker
 import javafx.scene.Scene
 import javafx.scene.control.Label
 import javafx.scene.layout.StackPane
+import javafx.scene.web.WebEngine
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -174,5 +176,33 @@ class PageBridgeUiTest {
         view.script("sluideBridge.zoomed(2.0, false)")
 
         assertEquals("200%", fx { view.zoom.level.text })
+    }
+
+    @Test
+    fun `a page without our script gets no bridge`(robot: FxRobot) {
+        // A page of the user's own, as an HTML preview with scripts allowed shows it.
+        val preview =
+            object : Preview {
+                override fun load(
+                    engine: WebEngine,
+                    file: Path,
+                    text: String,
+                    dark: Boolean,
+                    root: Path,
+                ) = engine.loadPage("<h1 id=\"own\">Own</h1>")
+
+                override val hasOwnScript get() = false
+            }
+        val file = dir.resolve("a.html").apply { writeText("own") }
+        val view = fx { PreviewFileView(file, CoreHighlighters.json, preview).also { it.host = host } }
+        robot.interact { container.children.setAll(view.node) }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+            view.script("document.getElementById('own') ? 'shown' : 'none'") == "shown" &&
+                fx { view.webView.engine.loadWorker.state } == Worker.State.SUCCEEDED
+        }
+        // The view's work after the load is done once the events queued with it have run.
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertEquals("undefined", view.script("typeof window.sluideBridge"))
     }
 }
