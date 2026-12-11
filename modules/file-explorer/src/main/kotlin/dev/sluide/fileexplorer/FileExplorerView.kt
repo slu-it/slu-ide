@@ -5,7 +5,6 @@ import dev.sluide.fileexplorer.actions.CopyQuestion
 import dev.sluide.fileexplorer.actions.DeleteQuestion
 import dev.sluide.fileexplorer.actions.ExplorerCopies
 import dev.sluide.fileexplorer.actions.ExplorerEdits
-import dev.sluide.fileexplorer.actions.ExplorerMenuHost
 import dev.sluide.fileexplorer.actions.ExplorerMoves
 import dev.sluide.fileexplorer.actions.MoveQuestion
 import dev.sluide.fileexplorer.actions.askForName
@@ -14,7 +13,6 @@ import dev.sluide.fileexplorer.actions.askToCopy
 import dev.sluide.fileexplorer.actions.askToDelete
 import dev.sluide.fileexplorer.actions.askToMove
 import dev.sluide.fileexplorer.actions.buildExplorerMenu
-import dev.sluide.fileexplorer.actions.comparePair
 import dev.sluide.fileexplorer.generated.GeneratedFolderFilter
 import dev.sluide.fileexplorer.search.buildSearchBar
 import dev.sluide.fileexplorer.tree.EXPAND_DELAY
@@ -357,61 +355,8 @@ class FileExplorerView(
         stylesheets += checkNotNull(FileExplorerView::class.java.getResource("file-explorer.css")).toExternalForm()
         stylesheets += FILE_ICONS_CSS
         selectionModel.selectionMode = SelectionMode.MULTIPLE
-        installExplorerKeys(
-            this,
-            ExplorerKeyHost(
-                selectedEntries = ::selectedEntries,
-                canChange = ::canChange,
-                openFiles = ::openFiles,
-                refreshAll = ::refreshAll,
-                rename = ::rename,
-                delete = ::delete,
-                copy = copies::copy,
-                cut = copies::cut,
-                paste = copies::paste,
-                cancelCut = copies::cancelCut,
-                focusSearch = ::focusSearch,
-                compare = { items ->
-                    val hook = compareFiles
-                    val pair = comparePair(items) { Files.isRegularFile(it.value) }
-                    if (hook != null && pair != null) hook(pair.first.value, pair.second.value)
-                    hook != null && pair != null
-                },
-            ),
-        )
-        contextMenu =
-            buildExplorerMenu(
-                ExplorerMenuHost(
-                    targets = { menuTargets },
-                    projectOpen = { projectItem != null },
-                    canChange = ::canChange,
-                    folderActions = { folderActions },
-                    fileActions = { fileActions },
-                    historyOffered = { showHistory != null },
-                    canShowHistory = { canShowHistory(it) },
-                    showHistory = { showHistory?.invoke(it) },
-                    compareOffered = { compareFiles != null },
-                    compareFiles = { upper, lower -> compareFiles?.invoke(upper, lower) },
-                    conversionTargets = { conversionTargets },
-                    convertFile = { file, format -> convertFile?.invoke(file, format) },
-                    openFiles = { openFiles(it) },
-                    create = { target, folder -> create(target, folder) },
-                    runFolderAction = { action, target -> runFolderAction(action, target) },
-                    rename = { rename(it) },
-                    delete = { delete(it) },
-                    pasteItem = { copies.pasteItem(it) },
-                    cut = { copies.cut(it) },
-                    copy = { copies.copy(it) },
-                    paste = { copies.paste(it) },
-                    fileManagerLabel = { fileManagerActions.label(it) },
-                    openInFileManager = { fileManagerActions.open(it?.value) },
-                    terminalOffered = { openInTerminal != null },
-                    openInTerminal = { fileManagerActions.openTerminal(it?.value) },
-                    findInFolderOffered = { findInFolder != null },
-                    findInFolder = { findInFolder?.invoke(it) },
-                    refreshAll = { refreshAll() },
-                ),
-            )
+        installExplorerKeys(this, buildKeyHost(copies, ::selectedEntries, ::canChange))
+        contextMenu = buildExplorerMenu(buildMenuHost(copies, { menuTargets }, ::canChange))
         // Cells for entries set the targets afterwards; a menu opened by keyboard is for the selection.
         addEventFilter(ContextMenuEvent.CONTEXT_MENU_REQUESTED) { event ->
             menuTargets = if (event.isKeyboardTrigger) selectedEntries() else emptyList()
