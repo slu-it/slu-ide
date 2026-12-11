@@ -216,8 +216,8 @@ it stays for).
   so `EditorAttachment` then calls `AttachedStatus.keepLast()`, which adds the item again at the end (amended by 0213:
   the item is in the status line's source zone and the crumbs in its place zone, so neither the growing nor
   `keepLast` exists any more). A left-click on
-  the label opens a `ContextMenu` of the actions; the tooltip is the status's. `null` takes the item out of the bar
-  (with no key path source the bar then hides) and the banner away.
+  the label opens a `ContextMenu` of the actions; the tooltip is the status's. `null` takes the item out of the status
+  line and the banner away.
 - **Banner:** one editor banner per status source (`editor-banner`, `code-intelligence-banner`, as the server banners
   above), the message wrapping and a button per action that takes no focus. The same message and action labels keep
   the shown banner, its buttons running the newest actions, so a click or the hover is not lost to a rebuild.

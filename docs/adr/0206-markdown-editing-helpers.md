@@ -176,7 +176,7 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
 - Drops from the operating system stay out of scope: they would need the platform's drag and drop.
 
 ## Checks and word count
-- **AST based:** `MarkdownLinkDiagnostics` and `MarkdownWordCounter` (what a word is: `WordRules`, ADR 0211) walk the commonmark tree of `MarkdownRenderer.parse` (with
+- **AST based:** `MarkdownLinkDiagnostics` and `MarkdownWordCounter` (what a word is: `WordRules`, ADR 0211, in `text-editing` since ADR 0213) walk the commonmark tree of `MarkdownRenderer.parse` (with
   inline source spans), so code, code spans, HTML and front matter are skipped by construction and no regex runs over
   raw markup. The walk is iterative (`walk`), because quotes nested ten thousands deep must not overflow the stack.
 - **Destination span:** commonmark gives the span of the whole link, so the destination is found after the label's end

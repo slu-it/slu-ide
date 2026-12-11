@@ -4,7 +4,7 @@ import java.nio.file.Path
 
 /**
  * The key paths of a structured text (JSON, YAML) for editors no language server serves (ADR 0197): the path of the
- * value at the caret in the status bar, with crumbs that jump to its ancestors. Registered with
+ * value at the caret in the status line, with crumbs that jump to its ancestors. Registered with
  * [CodeIntelligence.addKeyPathSource]; asked once when an editor attaches, then after each change with a delay that
  * grows with the text, at most once at a time per editor.
  */

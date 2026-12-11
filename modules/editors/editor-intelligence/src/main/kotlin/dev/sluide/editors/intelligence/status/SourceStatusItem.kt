@@ -23,9 +23,10 @@ private val SOURCE_STATUS_CSS: String =
 /**
  * The status of a [dev.sluide.editors.intelligence.StatusSource] (ADR 0145 amendment): its label in the editor's
  * status line, behind the key path crumbs and before the metrics (ADR 0213), with the tooltip; a left-click on the
- * label opens a `ContextMenu` of the actions, which run with the editor. The banner, if any, is one editor banner with a button per action; the same message and action labels keep
- * the shown banner (its buttons run the newest actions), so a click or the hover is not lost to a rebuild. A `null`
- * status takes the item out of the line and the banner away. Nothing takes the focus. FX thread.
+ * label opens a `ContextMenu` of the actions, which run with the editor. The banner, if any, is one editor banner with
+ * a button per action; the same message and action labels keep the shown banner (its buttons run the newest actions),
+ * so a click or the hover is not lost to a rebuild. A `null` status takes the item out of the line and the banner
+ * away. Nothing takes the focus. FX thread.
  */
 internal class SourceStatusItem(
     private val editor: ExtensibleCodeEditor,
@@ -45,7 +46,7 @@ internal class SourceStatusItem(
     val node =
         HBox(label).apply {
             id = "source-status"
-            // On the item itself: the editor's stylesheets apply to the text area only, not to the status line below it.
+            // On the item itself: the editor's stylesheets apply to the text area only, not to the status line.
             stylesheets += SOURCE_STATUS_CSS
         }
 

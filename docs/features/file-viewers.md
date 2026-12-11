@@ -235,8 +235,9 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
   (the host shows errors): `true` when the file on disk holds the editor's text (saved now, or nothing was unsaved,
   or the view is not editable); `false` by default, when the file is not open or saving failed.
 - For viewers of other modules, the root package `dev.sluide.editors.core` is the API:
-  - `CodeEditors.open(file, highlighter, lineComment, blockComment)` (`CodeEditors.kt`) creates the editable code view
-    as a `CodeEditor`: `EditableFileView` and `GutterColumns` with `text`, `textProperty`, `onTextChanged` (every
+  - `CodeEditors.open(file, highlighter, lineComment, blockComment, ownStatusLine = true)` (`CodeEditors.kt`) creates
+    the editable code view as a `CodeEditor` (with `ownStatusLine = false` the embedding view places
+    `CodeEditor.statusLine` itself and binds `statusLineCaretShown`, as the previews do below the whole view; ADR 0213): `EditableFileView` and `GutterColumns` with `text`, `textProperty`, `onTextChanged` (every
     edit, without building the text), `caretLine`, `caretLineProperty`, `moveCaretTo`, `savedText`,
     `savedTextProperty` (what a preview renders), `topLine` (-1 while no line is shown), `onShownLinesChanged`
     (scrolling, resizing, shown again, a shown line edited) and `showLineAtTop`. `CodeEditors.display()` creates a
@@ -306,8 +307,14 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
       (`CodeEditors.open`) shows no row: the embedding view places all items, trailing ones included, in its own
       toolbar, after `CodeEditor.softWrapButton`.
     - `addBanner(node)` shows a banner above the text, below the find bar and the view's own banners, until closed.
-    - `addStatusItem(node)` shows an item in a bar below the text (`.code-status-bar`, after the items added before it,
-      hidden while empty) until closed; embedded editors show it too.
+    - `addStatusItem(node, zone = StatusZone.SOURCE)` shows an item in the editor's status line (ADR 0213) until
+      closed (closing twice is harmless): `PLACE` items sit on the left after the caret position (the key path crumbs),
+      `SOURCE` items on the right before the metrics (a schema, a project); the add order holds within a zone. A file
+      editor's line always shows (it has the core metrics); a line without metrics shows only while it has items.
+    - `setWordCounter(counter)` counts the words of the editor's text with `counter` (a `WordCounter`, called off the
+      FX thread with the text and the selection) for the status line's words item until the handle is closed; the
+      counter set last wins, closing restores the one before, else the default (plain text: `WordRules`; else none,
+      and no words item).
     - `addPreviewMenuItems(items)` adds items for a node of the rendered view of the editor's text (a preview): `items`
       is asked `(offset, current)` when the user right-clicks a node there: `offset` is the UTF-16 offset in the page's
       text where the node starts (its key for a member, else its value), `current` says that text is the editor's

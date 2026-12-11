@@ -61,7 +61,8 @@ classes and project-data key.
   `markdown-editor`'s tests use.
 - **Word count (second step; amended by 0213: the extension no longer adds a status item, label or stylesheet, it sets
   the format's counter on the editor, `setWordCounter`; the debounce, executor, thread name and format parameters and
-  `wordCountLabel` with the reading time are gone, and `WordCounter` and `WordCountResult` moved to `editor-core`):**
+  `wordCountLabel` with the reading time are gone, `WordCounter` and `WordCountResult` moved to `editor-core` and
+  `WordRules` to `text-editing`):**
   `WordCountExtension`, the status item with its stylesheet (`word-count.css`, style
   class and label id `word-count-status` unchanged), and `WordRules` (what a word is) moved to the library; the format
   supplies which text counts (frozen signatures, as of that step):
