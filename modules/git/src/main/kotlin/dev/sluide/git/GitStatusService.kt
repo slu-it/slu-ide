@@ -108,7 +108,11 @@ class GitStatusService(
      * [diffAsync] runs no git (ADR 0053).
      */
     @Volatile private var confirmedChanges = 0L
-    private var gitWatches: List<AutoCloseable> = emptyList()
+    private val gitWatches =
+        GitFolderWatches(fileWatcher, executor, { target?.root == it }) {
+            gitChanges.incrementAndGet()
+            schedule()
+        }
 
     /** Whether the open folder is a git repository that is followed. */
     val active: Boolean get() = target != null
@@ -134,14 +138,14 @@ class GitStatusService(
 
     /** Follows the repository at [folder], if git is available and it has `.git`; `null` follows nothing. */
     fun open(folder: Path?) {
-        closeGitWatches()
+        gitWatches.close()
         val root = folder?.toAbsolutePath()?.normalize()?.takeIf { git.available && Files.exists(it.resolve(".git")) }
         target = root?.let { GitStatusTarget(it, gitChanges.get(), forcedChanges.get()) }
         hold = null
         confirmedChanges = gitChanges.get()
         _snapshot.set(GitStatusSnapshot.EMPTY)
         if (root == null) return
-        watchGitFolder(root)
+        gitWatches.watch(root)
         refresh()
     }
 
@@ -386,64 +390,10 @@ class GitStatusService(
         current != null && target === current && gitChanges.get() == confirmedChanges &&
             trust.allows(GitTrustCheck.ID)
 
-    private fun watchGitFolder(root: Path) {
-        val gitFolder = root.resolve(".git")
-        // `refs/` too: dropping a stash other than the only one changes nothing else that is watched, only `refs/stash`
-        // (ADR 0107). A .git file (worktrees, submodules) cannot be watched; the handles then do nothing.
-        val folders = listOf(gitFolder, gitFolder.resolve("refs"))
-        gitWatches =
-            folders.map { folder ->
-                fileWatcher.watch(folder) { changed ->
-                    if (target?.root != root) return@watch
-                    logChanges(root, gitFolder, changed)
-                    // Reported itself when events were lost or it was deleted: watch both anew if `.git` is there.
-                    if (folder in changed && Files.isDirectory(gitFolder)) {
-                        closeGitWatches()
-                        watchGitFolder(root)
-                    }
-                    gitChanges.incrementAndGet()
-                    schedule()
-                }
-            }
-    }
-
-    private fun closeGitWatches() {
-        gitWatches.forEach(AutoCloseable::close)
-        gitWatches = emptyList()
-    }
-
-    /** Logs a batch of changes in `.git` on the executor: the listener runs on the JavaFX thread. */
-    private fun logChanges(
-        root: Path,
-        gitFolder: Path,
-        changed: List<Path>,
-    ) {
-        try {
-            executor.execute {
-                try {
-                    val shown = changed.take(MAX_LOGGED_PATHS).joinToString(", ") { relativeToGit(gitFolder, it) }
-                    val more =
-                        if (changed.size > MAX_LOGGED_PATHS) ", … (+${changed.size - MAX_LOGGED_PATHS} more)" else ""
-                    GitStatusLog.info("Changes in .git of $root: $shown$more")
-                } catch (_: RuntimeException) {
-                    // Logging must not break the status.
-                }
-            }
-        } catch (_: RejectedExecutionException) {
-            // Closed.
-        }
-    }
-
-    private fun relativeToGit(
-        gitFolder: Path,
-        path: Path,
-    ): String =
-        if (path.startsWith(gitFolder)) gitFolder.relativize(path).toString().ifEmpty { "." } else path.toString()
-
     private fun millisSince(start: Long) = (System.nanoTime() - start) / 1_000_000
 
     override fun close() {
-        closeGitWatches()
+        gitWatches.close()
         target = null
         hold = null
         executor.shutdownNow()
@@ -457,9 +407,5 @@ class GitStatusService(
             executor.awaitTermination(millis, TimeUnit.MILLISECONDS) &&
                 queries.awaitClosed(millis),
         ) { "The git status threads still run $timeout after close" }
-    }
-
-    private companion object {
-        const val MAX_LOGGED_PATHS = 5
     }
 }
