@@ -50,6 +50,7 @@ internal class EpubViewConfig(
  * mode is one chapter with offsets starting at 0; [toLocal] and [toWhole] translate (see [ShownPage]).
  */
 internal class EpubFileView(
+    /** Its `file` changes only inside `position.moved`, under the writes' lock (see [BookPosition.moved]). */
     internal val location: BookLocation,
     internal val position: BookPosition,
     internal val loadExecutor: ExecutorService,
