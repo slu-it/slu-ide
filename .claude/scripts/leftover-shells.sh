@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Lists shells left running by agents: polling loops (`while`/`until` with `sleep` or `do :`), and Gradle clients,
-# verify.sh or mutation-check.sh runs in a worktree under .claude/worktrees, with their age. Run it when an agent
-# reports and when a round closes (delegate skill, "Order of a round"); poll-loop-hook.sh refuses new unbounded
+# Lists shells left running by agents: polling loops (`while`/`until` with `sleep` or `do :`, not those a `timeout`
+# bounds), and Gradle clients, verify.sh or mutation-check.sh runs in a worktree under .claude/worktrees, with their
+# age. Run it when an agent reports and when a round closes (delegate skill, "Order of a round"); poll-loop-hook.sh refuses new unbounded
 # loops, this finds what still runs. Reads `ps`, so Linux and macOS.
 # Usage: .claude/scripts/leftover-shells.sh [--kill]   (--kill: SIGTERM to the listed polling loops only; Gradle and
 #        test runs are listed, never killed: they may belong to an agent that still works)
@@ -14,6 +14,15 @@ kill=0
 self=$$
 loops=()
 runs=()
+# pid -> parent pid, to tell a loop that `timeout <n>` bounds (its parent, or its own command line) from one that runs
+# forever; the hook lets bounded loops through, so they are not leftovers.
+declare -A parent
+while read -r p pp; do parent[$p]="$pp"; done < <(ps -eo pid=,ppid=)
+bounded() { # pid args
+  grep -qE '\btimeout\s+(-\S+\s+)*[0-9]+[smh]?\s' <<<"$2" && return 0
+  local pp="${parent[$1]:-}"
+  [ -n "$pp" ] && ps -o args= -p "$pp" 2>/dev/null | grep -qE '^timeout\s'
+}
 while IFS= read -r line; do
   pid="${line%% *}"
   [ "$pid" = "$self" ] && continue
@@ -22,7 +31,7 @@ while IFS= read -r line; do
     *leftover-shells.sh*|*"ps -eo"*) continue ;;
   esac
   if grep -qE '\b(while|until)\b.*\bdo\b' <<<"$args" && grep -qE '\bsleep\b|\bdo :' <<<"$args" \
-    && ! grep -qE '\bwhile\s+(IFS=\S*\s+)?read\b' <<<"$args"; then
+    && ! grep -qE '\bwhile\s+(IFS=\S*\s+)?read\b' <<<"$args" && ! bounded "$pid" "$args"; then
     loops+=("$line")
   elif grep -qE '\.claude/worktrees/' <<<"$args" && grep -qE 'gradlew|GradleWrapperMain|verify\.sh|mutation-check' <<<"$args"; then
     runs+=("$line")
