@@ -195,6 +195,8 @@ internal class CodeIntelligenceUiTest : EditorUiFixture() {
 
         val item = fx { lookup("#workspace-status") as Hyperlink }
         assertEquals("Python project: backend", fx { item.text })
+        // The label first: a narrow line shrinks the item to an ellipsis (ADR 0213).
+        assertEquals("Python project: backend\ntooltip", fx { item.tooltip?.text })
         // The muted look comes only from the line's stylesheet, so this fails if the stylesheet does not reach it.
         assertEquals(0.7, fx { item.opacity }, 0.001)
 

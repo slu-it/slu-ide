@@ -41,7 +41,7 @@ internal class WorkspaceStatusFeature(
     }
 }
 
-/** Shows [model]'s status in [editor]'s status bar while there is one. */
+/** Shows [model]'s status in [editor]'s status line while there is one. */
 private class WorkspaceStatusItem(
     private val editor: ExtensibleCodeEditor,
     private val model: WorkspaceStatusModel,
@@ -71,10 +71,10 @@ private class WorkspaceStatusItem(
                 }
             }
         node.styleClass += "workspace-status"
-        // On the item itself: the editor's stylesheets apply to the text area only, not to the status bar beside it.
+        // On the item itself: the editor's stylesheets apply to the text area only, not to the status line beside it.
         node.stylesheets += WORKSPACE_STATUS_CSS
         node.id = "workspace-status"
-        status.tooltip?.let { Tooltip.install(node, Tooltip(it)) }
+        node.tooltip = Tooltip(workspaceTooltip(status))
         return node
     }
 
@@ -85,3 +85,10 @@ private class WorkspaceStatusItem(
         model.close()
     }
 }
+
+/**
+ * The tooltip of a project status item: its text first, which a narrow status line cuts to an ellipsis (ADR 0213), then
+ * the spec's tooltip if there is one.
+ */
+internal fun workspaceTooltip(status: WorkspaceStatus): String =
+    listOfNotNull(status.text, status.tooltip).joinToString("\n")

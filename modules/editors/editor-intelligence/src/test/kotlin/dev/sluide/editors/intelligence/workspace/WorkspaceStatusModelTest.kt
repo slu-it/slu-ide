@@ -33,6 +33,12 @@ class WorkspaceStatusModelTest {
         }
 
     @Test
+    fun `the item's tooltip starts with its text, which a narrow line cuts, then the spec's tooltip`() {
+        assertEquals("project a\ntip a", workspaceTooltip(WorkspaceStatus("project a", null, "tip a")))
+        assertEquals("project a", workspaceTooltip(WorkspaceStatus("project a", null, null)))
+    }
+
+    @Test
     fun `the line shows the spec's text, folder and tooltip while the server runs`() {
         val status = model().status.value
         assertEquals(WorkspaceStatus("project backend v1", backend, "tip /work/backend"), status)
