@@ -151,7 +151,9 @@ A behavior is tested once, at the lowest level that can see it
   package-private `Dragboard.createDragboard` and internal toolkit API (`Toolkit.createLocalClipboard`), so a JavaFX
   upgrade may break it. Its `getTransferModes` throws, so a `DRAG_OVER` handler that accepts cannot be fired.
 - Use `@ExtendWith(ApplicationExtension::class)`, build the real component in a `@Start` method, and inspect it
-  through the scene graph (`robot.lookup(".tree-cell")`). Examples: `FileExplorerViewUiTest`, `MainWindowProjectUiTest`.
+  through the scene graph (`robot.lookup(".tree-cell")`), on the FX thread (in `interact`, or a fixture's `onFx`) while
+  the scene can still change ("Lookups off the FX thread" under Portability). Examples: `FileExplorerViewUiTest`,
+  `MainWindowProjectUiTest`.
 - Change state via `robot.interact { ... }`, not via synthetic mouse/keyboard input (`robot.clickOn`, `type`,
   `moveTo`, `scroll`). Synthetic input needs OS permissions on macOS and is flaky on virtual displays. `interact`
   already ends with `WaitForAsyncUtils.waitForFxEvents()` (TestFX 4.0.18); call that again only after work outside
@@ -331,27 +333,6 @@ CI once.
   between the re-key of the data and the view being told (a book's reading position, `EpubFileViewUiTest` under load);
   the move and the writes share a lock and the move carries such an entry over (`BookPositionTest`). Reproduce with a
   sleep longer than the save delay between the two steps.
-- **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
-  every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
-  `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound
-  (`nullAlsaProjects`: `media`, and `speech` for its audio sink) at a null default device (`ALSA_CONFIG_PATH` with
-  `gradle/alsa/null-default.conf`) when `/dev/snd` is missing. The null device has no
-  clock: a file "plays" to its end within milliseconds, so the UI tests check states, not positions or timing.
-  There are no ffmpeg libraries here, so only WAV and AIFF load; the tests generate a sine WAV (`writeSineWav`).
-  To play media in the real app in the sandbox, start it with the same `ALSA_CONFIG_PATH`
-  ([ADR 0123](adr/0123-media-playback.md)). A Read Aloud reading on the null device advances sentence by sentence
-  (the sentence highlight shows), but its played-frames count jumps per write, so the word highlight cannot be seen
-  there. For a real reading, link `~/.sluide/models/kokoro-v1.0` into the throwaway home `run-app.sh` prints
-  (espeak-ng is installed with apt): Download in the tab then finds the files and the notice goes away.
-  For a real translation, link the pair folders of `~/.sluide/models/opus-mt/` (`de-en`, ...) into
-  `<home>/.sluide/models/opus-mt/`; a model the app downloads itself lands in the throwaway home and is gone after
-  `--stop`. The catalog's URLs and sha256 values download them by hand (`curl -L`, then `sha256sum`).
-- **Runner I/O faults:** a macOS job that ends in `NoClassDefFoundError` caused by `IOException: Illegal byte
-  sequence` (and setup-gradle's "EILSEQ: illegal byte sequence, read") lost file reads on the runner: the Gradle
-  client died before printing which task failed and why, so the last `FAILED` task in the log is not the cause. Every
-  test report then shows green; rerun the job (2026-12-02, `:spotlessKotlin`).
-- **Locale:** CI has a UTF-8 locale, the sandbox's default is not: tests with Unicode file names (`LspUrisTest`) skip
-  those cases there, and a mutation run reports their survivors (`LspUris`). Run them with `LC_ALL=C.UTF-8`.
 - **Lookups off the FX thread:** `robot.lookup(...)` walks the scene graph on the calling thread. From the test thread
   it races the FX thread changing the same children: under load `EditorAreaDiffUiTest` failed with an
   `IndexOutOfBoundsException` in `Parent.lookupAll` right after a save, whose file change showed the diff anew. Read
@@ -375,6 +356,27 @@ CI once.
   `HtmlPreviewUiTest`'s page with synchronous `XMLHttpRequest`s hung, and three later tests of the class timed out
   with it. Test pages use asynchronous requests. Reproduce by repeating the test with every core busy: it hung at the
   19th of 80 repetitions, and every later one failed; with asynchronous requests, none of 80.
+- **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
+  every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
+  `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound
+  (`nullAlsaProjects`: `media`, and `speech` for its audio sink) at a null default device (`ALSA_CONFIG_PATH` with
+  `gradle/alsa/null-default.conf`) when `/dev/snd` is missing. The null device has no
+  clock: a file "plays" to its end within milliseconds, so the UI tests check states, not positions or timing.
+  There are no ffmpeg libraries here, so only WAV and AIFF load; the tests generate a sine WAV (`writeSineWav`).
+  To play media in the real app in the sandbox, start it with the same `ALSA_CONFIG_PATH`
+  ([ADR 0123](adr/0123-media-playback.md)). A Read Aloud reading on the null device advances sentence by sentence
+  (the sentence highlight shows), but its played-frames count jumps per write, so the word highlight cannot be seen
+  there. For a real reading, link `~/.sluide/models/kokoro-v1.0` into the throwaway home `run-app.sh` prints
+  (espeak-ng is installed with apt): Download in the tab then finds the files and the notice goes away.
+  For a real translation, link the pair folders of `~/.sluide/models/opus-mt/` (`de-en`, ...) into
+  `<home>/.sluide/models/opus-mt/`; a model the app downloads itself lands in the throwaway home and is gone after
+  `--stop`. The catalog's URLs and sha256 values download them by hand (`curl -L`, then `sha256sum`).
+- **Runner I/O faults:** a macOS job that ends in `NoClassDefFoundError` caused by `IOException: Illegal byte
+  sequence` (and setup-gradle's "EILSEQ: illegal byte sequence, read") lost file reads on the runner: the Gradle
+  client died before printing which task failed and why, so the last `FAILED` task in the log is not the cause. Every
+  test report then shows green; rerun the job (2026-12-02, `:spotlessKotlin`).
+- **Locale:** CI has a UTF-8 locale, the sandbox's default is not: tests with Unicode file names (`LspUrisTest`) skip
+  those cases there, and a mutation run reports their survivors (`LspUris`). Run them with `LC_ALL=C.UTF-8`.
 
 ## Running and screenshotting the real app (headless Linux sandbox)
 A sandbox started from `sbxenv.yaml` (`sbx env run`) has JDK 25 and the packages these scripts need preinstalled by the

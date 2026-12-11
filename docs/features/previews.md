@@ -195,7 +195,7 @@ as in a browser (see
 - **Synchronous requests:** with **Scripts** on, a page's synchronous `XMLHttpRequest` can freeze the preview for
   good, and stop the timers (meta refreshes, animations) of every web view in Thoreau with it: a JavaFX 27 bug in
   `HTTP2Loader.waitForRequestToComplete`, which misses an answer that comes before it waits, as the local server's
-  often do. Asynchronous requests and `fetch` are not affected; this known limitation has no banner
+  often do. Asynchronous requests and `fetch` are not affected; this known limitation has no banner.
 - **Live:** while live preview is on ([live-preview.md](live-preview.md)) the page shows the editor's unsaved text:
   each update loads the page's same URL again, and the server answers it from memory with that text (UTF-8, the type
   and headers of the file) instead of the file. Only that page is replaced: its styles, images and scripts come from
