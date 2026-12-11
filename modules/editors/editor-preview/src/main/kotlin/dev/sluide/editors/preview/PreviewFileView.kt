@@ -25,8 +25,6 @@ import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.StackPane
 import javafx.scene.web.WebView
-import netscape.javascript.JSObject
-import java.io.IOException
 import java.nio.file.Path
 import java.time.Duration
 
@@ -72,7 +70,7 @@ import java.time.Duration
 class PreviewFileView(
     file: Path,
     highlighter: SyntaxHighlighter,
-    private val preview: Preview,
+    internal val preview: Preview,
     comment: CommentSyntax = CommentSyntax.NONE,
     private val content: FileContent = DiskContent(file),
     liveFloor: Duration = Duration.ofSeconds(1),
@@ -83,7 +81,7 @@ class PreviewFileView(
     }
 
     /** The file shown; it changes when the file is [moved]. */
-    private var file = file.toAbsolutePath().normalize()
+    internal var file = file.toAbsolutePath().normalize()
 
     val source: CodeEditor =
         CodeEditors.open(
@@ -95,7 +93,7 @@ class PreviewFileView(
             ownStatusLine = false,
         )
     val webView = WebView().apply { isContextMenuEnabled = false }
-    private val engine = webView.engine
+    internal val engine = webView.engine
 
     init {
         PreviewContextMenu(webView, preview.liveUpdate?.let { { liveEnabled } }) { offset ->
@@ -105,9 +103,9 @@ class PreviewFileView(
 
     val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
 
-    private val scroll = PreviewScroll(engine, preview, mode::get, { source.topLine }) { isLoaded }
+    internal val scroll = PreviewScroll(engine, preview, mode::get, { source.topLine }) { isLoaded }
 
-    private val live =
+    internal val live =
         LiveUpdates(
             preview,
             { mode.get() != PreviewMode.SOURCE },
@@ -129,10 +127,10 @@ class PreviewFileView(
 
     /** The text of the shown page, once loaded or updated (a [LiveUpdate.LOAD] page's: given to it); null: none. */
     var shownText: String? = null
-        private set
+        internal set
 
     /** The text of the page being loaded, [shownText] once loaded. */
-    private var loadingText: String? = null
+    internal var loadingText: String? = null
 
     /** Whether the shown page is the editor's text: its offsets and lines are the source's. */
     fun pageIsCurrent(): Boolean = shownText == source.text
@@ -146,14 +144,14 @@ class PreviewFileView(
     /** Asks whether to run the page's scripts after a warning; tests replace it, since it blocks. */
     var confirmScripts: () -> Boolean = { showScriptsWarning(root, file, pane.scene?.window) }
 
-    private val noticeView = PreviewNotice { resume() }
+    internal val noticeView = PreviewNotice { resume() }
 
     /** Shown over the preview when the page navigated on its own; see [stop]. */
     val notice get() = noticeView.label
 
-    private val banner = LimitationBanner()
+    internal val banner = LimitationBanner()
 
-    private val lastValid = LastValidPage()
+    internal val lastValid = LastValidPage()
 
     /** The preview side: the web view, with [notice] over it when stopped, under the problem notice and the [banner]. */
     val previewPane =
@@ -176,7 +174,7 @@ class PreviewFileView(
             null
         }
 
-    private val tocLink =
+    internal val tocLink =
         PreviewTocLink(
             source,
             engine,
@@ -197,7 +195,7 @@ class PreviewFileView(
     private val pane = previewViewPane(if (toc != null) StackPane(split.node, toc.overlay) else split.node)
 
     /** Shows the source's highlight (Read Aloud's) in the page, if the preview [can][Preview.mirrorsHighlights]. */
-    private val highlights = PreviewHighlightMirror.attach(preview, source, webView, mode, ::pageIsCurrent)
+    internal val highlights = PreviewHighlightMirror.attach(preview, source, webView, mode, ::pageIsCurrent)
 
     /** The zoom of the image or diagram in the page if the preview [zooms][Preview.zooms], else of the document. */
     val zoom =
@@ -235,20 +233,20 @@ class PreviewFileView(
         }
 
     /** The folder whose files the page may use ([Preview.root]). */
-    private val root: Path get() = preview.root(file, host?.projectFolder?.toAbsolutePath()?.normalize())
+    internal val root: Path get() = preview.root(file, host?.projectFolder?.toAbsolutePath()?.normalize())
 
     /** Receives the page's link and node clicks, zoom and problems ([PageBridge]); the WebView holds it only weakly. */
-    private val bridge =
+    internal val bridge =
         PageBridge(::openLink, { id -> host?.let { preview.openNode(id, it) } }, zoom::zoomed) { message ->
             // A problem still on its way from the page that a wipe or stop replaced shows nothing.
             if (!stopped) shownText = lastValid.keptInPage(message)
         }
 
-    private var renderedText: String? = null
-    private var dark = false
+    internal var renderedText: String? = null
+    internal var dark = false
 
     /** Whether the preview stopped after the page navigated on its own ([stop]). */
-    private var stopped = false
+    internal var stopped = false
 
     /** Whether the view was [disposed][dispose]: it stays stopped for good. */
     private var disposed = false
@@ -260,9 +258,9 @@ class PreviewFileView(
     private val pendingFocus = FocusWhenShown()
 
     /** Whether the view started a load that has not finished yet; a load it did not start is the page's own doing. */
-    private var loading = false
+    internal var loading = false
 
-    private val inPlace =
+    internal val inPlace =
         InPlaceUpdates({ preview.liveUpdate }, { isLoaded }, ::loadWhole, engine::updateInPlace, ::updatedInPlace)
 
     private val toolbar =
@@ -454,70 +452,8 @@ class PreviewFileView(
         live.scrubBuildThread()
     }
 
-    /**
-     * Renders the text the preview is to show into it, unless it was asked for already: the editor's while the view
-     * [follows][LiveUpdates.followed] it (within the budget), else the saved one. Previews that [build][Preview.build] their pages build it
-     * off the FX thread; the others [load][Preview.load] it.
-     */
-    private fun render() {
-        if (stopped) return
-        val followed = live.followed()
-        val text = followed ?: source.savedText
-        if (text == renderedText) return
-        renderedText = text
-        val update = preview.liveUpdate
-        if (update == null || update == LiveUpdate.LOAD) {
-            showing(text)
-            // Its page may come long after (PlantUML's): the text given is the best guess of what shows.
-            shownText = text
-            try {
-                loading = true
-                preview.load(engine, file, text, dark, root)
-            } catch (e: IOException) {
-                stop("The preview could not be shown: ${e.message}")
-            }
-        } else {
-            live.build(text, file, dark, root, engine, followed != null, { page, measure ->
-                if (!lastValid.keeps(page)) inPlace.apply(ArrivedPage(page, text, measure))
-            }) { e -> stop("The preview could not be shown: ${e.message}") }
-        }
-    }
-
-    private fun loadWhole(arrived: ArrivedPage) {
-        showing(arrived.text)
-        loading = true
-        live.loading(arrived.measure)
-        engine.loadPage(arrived.page.html)
-    }
-
-    /** The page was updated to [arrived] in place: does for it what [onLoaded] does for a load. */
-    private fun updatedInPlace(arrived: ArrivedPage) {
-        showing(arrived.text)
-        lastValid.updating(shownText)
-        shownText = arrived.text
-        live.updated(arrived.measure)
-        if (preview.zooms) engine.executeScript("sluide.applyZoom()")
-        scroll.sync()
-        highlights?.loaded()
-    }
-
-    /** The page of [text] is about to replace the shown one; it is [shownText] once loaded ([onLoaded]) or updated. */
-    private fun showing(text: String) {
-        loadingText = text
-        banner.update(preview.limitation(text))
-        tocLink.forgetJump()
-        copyFormatted?.clear()
-        scroll.remember()
-    }
-
-    /** Renders the preview again even though the text did not change. */
-    private fun rerender() {
-        renderedText = null
-        render()
-    }
-
     /** Whether the preview shows its own page, completely loaded; a stopped one shows a blank page. */
-    private val isLoaded
+    internal val isLoaded
         get() =
             !stopped && engine.loadWorker.state == Worker.State.SUCCEEDED && preview.isOwnPage(engine.location, file)
 
@@ -536,7 +472,7 @@ class PreviewFileView(
     }
 
     /** Shows a blank preview with a notice saying [why], until [resume]. */
-    private fun stop(why: String) {
+    internal fun stop(why: String) {
         stopped = true
         live.pause()
         inPlace.forget()
@@ -552,37 +488,6 @@ class PreviewFileView(
         stopped = false
         noticeView.hide()
         rerender()
-    }
-
-    private fun onLoaded() {
-        if (stopped) return
-        if (!isLoaded) {
-            // Not our page (see navigatedAway): show ours again.
-            rerender()
-            return
-        }
-        val started = loading
-        loading = false
-        // Only the view's own loads; a page loaded from a string never loads itself again, so this is a safeguard.
-        if (started) shownText = loadingText
-        if (started) live.loaded()
-        if (!started && !noticeView.isUserInput()) {
-            // The page loaded itself again (a meta refresh, `location.reload()`), and would keep doing so.
-            stop("The page tried to reload itself. It is not shown, so that it cannot keep doing so.")
-            return
-        }
-        if (preview.hasOwnScript) (engine.executeScript("window") as JSObject).setMember("sluideBridge", bridge)
-        zoom.applyTo()
-        applyTheme()
-        scroll.restore()
-        highlights?.loaded()
-        inPlace.loadEnded()
-    }
-
-    private fun applyTheme() {
-        val page = engine.takeIf { isLoaded && preview.hasOwnScript }
-        page?.executeScript("sluide.setDark($dark)")
-        preview.themed(dark, page)
     }
 
     /** Opens what [href] leads to (see [resolveLink]) through the [host]. */
