@@ -50,7 +50,7 @@ One place for the numbers; briefs hand them out.
 
 | Display | Used by |
 |---|---|
-| `:99` to `:106` | the final gate's pool (`full-build.sh`); `:99` is also `verify.sh`'s default in the main session |
+| `:99` to `:106` | the final gate's pool (`full-build.sh`) and the test stage of `merge-package.sh`; `:99` is also `verify.sh`'s default in the main session |
 | `:107` | `run-app.sh` (real-app check) |
 | `:111` upwards | four per running implementer (`:111`-`:114`, `:115`-`:118`, `:119`-`:122`): the first for `verify.sh`, all four for the mutation run's UI stage (a package without a UI stage, as in the gap backfill, needs only one); at most three implementers run at a time, so reviewers get one each from `:123` |
 
@@ -96,8 +96,8 @@ Sonnet does well with a precise brief and guesses without one. Every implementer
    will change>` while planning; `verify.sh --changed` refuses above 12 UI test classes, so give the class list
    instead when there are more.
    A change to shared CSS or layout in a foundation module (a user-agent stylesheet, a toolbar's height) reaches
-   views `related-tests.sh` cannot see: name the UI tests of every module that embeds those views (ADR 0207's 24 px
-   height broke a click test in editor-intelligence that only the final gate ran).
+   views `related-tests.sh` cannot see: name the UI tests of the modules that embed those views when you can (the
+   merge runs the tests of all dependent modules, but a named class fails fast in the package, not at the merge).
 6. Docs to update: feature page, ADR, `docs/index.md`; `docs/features/keyboard-shortcuts.md` when key bindings change.
 7. Docs to read (so the agent skips the index), with sections where useful; for UI work the matching sections of
    `docs/ui-conventions.md`. For large files, the classes or line ranges that matter. Not the rule files: they load
@@ -158,9 +158,20 @@ could see: problems across packages (one package undoing another's effect, fixtu
 `.claude/scripts/merge-package.sh <worktree, branch or agent id> --expect <the package's paths>`, one call per
 package. Its header describes the checks and exit codes. In short: it refuses while the worktree has uncommitted or
 untracked files or a Gradle build runs in the worktree or the main tree, stops on files outside `--expect`, rebases
-when master moved and then compiles the touched modules, and fast-forwards master. The worktree stays.
+when master moved and then compiles the touched modules, runs `test` and `uiTest` of the touched modules and of every
+module that depends on them (`dependent-modules.sh`; minutes for a leaf, much longer for `editor-core` or
+`test-support`), and fast-forwards master. The worktree stays. `--check-only` stops before the fast-forward (exit 0 =
+would merge); `--no-dependents` skips the test stage. Run it with `run_in_background` and wait for its notification:
+the stage takes about 4 minutes for a leaf, and `editor-core` has 59 dependents, `test-support` 73, so the Bash tool's
+10-minute limit can pass. The stage counts like a UI stage: do not start it while another package's full mutation run
+(with UI stage) runs, and never run two merges at once (same displays).
 - Exit 1, a check failed: unexpected files, or a compile error after the rebase (the branch is back at its
   pre-rebase head). The fix goes to the implementer, who runs `worktree-check.sh start` again first.
+- Exit 4, the tests of the changed modules or their dependents failed (nothing merged, the branch stays rebased): the
+  output lists compile errors, failed non-test tasks and each failing class and method with its first exception line.
+  Compile, task and test-run failures are never flakes. For test failures rerun those classes alone with `verify.sh`:
+  one that does not repeat is a load flake, so run the merge again with `--no-dependents`; one that repeats is a break
+  the package causes in another module, which goes to the implementer like exit 1.
 - Exit 3, a rebase conflict, already aborted: run `git -C <worktree> rebase master` yourself, resolve (keep both
   sides of lists and imports, drop exact duplicates), `--continue`, compile there (`./gradlew --no-daemon
   <:module>:testClasses -q`), then run the script again. After resolving conflicts in shared code or fixtures,
@@ -169,7 +180,7 @@ when master moved and then compiles the touched modules, and fast-forwards maste
   (CSS, Markdown) get `git diff master` read after the resolution: a conflict region that ends inside a block loses
   its closing brace when both sides are kept. Keeping both sides of `docs/architecture.md` also duplicates a module
   row that both branches edited (e.g. the source module of two parallel moves): grep its rows afterwards. Then run
-  the module's whole `uiTest` task once, since a merged stylesheet or fixture can break another package's test.
+  the script again: its test stage covers a merged stylesheet or fixture that breaks another package's test.
 
 ## Real-app check (done criteria for UI work)
 A round that changes what the user sees is done only after the main session ran the real app, after each merged
