@@ -184,30 +184,6 @@ class EditorArea(
     ): Boolean = viewHost.openFile(file, line, column)
 
     /**
-     * Opens a new tab for [path], which is not open, with the first viewer that can show it, selected if [select];
-     * `null` if no viewer can show or read it, or [accept] rejects its view, which is then disposed.
-     */
-    private fun openTab(
-        path: Path,
-        select: Boolean,
-        accept: (FileView) -> Boolean = { true },
-    ): OpenFile? {
-        val viewer = fileViewers.viewerFor(path) ?: return null
-        val view =
-            try {
-                viewer.open(path)
-            } catch (e: IOException) {
-                warn("Cannot open", path, e)
-                return null
-            }
-        if (!accept(view)) return null.also { view.dispose() }
-        val openFile = editorTabs.open(path, hosted(view), fileViewers.showsDiffs(viewer), viewer, select)
-        showChanges(openFile)
-        watch(openFile)
-        return openFile
-    }
-
-    /**
      * Lets the tabs of files at or below [from] follow them to [to], where they were moved, e.g. a renamed file or
      * folder. Call it right after the move: the watch of a renamed file reports its old path as deleted, which would
      * close a clean tab, and the watches of the files in a renamed folder follow the folder without reporting
@@ -228,50 +204,6 @@ class EditorArea(
         for (openFile in editorTabs.filesUnder(source)) {
             follow(openFile, target.resolve(source.relativize(openFile.path)))
         }
-    }
-
-    private fun follow(
-        openFile: OpenFile,
-        path: Path,
-    ) {
-        editorTabs.find(path)?.let { existing ->
-            // Its file was deleted; now there is one again, maybe with other text than the tab kept.
-            onChangedOnDisk(existing)
-            if (openFile.isDirty) onChangedOnDisk(openFile) else editorTabs.close(openFile)
-            return
-        }
-        val viewer = fileViewers.viewerFor(path)
-        if ((viewer === openFile.viewer || openFile.isDirty) && openFile.editor.moved(path)) {
-            openFile.path = path
-            // The diff shown, and the one to show until the new path's arrives, is of the old path.
-            hideDiff(openFile)
-            openFile.diff.set(null)
-            watch(openFile)
-            showChanges(openFile)
-            return
-        }
-        // Unsaved changes stay with the old path, where the file is gone: the view says so, saving recreates it.
-        if (openFile.isDirty) {
-            onChangedOnDisk(openFile)
-            return
-        }
-        val view =
-            viewer?.let {
-                try {
-                    hosted(it.open(path))
-                } catch (e: IOException) {
-                    warn("Cannot reopen", path, e)
-                    null
-                }
-            }
-        if (viewer == null || view == null) {
-            editorTabs.close(openFile)
-            return
-        }
-        val replacement = OpenFile(path, view, fileViewers.showsDiffs(viewer), viewer)
-        editorTabs.replace(openFile, replacement)
-        showChanges(replacement)
-        watch(replacement)
     }
 
     /** Asks [diffOf] again for every open file and marks its changes. Call it when the answers may have changed. */
@@ -362,7 +294,7 @@ class EditorArea(
         e: IOException,
     ) = log.log(System.Logger.Level.WARNING, "$what $path", e)
 
-    private fun hosted(view: FileView): FileView = view.apply { host = viewHost }
+    internal fun hosted(view: FileView): FileView = view.apply { host = viewHost }
 
     /** Closes the selected tab if it is closable by shortcut, asking as the tab strip does. FX thread. */
     fun closeSelected() {
