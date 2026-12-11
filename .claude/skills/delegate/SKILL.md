@@ -42,7 +42,8 @@ Pass `model: "opus"` to an `implementer` only when one of these applies, and put
 A `spiker` gets Opus only for the spike a round's foundation ADR rests on, with the same `[opus: <reason>]` label.
 
 Prefer fixing the brief over escalating: a stop-and-report usually means the plan was incomplete. The round's final
-report to the user gives the number of Sonnet and Opus implementer and spiker runs.
+report to the user gives the number of Sonnet and Opus implementer and spiker runs, and the timings by package and
+step (`feature` skill, "Build").
 
 ## Displays
 One place for the numbers; briefs hand them out.

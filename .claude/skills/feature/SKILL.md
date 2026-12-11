@@ -67,16 +67,24 @@ Then `ExitPlanMode`.
 
 ## 6. Round note
 After approval, write one project memory note for the round: the plan file path, the decisions, and a progress line
-updated after each package, so a later session can continue. A session that resumes a round first checks in
+updated after each package, so a later session can continue. The progress line keeps the clock time each step of a
+package started and ended (brief, implementer report, each review and fix round, mutation runs, merge, real-app
+check), so the final report's timings survive compactions. A session that resumes a round first checks in
 `git log` which packages have landed (the note can lag behind), and does not ask again what the note or the plan
 file already decided. When the round is done:
 - lessons for agents go where the agent that needs them reads them, not into memory: a rule for code or tests as one
   line in `.claude/rules/` (loaded with the files it governs), the story behind it once in `docs/testing.md` or the
   ADR, a step of the workflow in `.claude/skills/`, role behavior in `.claude/agents/`; don't copy one lesson into
   several files;
-- open or unverified items go into the `open-follow-ups` memory note;
+- what only the user can check or decide (macOS, Windows, what the sandbox blocks, open decisions) goes into
+  `docs/todos/human-todos.md` as checkboxes, a new section at the top in that page's format, committed with the
+  round; agent-side leftovers (known test and mutation gaps, flakes, code-level limits) into the `open-follow-ups`
+  memory note;
 - delete the round note and its `MEMORY.md` line. ADRs, feature pages, the plan file and git keep the rest.
 
 ## 7. Build
 Load the `delegate` skill and run the round as its "Order of a round" says. Then report what was built, the commits,
-Sonnet/Opus implementer counts, review Nits dropped, and what was not verified.
+Sonnet/Opus implementer counts, review Nits dropped, what was not verified (pointing to the new
+`docs/todos/human-todos.md` section), and the timings: a table per package from the round note's clock times
+(implementing, reviews and fixes, mutation runs, waiting for a merge) and the round's total, with where most of the
+time went.
