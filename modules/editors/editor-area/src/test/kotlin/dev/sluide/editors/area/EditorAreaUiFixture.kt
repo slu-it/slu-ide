@@ -299,7 +299,8 @@ abstract class EditorAreaUiFixture {
 
     /**
      * Shows `.broken` files as a label with their text. [open] throws while [failOpen] is set, [reload] (which is
-     * counted in [reloads]) while [failReload] is.
+     * counted in [reloads]) while [failReload] is. [afterReload] runs once, right after the next reload has read the
+     * file, on the FX thread: a test changes the file there, inside the step that reloads it.
      */
     internal class FailingViewer : FileViewer {
         @Volatile var failOpen = false
@@ -307,6 +308,8 @@ abstract class EditorAreaUiFixture {
         @Volatile var failReload = false
 
         @Volatile var reloads = 0
+
+        @Volatile var afterReload: (() -> Unit)? = null
 
         override fun canOpen(file: Path) = file.toString().endsWith(".broken")
 
@@ -319,6 +322,7 @@ abstract class EditorAreaUiFixture {
                     reloads++
                     if (failReload) throw IOException("Cannot reload")
                     node.text = file.readText()
+                    afterReload?.also { afterReload = null }?.invoke()
                 }
             }
         }

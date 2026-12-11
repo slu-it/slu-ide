@@ -361,7 +361,9 @@ CI once.
   delivered; a watch renewed after the folder was read loses an entry created in between, and nothing reads the
   folder again (on Linux a parent's watch does not report a new entry in a subfolder). Under load
   `FileExplorerViewEditsUiTest` never showed a file created right after a rename. Watch first, then read
-  (`TreeWatches`); `TreeWatchesTest` creates the entry from inside the step through its `isShown` seam.
+  (`TreeWatches`); `TreeWatchesTest` creates the entry from inside the step through its `isShown` seam. The editor
+  area renews a file's watch before reloading it (`EditorAreaWatching`); `EditorAreaFileChangesUiTest` writes the
+  file from inside the reload (`FailingViewer.afterReload`).
 - **Synchronous requests in a WebView page:** JavaFX 27's `HTTP2Loader.waitForRequestToComplete` registers its wake-up
   on the response only after sending the request; an answer that came first wakes it on the FX thread before it
   enters its nested event loop, which then never ends. The page never finishes loading, and as the wait sits inside

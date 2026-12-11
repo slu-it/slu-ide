@@ -19,9 +19,10 @@ internal fun EditorArea.onChangedOnDisk(openFile: OpenFile) {
         editorTabs.close(openFile)
         return
     }
-    updateView(openFile)
-    // Renew the watch: the folder may have been deleted and recreated, which ends the old one.
+    // Renew the watch: the folder may have been deleted and recreated, which ends the old one. Before the reload: a
+    // change in between is read or reported, not lost with the old watch.
     watch(openFile)
+    updateView(openFile)
 }
 
 /** Shows the file's current content and marks its changes. */

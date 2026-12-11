@@ -195,6 +195,21 @@ class EditorAreaFileChangesUiTest : EditorAreaUiFixture() {
     }
 
     @Test
+    fun `a change on disk while a change is reloaded shows too`(robot: FxRobot) {
+        val viewer = FailingViewer()
+        val area = areaWith(robot, viewer)
+        val file = textFile("x.broken", "first")
+        robot.interact { area.open(file) }
+        val label = checkNotNull(area.editorTabs.find(file)).editor.node as Label
+        // Written right after the reload read the file: the watch renewed for this change must report it.
+        viewer.afterReload = { file.writeText("third") }
+
+        file.writeText("second")
+
+        eventually(robot) { assertEquals("third", label.text) }
+    }
+
+    @Test
     fun `a renamed file keeps its tab, which follows it to the new path`(robot: FxRobot) {
         val a = textFile("a.txt", "new\n")
         val b = textFile("b.txt")
