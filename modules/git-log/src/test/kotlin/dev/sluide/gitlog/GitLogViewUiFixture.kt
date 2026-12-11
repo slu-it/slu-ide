@@ -384,7 +384,7 @@ abstract class GitLogViewUiFixture {
     internal fun hideDetails(robot: FxRobot) {
         robot.interact {
             bar.branchesToggle.isSelected = false
-            view.inner.setDividerPositions(1.0)
+            view.panes.inner.setDividerPositions(1.0)
         }
         WaitForAsyncUtils.waitForFxEvents()
     }

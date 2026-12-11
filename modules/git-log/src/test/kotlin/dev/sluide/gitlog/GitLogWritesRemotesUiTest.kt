@@ -42,7 +42,7 @@ class GitLogWritesRemotesUiTest : GitLogWritesUiFixture() {
     @Start
     fun start(stage: Stage) = startView(stage)
 
-    private val commands get() = view.branchCommands
+    private val commands get() = view.panes.branchCommands
 
     /** Runs [command] later, as a menu item would: a dialog it opens blocks the JavaFX thread. */
     private fun later(command: () -> Unit) {

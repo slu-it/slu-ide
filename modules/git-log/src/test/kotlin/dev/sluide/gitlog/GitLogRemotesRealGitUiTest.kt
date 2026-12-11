@@ -43,7 +43,7 @@ class GitLogRemotesRealGitUiTest : GitLogRealGitUiFixture() {
         }
         eventually { assertTrue(view.table.items.isNotEmpty()) }
 
-        Platform.runLater { view.branchCommands.addRemote() }
+        Platform.runLater { view.panes.branchCommands.addRemote() }
         WaitForAsyncUtils.waitForFxEvents()
         val pane = awaitDialog(robot)
         robot.interact { (pane.lookup(".git-remote-url") as TextField).text = bare.toString() }

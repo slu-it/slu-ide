@@ -66,7 +66,7 @@ class GitLogViewDetailsUiTest : GitLogViewUiFixture() {
         }
         openAndExpand(robot)
         WaitForAsyncUtils.waitForFxEvents()
-        assertEquals(view.inner.width * 0.3, details.width, 10.0, "the right 30 %")
+        assertEquals(view.panes.inner.width * 0.3, details.width, 10.0, "the right 30 %")
         assertEquals("No commit selected", placeholderShown())
 
         select(robot, 0)
@@ -155,7 +155,7 @@ class GitLogViewDetailsUiTest : GitLogViewUiFixture() {
         select(robot, 0)
         eventually { assertTrue(showsDetailsOf("Subject 1")) }
 
-        fun share() = details.width / view.inner.width
+        fun share() = details.width / view.panes.inner.width
 
         fun resize(width: Double) {
             robot.interact { view.scene.window.width = width }
@@ -163,16 +163,16 @@ class GitLogViewDetailsUiTest : GitLogViewUiFixture() {
         try {
             assertEquals(0.3, share(), 0.02)
             resize(500.0)
-            assertEquals(0.3, share(), 0.02, "${details.width} of ${view.inner.width}")
+            assertEquals(0.3, share(), 0.02, "${details.width} of ${view.panes.inner.width}")
             resize(800.0)
-            assertEquals(0.3, share(), 0.02, "${details.width} of ${view.inner.width}")
+            assertEquals(0.3, share(), 0.02, "${details.width} of ${view.panes.inner.width}")
 
             // Dragged by the user: that share is kept.
-            robot.interact { view.inner.setDividerPositions(0.5) }
+            robot.interact { view.panes.inner.setDividerPositions(0.5) }
             resize(560.0)
-            assertEquals(0.5, share(), 0.02, "${details.width} of ${view.inner.width}")
+            assertEquals(0.5, share(), 0.02, "${details.width} of ${view.panes.inner.width}")
             resize(800.0)
-            assertEquals(0.5, share(), 0.02, "${details.width} of ${view.inner.width}")
+            assertEquals(0.5, share(), 0.02, "${details.width} of ${view.panes.inner.width}")
         } finally {
             // The stage is shared by the tests.
             resize(800.0)

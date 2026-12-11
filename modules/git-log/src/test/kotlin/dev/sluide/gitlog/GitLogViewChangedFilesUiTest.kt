@@ -61,7 +61,7 @@ class GitLogViewChangedFilesUiTest : GitLogViewUiFixture() {
             // Above the details, half and half.
             assertTrue(changes.localToScene(0.0, 0.0).y < details.localToScene(0.0, 0.0).y)
             assertEquals(changes.height, details.height, 10.0)
-            assertEquals(view.inner.width * 0.3, changes.width, 10.0)
+            assertEquals(view.panes.inner.width * 0.3, changes.width, 10.0)
         }
 
         fun nameOf(cell: TreeCell<*>) = (cell.graphic as javafx.scene.Parent).childrenUnmodifiable[1] as Label

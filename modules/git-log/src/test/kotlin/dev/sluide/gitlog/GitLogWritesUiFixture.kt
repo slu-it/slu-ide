@@ -351,7 +351,7 @@ abstract class GitLogWritesUiFixture {
         eventually { assertTrue(view.table.items.isNotEmpty()) }
         eventually {
             assertTrue(
-                view.branchesPane.tree.root.children
+                view.panes.branchesPane.tree.root.children
                     .isNotEmpty(),
             )
         }
@@ -465,7 +465,7 @@ abstract class GitLogWritesUiFixture {
         WaitForAsyncUtils.waitForFxEvents()
     }
 
-    internal val branches get() = view.branchesPane
+    internal val branches get() = view.panes.branchesPane
 
     internal fun branchItem(path: String): TreeItem<BranchNode> {
         fun find(item: TreeItem<BranchNode>): TreeItem<BranchNode>? =

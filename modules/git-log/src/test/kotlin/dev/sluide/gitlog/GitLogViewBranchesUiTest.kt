@@ -69,9 +69,9 @@ class GitLogViewBranchesUiTest : GitLogViewUiFixture() {
             shownBranches(),
         )
         robot.interact {
-            assertEquals(listOf<Node>(branches, view.inner), view.body.items)
-            assertEquals(view.body.width * 0.2, branches.width, 10.0, "the left 20 %")
-            assertEquals(view.inner.width * 0.3, details.width, 10.0, "the details keep their 30 %")
+            assertEquals(listOf<Node>(branches, view.panes.inner), view.panes.body.items)
+            assertEquals(view.panes.body.width * 0.2, branches.width, 10.0, "the left 20 %")
+            assertEquals(view.panes.inner.width * 0.3, details.width, 10.0, "the details keep their 30 %")
             assertTrue(branches.localToScene(0.0, 0.0).x < view.table.localToScene(0.0, 0.0).x)
             assertEquals(bar.height, branches.bar.height, 0.5, "the search lines up with the filter bar")
             assertEquals(bar.localToScene(0.0, 0.0).y, branches.bar.localToScene(0.0, 0.0).y, 0.5)
@@ -142,24 +142,24 @@ class GitLogViewBranchesUiTest : GitLogViewUiFixture() {
         robot.interact { branches.tree.requestFocus() }
 
         robot.interact { bar.branchesToggle.isSelected = false }
-        assertEquals(listOf<Node>(view.inner), view.body.items)
+        assertEquals(listOf<Node>(view.panes.inner), view.panes.body.items)
         assertNull(branches.scene)
         assertSame<Node?>(view.table, view.scene.focusOwner)
-        robot.interact { assertEquals(view.body.width, view.inner.width, 1.0) }
+        robot.interact { assertEquals(view.panes.body.width, view.panes.inner.width, 1.0) }
 
         robot.interact { bar.branchesToggle.isSelected = true }
-        assertEquals(listOf<Node>(branches, view.inner), view.body.items)
-        robot.interact { assertEquals(view.body.width * 0.2, branches.width, 10.0) }
+        assertEquals(listOf<Node>(branches, view.panes.inner), view.panes.body.items)
+        robot.interact { assertEquals(view.panes.body.width * 0.2, branches.width, 10.0) }
         assertSame<Node?>(view.table, view.scene.focusOwner)
 
         // Dragged, hidden and shown again, and resized: the share stays.
-        robot.interact { view.body.setDividerPositions(0.35) }
+        robot.interact { view.panes.body.setDividerPositions(0.35) }
         robot.interact { bar.branchesToggle.isSelected = false }
         robot.interact { bar.branchesToggle.isSelected = true }
         try {
-            robot.interact { assertEquals(view.body.width * 0.35, branches.width, 10.0) }
+            robot.interact { assertEquals(view.panes.body.width * 0.35, branches.width, 10.0) }
             robot.interact { view.scene.window.width = 600.0 }
-            robot.interact { assertEquals(view.body.width * 0.35, branches.width, 10.0) }
+            robot.interact { assertEquals(view.panes.body.width * 0.35, branches.width, 10.0) }
         } finally {
             // The stage is shared by the tests.
             robot.interact { view.scene.window.width = 800.0 }
@@ -631,7 +631,7 @@ class GitLogViewBranchesUiTest : GitLogViewUiFixture() {
             view.open(repo)
         }
         assertFalse(bar.branchesToggle.isSelected, "open keeps the pane hidden")
-        assertEquals(listOf<Node>(view.inner), view.body.items)
+        assertEquals(listOf<Node>(view.panes.inner), view.panes.body.items)
     }
 
     @Test

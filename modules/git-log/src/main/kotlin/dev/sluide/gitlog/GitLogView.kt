@@ -20,16 +20,12 @@ import dev.sluide.gitlog.area.AreaTabs
 import dev.sluide.gitlog.area.CommitDiffs
 import dev.sluide.gitlog.area.CommitNavigation
 import dev.sluide.gitlog.area.CompareBar
-import dev.sluide.gitlog.area.GO_TO
 import dev.sluide.gitlog.area.HeaderAction
 import dev.sluide.gitlog.area.HeaderBar
 import dev.sluide.gitlog.area.HeaderFlags
 import dev.sluide.gitlog.area.HeaderStatus
 import dev.sluide.gitlog.area.endMessage
 import dev.sluide.gitlog.area.quickActionsState
-import dev.sluide.gitlog.branches.BranchesPane
-import dev.sluide.gitlog.branches.branchCommands
-import dev.sluide.gitlog.branches.branchMenus
 import dev.sluide.gitlog.data.GitLogCliSource
 import dev.sluide.gitlog.data.GitLogCliWrites
 import dev.sluide.gitlog.data.GitLogReaders
@@ -37,8 +33,6 @@ import dev.sluide.gitlog.data.GitLogSource
 import dev.sluide.gitlog.data.GitLogState
 import dev.sluide.gitlog.data.GitLogWrites
 import dev.sluide.gitlog.data.SHORT_HASH
-import dev.sluide.gitlog.details.ChangedFilesPane
-import dev.sluide.gitlog.details.CommitDetailsPane
 import dev.sluide.gitlog.filter.FilterBar
 import dev.sluide.gitlog.filter.FilterSources
 import dev.sluide.gitlog.operations.Fetch
@@ -50,7 +44,6 @@ import dev.sluide.gitlog.operations.RebaseOntoOriginDefault
 import dev.sluide.gitlog.operations.StashAllChanges
 import dev.sluide.gitlog.table.CommitTable
 import dev.sluide.gitlog.ui.GIT_LOG_CSS
-import dev.sluide.gitlog.ui.SharedSplit
 import dev.sluide.gitlog.ui.contains
 import dev.sluide.gitlog.workingtree.WorkingTreeWindow
 import javafx.application.Platform
@@ -58,14 +51,8 @@ import javafx.beans.binding.Bindings
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.collections.ListChangeListener
-import javafx.geometry.Orientation
-import javafx.scene.input.KeyCode
-import javafx.scene.input.KeyCodeCombination
-import javafx.scene.input.KeyCombination
-import javafx.scene.input.KeyEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.HBox
-import javafx.scene.layout.VBox
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
@@ -268,9 +255,9 @@ class GitLogView internal constructor(
             readers.logReads,
             dispatch,
             { filterSources.branchItems().drop(1) },
-            { branchesPane.selectedRef },
-            { body.firstShown },
-            { detailsPane.contains(scene?.focusOwner) },
+            { panes.branchesPane.selectedRef },
+            { panes.body.firstShown },
+            { panes.detailsPane.contains(scene?.focusOwner) },
             status::tell,
         ).apply { clearFilters = { filterBar.clearFilters() } }
 
@@ -295,65 +282,20 @@ class GitLogView internal constructor(
             onDown = { table.requestFocus() }
         }
 
-    /** The filter bar, the bar of a comparison and the bar of a cherry-pick or revert in progress above the table. */
-    internal val commitsPane =
-        BorderPane(table).apply {
-            styleClass += "git-log-commits"
-            top = VBox(filterBar, compareBar, pendingBar)
-        }
-
-    /** The details of the selected commit. */
-    internal val detailsPane =
-        CommitDetailsPane(details.state, readers.commitBranches.state).apply {
-            openCommit = { hash -> navigation.goToCommit(hash, hash.take(SHORT_HASH)) }
-        }
-
-    /** The files the selected commit changed. */
-    internal val changesPane = ChangedFilesPane(details.files, ask)
-
-    /** The changed files above the details, half and half at first. */
-    internal val side =
-        SharedSplit(changesPane, detailsPane, 0.5, Orientation.VERTICAL).apply { styleClass += "git-log-side" }
-
-    /** What the branch menus do (ADR 0041, 0043, 0044, 0063). */
-    internal val branchCommands =
-        branchCommands(actions, compareBar, diffs, filterBar).apply {
-            review = { ref -> onReview(ReviewRequest.Branch(ref)) }
-        }
-
-    /** The branches, left of the commits (ADR 0040). */
-    internal val branchesPane =
-        BranchesPane().apply {
-            navigate = navigation::navigateTo
-            moved = navigation::branchMoved
-            commands = branchCommands
-            writing.bind(actions.running)
-            busy.bind(pendingBar.busy)
-        }
-
-    init {
-        // The table was built before the commands; its menu asks when it opens.
-        table.branchMenus = branchMenus(pages, actions.running::get, pendingBar.busy::get, branchCommands)
-    }
-
-    /** The filters and the table and, at first in the right 30 %, the changed files and details ([SharedSplit]). */
-    internal val inner = SharedSplit(commitsPane, side, 0.7).apply { styleClass += "git-log-inner" }
-
-    /** The branches pane, while shown at first in the left 20 %, and the rest ([SharedSplit]). */
-    internal val body =
-        SharedSplit(branchesPane, inner, 0.2).apply {
-            styleClass += "git-log-body"
-            // A filter, so that no control in the body handles it first.
-            addEventFilter(KeyEvent.KEY_PRESSED) { event ->
-                if (FIND.match(event)) {
-                    if (branchesPane.contains(event.target)) branchesPane.focusSearch() else filterBar.focusText()
-                    event.consume()
-                } else if (GO_TO.match(event)) {
-                    navigation.openGoTo()
-                    event.consume()
-                }
-            }
-        }
+    /** The panes of the area: the commits with their bars, the changed files, the details and the branches. */
+    internal val panes =
+        GitLogPanes(
+            pages,
+            readers,
+            ask,
+            table,
+            filterBar,
+            compareBar,
+            pendingBar,
+            actions,
+            diffs,
+            navigation,
+        ) { ref -> onReview(ReviewRequest.Branch(ref)) }
 
     /** The tabs of the area (ADRs 0046, 0048): the Log, the Commit tab and the file histories. */
     internal val tabs =
@@ -364,7 +306,7 @@ class GitLogView internal constructor(
             status,
             expanded,
             actions.running,
-            body,
+            panes.body,
             table,
             readers.logReads,
             readers.branchReads,
@@ -439,9 +381,9 @@ class GitLogView internal constructor(
                 details.selectionChanged()
             },
         )
-        changesPane.tree.selectionModel
+        panes.changesPane.tree.selectionModel
             .selectedItemProperty()
-            .subscribe { _ -> status.selectionChanged(keepMessage = changesPane.tree.rebuilding) }
+            .subscribe { _ -> status.selectionChanged(keepMessage = panes.changesPane.tree.rebuilding) }
         // The refs are read with every first page, before its state is set.
         pages.state.subscribe { state ->
             when (state) {
@@ -451,12 +393,12 @@ class GitLogView internal constructor(
                 }
 
                 GitLogState.LOADING -> {
-                    branchesPane.loading()
+                    panes.branchesPane.loading()
                 }
 
                 else -> {
                     readers.refsRead()
-                    branchesPane.show(pages.refs, pages.stashes, pages.remotes, pages.remoteLocations)
+                    panes.branchesPane.show(pages.refs, pages.stashes, pages.remotes, pages.remoteLocations)
                     compareBar.update()
                     pendingBar.show(pages.pending, pages.refs)
                     flags.noRemotes.set(pages.remotes?.isEmpty() == true)
@@ -464,20 +406,22 @@ class GitLogView internal constructor(
                 }
             }
         }
-        branchesPane.bar.minHeightProperty().bind(filterBar.heightProperty())
+        panes.branchesPane.bar
+            .minHeightProperty()
+            .bind(filterBar.heightProperty())
         filterBar.branchesToggle.selectedProperty().subscribe { _, shown ->
-            val focusInPane = branchesPane.contains(scene?.focusOwner)
-            body.firstShown = shown
+            val focusInPane = panes.branchesPane.contains(scene?.focusOwner)
+            panes.body.firstShown = shown
             if (!shown && focusInPane) table.requestFocus()
         }
         pages.comparisonEnded = { comparison, end ->
             compareBar.comparisonChanged()
             status.tellAfterLoad(endMessage(comparison, end))
         }
-        changesPane.showDiff = diffs::showDiff
-        changesPane.openFile = { file -> diffs.localFile(file)?.let(onOpenFile) }
-        changesPane.exists = { file -> diffs.localFile(file)?.let(Files::exists) == true }
-        changesPane.showHistory = { row, file -> tabs.showHistoryUpTo(row.commit, file) }
+        panes.changesPane.showDiff = diffs::showDiff
+        panes.changesPane.openFile = { file -> diffs.localFile(file)?.let(onOpenFile) }
+        panes.changesPane.exists = { file -> diffs.localFile(file)?.let(Files::exists) == true }
+        panes.changesPane.showHistory = { row, file -> tabs.showHistoryUpTo(row.commit, file) }
         expanded.subscribe { isExpanded ->
             val focusInBody = center?.contains(scene?.focusOwner) == true
             tabs.showContent()
@@ -551,7 +495,7 @@ class GitLogView internal constructor(
         actions.reset()
         navigation.goToPopup.hide()
         // Before the pages, which may start loading and have the pane say so.
-        branchesPane.reset()
+        panes.branchesPane.reset()
         // Resets the filter and ends a comparison too, before the bar, which then tells no change.
         pages.open(root)
         flags.hasRepository.set(root != null)
@@ -589,11 +533,9 @@ class GitLogView internal constructor(
         tabs.close()
         diffs.closeWorkingTreeWindows()
         actions.close()
-        detailsPane.close()
-        changesPane.close()
+        panes.detailsPane.close()
+        panes.changesPane.close()
         quickActions.close()
         readers.close()
     }
 }
-
-private val FIND = KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN)

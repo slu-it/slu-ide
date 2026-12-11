@@ -47,7 +47,7 @@ internal fun GitLogViewUiFixture.select(
     }
 }
 
-internal val GitLogViewUiFixture.details get() = view.detailsPane
+internal val GitLogViewUiFixture.details get() = view.panes.detailsPane
 
 internal fun GitLogViewUiFixture.showsDetailsOf(subject: String) =
     details.scroll.isVisible && !details.placeholder.isVisible && details.subject.text == subject

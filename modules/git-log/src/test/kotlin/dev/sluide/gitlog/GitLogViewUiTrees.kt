@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 
 // Lookups and actions of the changed-files tree and the branches tree of a [GitLogViewUiFixture].
 
-internal val GitLogViewUiFixture.changes get() = view.changesPane
+internal val GitLogViewUiFixture.changes get() = view.panes.changesPane
 
 /** The expanded tree as indented names, folders ending with `/`. */
 internal fun GitLogViewUiFixture.shownTree(): List<String> {
@@ -95,7 +95,7 @@ internal fun GitLogViewUiFixture.showFilesOfFirstCommit(robot: FxRobot) {
     eventually { assertTrue(shownTree().isNotEmpty()) }
 }
 
-internal val GitLogViewUiFixture.branches get() = view.branchesPane
+internal val GitLogViewUiFixture.branches get() = view.panes.branchesPane
 
 /** The tree as shown: the expanded nodes indented, groups and folders ending with `/`. */
 internal fun GitLogViewUiFixture.shownBranches(): List<String> =

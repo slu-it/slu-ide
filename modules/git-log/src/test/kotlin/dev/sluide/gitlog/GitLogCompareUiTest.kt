@@ -212,7 +212,7 @@ class GitLogCompareUiTest : GitLogWritesUiFixture() {
 
     private fun subjects() = view.table.items.map { it.commit.subject }
 
-    private val pane get() = view.branchesPane
+    private val pane get() = view.panes.branchesPane
 
     @Test
     fun `comparing lists one side with its counts, the other filters on top, closing restores them`(robot: FxRobot) {

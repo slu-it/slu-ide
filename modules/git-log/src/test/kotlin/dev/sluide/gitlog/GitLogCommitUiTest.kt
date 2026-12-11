@@ -251,7 +251,7 @@ class GitLogCommitUiTest : GitLogWritesUiFixture() {
         robot.interact { checkNotNull(view.tabs.commitAreaTab.closeButton).fire() }
         assertEquals(listOf("Git Log"), headerTabs())
         assertFalse(view.tabs.commitShown)
-        assertSame<Node?>(view.body, view.center, "the log is shown")
+        assertSame<Node?>(view.panes.body, view.center, "the log is shown")
 
         robot.interact { view.showCommit() }
         assertSame(draft, view.tabs.commitView)

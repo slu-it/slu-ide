@@ -167,7 +167,7 @@ class GitLogViewHistoryUiTest : GitLogViewUiFixture() {
         // A click on the Log tab selects it, without collapsing the area.
         click(robot, view.tabs.logTab.label)
         assertEquals(listOf("[Log]", "History: App.kt"), headerTabs())
-        assertSame(view.body, view.center)
+        assertSame(view.panes.body, view.center)
         assertTrue(view.expanded.get())
         eventually { assertTrue(view.table.items.isNotEmpty()) }
 
@@ -192,7 +192,7 @@ class GitLogViewHistoryUiTest : GitLogViewUiFixture() {
         }
         WaitForAsyncUtils.waitForFxEvents()
         assertEquals(listOf("Git Log"), headerTabs())
-        assertSame(view.body, view.center)
+        assertSame(view.panes.body, view.center)
         assertTrue(view.expanded.get())
     }
 
@@ -463,7 +463,7 @@ class GitLogViewHistoryUiTest : GitLogViewUiFixture() {
         robot.interact { view.open(Path.of("/other")) }
         assertEquals(listOf("Git Log"), headerTabs())
         assertTrue(view.tabs.historyTabs.isEmpty())
-        assertSame(view.body, view.center)
+        assertSame(view.panes.body, view.center)
     }
 
     @Test
