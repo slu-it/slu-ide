@@ -27,7 +27,9 @@ import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.SharedStatusLineChoices
 import dev.sluide.editors.core.SoftWrap
+import dev.sluide.editors.core.StatusLineChoices
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.intelligence.InstallPrompts
 import dev.sluide.editors.java.JdtlsLogContribution
@@ -445,6 +447,9 @@ abstract class MainWindowUiFixture {
     /** The editors' soft wrap switch, one for all windows as in the application. */
     internal val softWrap by lazy { SoftWrap(projectData) }
 
+    /** The status lines' hidden metrics, one for all windows as in the application. */
+    internal val statusLineChoices: StatusLineChoices by lazy { SharedStatusLineChoices(projectData) }
+
     /** The previews' live switch, one for all windows as in the application. */
     internal val livePreview by lazy { LivePreview(projectData) }
     internal val todoPanel get() = todoPanels.first()
@@ -621,6 +626,7 @@ abstract class MainWindowUiFixture {
             Diagnostics(),
             resourceMonitor,
             softWrap,
+            statusLineChoices,
             livePreview,
             codeIntelligence,
             FindInFilesWiring(fileExplorer, editorArea, codeIntelligence, fileViewers, fontSettings)

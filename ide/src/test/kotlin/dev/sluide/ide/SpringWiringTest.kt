@@ -35,6 +35,7 @@ import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
+import dev.sluide.editors.core.StatusLineChoices
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.core.settings.EditorSettingsPage
@@ -188,6 +189,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
  * Verifies component scanning across modules. Beans stay lazy because JavaFX controls cannot be
@@ -289,6 +291,7 @@ class SpringWiringTest {
                         SecretsSettingsPage::class.java,
                         MediaPreferences::class.java,
                         SoftWrap::class.java,
+                        StatusLineChoices::class.java,
                         LivePreview::class.java,
                         PlaybackCoordinator::class.java,
                         MediaFileViewer::class.java,
@@ -370,6 +373,8 @@ class SpringWiringTest {
                 // Two constructors: Spring takes the @Autowired one; creating it starts no recorder thread.
                 context.getBean(ResourceMonitor::class.java)
                 context.getBean(SoftWrap::class.java)
+                // A singleton definition: all windows get one instance.
+                assertTrue(context.beanFactory.getBeanDefinition("statusLineChoices").isSingleton)
                 context.getBean(LivePreview::class.java)
                 // Built from every module's highlighters; a language id two of them contribute would fail here.
                 assertSame(CoreHighlighters.kotlin, context.getBean(SyntaxHighlighters::class.java).forLanguage("kt"))

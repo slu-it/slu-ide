@@ -7,6 +7,7 @@ import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.SoftWrap
+import dev.sluide.editors.core.StatusLineChoices
 import dev.sluide.editors.java.JdtlsLogExtension
 import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
@@ -117,6 +118,8 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
         assertSame(dockers.single(), editorArea.windowServices.get(Docker::class.java))
         // Code editors wrap by the one switch of all windows (ADR 0130).
         assertSame(softWrap, editorArea.windowServices.get(SoftWrap::class.java))
+        // Status lines hide what the one choice of all windows hides (ADR 0213).
+        assertSame(statusLineChoices, editorArea.windowServices.get(StatusLineChoices::class.java))
         // Previews follow the live switch of all windows (ADR 0209).
         assertSame(livePreview, editorArea.windowServices.get(LivePreview::class.java))
         // The ebook reader reads aloud through the window's Read Aloud (ADR 0164, ADR 0165).

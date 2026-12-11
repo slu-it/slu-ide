@@ -24,7 +24,9 @@ import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.SharedStatusLineChoices
 import dev.sluide.editors.core.SoftWrap
+import dev.sluide.editors.core.StatusLineChoices
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.intelligence.InstallPrompts
@@ -259,6 +261,10 @@ class ProjectWindowsUiTest {
                 registerBean(SpeechEngines::class.java, Supplier { SpeechEngines(listOf(NoSpeechEngine)) })
                 registerBean(SpeechPreferences::class.java, Supplier { SpeechPreferences(projectData) })
                 registerBean(SoftWrap::class.java, Supplier { SoftWrap(projectData) })
+                registerBean(
+                    StatusLineChoices::class.java,
+                    Supplier { SharedStatusLineChoices(projectData) },
+                )
                 registerBean(LivePreview::class.java, Supplier { LivePreview(projectData) })
                 // No language specs: no window starts a language server.
                 registerBean(InstallPrompts::class.java, Supplier { InstallPrompts(projectData) })

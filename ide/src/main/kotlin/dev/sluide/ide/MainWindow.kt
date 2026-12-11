@@ -18,6 +18,7 @@ import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
+import dev.sluide.editors.core.StatusLineChoices
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.library.LibraryCodeExtension
 import dev.sluide.editors.jsonyaml.JsonYamlContribution
@@ -144,6 +145,7 @@ class MainWindow(
     diagnostics: Diagnostics,
     resourceMonitor: ResourceMonitor,
     private val softWrap: SoftWrap,
+    private val statusLineChoices: StatusLineChoices,
     private val livePreview: LivePreview,
     private val codeIntelligence: CodeIntelligenceWiring,
     private val findInFiles: FindInFilesWiring,
@@ -471,6 +473,7 @@ class MainWindow(
         jshell.register(editorArea, stage, scratches)
         gitLog.connectAskClaude(GitLogClaude(tools.askClaude) { folder })
         editorArea.windowServices.register(SoftWrap::class.java, softWrap)
+        editorArea.windowServices.register(StatusLineChoices::class.java, statusLineChoices)
         // Previews follow the editor's unsaved text by the one switch of all windows (ADR 0209).
         editorArea.windowServices.register(LivePreview::class.java, livePreview)
         gradleSession.reviewTrust = { trust.review(stage) }
