@@ -7,6 +7,27 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Reflection round: splits and race fixes
+
+2026-12-11, no new feature. Ten large files split ([ADR 0054](../adr/0054-keep-source-files-small.md)) and four races
+found by hunting flaky tests fixed. The macOS JDK polls for file changes (every 2 s) instead of using the
+Linux events the fixes were tested with, so these are worth one look on the Mac.
+
+- [ ] Rename a folder in the explorer, then create a file inside it from Finder or a terminal right away: the file
+  shows in the tree within a few seconds.
+- [ ] Delete a folder from the project in Finder and create it again with a file in it, then press Refresh in the
+  explorer: the folder and the file show.
+- [ ] Open a text file, then change it twice in quick succession from a terminal (`echo a > f; echo b > f`): the editor
+  ends up showing `b`.
+- [ ] Open a PDF with a long outline (a book), type a late page number into the page field: the outline scrolls to its
+  entry once and stays where you scroll it afterwards.
+- [ ] Open an EPUB, go to a later chapter, rename the book in the explorer, close it and open it again: it reopens at
+  the same chapter.
+- [ ] Decide: an HTML page that uses synchronous `XMLHttpRequest` with Scripts on can freeze the HTML preview and stop
+  timers in every web view (a JavaFX 27 bug, recorded as a known limitation in
+  [previews](../features/previews.md)). Leave it as a documented limit, or ask for a workaround (for example a notice
+  when a page's script makes a synchronous request)?
+
 ## Status line of text editors
 
 ADR [0213](../adr/0213-status-line-of-text-editors.md), 2026-12-11. Feature page [status-line](../features/status-line.md).
