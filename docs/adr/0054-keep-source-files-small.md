@@ -63,6 +63,9 @@ their changes in or deferred the split ("split before adding"), and each next ch
 - `check-file-sizes.sh` also lists the files over 550 lines as near the limit (`check-file-sizes.sh [limit [near]]`).
 - A package that adds to a near file splits it first, as its own commits, or the plan gives the split its own package
   before the wave (delegate skill, "Parallel packages").
-- The ten files at 582-600 lines were split in one round right after this amendment.
+- The ten files at 582-600 lines were split in one round right after this amendment. `GitStatusService` gave
+  `GitStatusLog`, `GitStatusTypes`, `GitStatusQueries` and `GitFolderWatches`; `GitCommits` its `GitCommitOverwrites`;
+  `GitLogPages` its value types (`GitLogState`, `LogComparison`, `GitLogRow`) and `GitLogPageReads`; `GitLogView` its
+  `GitLogPanes` (tests reach the panes through `view.panes`). The public methods stayed on the first class and forward.
 ### Consequences
 - About 20 files are listed as near; most are cohesive and stay until a change reaches them.

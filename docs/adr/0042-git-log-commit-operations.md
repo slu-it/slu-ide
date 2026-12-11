@@ -41,7 +41,7 @@ commits from every branch and, hard, local changes. Git 2.53 behaves as follows 
   `build`, an ignored file `out` where it adds `out/x.txt` (checked with git 2.53; `git cherry-pick` has no
   `--no-overwrite-ignore` as `git switch` has, ADR 0041). For untracked files that are not ignored it refuses ("The
   following untracked working tree files would be overwritten by merge"), changing nothing.
-  - Found before git runs (`GitCommits.pickOverwrites`): `git merge-tree --write-tree --merge-base=<base> <ours>
+  - Found before git runs (`GitCommits.pickOverwrites`, in `GitCommitOverwrites`): `git merge-tree --write-tree --merge-base=<base> <ours>
     <theirs>` gives the tree git's merge would write, with the same merge configuration (renames, directory renames,
     conflicts with their markers; checked with git 2.53 against `git cherry-pick` and `git revert`): a cherry-pick with
     the commit's parent as base (the empty tree, `git hash-object -t tree --stdin`, for a root commit), a revert with

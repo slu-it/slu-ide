@@ -7,14 +7,16 @@ the Commit tab and the Push dialog are in [commit-and-push.md](commit-and-push.m
 [file-history.md](file-history.md).
 
 **Module:** `modules/git-log` (package `dev.sluide.gitlog` and its sub-packages, [ADR
-0055](../adr/0055-sub-packages-within-modules.md)) — `GitLogView` (the area: construction, layout and wiring of
+0055](../adr/0055-sub-packages-within-modules.md)) — `GitLogView` (the area: construction and wiring of
 `HeaderStatus` (the header's message), `AreaTabs` (the Log, Commit and History tabs), `CommitTable` (the commits and
 their menu), `CommitNavigation` (Go to), `RefActions` (the writes and the Push dialog's launcher), `CompareBar`,
-`PendingBar`, `CommitDiffs` and `FilterSources`; [ADR 0054](../adr/0054-keep-source-files-small.md)), `GitLogPages`
-(paging and reloads, without controls), `GraphLayout` (the commit graph's lanes), `GraphCell` (drawing it, with the ref
+`PendingBar`, `CommitDiffs` and `FilterSources`; [ADR 0054](../adr/0054-keep-source-files-small.md)), `GitLogPanes`
+(the panes of the area, their splits, `branchCommands` and the Find and Go to key filter), `GitLogPages`
+(paging and reloads, without controls) with `GitLogPageReads` (its reads on the background thread),
+`GraphLayout` (the commit graph's lanes), `GraphCell` (drawing it, with the ref
 labels of `RefLabels` and `refGroups`), `CommitDetails` (which details and changed files to load, without controls),
 `CommitDetailsPane`, `changeTree` and `FileDiffs` (`ChangedFiles.kt`, without controls), `ChangedFilesPane` with the
-tree `ChangeTreeView` (shared with the working-tree window), `LogComparison` (in `GitLogPages.kt`, without controls),
+tree `ChangeTreeView` (shared with the working-tree window), `LogComparison` (in `LogComparison.kt`, without controls),
 `WorkingTreeComparison` (without controls) and `WorkingTreeWindow`, `FilterBar` (`FilterBar.kt`) with `FilterButton` and
 `FilterPopup` (`FilterButton.kt`, `FilterPopup.kt`), `branchNodes` (`BranchTree.kt` in `gitlog.data`, without controls)
 and `BranchesPane`, the operations that change the repository with `branchActions`, `nameProblem` and their `RefWriter`
