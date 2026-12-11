@@ -16,7 +16,6 @@ import dev.sluide.textediting.CommentSyntax
 import dev.sluide.textediting.DiskChange
 import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.LineEnding
-import dev.sluide.textediting.TextEncoding
 import dev.sluide.textediting.TextReplacement
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
@@ -206,9 +205,6 @@ internal class CodeView(
         get() = savedTextWrapper.get()
         private set(value) = savedTextWrapper.set(value)
 
-    /** The line ending the file is saved with. */
-    private var lineEnding: LineEnding
-
     /** The file's content on disk when it last changed while the view had unsaved changes. */
     private var conflict: DecodedContent? = null
 
@@ -226,8 +222,8 @@ internal class CodeView(
     /** Shown while the file is not valid UTF-8 nor Windows-1252, and so read-only. */
     private val invalidBanner = banner(fileName.map { "$it is not valid UTF-8; it is shown read-only." })
 
-    /** The encoding the file is saved in. */
-    private val encoding = FileEncoding(TextEncoding.UTF_8)
+    /** The encoding and line ending the file is saved with. */
+    private val format = SavedFormat()
 
     /** Shown while the file is Windows-1252, until converted to UTF-8; there is no dismissing it, saving needs it. */
     private val encodingBanner =
@@ -237,7 +233,7 @@ internal class CodeView(
                 // Converting makes the view dirty, which a read-only lock then cannot save.
                 disableProperty().bind(additions.locks.readOnlyMarked)
                 setOnAction {
-                    encoding.convert()
+                    format.convertEncoding()
                     showEncoding()
                     area.requestFocus()
                 }
@@ -274,11 +270,10 @@ internal class CodeView(
 
     init {
         val read = decodeContent(content.read())
-        lineEnding = LineEnding.of(read.raw)
+        format.read(read.raw, read.encoding)
         savedText = LineEnding.normalize(read.raw)
         show(savedText)
         showReadOnly(!read.valid)
-        encoding.read(read.encoding)
         showEncoding()
         generatedBanner.show(file)
         undoManager.forgetHistory()
@@ -325,7 +320,7 @@ internal class CodeView(
     override val fileDrop: FileDropTarget get() = extensible.fileDrop
 
     override val dirty: ObservableBooleanValue =
-        Bindings.not(undoManager.atMarkedPositionProperty()).or(keptMine).or(encoding.converting)
+        Bindings.not(undoManager.atMarkedPositionProperty()).or(keptMine).or(format.converting)
 
     /** Whether the banner about a change on disk that meets unsaved changes is shown. */
     val conflictShown: Boolean get() = conflictBanner in banners.children
@@ -347,11 +342,11 @@ internal class CodeView(
     override fun save() {
         if (readOnly || additions.locks.readOnlyHeld) return
         val text = area.text
-        val bytes = encoding.encode(lineEnding.restore(text))
+        val bytes = format.encode(text)
         content.write(bytes)
         savedText = text
         keptMine.set(false)
-        encoding.saved()
+        format.saved()
         undoManager.mark()
         // Typing on would otherwise extend the change before the mark.
         undoManager.preventMerge()
@@ -386,12 +381,9 @@ internal class CodeView(
         banners.children -= deletedBanner
         when (DiskChange.decide(read.raw, savedText, area.text, dirty.get())) {
             DiskChange.IGNORE -> {
-                adoptLineEnding(read.raw)
                 // Kept mine: the next save writes the view's text in the view's encoding over the file.
-                if (!keptMine.get()) {
-                    encoding.unchanged(read.encoding)
-                    content.adopted()
-                }
+                format.unchanged(read.raw, read.encoding, !keptMine.get())
+                if (!keptMine.get()) content.adopted()
                 showEncoding()
                 hideConflict()
             }
@@ -414,9 +406,8 @@ internal class CodeView(
     private fun load(read: DecodedContent) {
         val text = LineEnding.normalize(read.raw)
         hideConflict()
-        adoptLineEnding(read.raw)
+        format.read(read.raw, read.encoding)
         showReadOnly(!read.valid)
-        encoding.read(read.encoding)
         showEncoding()
         // The reload is an undo step of its own.
         replaceMinimally(text)
@@ -487,7 +478,7 @@ internal class CodeView(
     }
 
     private fun showEncoding() {
-        showBanner(encodingBanner, encoding.convertible)
+        showBanner(encodingBanner, format.encodingConvertible)
     }
 
     /** Shows [banner] below the others if [shown], else hides it. */
@@ -500,11 +491,6 @@ internal class CodeView(
         } else if (banner !in banners.children) {
             banners.children += banner
         }
-    }
-
-    /** Takes the line ending of [raw], the file's content, unless it has no line break to tell. */
-    private fun adoptLineEnding(raw: String) {
-        if (raw.any { it == '\n' || it == '\r' }) lineEnding = LineEnding.of(raw)
     }
 
     /**
@@ -533,7 +519,7 @@ internal class CodeView(
         styles.highlight("")
         savedText = ""
         keptMine.set(false)
-        encoding.saved()
+        format.saved()
         undoManager.forgetHistory()
         undoManager.mark()
         extensible.wiped()
