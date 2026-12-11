@@ -28,7 +28,6 @@ import javafx.collections.ObservableList
 import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.layout.BorderPane
-import javafx.scene.layout.HBox
 import javafx.scene.layout.VBox
 import javafx.util.Subscription
 import org.fxmisc.flowless.VirtualizedScrollPane
@@ -116,7 +115,7 @@ internal class CodeView(
     val softWrap = SoftWrapToggle(area)
 
     /** Toolbar items, banners, locks, overlay layers and activities of the extensions. */
-    private val additions = CodeViewAdditions(area, ownToolbar, listOf(softWrap.button), ::showEditable)
+    internal val additions = CodeViewAdditions(area, ownToolbar, listOf(softWrap.button), this::showEditable)
 
     /** The scroll of every jump in the view: Go to Line, opening at a line, the extensions' jumps. */
     private val jumpScroll = JumpScroll(area)
@@ -204,7 +203,7 @@ internal class CodeView(
             FormatStatusItems(
                 format,
                 additions.locks.readOnlyMarked,
-                ::convertEncoding,
+                this::convertEncoding,
                 {
                     format.convertLineEnding()
                     area.requestFocus()
@@ -241,10 +240,10 @@ internal class CodeView(
         )
 
     /** Shown while the file is not valid UTF-8 nor Windows-1252, and so read-only. */
-    private val invalidBanner = banner(fileName.map { "$it is not valid UTF-8; it is shown read-only." })
+    internal val invalidBanner = banner(fileName.map { "$it is not valid UTF-8; it is shown read-only." })
 
     /** Shown while the file is Windows-1252, until converted to UTF-8; there is no dismissing it, saving needs it. */
-    private val encodingBanner =
+    internal val encodingBanner =
         banner(
             fileName.map { "$it is not valid UTF-8: it is opened and saved as Windows-1252." },
             Button("Convert to UTF-8").apply {
@@ -420,39 +419,6 @@ internal class CodeView(
         pane.scrollXToPixel(scrollX)
         pane.scrollYToPixel(scrollY)
         return true
-    }
-
-    internal fun showReadOnly(readOnly: Boolean) {
-        showBanner(invalidBanner, readOnly)
-        showEditable()
-    }
-
-    /** The text is editable unless shown [readOnly] or locked by an extension. */
-    private fun showEditable() {
-        area.isEditable = !readOnly && !additions.locks.held
-    }
-
-    /** Converts the file to UTF-8, as the encoding banner's button and the status line's menu do. */
-    private fun convertEncoding() {
-        format.convertEncoding()
-        showEncoding()
-        area.requestFocus()
-    }
-
-    internal fun showEncoding() {
-        showBanner(encodingBanner, format.encodingConvertible)
-    }
-
-    /** Shows [banner] below the others if [shown], else hides it. */
-    private fun showBanner(
-        banner: HBox,
-        shown: Boolean,
-    ) {
-        if (!shown) {
-            banners.children -= banner
-        } else if (banner !in banners.children) {
-            banners.children += banner
-        }
     }
 
     /**
