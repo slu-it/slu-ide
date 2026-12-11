@@ -33,7 +33,7 @@ import java.nio.file.Path
  * to the window's code editors as an extension ([MarkdownEditingExtension]) that applies to `.md`, `.markdown` and
  * `.mdx` files; the image chooser, the paste of a clipboard image and file drops ([ImageSupport]); Reformat, which
  * aligns the tables ([MarkdownTableFormatSource]); and the completion of link destinations
- * ([MarkdownLinkCompletionSource]); the broken-link warnings ([MarkdownLinkDiagnostics]) and the word count status item
+ * ([MarkdownLinkCompletionSource]); the broken-link warnings ([MarkdownLinkDiagnostics]) and the markup-aware word count
  * ([WordCountExtension]). Added to the window's intelligence as a contribution (ADR 0145 amendment).
  */
 @Component
@@ -61,9 +61,7 @@ class MarkdownEditingContribution(
         val images = ImageSupport(projectFolder, projectData, backgroundTasks, scans, saves)
         addEditorExtension(MarkdownEditingExtension(markdownEditingParts(images)))
         addEditorExtension(ImageEditorExtension(images, { isMarkdownSource(it.toString()) }, MarkdownLinkSyntax))
-        addEditorExtension(
-            WordCountExtension({ isMarkdownSource(it.toString()) }, MarkdownWordCounter, "markdown-word-count"),
-        )
+        addEditorExtension(WordCountExtension({ isMarkdownSource(it.toString()) }, MarkdownWordCounter))
         // Reformat File and Reformat Selection align the tables: context menu, Shortcut+Alt+L, Code menu (ADR 0198).
         val format = addFormatSource({ isMarkdownSource(it.toString()) }, MarkdownTableFormatSource)
         val completion =

@@ -4,6 +4,7 @@ import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.core.PasteHandler
+import dev.sluide.editors.core.WordCounter
 import javafx.beans.property.SimpleObjectProperty
 import javafx.scene.Node
 import javafx.scene.control.IndexRange
@@ -36,6 +37,7 @@ class RecordingEditor(
     val pastes = mutableListOf<Registration<PasteHandler>>()
     val drops = mutableListOf<Registration<(List<Path>, Int) -> Boolean>>()
     val menus = mutableListOf<(EditorMenuTarget) -> List<MenuItem>>()
+    val wordCounters = mutableListOf<Registration<WordCounter>>()
     val applied = mutableListOf<Pair<List<OffsetEdit>, IndexRange>>()
 
     override val lineCount: Int get() = text.split("\n").size
@@ -62,6 +64,9 @@ class RecordingEditor(
 
     override fun addFileDropHandler(handler: (files: List<Path>, offset: Int) -> Boolean): AutoCloseable =
         Registration(handler).also(drops::add).handle
+
+    override fun setWordCounter(counter: WordCounter): AutoCloseable =
+        Registration(counter).also(wordCounters::add).handle
 
     override fun applyEdits(
         edits: List<OffsetEdit>,

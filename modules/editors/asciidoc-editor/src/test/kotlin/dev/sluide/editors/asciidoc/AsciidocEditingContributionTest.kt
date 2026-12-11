@@ -5,6 +5,7 @@ import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.asciidoc.checks.AsciidocDiagnostics
 import dev.sluide.editors.asciidoc.editing.AsciidocEditingExtension
 import dev.sluide.editors.asciidoc.editing.AsciidocListKeys
+import dev.sluide.editors.asciidoc.editing.AsciidocWordCounter
 import dev.sluide.editors.asciidoc.editing.links.AsciidocLinkCompletionSource
 import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableFormatSource
 import dev.sluide.editors.asciidoc.editing.tables.AsciidocTableKeys
@@ -73,6 +74,8 @@ class AsciidocEditingContributionTest {
         }
         listOf("x.adoc", "X.ASCIIDOC").forEach { name ->
             val editor = RecordingEditor(dir.resolve(name))
+            assertNotNull(count.extend(editor), "the word count takes $name")
+            assertSame(AsciidocWordCounter, editor.wordCounters.single().item, name)
             assertNotNull(images.extend(editor), "the image extension takes $name")
             assertEquals(1, editor.drops.size, name)
         }

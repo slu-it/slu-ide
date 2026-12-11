@@ -19,9 +19,9 @@ import kotlin.test.assertTrue
 
 /**
  * The checks of Markdown sources in the main window (ADR 0206): `MarkdownEditingContribution` registers the broken-link
- * source with the window's intelligence and the word count status item with its editors. What a check finds is
+ * source with the window's intelligence and the markup-aware word count with its editors. What a check finds is
  * `MarkdownLinkDiagnosticsTest`'s, what the editor shows is editor-intelligence's. Needs a display: the overlay classes
- * and the status bar exist only in a shown scene.
+ * and the status line exist only in a shown scene.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -52,8 +52,8 @@ class MainWindowMarkdownChecksUiTest : MainWindowUiFixture() {
 
         eventually(robot) { assertTrue(underlined(robot), "underlined") }
         eventually(robot) {
-            val label = robot.lookup("#word-count-status").queryAllAs(Label::class.java).firstOrNull()
-            assertTrue(label?.text == "5 words · < 1 min", "word count: ${label?.text}")
+            val label = robot.lookup(".status-words").queryAllAs(Label::class.java).firstOrNull()
+            assertTrue(label?.text == "5 words", "word count: ${label?.text}")
         }
     }
 

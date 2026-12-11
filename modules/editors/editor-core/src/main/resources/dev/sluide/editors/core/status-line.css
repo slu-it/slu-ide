@@ -14,7 +14,7 @@
     -fx-border-color: derive(-fx-background, -12%) transparent transparent transparent;
 }
 
-/* The metrics (characters, lines, ...) a little dimmed, as the word count was (word-count.css in markup-editing). */
+/* The metrics (characters, lines, ...) a little dimmed. */
 .status-metric {
     -fx-text-fill: -fx-text-background-color;
     -fx-opacity: 0.8;

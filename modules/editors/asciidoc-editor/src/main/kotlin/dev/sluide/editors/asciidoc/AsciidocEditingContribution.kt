@@ -69,7 +69,7 @@ class AsciidocEditingContribution internal constructor(
         addEditorExtension(AsciidocEditingExtension(asciidocEditingParts(images)))
         val appliesTo: (Path) -> Boolean = ::isAsciidocPath
         addEditorExtension(ImageEditorExtension(images, appliesTo, AsciidocLinkSyntax))
-        addEditorExtension(WordCountExtension(appliesTo, AsciidocWordCounter, "asciidoc-word-count"))
+        addEditorExtension(WordCountExtension(appliesTo, AsciidocWordCounter))
         handles += addFormatSource(appliesTo, AsciidocTableFormatSource)
         handles += addCompletionSource(appliesTo, AsciidocLinkCompletionSource(engine, projectFolder))
         handles += addDiagnosticsSource(appliesTo, "AsciiDoc", AsciidocDiagnostics(engine, projectFolder))
