@@ -73,3 +73,9 @@ their changes in or deferred the split ("split before adding"), and each next ch
   went from `private` to `internal`, its functions became `internal` extension functions in `EditorArea{Diffs,Opening,
   Watching,Saving}.kt`, `CodeView{DiskChanges,Banners,TextReplacement}.kt` and `PreviewFileView{Page,Stop,Wiring}.kt`.
   Public members stayed where callers find them.
+- `MainWindow` and `FileExplorerView` followed (same day). `MainWindow` gave `WindowExplorerActions` (the explorer's
+  context-menu actions, with the Run, Read Aloud, Compare and Convert parts), `WindowLifecycle` (the subscriptions to
+  git status, trust and folder, and the close confirmation, wired from `show`) and the extension function
+  `registerCodeEditors` (`WindowCodeEditors.kt`); `show` still calls them in the order that matters. `FileExplorerView`
+  gave its key and context menu hosts to `ExplorerHosts.kt`. What is left of both is the API hooks with their KDoc, the
+  test seams, construction and wiring.

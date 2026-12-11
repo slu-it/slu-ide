@@ -20,7 +20,8 @@ and keeps its own test hooks. Stateless logic stays in top-level `internal` func
 
 `MainWindow` coordinates: the layout, the wiring between explorer and editor, the folder subscription, closing, the
 File menu, and the menu bar, which it assembles from the parts' menus. It keeps parts private unless tests reach them,
-which are `internal val`s.
+which are `internal val`s. The folder subscription and closing are in `WindowLifecycle` and the explorer's
+context-menu wiring in `WindowExplorerActions`, `MainWindow`'s own helpers that `show` calls in order.
 
 The parts:
 - `WindowExplorer` (`ide.explorer`): the explorer column at the left end of the main split, its width and collapsing,
@@ -37,5 +38,5 @@ The parts:
 - Tests reach the parts through `mainWindow.trust`, `.tools`, `.scratches` and `.explorer` (`.gitLog` is private);
   `showSettings`, `showError`, `confirmCloseWindow`, `openWebPage` and `openFolder` stay on `MainWindow`.
 - The order in which `MainWindow.show` wires the parts still matters (e.g. the trust subscription before the folder
-  subscription); it is read top to bottom there.
+  subscription, now in `WindowLifecycle.wire`, which `show` calls); it is read top to bottom in `show` and `WindowLifecycle.wire`.
 - Listed in [../index.md](../index.md).
