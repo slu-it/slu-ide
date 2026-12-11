@@ -140,6 +140,12 @@ class PreviewTaskToggleUiTest {
         return script("sluide.taskBoxAt($x, $y)")
     }
 
+    /** [taskBoxAt] of the element [id] after scrolling it into the viewport, where a point finds it. */
+    private fun PreviewFileView.shownTaskBoxAt(id: String): Any? {
+        script("document.getElementById('$id').scrollIntoView()")
+        return taskBoxAt(id)
+    }
+
     private fun PreviewFileView.sourceAt(id: String): Any? {
         val (x, y) = centre(id)
         return script("sluide.sourceAt($x, $y)")
@@ -155,6 +161,50 @@ class PreviewTaskToggleUiTest {
         assertEquals(-1, view.taskBoxAt("loose"), "a checkbox outside a list item")
         assertEquals(-1, view.taskBoxAt("label"), "beside the box")
         assertEquals(-1, view.taskBoxAt("unnumbered"), "an item whose line is no number")
+    }
+
+    @Test
+    fun `only the disabled box that starts its item counts as its task box`(robot: FxRobot) {
+        val preview =
+            taskPreview().apply {
+                appendix =
+                    "<ul><li data-line=\"0\"><input type=\"checkbox\" id=\"enabled\"> a</li>" +
+                    "<li data-line=\"1\">text <input type=\"checkbox\" id=\"late\" disabled></li>" +
+                    "<li data-line=\"2\"><input type=\"checkbox\" id=\"first\" disabled> a " +
+                    "<input type=\"checkbox\" id=\"second\" disabled></li>" +
+                    "<li data-line=\"3\">\n<p data-line=\"3\">\n" +
+                    "<input type=\"checkbox\" id=\"loose\" disabled> a</p></li>" +
+                    "<li data-line=\"4\"><p data-line=\"4\">a</p><p data-line=\"5\">" +
+                    "<input type=\"checkbox\" id=\"later\" disabled></p></li>" +
+                    "<li data-line=\"6\"><blockquote><p><input type=\"checkbox\" id=\"quoted\" disabled></p>" +
+                    "</blockquote></li>" +
+                    "<li data-line=\"7\"><span><input type=\"checkbox\" id=\"wrapped\" disabled></span> a</li>" +
+                    "<li data-line=\"8\"><b>x</b><input type=\"checkbox\" id=\"afterTag\" disabled></li>" +
+                    "<li data-line=\"9\">text<p><input type=\"checkbox\" id=\"afterText\" disabled></p></li>" +
+                    "<li data-line=\"10\"><input type=\"checkbox\" id=\"outer\" disabled> a<ul>" +
+                    "<li><input type=\"checkbox\" id=\"rawInner\" disabled> x</li></ul></li></ul>"
+            }
+        val view = open(robot, preview)
+
+        assertEquals(-1, view.shownTaskBoxAt("enabled"), "an enabled box is raw HTML")
+        assertEquals(-1, view.shownTaskBoxAt("late"), "a box after text")
+        assertEquals(2, view.shownTaskBoxAt("first"))
+        assertEquals(-1, view.shownTaskBoxAt("second"), "a box after another element's content")
+        assertEquals(3, view.shownTaskBoxAt("loose"), "in the item's first paragraph")
+        assertEquals(-1, view.shownTaskBoxAt("later"), "in a later paragraph")
+        assertEquals(-1, view.shownTaskBoxAt("quoted"), "in a paragraph that is not the item's own")
+        assertEquals(-1, view.shownTaskBoxAt("wrapped"), "in an element that is neither the item nor its paragraph")
+        assertEquals(-1, view.shownTaskBoxAt("afterTag"), "after an element")
+        assertEquals(-1, view.shownTaskBoxAt("afterText"), "in a paragraph that text precedes")
+        assertEquals(10, view.shownTaskBoxAt("outer"))
+        assertEquals(
+            -1,
+            view.shownTaskBoxAt("rawInner"),
+            "an item without its own line is no task item of the outer one",
+        )
+        view.script("document.getElementById('enabled').scrollIntoView()")
+        val raw = view.sourceAt("enabled") as String?
+        assertTrue(raw != null && raw.contains("\"line\":0"), "a raw box is no task box for the double-click: $raw")
     }
 
     @Test

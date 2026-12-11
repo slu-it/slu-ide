@@ -285,10 +285,31 @@
         void document.body.offsetHeight;
     }
 
-    // The task box (a checkbox in a list item) under the viewport point (x, y) in CSS pixels, or null.
+    // The task box under the viewport point (x, y) in CSS pixels, or null: a disabled checkbox that is the first
+    // content of its list item, or of the paragraph that is the item's first element child (nothing but whitespace
+    // before it). A checkbox written in the file's own HTML is enabled or sits in the text, and is no task box.
     function taskBoxAt(x, y) {
         var element = document.elementFromPoint(x, y);
-        return element && element.matches('li input[type=checkbox]') ? element : null;
+        if (!element || !element.matches('li input[type=checkbox]') || !element.disabled) return null;
+        var container = element.parentNode;
+        var item = container;
+        if (container.tagName === 'P') {
+            item = container.parentNode;
+            if (item.tagName !== 'LI') return null;
+            // Text before the paragraph is the item's own content: the box is not its first.
+            if (hasContentBefore(item, container)) return null;
+        } else if (container.tagName !== 'LI') {
+            return null;
+        }
+        return hasContentBefore(container, element) ? null : element;
+    }
+
+    // Whether an element or non-whitespace text comes before the child `child` inside `parent`.
+    function hasContentBefore(parent, child) {
+        for (var node = parent.firstChild; node && node !== child; node = node.nextSibling) {
+            if (node.nodeType === 1 || (node.nodeType === 3 && node.data.trim() !== '')) return true;
+        }
+        return false;
     }
 
     window.sluide = {
@@ -323,12 +344,13 @@
             });
         },
         // The source line (0-based) of the task item whose box (a checkbox in a list item) is under the viewport point
-        // (x, y) in CSS pixels: the data-line of the nearest block around the box; -1 off such a box or without one.
+        // (x, y) in CSS pixels: the data-line of the box's own item; -1 off such a box or without one.
         // A click on it flips the box in the source (PreviewTaskToggle).
         taskBoxAt: function (x, y) {
             var box = taskBoxAt(x, y);
-            var block = box ? box.closest('[data-line]') : null;
-            var line = block ? parseInt(block.getAttribute('data-line'), 10) : -1;
+            // Only the box's own item names its line: a raw item inside a task item is none of the outer one's.
+            var item = box ? box.closest('li') : null;
+            var line = item && item.hasAttribute('data-line') ? parseInt(item.getAttribute('data-line'), 10) : -1;
             return line >= 0 ? line : -1;
         },
         // Scrolls so that source line `line` (0-based) is at the top, interpolating between the blocks around it.

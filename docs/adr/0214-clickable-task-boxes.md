@@ -1,6 +1,6 @@
 # 0214. Clickable task boxes in previews
 
-- Status: accepted (the base in `editor-preview` and `editor-core`; Markdown planned, AsciiDoc built); amends
+- Status: accepted (the base in `editor-preview` and `editor-core`; Markdown and AsciiDoc built); amends
   [0017](0017-webview-previews.md) and [0209](0209-live-preview.md); see [0016](0016-markdown-preview.md),
   [0166](0166-read-aloud-highlight-in-markdown-preview.md)
 - Date: 2026-12-11
@@ -21,9 +21,10 @@ typing (ADR 0209).
   asked, so the user's own pages that define `window.sluide` decide nothing) and gives the boxes a pointer (below).
   Its boxes are `disabled` inputs (below).
 - **Page contract** (`preview.js`, every page with our script): `sluide.taskBoxAt(x, y)` (CSS pixels of the viewport)
-  gives the `data-line` of the nearest `[data-line]` ancestor of a checkbox in a list item (`li input[type=checkbox]`)
-  under the point, else -1 (also for a line that is no non-negative number). `sluide.sourceAt` knows nothing on such a
-  box, as on a link, so the double-click jump ignores boxes.
+  gives the `data-line` of the own list item of a task box under the point (a `disabled`
+  `li input[type=checkbox]` that is the first content of its item or of the item's first paragraph), else -1 (also for
+  a line that is no non-negative number). `sluide.sourceAt` knows nothing on such a box, as on a link, so the
+  double-click jump ignores boxes.
 - **Click** (`PreviewTaskToggle`, beside `DoubleClickJump`, created in `PreviewFileViewWiring`, living as long as the
   view): on a preview that `togglesTasks`, a plain click of any click count on a box (the JavaFX `MouseEvent` at the
   web view, its point divided by `webView.zoom`) flips the box: a quick double-click flips it twice, like a checkbox.
@@ -55,7 +56,7 @@ typing (ADR 0209).
   class, so their boxes keep the default cursor. The frame order of ADR 0203 is unchanged.
 - No key binding, menu item, setting or persistence.
 
-### Planned formats
+### Formats
 - **Markdown** (`markdown-editor`, built): `markdownTaskBox` walks the parsed commonmark document for the list item that
   starts on the line and has a `TaskListItemMarker`; its first paragraph's source span gives the brackets.
 - **AsciiDoc** (`asciidoc-editor`), built: `AsciidocTaskBoxes.show` replaces the markers Asciidoctor writes in

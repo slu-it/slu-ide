@@ -132,11 +132,12 @@ two clicks flip the box twice ("Task boxes" below).
 
 ## Task boxes (`Preview.taskBox`)
 [ADR 0214](../adr/0214-clickable-task-boxes.md). A plain click of any click count on a task box in the page (a
-checkbox in a list item, `li input[type=checkbox]`) flips the box in the source, for previews that set
-`Preview.togglesTasks` and implement `Preview.taskBox(text, line)` (AsciiDoc; Markdown is planned); other
-previews' pages are not asked. The page names the `data-line` of the
-nearest block around the box (`sluide.taskBoxAt`, in every page's script); the preview says, on the parsed source,
-whether a task item starts on that line and where its box is (`TaskBox`: the `[`, after the `]`, checked or not). The
+`disabled` checkbox that is the first content of its list item, or of the item's first paragraph; an enabled one, or
+one after text, is the file's own HTML and does nothing) flips the box in the source, for previews that set
+`Preview.togglesTasks` and implement `Preview.taskBox(text, line)` (Markdown and AsciiDoc); other previews' pages are
+not asked. The page names the `data-line` of the own list item of the box (-1 if it has none; `sluide.taskBoxAt`, in
+every page's script); the preview says, on the parsed source, whether a task item starts on that line and where its
+box is (`TaskBox`: the `[`, after the `]`, checked or not). The
 character inside the brackets becomes a space if the box is checked, else `x` (`PreviewTaskToggle`,
 `taskToggleEdit`). Plain: the primary button, no modifier held, not moved since the press (a drag) and no popup
 trigger at the press (the context-menu gesture); anything else is left alone. The click is consumed, which keeps the
