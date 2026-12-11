@@ -351,6 +351,24 @@ class PreviewLiveUpdatesUiTest {
     }
 
     @Test
+    fun `the engine runs the page's scripts only once the switch is confirmed`(robot: FxRobot) {
+        val view = open(robot, FakeLivePreview(offersScripts = true))
+
+        fun enabled() = WaitForAsyncUtils.asyncFx<Boolean> { view.webView.engine.isJavaScriptEnabled }.get()
+        assertFalse(enabled(), "off to start with")
+
+        robot.interact { view.confirmScripts = { false } }
+        robot.interact { view.scripts.set(true) }
+        assertFalse(enabled(), "still off after the warning is refused")
+
+        robot.interact { view.confirmScripts = { true } }
+        robot.interact { view.scripts.set(true) }
+        assertTrue(enabled(), "on once confirmed")
+        robot.interact { view.scripts.set(false) }
+        assertFalse(enabled(), "off again")
+    }
+
+    @Test
     fun `a preview without scripts is followed whatever the scripts toggle says`(robot: FxRobot) {
         val view = open(robot, FakeLivePreview())
         robot.interact { view.scripts.set(true) }

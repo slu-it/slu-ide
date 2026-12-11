@@ -17,7 +17,6 @@ import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
-import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.concurrent.Worker
 import javafx.scene.Node
@@ -131,7 +130,10 @@ class PreviewFileView(
     fun pageIsCurrent(): Boolean = shownText == source.text
 
     /** Whether the page's own scripts run, if the preview [offers that][Preview.offersScripts]. */
-    val scripts: BooleanProperty = SimpleBooleanProperty(false)
+    val scripts: BooleanProperty get() = scriptsSwitch.allowed
+
+    private val scriptsSwitch =
+        ScriptsSwitch(preview.offersScripts, { engine.isJavaScriptEnabled = it }, { confirmScripts() }, ::rerender)
 
     /** Asks whether to run the page's scripts after a warning; tests replace it, since it blocks. */
     var confirmScripts: () -> Boolean = { showScriptsWarning(root, file, pane.scene?.window) }
@@ -184,14 +186,7 @@ class PreviewFileView(
             host?.windowService(BackgroundTasks::class.java)
         }
 
-    private val pane =
-        BorderPane(if (toc != null) StackPane(split.node, toc.overlay) else split.node).apply {
-            styleClass += "preview-view"
-            stylesheets +=
-                checkNotNull(
-                    PreviewFileView::class.java.getResource("/dev/sluide/editors/preview/preview-view.css"),
-                ).toExternalForm()
-        }
+    private val pane = previewViewPane(if (toc != null) StackPane(split.node, toc.overlay) else split.node)
 
     /** Shows the source's highlight (Read Aloud's) in the page, if the preview [can][Preview.mirrorsHighlights]. */
     private val highlights = PreviewHighlightMirror.attach(preview, source, webView, mode, ::pageIsCurrent)
@@ -297,17 +292,6 @@ class PreviewFileView(
 
     init {
         pane.top = toolbar.node
-        engine.isJavaScriptEnabled = !preview.offersScripts
-        scripts.addListener { _, _, allowed ->
-            // Also the toggle going back off after the warning was cancelled: nothing changed, nothing to render.
-            if (!preview.offersScripts || engine.isJavaScriptEnabled == allowed) return@addListener
-            if (allowed && !confirmScripts()) {
-                Platform.runLater { scripts.set(false) }
-                return@addListener
-            }
-            engine.isJavaScriptEnabled = allowed
-            rerender()
-        }
         noticeView.watch(webView)
         DoubleClickJump(webView, source, { preview.jumpsToSource }, ::pageIsCurrent, ::showPosition)
         if (toc != null) {
