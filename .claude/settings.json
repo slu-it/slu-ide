@@ -20,6 +20,7 @@
       "Bash(.claude/scripts/setup-display.sh*)",
       "Bash(.claude/scripts/run-app.sh*)",
       "Bash(.claude/scripts/full-build.sh*)",
+      "Bash(.claude/scripts/dependent-modules.sh*)",
       "Bash(.claude/scripts/check-unused-imports.sh*)",
       "Bash(.claude/scripts/check-tests.sh*)",
       "Bash(.claude/scripts/test-times.sh*)",

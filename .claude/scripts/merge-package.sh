@@ -1,20 +1,33 @@
 #!/usr/bin/env bash
 # Merges a package worktree (an implementer's branch) onto master in the main tree in one step: checks, rebase onto
-# master when it moved, compile of the touched modules, fast-forward merge. Refuses (exit 2), before anything is
+# master when it moved, compile of the touched modules, the tests of the touched modules and of every module that
+# depends on them, fast-forward merge. Refuses (exit 2), before anything is
 # changed, while a Gradle build runs in the worktree or in the main tree (builds in other worktrees do not count), and
 # when the worktree has uncommitted tracked changes or untracked files that are not ignored (they would be left out).
 # A fast-forward that git refuses (e.g. local changes in the main tree in the way) also exits 2; the branch may already
 # be rebased by then. The worktree is kept on merge so the agent can still be resumed; --remove deletes it after the
 # review and the final gate.
+# The test stage (every run, after the rebase and compile, before the fast-forward): `<m>:test` and `<m>:uiTest` of
+# every module the branch changes and of every module that depends on one of them (dependent-modules.sh), in the
+# worktree, UI tests on the display pool of full-build.sh (display-pool.sh). It catches what a change breaks in
+# another module (ADR 0207's toolbar height, a registry size compared with a literal) before the final gate. A branch
+# that changes no module file skips it. On failures nothing is fast-forwarded (exit 4, the branch stays rebased); the
+# failing test classes and methods are listed with the first line of their exception. Rerun the failing classes alone
+# with verify.sh to tell a load flake from a break; for a confirmed flake run this script again with --no-dependents.
 # <worktree> is a worktree path, its branch name, or a unique substring of either (e.g. the agent id).
-# Usage: .claude/scripts/merge-package.sh <worktree> [--expect <pathspec>...] [--no-compile]
+# Usage: .claude/scripts/merge-package.sh <worktree> [--expect <pathspec>...] [--no-compile] [--no-dependents]
+#                                         [--check-only]
 #        .claude/scripts/merge-package.sh --remove <worktree>
-# Exit codes: 0 ok, 1 check failed (unexpected files, compile), 2 usage or refusal, 3 rebase conflict.
+# --no-dependents skips the test stage; --check-only runs everything up to and including it but never fast-forwards
+# (exit 0 when it would have merged; a rebase it did stays). A refusal in the test stage (no module list, the display
+# pool cannot be set up) exits 2 like the fast-forward refusal: the branch may already be rebased by then.
+# Exit codes: 0 ok, 1 check failed (unexpected files, compile), 2 usage or refusal, 3 rebase conflict, 4 the tests of
+# the changed modules or of their dependents failed.
 set -euo pipefail
 
 die() { echo "$*" >&2; exit 2; }
 
-usage="Usage: merge-package.sh <worktree> [--expect <pathspec>...] [--no-compile] | --remove <worktree>"
+usage="Usage: merge-package.sh <worktree> [--expect <pathspec>...] [--no-compile] [--no-dependents] [--check-only] | --remove <worktree>"
 [ $# -ge 1 ] || die "$usage"
 
 remove=0
@@ -28,9 +41,13 @@ query="$1"
 shift
 expect=()
 compile=1
+dependents=1
+check_only=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-compile) compile=0; shift ;;
+    --no-dependents) dependents=0; shift ;;
+    --check-only) check_only=1; shift ;;
     --expect)
       shift
       while [ $# -gt 0 ] && [[ "$1" != --* ]]; do expect+=("$1"); shift; done
@@ -125,6 +142,24 @@ if [ ${#expect[@]} -gt 0 ]; then
   fi
 fi
 
+changed_modules() {
+  modules=()
+  while IFS= read -r file; do
+    case "$file" in
+      # `modules/editors/<leaf>/...` is the nested project `:modules:editors:<leaf>` (ADR 0203)
+      modules/editors/*/*) m=":modules:editors:$(cut -d/ -f3 <<<"$file")" ;;
+      # `modules/games/<leaf>/...` is the nested project `:modules:games:<leaf>` (ADR 0208)
+      modules/games/*/*) m=":modules:games:$(cut -d/ -f3 <<<"$file")" ;;
+      modules/*/*) m=":modules:$(cut -d/ -f2 <<<"$file")" ;;
+      ide/*) m=":ide" ;;
+      *) continue ;;
+    esac
+    # a module that no longer exists (moved or deleted, or the bare `modules/editors` parent) has no build file
+    [ "$m" = ":ide" ] || [ -f "$wt/$(tr : / <<<"${m#:}")/build.gradle.kts" ] || continue
+    [[ " ${modules[*]:-} " == *" $m "* ]] || modules+=("$m")
+  done < <(git -C "$wt" diff --name-only --no-renames "master...$branch")
+}
+
 if ! git -C "$main" merge-base --is-ancestor master "$branch"; then
   before="$(git -C "$wt" rev-parse HEAD)"
   if ! git -C "$wt" rebase -q master >/dev/null 2>&1; then
@@ -135,21 +170,7 @@ if ! git -C "$main" merge-base --is-ancestor master "$branch"; then
   fi
   echo "rebased $branch onto master"
   if [ "$compile" -eq 1 ] && [ "$before" != "$(git -C "$wt" rev-parse HEAD)" ]; then
-    modules=()
-    while IFS= read -r file; do
-      case "$file" in
-        # `modules/editors/<leaf>/...` is the nested project `:modules:editors:<leaf>` (ADR 0203)
-        modules/editors/*/*) m=":modules:editors:$(cut -d/ -f3 <<<"$file")" ;;
-        # `modules/games/<leaf>/...` is the nested project `:modules:games:<leaf>` (ADR 0208)
-        modules/games/*/*) m=":modules:games:$(cut -d/ -f3 <<<"$file")" ;;
-        modules/*/*) m=":modules:$(cut -d/ -f2 <<<"$file")" ;;
-        ide/*) m=":ide" ;;
-        *) continue ;;
-      esac
-      # a module that no longer exists (moved or deleted, or the bare `modules/editors` parent) has no build file
-      [ "$m" = ":ide" ] || [ -f "$wt/$(tr : / <<<"${m#:}")/build.gradle.kts" ] || continue
-      [[ " ${modules[*]:-} " == *" $m "* ]] || modules+=("$m")
-    done < <(git -C "$wt" diff --name-only --no-renames "master...$branch")
+    changed_modules
     if [ ${#modules[@]} -gt 0 ]; then
       tasks=()
       for m in "${modules[@]}"; do tasks+=("$m:testClasses"); done
@@ -166,6 +187,130 @@ if ! git -C "$main" merge-base --is-ancestor master "$branch"; then
       rm -f "$log"
     fi
   fi
+fi
+
+# The test stage: the changed modules and everything that depends on them.
+if [ "$dependents" -eq 0 ]; then
+  echo "test stage skipped (--no-dependents)"
+else
+  changed_modules
+  if [ ${#modules[@]} -eq 0 ]; then
+    echo "test stage skipped: the branch changes no module file"
+  else
+    mapfile -t tested < <("$(dirname "$0")/dependent-modules.sh" --root "$wt" "${modules[@]}" || true)
+    [ ${#tested[@]} -gt 0 ] || die "dependent-modules.sh found no modules for ${modules[*]}; $branch may already be rebased onto master."
+    tasks=()
+    for m in "${tested[@]}"; do tasks+=("$m:test" "$m:uiTest"); done
+    echo "test stage: ${#tested[@]} modules (${modules[*]} and their dependents): ${tested[*]}"
+    pool="$("$(dirname "$0")/display-pool.sh")" || die "The display pool could not be set up."
+    [ -z "$pool" ] || { export DISPLAY=:99; tasks+=("$pool"); }
+    marker="$(mktemp)"
+    log="$(mktemp)"
+    started=$SECONDS
+    tstatus=0
+    (cd "$wt" && ./gradlew --no-daemon --continue -q "${tasks[@]}" >"$log" 2>&1) || tstatus=$?
+    echo "test stage: $((SECONDS - started)) s, $([ "$tstatus" -eq 0 ] && echo green || echo "Gradle status $tstatus")"
+    if [ "$tstatus" -ne 0 ]; then
+      kindfile="$(mktemp)"
+      # The report never decides the exit code: whatever it cannot read is skipped, and the kind defaults to "other".
+      python3 -I - "$wt" "$marker" "$log" "$kindfile" <<'PY' || true
+import glob
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+wt, marker, log, kindfile = sys.argv[1:5]
+other = False  # a failure that is not a failing test, so never a load flake
+try:
+    since = os.path.getmtime(marker)
+    text = open(log, errors="replace").read()
+except OSError:
+    since, text, other = 0, "", True
+errors = []
+for line in text.splitlines():
+    if line.startswith("e: "):
+        line = line.replace("file://", "").replace(wt + "/", "")
+        if line not in errors:
+            errors.append(line)
+for line in errors[:30]:
+    print(line)
+if len(errors) > 30:
+    print("... %d more compile errors (see Gradle's output)" % (len(errors) - 30))
+tasks = []
+for task in re.findall(r"Execution failed for task '([^']+)'", text):
+    if not re.search(r":(test|uiTest\w*)$", task) and task not in tasks:
+        tasks.append(task)
+for task in tasks:
+    print("TASK FAILED: " + task)
+crashes = [
+    line.strip()
+    for line in text.splitlines()
+    if re.search(r"Gradle Test Executor|Unable to open DISPLAY|Could not execute test class|OutOfMemoryError", line)
+]
+for line in dict.fromkeys(crashes):
+    print("TEST RUN BROKE: " + line[:200])
+other = other or bool(errors or tasks or crashes)
+
+found = 0
+limit = 40
+for path in sorted(glob.glob(os.path.join(wt, "**", "build", "test-results", "*", "TEST-*.xml"), recursive=True)):
+    try:
+        if os.path.getmtime(path) < since:
+            continue  # left over from an earlier run
+        cases = list(ET.parse(path).getroot().iter("testcase"))
+    except (OSError, ET.ParseError):
+        print("UNREADABLE RESULT: " + os.path.relpath(path, wt))
+        other = True
+        continue
+    for case in cases:
+        problem = case.find("failure")
+        if problem is None:
+            problem = case.find("error")
+        if problem is None:
+            continue
+        message = (problem.get("message") or problem.text or problem.get("type") or "").strip()
+        first = " ".join(message.splitlines()[0].split())[:200] if message else ""
+        module = os.path.relpath(path, wt).split("/build/")[0]
+        found += 1
+        if found <= limit:
+            print("FAIL %s: %s.%s: %s" % (module, case.get("classname"), case.get("name"), first))
+if found > limit:
+    print("... %d more failures (the XML results are in each module's build/test-results)" % (found - limit))
+if not found and not other:
+    other = True
+    block = []
+    capture = False
+    for line in text.splitlines():
+        if line.startswith("* What went wrong:"):
+            capture = True
+            continue
+        if capture and re.match(r"\* (Try|Exception is|Get more help)", line):
+            break
+        if capture:
+            block.append(line)
+    print("No failing test in the results; Gradle says:")
+    print("\n".join(block[:25] or text.strip().splitlines()[-10:]))
+with open(kindfile, "w") as handle:
+    handle.write("other" if other else "tests")
+PY
+      kind="$(cat "$kindfile" 2>/dev/null || true)"
+      rm -f "$marker" "$log" "$kindfile"
+      echo "dependents' tests failed; nothing was merged, $branch stays as it is (rebased)." >&2
+      if [ "$kind" = "tests" ]; then
+        echo "Rerun the failing classes alone with verify.sh to tell a load flake from a break; for a confirmed flake run this again with --no-dependents." >&2
+      else
+        echo "Compile, task or test-run failures are never flakes: fix them (the implementer, or a dependent module that needs the change); --no-dependents would merge a broken module." >&2
+      fi
+      exit 4
+    fi
+    rm -f "$marker" "$log"
+  fi
+fi
+
+if [ "$check_only" -eq 1 ]; then
+  echo "check only: $branch would merge ($(git -C "$main" rev-list --count "master..$branch") commits), master untouched"
+  exit 0
 fi
 
 count="$(git -C "$main" rev-list --count "master..$branch")"

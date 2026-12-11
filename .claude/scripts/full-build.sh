@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The final gate: the full build with UI tests on displays that answer, then the docs index check,
 # the unused imports check and a report of the test code that breaks docs/testing.md.
-# On Linux it first runs setup-display.sh for a pool of virtual displays (:99 upwards, SLUIDE_UI_DISPLAYS of them,
+# On Linux it first sets up a pool of virtual displays with display-pool.sh (:99 upwards, SLUIDE_UI_DISPLAYS of them,
 # default 8), which repairs left-over or hung ones, so UI tests never fail with "Unable to open DISPLAY" because of a
 # stale one. Gradle hands each module's uiTest a display of its own, so that many modules test in parallel (ADR 0081).
 # It refuses to start while another Gradle build runs in this working tree or a folder below it, not counting linked
@@ -20,18 +20,11 @@ if found="$("$root/.claude/scripts/gradle-running.sh" "$root")"; then
   exit 1
 fi
 
-if [ "$(uname -s)" = "Linux" ]; then
-  count="${SLUIDE_UI_DISPLAYS:-8}"
-  [ "$count" -ge 1 ] || { echo "SLUIDE_UI_DISPLAYS must be at least 1, not $count" >&2; exit 1; }
-  displays=()
-  for number in $(seq 99 $((98 + count))); do
-    # Only what was installed or repaired; set -e still ends the build when a display cannot be started.
-    out="$("$root/.claude/scripts/setup-display.sh" "$number")"
-    grep -vE '^(Xvfb already running|export DISPLAY)' <<<"$out" || true
-    displays+=(":$number")
-  done
+# The pool of virtual displays (Linux only; its argument is empty elsewhere), see display-pool.sh.
+pool="$("$root/.claude/scripts/display-pool.sh")"
+if [ -n "$pool" ]; then
   export DISPLAY=:99
-  set -- "-Psluide.uiDisplays=$(IFS=,; echo "${displays[*]}")" "$@"
+  set -- "$pool" "$@"
 fi
 
 status=0
