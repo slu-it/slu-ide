@@ -38,10 +38,10 @@ new ones too (ADR 0032).
   undecided ideas a page in `docs/ideas/`;
   add every new doc to `docs/index.md` as a table row with a short summary and keywords. A fix that replaces a
   mechanism updates the ADR and the feature page that describe the old one.
-- Files over ~400 lines (big UI test classes; `.claude/scripts/check-file-sizes.sh` lists production files over 600):
-  find the place with Grep, then Read only that range (`offset`/`limit`). Don't read whole test classes to add one
+- Files over ~400 lines (big UI test classes; `.claude/scripts/check-file-sizes.sh` lists production files over 600,
+  and near it from 550): find the place with Grep, then Read only that range (`offset`/`limit`). Don't read whole test classes to add one
   test; read a neighbouring test as a pattern. Don't grow a production file past 600 lines; split it by
-  responsibility (ADR 0054).
+  responsibility (ADR 0054), and split a file over 550 before adding to it.
 - `curl` downloads need `-L` (redirects) and checksum verification; a 169-byte "zip" is a redirect page.
 - Commits: small, one logical step each, imperative subject line. No Claude attribution lines or session links
   in commits or PRs (also enforced in `.claude/settings.json`).

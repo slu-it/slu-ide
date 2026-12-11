@@ -79,7 +79,7 @@ updated when the summary or keywords no longer fit.
 | [0051](adr/0051-log-file.md) | Rolling log file in `~/.sluide/logs` via Logback | `sluide.log`, `logback-spring.xml`, uncaught exceptions, `sluide.log.dir` | see 0060 |
 | [0052](adr/0052-hardening-how-git-is-started.md) | `GitCli` drops repository-redirecting variables and fsmonitor hooks | `GitCli`, git environment variables, `core.fsmonitor`, hardening | |
 | [0053](adr/0053-project-trust.md) | Tools' trust checks ask once per folder and set of findings | project trust, `ProjectTrustCheck`, `ProjectTrust`, fingerprint, `project-trust` | amended by 0062, 0090; see 0076, 0085 |
-| [0054](adr/0054-keep-source-files-small.md) | Production files under ~500 lines, split by responsibility over 600 | file size, `check-file-sizes.sh`, splitting, `GitCli`, `GitLogView` | |
+| [0054](adr/0054-keep-source-files-small.md) | Production files under ~500 lines, split by responsibility over 600; split one over 550 before adding to it | file size, `check-file-sizes.sh`, splitting, near the limit, 550, `GitCli`, `GitLogView` | |
 | [0055](adr/0055-sub-packages-within-modules.md) | Root package holds the module API; the rest in sub-packages | packages, sub-packages, module API, `internal`, resources | amended by 0069, 0203; see 0047 |
 | [0056](adr/0056-http-client-setup-from-the-explorer.md) | New HTTP Client Setup as a window-contributed explorer folder action | `FolderAction`, `HttpClientSetup`, env files, `example.http` | |
 | [0057](adr/0057-visual-environment-editor.md) | Split JSON/visual editor for HTTP client environment files | `http-client.env.json`, env editor, tree table, private value locks, `TextEditableView`, `NamedFileViewer` |  |

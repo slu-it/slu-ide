@@ -1,6 +1,6 @@
 # 0054. Keep source files small: split by responsibility
 
-- Status: accepted
+- Status: accepted; amended 2026-12-11 (files near the limit)
 - Date: 2026-10-18
 
 ## Context
@@ -53,3 +53,16 @@ through both files.
 - The split files have since moved into sub-packages of their modules (`git.cli`, the packages of `dev.sluide.gitlog`),
   [ADR 0055](0055-sub-packages-within-modules.md).
 - Added to [../index.md](../index.md).
+
+## Amendment 2026-12-11: files near the limit
+### Context
+"Split the next time it is changed substantially" let files settle just under the limit: by 2026-12-11 ten production
+files had 582-600 lines (`EpubFileView` 600, `GitLogView` and `EditorArea` 599, `CodeView` 598, …). Rounds squeezed
+their changes in or deferred the split ("split before adding"), and each next change paid for it.
+### Decision
+- `check-file-sizes.sh` also lists the files over 550 lines as near the limit (`check-file-sizes.sh [limit [near]]`).
+- A package that adds to a near file splits it first, as its own commits, or the plan gives the split its own package
+  before the wave (delegate skill, "Parallel packages").
+- The ten files at 582-600 lines were split in one round right after this amendment.
+### Consequences
+- About 20 files are listed as near; most are cohesive and stay until a change reaches them.
