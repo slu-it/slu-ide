@@ -16,6 +16,7 @@ import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -51,9 +52,19 @@ class MarkdownMermaidUiTest {
         markdown: String,
     ): PreviewFileView {
         val file = dir.resolve("notes.md").apply { writeText(markdown) }
-        // A WebView must be created on the FX thread, as the editor area does.
+        // A WebView must be created on the FX thread, as the editor area does. A live update measured over the limit
+        // turns live updates off (ADR 0209), as a slow CI runner's once did: the limit is not what these tests check.
         val view =
-            fx { MarkdownFileViewer(AllHighlighters.registry, TestFences.registry).open(file) as PreviewFileView }
+            fx {
+                val viewer = MarkdownFileViewer(AllHighlighters.registry, TestFences.registry)
+                PreviewFileView(
+                    file,
+                    viewer.sourceHighlighter,
+                    viewer.newPreview(),
+                    viewer.comment,
+                    liveLimit = Duration.ofMinutes(1),
+                )
+            }
         robot.interact { container.children.setAll(view.node) }
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
             fx { view.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }

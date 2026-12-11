@@ -263,6 +263,9 @@ CI once.
   time (`ManagementFactory.getThreadMXBean().currentThreadCpuTime`), not `System.nanoTime()`: the larger input
   triggers young GCs the smaller one misses, and their pauses grow with fewer GC threads (a linear scanner measured
   9x for 4x the text on the 3-core macOS runner). Reproduce with `-XX:ActiveProcessorCount=3` and `-Xlog:gc`.
+  Code that measures itself and changes course (a preview's live updates turn off after one took over 500 ms, ADR
+  0209) does so on a runner too: a test of something else gives it a limit far out of reach (`liveLimit`;
+  `MarkdownMermaidUiTest`, 2026-12-11). Reproduce by adding to the measured time in a throwaway change.
 - **Output held open by a left-behind process:** a stand-in script that ends at once while a background child holds its
   output pipe (`(sleep 20 &)`) is "complete" about once in a hundred runs: the JDK drains and closes the pipe of a
   process that ends before its reader is blocked in `read`. Let the script wait 0.3 s (`sleep 0.3`) before it ends, so
