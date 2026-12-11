@@ -35,7 +35,7 @@ private val log = System.getLogger(EditorArea::class.java.name)
 @Scope("window")
 class EditorArea(
     internal val fileViewers: FileViewers,
-    private val fileWatcher: FileWatcher,
+    internal val fileWatcher: FileWatcher,
     fontSettings: FontSettings,
 ) : BorderPane() {
     internal val editorTabs = EditorTabs()
@@ -71,7 +71,7 @@ class EditorArea(
 
     /** Shows an error message, e.g. that a file could not be saved, and waits until it is closed; tests replace it. */
     var showError: (message: String) -> Unit = { showErrorAlert(scene?.window, it) }
-    private val watches = mutableMapOf<EditorTab, AutoCloseable>()
+    internal val watches = mutableMapOf<EditorTab, AutoCloseable>()
 
     /**
      * Gives the callback the diff of a file against its original (e.g. the last commit), `null` if it has none (ADR
@@ -354,40 +354,6 @@ class EditorArea(
     fun select(tab: EditorTab) {
         editorTabs.select(tab)
         focusIfOnShow(tab)
-    }
-
-    private fun watch(openFile: OpenFile) {
-        val path = openFile.path
-        watches.remove(openFile)?.close()
-        watches[openFile] =
-            fileWatcher.watch(path.parent) { changed ->
-                // The folder itself is reported when events were lost or it was deleted: check the file anyway.
-                if (path in changed || path.parent in changed) onChangedOnDisk(openFile)
-            }
-    }
-
-    private fun onChangedOnDisk(openFile: OpenFile) {
-        if (openFile !in editorTabs.tabs) return
-        if (fileViewers.viewerFor(openFile.path) == null && !openFile.isDirty) {
-            // Deleted, renamed away, or not viewable anymore. With unsaved changes, the tab stays and its view tells.
-            editorTabs.close(openFile)
-            return
-        }
-        updateView(openFile)
-        // Renew the watch: the folder may have been deleted and recreated, which ends the old one.
-        watch(openFile)
-    }
-
-    /** Shows the file's current content and marks its changes. */
-    private fun updateView(openFile: OpenFile) {
-        try {
-            openFile.editor.reload()
-        } catch (e: IOException) {
-            // Keep showing the last content; the next change will try again.
-            warn("Cannot reload", openFile.path, e)
-            return
-        }
-        showChanges(openFile)
     }
 
     internal fun warn(
