@@ -26,7 +26,19 @@ import java.util.IdentityHashMap
 internal class OutlinePanel(
     private val view: PdfFileView,
 ) {
-    private val tree = TreeView(TreeItem<OutlineItem>())
+    /** Whether the tree still has to scroll to the selected item, at its next layout: before that it may have no rows. */
+    private var scrollPending = false
+    private val tree =
+        object : TreeView<OutlineItem>(TreeItem()) {
+            override fun layoutChildren() {
+                super.layoutChildren()
+                // Not before the skin made the rows: a layout of a tree that never was in a scene has none.
+                if (scrollPending && skin != null) {
+                    scrollPending = false
+                    showRow(this, selectionModel.selectedIndex)
+                }
+            }
+        }
     private val placeholder = Label(NO_OUTLINE).apply { styleClass += "pdf-outline-placeholder" }
     val node = StackPane(tree, placeholder)
 
@@ -75,14 +87,18 @@ internal class OutlinePanel(
         }
     }
 
-    /** Selects the item of [page] and scrolls the tree to it; never the pages. */
+    /**
+     * Selects the item of [page] and scrolls the tree to it at its next layout (one the panel never showed has no rows
+     * before that); never the pages.
+     */
     private fun follow(page: Int) {
         val item = follow.itemFor(page) { treeItems[it]?.isExpanded == true }?.let(treeItems::get)
         if (item == null) {
             tree.selectionModel.clearSelection()
         } else {
             tree.selectionModel.select(item)
-            showRow(tree, tree.selectionModel.selectedIndex)
+            scrollPending = true
+            tree.requestLayout()
         }
     }
 

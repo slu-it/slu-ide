@@ -317,6 +317,13 @@ CI once.
   ran in between. On the x64 runner `PdfSideThumbnailsUiTest` found row 13 at the bottom where the test expected row 14 below
   it. Bring the row the test clicks into view itself (`list.scrollTo(14)`). Reproduce by running the class with every
   core busy (`nice` busy loops).
+- **A control's first pulse:** a control put into the scene in the same step as what the test waits for gets its skin
+  only at the next pulse (the PDF side panel opens when the document's info arrives, and page 0 may render before
+  that pulse). The outline scrolled its tree through the skin's `VirtualFlow`, so a follow before the skin existed was
+  dropped: `PdfSidePanelUiTest` found the item selected but the tree at its top ("no cell for Page 60"). It was a
+  product bug, also seen when the panel opens long after the outline followed (an outline that came with a reload):
+  the tree now scrolls at its next layout, as the thumbnails did. It failed more often without load, when a warm JVM
+  renders fast; reproduce by running the class repeatedly in one JVM and by following before the panel ever showed.
 - **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
   every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
   `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound

@@ -9,6 +9,7 @@ import dev.sluide.pdf.view.wheel
 import javafx.event.Event
 import javafx.scene.control.TabPane
 import javafx.scene.control.TreeCell
+import javafx.scene.control.skin.VirtualFlow
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseButton
@@ -249,6 +250,20 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
         fx { view.scrollTo(PageTarget(50)) }
         assertEquals("Page 51", selectedTitle(view))
         cell(view, "Page 51")
+        // The user scrolls the outline away and widens the panel: it stays where the user left it, it followed once.
+        fx { (tree(view).lookup(".virtual-flow") as VirtualFlow<*>).scrollTo(0) }
+        fx { view.split.node.setDividerPosition(0, 0.4) }
+        paint()
+        cell(view, "Page 2")
+        val shown =
+            fx {
+                tree(view)
+                    .lookupAll(".tree-cell")
+                    .map { it as TreeCell<*> }
+                    .filter { !it.isEmpty && it.isVisible }
+                    .map { (it.item as OutlineItem).title }
+            }
+        assertFalse("Page 51" in shown, "$shown")
         fx { toggle(view).isSelected = false }
         fx { view.scrollTo(PageTarget(10)) }
         fx { toggle(view).isSelected = true }
@@ -257,6 +272,30 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
         cell(view, "Page 11")
         fx { view.scrollTo(PageTarget(0)) }
         assertNull(selectedTitle(view))
+    }
+
+    @Test
+    fun `an outline followed before the panel was ever shown scrolls to its item once it shows`() {
+        // Without an outline the panel starts closed; one that comes with a reload keeps it so, never laid out.
+        val file = dir.resolve("outline.pdf")
+        Files.copy(PanelPdfs.sideNoOutline, file)
+        var reloads = 0
+        val view = open(file) { opening -> opening.onReload += { reloads++ } }
+        awaitRendered(view, 0)
+        replace(file, PanelPdfs.sideLongOutline)
+        fx { view.reload() }
+        await { reloads == 1 }
+        assertFalse(fx { view.split.leftShown.get() })
+        fx { view.scrollTo(PageTarget(50)) }
+        assertEquals("Page 51", selectedTitle(view))
+        // A layout of the tree before it has its skin (as `cell` makes one) has no rows to scroll yet.
+        fx { tree(view).layout() }
+        fx {
+            toggle(view).isSelected = true
+            tabs(view).selectionModel.select(0)
+        }
+        paint()
+        cell(view, "Page 51")
     }
 
     @Test
