@@ -35,7 +35,9 @@ Pass `model: "opus"` to an `implementer` only when one of these applies, and put
   dialog, a menu entry or wiring into an existing view): Sonnet failed review twice on both view packages of the
   JShell round (ADR 0189, amendment 2026-11-21);
 - a Sonnet implementer stopped on a design gap that a better brief cannot close;
-- a Sonnet attempt failed review twice.
+- a Sonnet attempt failed review twice; for UI work (a view, or key, caret, focus or event handling inside one) once:
+  its first re-review still finding a Blocker moves the package to Opus (the AsciiDoc word count failed three
+  times on Sonnet).
 
 A `spiker` gets Opus only for the spike a round's foundation ADR rests on, with the same `[opus: <reason>]` label.
 
