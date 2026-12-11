@@ -352,6 +352,23 @@ CI once.
   test report then shows green; rerun the job (2026-12-02, `:spotlessKotlin`).
 - **Locale:** CI has a UTF-8 locale, the sandbox's default is not: tests with Unicode file names (`LspUrisTest`) skip
   those cases there, and a mutation run reports their survivors (`LspUris`). Run them with `LC_ALL=C.UTF-8`.
+- **Lookups off the FX thread:** `robot.lookup(...)` walks the scene graph on the calling thread. From the test thread
+  it races the FX thread changing the same children: under load `EditorAreaDiffUiTest` failed with an
+  `IndexOutOfBoundsException` in `Parent.lookupAll` right after a save, whose file change showed the diff anew. Read
+  the scene on the FX thread (the fixtures' `onFx`, `interact`). Reproduce by looping the lookup while the FX thread
+  rebuilds the nodes (a file rewritten every 250 ms): three failures in 1.3 million lookups, none on the FX thread.
+- **Watching a folder anew:** closing a folder's last watch cancels its key, and with it every event not yet
+  delivered; a watch renewed after the folder was read loses an entry created in between, and nothing reads the
+  folder again (on Linux a parent's watch does not report a new entry in a subfolder). Under load
+  `FileExplorerViewEditsUiTest` never showed a file created right after a rename. Watch first, then read
+  (`TreeWatches`); `TreeWatchesTest` creates the entry from inside the step through its `isShown` seam.
+- **Synchronous requests in a WebView page:** JavaFX 27's `HTTP2Loader.waitForRequestToComplete` registers its wake-up
+  on the response only after sending the request; an answer that came first wakes it on the FX thread before it
+  enters its nested event loop, which then never ends. The page never finishes loading, and as the wait sits inside
+  WebKit's timer, no page in the JVM gets a timer again (meta refreshes, titles): under load
+  `HtmlPreviewUiTest`'s page with synchronous `XMLHttpRequest`s hung, and three later tests of the class timed out
+  with it. Test pages use asynchronous requests. Reproduce by repeating the test with every core busy: it hung at the
+  19th of 80 repetitions, and every later one failed; with asynchronous requests, none of 80.
 
 ## Running and screenshotting the real app (headless Linux sandbox)
 A sandbox started from `sbxenv.yaml` (`sbx env run`) has JDK 25 and the packages these scripts need preinstalled by the
