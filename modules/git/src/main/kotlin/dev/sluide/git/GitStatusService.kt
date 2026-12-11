@@ -31,33 +31,8 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-private val log = System.getLogger(GitStatusService::class.java.name)
-
 /** The name of the task of a `git status` (ADR 0061). */
 private const val REFRESHING = "Refreshing Git status"
-
-/** Where the lines of [GitStatusService] go; replaced in tests. */
-internal object GitStatusLog {
-    @Volatile
-    var sink: (String) -> Unit = { log.log(System.Logger.Level.INFO, it) }
-
-    /** Where the warnings go; replaced in tests. */
-    @Volatile
-    var warningSink: (String) -> Unit = { log.log(System.Logger.Level.WARNING, it) }
-
-    /** Logging must never break the status: whatever the sink throws is dropped. */
-    fun info(message: String) = safely { sink(message) }
-
-    fun warning(message: String) = safely { warningSink(message) }
-
-    private fun safely(logging: () -> Unit) {
-        try {
-            logging()
-        } catch (_: RuntimeException) {
-            // Nothing sensible left to do for a failing log.
-        }
-    }
-}
 
 /**
  * The git status of the open folder (ADR 0013). It is only followed if git is available and the folder itself is a
