@@ -15,6 +15,7 @@ import java.nio.file.Path
  * - each diagram block (`pre[data-asciidoc-diagram]`) is the placeholder of the view's [FenceSessions], drawn after
  *   the sanitiser like a Markdown fence;
  * - a `[source,x]` listing is highlighted like the code views when [highlighters] knows `x`;
+ * - the markers of checklist items are `disabled` checkboxes ([AsciidocTaskBoxes]), only in the page;
  * - the HTML is sanitised ([PreviewHtml]): passthrough blocks bring the author's HTML unchanged;
  * - the page has Asciidoctor's default [stylesheet] after the previews' own and [AsciidocBody.RESET] between them, so that it looks
  *   as Asciidoctor renders it; it is light in a dark scheme too (`always-light`), as the user decided.
@@ -27,15 +28,17 @@ internal class AsciidocPage(
 
     private val style = withoutRemote(stylesheet)
 
-    /** The page of [result], the conversion of a file in [folder], with its diagrams drawn by [fences]. */
+    /** The page of [result], the conversion of [text], a file in [folder], with its diagrams drawn by [fences]. */
     fun built(
         result: AsciidocResult,
         folder: Path,
         fences: FenceSessions,
+        text: String,
     ): BuiltPage {
         val body = parts.sanitized(result, folder, fences)
         // The sanitiser embeds local images; any other would be loaded from elsewhere (ADR 0165), or not at all.
         body.select("img[src]").forEach { if (!it.attr("src").startsWith("data:")) it.removeAttr("src") }
+        AsciidocTaskBoxes.show(body, text)
         fences.insert(body)
         AsciidocBody.wrapContent(body)
         return PreviewPage.built(

@@ -36,6 +36,13 @@
 - Live preview ([live-preview.md](live-preview.md)): updated in place (MORPH) while typing; the budget's estimate is
   10 ms + 0.57 ms per 1000 characters (the spike's measure). Scroll sync from source to preview as in Markdown, by the
   `data-line` of the blocks.
+- Checklist items (`* [ ] a`, `- [x] a`, `* [*] a`, nested too) show disabled checkboxes instead of Asciidoctor's
+  ✓/❏ glyphs; clicking one flips the box on the item's line in the source, like typing: unsaved, one undo step; mode,
+  focus, caret and scroll stay; only while the preview shows the editor's text (with Live Preview off, after one click
+  the next do nothing until saved). A box shows only on an item whose own line has one (`[ ]`, `[x]` or `[*]` and a
+  space): items that come from an `include::` and bullets we do not read as lists (`•`, six stars) keep Asciidoctor's
+  glyphs (in an `%interactive` list a disabled box that does nothing) and do nothing, as does anything that is no
+  checklist item. The HTML export keeps Asciidoctor's ✓/❏. See [previews.md](previews.md) "Task boxes".
 - A double-click in the preview goes to the start of its block's line in the source: the page has no source offsets
   of its text, so no character jump and no Read Aloud highlight in the page.
 - Table of contents: the same overlay as Markdown's. It lists the section titles as Asciidoctor 2.0 reads them:

@@ -50,7 +50,7 @@ class AsciidocPageTest {
     private fun built(
         body: String,
         blocks: List<DiagramBlock> = emptyList(),
-    ): Document = Jsoup.parse(page.built(result(body, blocks), dir, sessions).html)
+    ): Document = Jsoup.parse(page.built(result(body, blocks), dir, sessions, "").html)
 
     @Test
     fun `diagram blocks are drawn by their fence renderer, with 1-based first content lines`() {
@@ -144,7 +144,7 @@ class AsciidocPageTest {
     @Test
     fun `a message page has another frame than a rendered page`() {
         val message = AsciidocPage.message("Starting Asciidoctor…")
-        val rendered = page.built(result("<p>x</p>"), dir, sessions)
+        val rendered = page.built(result("<p>x</p>"), dir, sessions, "")
 
         assertEquals("Starting Asciidoctor…", Jsoup.parse(message.html).selectFirst("body p")?.text())
         assertEquals(
@@ -177,7 +177,7 @@ class AsciidocPageTest {
             """.trimMargin()
         val hostile = AsciidocPage({ null }, css)
 
-        val html = hostile.built(result("<p>x</p>"), dir, sessions).html
+        val html = hostile.built(result("<p>x</p>"), dir, sessions, "").html
 
         assertNull(REMOTE.find(html)?.value)
         assertTrue("color: red" in html)

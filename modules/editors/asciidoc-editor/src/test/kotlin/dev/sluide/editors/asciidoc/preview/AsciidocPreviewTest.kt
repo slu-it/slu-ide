@@ -5,6 +5,7 @@ import dev.sluide.editors.asciidoc.engine.FakeAsciidocConversions.Companion.resu
 import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.Heading
 import dev.sluide.editors.preview.LiveUpdate
+import dev.sluide.editors.preview.TaskBox
 import dev.sluide.filewatcher.FileWatcher
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -19,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -77,6 +79,13 @@ class AsciidocPreviewTest {
         export.write(file, "Text", dir.resolve("second.html"))
         assertEquals(dir, engine.calls.last().root, "the root of the preview's build")
         assertEquals(file, engine.calls.last().file)
+    }
+
+    @Test
+    fun `its task boxes are the checklist boxes of the source`() {
+        assertTrue(preview.togglesTasks)
+        assertEquals(TaskBox(2, 5, false), preview.taskBox("* [ ] a", 0))
+        assertNull(preview.taskBox("* a", 0))
     }
 
     @Test

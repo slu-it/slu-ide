@@ -133,7 +133,7 @@ two clicks flip the box twice ("Task boxes" below).
 ## Task boxes (`Preview.taskBox`)
 [ADR 0214](../adr/0214-clickable-task-boxes.md). A plain click of any click count on a task box in the page (a
 checkbox in a list item, `li input[type=checkbox]`) flips the box in the source, for previews that set
-`Preview.togglesTasks` and implement `Preview.taskBox(text, line)` (none yet; Markdown and AsciiDoc are planned); other
+`Preview.togglesTasks` and implement `Preview.taskBox(text, line)` (AsciiDoc; Markdown is planned); other
 previews' pages are not asked. The page names the `data-line` of the
 nearest block around the box (`sluide.taskBoxAt`, in every page's script); the preview says, on the parsed source,
 whether a task item starts on that line and where its box is (`TaskBox`: the `[`, after the `]`, checked or not). The

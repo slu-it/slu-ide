@@ -1,6 +1,6 @@
 # 0214. Clickable task boxes in previews
 
-- Status: accepted (the base in `editor-preview` and `editor-core`; Markdown and AsciiDoc planned); amends
+- Status: accepted (the base in `editor-preview` and `editor-core`; Markdown planned, AsciiDoc built); amends
   [0017](0017-webview-previews.md) and [0209](0209-live-preview.md); see [0016](0016-markdown-preview.md),
   [0166](0166-read-aloud-highlight-in-markdown-preview.md)
 - Date: 2026-12-11
@@ -58,8 +58,12 @@ typing (ADR 0209).
 ### Planned formats
 - **Markdown** (`markdown-editor`): `taskBox` on the parsed commonmark document (the task list item's source span on
   that line).
-- **AsciiDoc** (`asciidoc-editor`): Asciidoctor's per-item `data-line` (ADR 0210), the box found with the editing
-  helpers' list-line parser (ADR 0212); the preview shows `disabled` input boxes instead of the glyphs it shows today.
+- **AsciiDoc** (`asciidoc-editor`), built: `AsciidocTaskBoxes.show` replaces the markers Asciidoctor writes in
+  `ul.checklist` items (glyphs, font icons, `%interactive` inputs) by `disabled` checkboxes, in the preview's page only
+  (the export keeps the glyphs); `taskBox` parses the item's line with the editing helpers' list-line parser (ADR 0212).
+  A box shows only on an item whose own line has a box (`[ ]`, `[x]`, `[*]` and a space), so items from an `include::`
+  (their line is the include line) and bullets the parser does not know (`•`, six stars) keep Asciidoctor's glyphs; in
+  an `%interactive` list they keep a disabled box that does nothing.
 
 ### Out of scope
 Notebook Markdown cells (the source is the `.ipynb` JSON), HTML previews (the user's own page), MDX and exports. Ideas
@@ -73,5 +77,6 @@ for later: [preview-task-boxes-later.md](../ideas/preview-task-boxes-later.md).
   previews' pages are not asked. `sluide.sourceAt` knows nothing on a box on every page.
 - `CodeEditor` has a new member, `applyEditsInPlace`, for edits an embedding view makes from outside the source.
 - Tests: `PreviewTaskToggleTest` (the decision), `PreviewTaskToggleUiTest` (page contract, clicks, update, pointer;
-  `FakeLivePreview.taskBoxOf` gives the boxes), `CodeEditorUiTest` (the edit in place).
+  `FakeLivePreview.taskBoxOf` gives the boxes), `CodeEditorUiTest` (the edit in place), and in
+  `asciidoc-editor` `AsciidocTaskBoxesTest` (the markers and `taskBox`), `AsciidocPreviewUiTest` (click and look).
 - Listed in [../index.md](../index.md).

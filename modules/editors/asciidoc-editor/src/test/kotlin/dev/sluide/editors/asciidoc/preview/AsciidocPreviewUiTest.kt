@@ -8,6 +8,7 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.clickAt
 import dev.sluide.editors.preview.press
 import dev.sluide.filewatcher.FileWatcher
 import javafx.application.ColorScheme
@@ -230,6 +231,63 @@ class AsciidocPreviewUiTest {
         }
         assertEquals(listOf(dir.resolve("other.adoc")), host.files)
         assertEquals("", fx { view.webView.engine.location }.orEmpty(), "the page did not navigate")
+    }
+
+    /** Waits until the page shows [boxes] task boxes of the editor's current text. */
+    private fun awaitBoxes(
+        view: PreviewFileView,
+        boxes: Int,
+    ) = WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS) {
+        view.script("document.querySelectorAll('li input[type=checkbox]').length") == boxes &&
+            fx { view.pageIsCurrent() }
+    }
+
+    /** The point, in the web view, of the centre of the [index]th task box of the page. */
+    private fun PreviewFileView.boxPoint(index: Int): Pair<Double, Double> {
+        val (x, y) =
+            script(
+                "(function () { var r = document.querySelectorAll('li input[type=checkbox]')[$index]" +
+                    ".getBoundingClientRect(); return (r.left + r.width / 2) + ',' + (r.top + r.height / 2); })()",
+            ).toString().split(',').map { it.toDouble() }
+        val zoom = fx { webView.zoom }
+        return x * zoom to y * zoom
+    }
+
+    @Test
+    fun `a click on a checklist box flips its item in the source, one after the other`(robot: FxRobot) {
+        val text = "= Tasks\n\n* [ ] one\n** [x] two\n"
+        val view = open(robot, text)
+        robot.interact { view.liveEnabled.set(true) }
+        awaitBoxes(view, 2)
+
+        val (x, y) = view.boxPoint(1)
+        robot.interact { view.clickAt(x, y, MouseButton.PRIMARY, 1) }
+        assertEquals(text.replace("[x] two", "[ ] two"), fx { view.source.text })
+        // The next click acts only on a page that shows the new text.
+        WaitForAsyncUtils.waitFor(15, TimeUnit.SECONDS) {
+            view.script("document.querySelectorAll('li input[type=checkbox]:checked').length") == 0 &&
+                fx { view.pageIsCurrent() }
+        }
+
+        val (x0, y0) = view.boxPoint(0)
+        robot.interact { view.clickAt(x0, y0, MouseButton.PRIMARY, 1) }
+        assertEquals(text.replace("[x] two", "[ ] two").replace("[ ] one", "[x] one"), fx { view.source.text })
+    }
+
+    @Test
+    fun `the boxes are painted on the light page and show a pointer`(robot: FxRobot) {
+        val view = open(robot, "= Tasks\n\n* [ ] one\n* [x] two\n")
+        awaitBoxes(view, 2)
+
+        assertEquals(
+            "true,true",
+            view.script(
+                "Array.from(document.querySelectorAll('li input[type=checkbox]')).map(function (b) {" +
+                    " var r = b.getBoundingClientRect(); return r.width > 5 && r.height > 5 && b.disabled &&" +
+                    " getComputedStyle(b).visibility == 'visible'; }).join()",
+            ),
+        )
+        assertEquals("pointer", view.style("li input[type=checkbox]", "cursor"))
     }
 
     private companion object {

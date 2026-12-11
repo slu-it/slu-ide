@@ -134,6 +134,14 @@ class AsciidocHtmlExportTest {
     }
 
     @Test
+    fun `checklist items keep Asciidoctor's glyphs in the page`() {
+        val document = Jsoup.parse(page("* [x] a\n* [ ] b\n").html)
+
+        assertEquals(0, document.select("input").size)
+        assertEquals(listOf("✓ a", "❏ b"), document.select("#content li p").map { it.text() })
+    }
+
+    @Test
     fun `the title is the document's, else the file name`() {
         assertEquals("The Doc", Jsoup.parse(page("= The Doc\n\ntext\n").html).title())
         assertEquals("notes.adoc", Jsoup.parse(page("just text\n").html).title())

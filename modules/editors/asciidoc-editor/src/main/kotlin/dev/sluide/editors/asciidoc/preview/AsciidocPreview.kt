@@ -114,7 +114,7 @@ internal class AsciidocPreview(
         // Against the root's real path, as the engine lists the included files.
         val included = IncludeFolders.of(result.included, ConversionContext.realPathOrNull(root) ?: root)
         runLater { if (generation.get() == began) includes.follow(included) }
-        return page.built(result, file.parent, sessions)
+        return page.built(result, file.parent, sessions, text)
     }
 
     /** Built when first asked: the base preview of the file viewer is never shown and never exports. */
@@ -128,6 +128,13 @@ internal class AsciidocPreview(
     override val jumpsToSource get() = true
 
     override val usesRoot get() = true
+
+    override val togglesTasks get() = true
+
+    override fun taskBox(
+        text: String,
+        line: Int,
+    ) = AsciidocTaskBoxes.at(text, line)
 
     override val hasOutline get() = true
 
