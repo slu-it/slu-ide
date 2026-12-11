@@ -61,6 +61,7 @@ text editors to show such information in one place, structured the same way ever
   the text move up by that row.
 - The existing items stay on the right (the `SOURCE` default) until their features choose their zones; the word count
   becomes the words metric.
-- Not decided here, kept as ideas: a status line under run views' output, an indentation item, a language item, a
-  shared byte-size formatter for the existing copies.
+- Not decided here, kept as ideas ([../ideas/status-line.md](../ideas/status-line.md)): a status line under the whole
+  of a run view (so it stays in Output-only), an indentation item, a language item, a shared byte-size formatter for
+  the existing copies.
 - Listed in [../index.md](../index.md).
