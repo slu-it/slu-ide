@@ -85,6 +85,15 @@ interface CodeEditor :
     fun showLineAtTop(line: Int)
 
     /**
+     * Applies [edits] as [ExtensibleCodeEditor.applyEdits] does (one undo step, caret and selection moving with the
+     * text), but scrolls nowhere: the caret stays out of view if it was, e.g. for an edit made in a rendered view of
+     * the text that must not move what the user looks at in the source. Returns `false` and changes nothing unless the
+     * text [can be replaced][canReplaceText]; throws [IllegalArgumentException] for edits outside the text or
+     * overlapping. FX thread.
+     */
+    fun applyEditsInPlace(edits: List<OffsetEdit>): Boolean
+
+    /**
      * Adds items of the view that embeds this editor to its context menu, in the order added together with those of
      * the window's [CodeEditorExtensions]: [items] is asked each time the menu shows, for where it was opened
      * (ADR 0108, 0116).
@@ -455,6 +464,9 @@ private class CodeViewEditor(
     override fun onShownLinesChanged(action: () -> Unit): Subscription = view.area.onShownParagraphsChanged(action)
 
     override fun onTextChanged(action: () -> Unit): Subscription = view.extensible.onTextChanged(action)
+
+    override fun applyEditsInPlace(edits: List<OffsetEdit>): Boolean =
+        view.extensible.applyEdits(edits, followCaret = false)
 
     override fun showLineAtTop(line: Int) {
         val shown = line.coerceIn(0, view.area.paragraphs.size - 1)

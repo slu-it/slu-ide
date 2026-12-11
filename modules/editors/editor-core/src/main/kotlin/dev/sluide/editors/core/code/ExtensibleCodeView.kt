@@ -356,11 +356,19 @@ internal class ExtensibleCodeView(
 
     override val textShownProperty: ObservableValue<Boolean> = area.sceneProperty().map { true }.orElse(false)
 
-    override fun applyEdits(edits: List<OffsetEdit>): Boolean {
+    override fun applyEdits(edits: List<OffsetEdit>): Boolean = applyEdits(edits, followCaret = true)
+
+    /** [applyEdits], keeping the caret in view only if [followCaret] (`CodeEditor.applyEditsInPlace`: it does not). */
+    fun applyEdits(
+        edits: List<OffsetEdit>,
+        followCaret: Boolean,
+    ): Boolean {
         if (!view.canReplaceText) return false
         val sorted = normalizedEdits(edits)
         if (sorted.isEmpty()) return true
-        apply(sorted, Selection(offsetAfterEdits(area.anchor, sorted), offsetAfterEdits(area.caretPosition, sorted)))
+        val selection =
+            Selection(offsetAfterEdits(area.anchor, sorted), offsetAfterEdits(area.caretPosition, sorted))
+        apply(sorted, selection, followCaret)
         return true
     }
 
@@ -369,13 +377,14 @@ internal class ExtensibleCodeView(
         // A server's \r\n never reaches the area, which holds \n line breaks (as replaceText does).
         sortedEdits(edits.map { it.copy(text = LineEnding.normalize(it.text)) }, area.length)
 
-    /** Applies [sorted] (not empty), then selects [selection]. */
+    /** Applies [sorted] (not empty), then selects [selection], keeping the caret in view if [followCaret]. */
     private fun apply(
         sorted: List<OffsetEdit>,
         selection: Selection,
+        followCaret: Boolean = true,
     ) {
-        // One multi-change: one undo step of its own, as Replace All; it keeps the moved caret in view.
-        area.applyEdits(sorted.map { TextEdit(it.start, it.end, it.text, selection) }, selection)
+        // One multi-change: one undo step of its own, as Replace All.
+        area.applyEdits(sorted.map { TextEdit(it.start, it.end, it.text, selection) }, selection, followCaret)
     }
 
     override val canApplyEdits: Boolean get() = view.canReplaceText

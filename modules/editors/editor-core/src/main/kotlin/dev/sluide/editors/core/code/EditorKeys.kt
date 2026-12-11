@@ -109,12 +109,13 @@ internal fun CodeArea.applyEdit(
 
 /**
  * Applies [edits] (sorted, not overlapping, offsets in the current text) as one multi-change, so that they are one
- * undo step of their own and the text between them stays untouched, then selects [selection]. Does nothing without
- * edits.
+ * undo step of their own and the text between them stays untouched, then selects [selection] and, if [followCaret],
+ * keeps the caret in view. Does nothing without edits.
  */
 internal fun CodeArea.applyEdits(
     edits: List<TextEdit>,
     selection: Selection,
+    followCaret: Boolean = true,
 ) {
     if (edits.isEmpty()) return
     undoManager.preventMerge()
@@ -124,5 +125,5 @@ internal fun CodeArea.applyEdits(
     change.commit()
     undoManager.preventMerge()
     selectRange(selection.anchor, selection.caret)
-    requestFollowCaret()
+    if (followCaret) requestFollowCaret()
 }

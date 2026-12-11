@@ -524,6 +524,35 @@ class CodeEditorUiTest {
     }
 
     @Test
+    fun `applies edits in place as one undo step, keeping caret, selection and scroll with the caret out of view`(
+        robot: FxRobot,
+    ) {
+        val text = (0..299).joinToString("\n") { "line $it [ ]" } + "\n"
+        val editor = open(dir.resolve("a.txt").apply { writeText(text) }, robot)
+        robot.interact {
+            // Backwards on line 1, then scrolled away from it without moving it.
+            robot.area().selectRange(12, 9)
+            robot.area().showParagraphAtTop(150)
+        }
+        val top = onFx { editor.topLine }
+        val box = text.indexOf("line 160 [") + "line 160 [".length
+
+        var applied = false
+        robot.interact { applied = editor.applyEditsInPlace(listOf(OffsetEdit(box, box + 1, "x"))) }
+        // The area follows its caret when laid out.
+        robot.interact { container.layout() }
+
+        assertTrue(applied)
+        assertEquals(text.replaceRange(box, box + 1, "x"), editor.text)
+        assertTrue(top >= 140, "scrolled away first: $top")
+        assertEquals(top, onFx { editor.topLine })
+        assertEquals(12 to 9, onFx { robot.area().anchor to robot.area().caretPosition })
+        robot.interact { robot.area().undo() }
+        assertEquals(text, editor.text)
+        assertFalse(robot.area().isUndoAvailable)
+    }
+
+    @Test
     fun `a read-only editor does not replace its text`(robot: FxRobot) {
         // Valid UTF-8 in the sample that decides whether a file is text, after it a byte undefined in Windows-1252 too:
         // shown read-only.
@@ -532,9 +561,14 @@ class CodeEditorUiTest {
         val before = editor.text
 
         var replaced = true
-        robot.interact { replaced = editor.replaceText("b") }
+        var applied = true
+        robot.interact {
+            replaced = editor.replaceText("b")
+            applied = editor.applyEditsInPlace(listOf(OffsetEdit(0, 1, "b")))
+        }
 
         assertFalse(replaced)
+        assertFalse(applied)
         assertFalse(editor.canReplaceText)
         assertEquals(before, editor.text)
         assertFalse(editor.dirty.get())
