@@ -79,26 +79,6 @@ class GitStatusService(
         trustCheck: GitTrustCheck,
     ) : this(git, fileWatcher, trust, tasks, trustCheck::inputs, Platform::runLater)
 
-    /** The repository followed; what its cycles found last is kept here and used on the thread `sluide-git` only. */
-    private class Target(
-        val root: Path,
-        /** The counts of [gitChanges] and [forcedChanges] the last cycle took. */
-        var handledChanges: Long,
-        var handledForced: Long,
-    ) {
-        /** Whether a cycle ran for it; the first takes the stamp of the state without counting a change. */
-        var cycled = false
-
-        /**
-         * The stamp of the trust check's inputs taken before it last ran again and allowed git; `null`: run it on the
-         * next change.
-         */
-        var trustStamp: String? = null
-
-        /** The stamp of the state taken before [gitFolderChanged] last counted (or the first cycle); `null`: changed. */
-        var stateStamp: String? = null
-    }
-
     private val _snapshot = ReadOnlyObjectWrapper(GitStatusSnapshot.EMPTY)
 
     /** The latest status of the open repository; replaced only when it changed. */
@@ -120,7 +100,7 @@ class GitStatusService(
     private val unignored = NewestRequests<List<Path>>(diffExecutor, dispatch)
 
     /** The repository being followed; a new object for every [open], so results for an older one are dropped. */
-    @Volatile private var target: Target? = null
+    @Volatile private var target: GitStatusTarget? = null
     private val scheduled = AtomicBoolean()
 
     /** Whether a `git status` was asked for ([refresh]) since the last cycle took it. */
@@ -132,19 +112,8 @@ class GitStatusService(
     /** Counts the changes told by [gitChanged], which count whatever the stamps say. */
     private val forcedChanges = AtomicLong()
 
-    /** A git write going on (ADR 0062): what waits for its end; [status] if [refresh] waits too. */
-    private class Hold(
-        val status: Boolean,
-    ) {
-        /** Whether a cycle waited for it (logged once). */
-        @Volatile var deferred = false
-
-        /** Whether the editor's diffs wait for its end, as what the trust check reads changed (logged once). */
-        @Volatile var diffsWait = false
-    }
-
     /** The write going on, if any; set and cleared on the JavaFX thread, read by the cycles. */
-    @Volatile private var hold: Hold? = null
+    @Volatile private var hold: GitStatusHold? = null
 
     /** How long a write holds the cycles at most: longer than git's longest write timeout (ADR 0041). */
     internal var holdLimit: Duration = 11.minutes
@@ -183,7 +152,7 @@ class GitStatusService(
     fun open(folder: Path?) {
         closeGitWatches()
         val root = folder?.toAbsolutePath()?.normalize()?.takeIf { git.available && Files.exists(it.resolve(".git")) }
-        target = root?.let { Target(it, gitChanges.get(), forcedChanges.get()) }
+        target = root?.let { GitStatusTarget(it, gitChanges.get(), forcedChanges.get()) }
         hold = null
         confirmedChanges = gitChanges.get()
         _snapshot.set(GitStatusSnapshot.EMPTY)
@@ -217,7 +186,7 @@ class GitStatusService(
      * with a warning.
      */
     fun writeStarted(holdStatus: Boolean) {
-        val started = Hold(holdStatus)
+        val started = GitStatusHold(holdStatus)
         hold = started
         val limit = holdLimit
         CompletableFuture.delayedExecutor(limit.inWholeMilliseconds, TimeUnit.MILLISECONDS).execute {
@@ -244,15 +213,6 @@ class GitStatusService(
             scheduled.set(false)
         }
     }
-
-    /** What a cycle found out about `.git` before it runs anything: what changed since the last one. */
-    private class Changes(
-        val changes: Long,
-        val trustChanged: Boolean,
-        val stateChanged: Boolean,
-        val stateStamp: String?,
-        val trustStamp: String? = null,
-    )
 
     /**
      * One cycle, on `sluide-git`: the stamps, then git's trust check or waiting for it, then `git status`. While a write
@@ -311,9 +271,9 @@ class GitStatusService(
      * write runs), a change of the state is left for the cycle at the write's end.
      */
     private fun changes(
-        current: Target,
+        current: GitStatusTarget,
         counting: Boolean,
-    ): Changes {
+    ): GitStatusChanges {
         // In this order: gitChanged() counts its forced change first, so a forced change is never missed.
         val changes = gitChanges.get()
         val forcedCount = forcedChanges.get()
@@ -325,11 +285,11 @@ class GitStatusService(
         current.cycled = true
         val stateStamp = if (batch || forced || first) GitFolderStamps.state(current.root) else null
         if (first && !batch) current.stateStamp = stateStamp
-        if (!batch && !forced) return Changes(changes, trustChanged = false, stateChanged = false, stateStamp)
+        if (!batch && !forced) return GitStatusChanges(changes, trustChanged = false, stateChanged = false, stateStamp)
         val trustStamp = GitFolderStamps.trust(trustInputs(current.root))
         val trustChanged = forced || trustStamp == null || trustStamp != current.trustStamp
         val stateChanged = counting && (forced || stateStamp == null || stateStamp != current.stateStamp)
-        return Changes(changes, trustChanged, stateChanged, stateStamp, trustStamp)
+        return GitStatusChanges(changes, trustChanged, stateChanged, stateStamp, trustStamp)
     }
 
     /**
@@ -338,8 +298,8 @@ class GitStatusService(
      * push; otherwise they wait for the cycle at the write's end, which checks again.
      */
     private fun confirmIfTrustUnchanged(
-        current: Target,
-        held: Hold,
+        current: GitStatusTarget,
+        held: GitStatusHold,
     ) {
         val changes = gitChanges.get()
         if (changes == confirmedChanges) return
@@ -356,7 +316,7 @@ class GitStatusService(
 
     /** Runs `git status` for [current] and publishes its snapshot if it changed. */
     private fun status(
-        current: Target,
+        current: GitStatusTarget,
         trustText: String,
     ) {
         val statusStart = System.nanoTime()
@@ -464,13 +424,13 @@ class GitStatusService(
     }
 
     /** Whether git may run for [current] on the thread of [diffAsync]: it is followed and allowed to run. */
-    private fun allowsGit(current: Target?): Boolean =
+    private fun allowsGit(current: GitStatusTarget?): Boolean =
         current != null && target === current && gitChanges.get() == confirmedChanges &&
             trust.allows(GitTrustCheck.ID)
 
     /** The diff of [diffAsync], on its thread: git runs only while [current] is followed and allowed to run. */
     private fun diff(
-        current: Target?,
+        current: GitStatusTarget?,
         path: Path,
         cancellation: GitCancellation,
     ): GitDiff? {
