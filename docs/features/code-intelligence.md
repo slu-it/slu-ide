@@ -217,7 +217,7 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
 Decision in [ADR 0197](../adr/0197-key-paths-at-the-caret.md). Editors no server serves can get the path of the value
 at the caret from a key path source inside the app (JSON and YAML, with their notations and labels in
 [json-yaml-paths.md](json-yaml-paths.md)): the status line below the text
-([status-line.md](status-line.md)) shows it as crumbs, before the metrics, e.g. `doc 2 › spec › containers › [1] › image`, following the caret. More than eight crumbs show the
+([status-line.md](status-line.md)) shows it as crumbs on the left after the caret position, e.g. `doc 2 › spec › containers › [1] › image`, following the caret. More than eight crumbs show the
 first, `…` and the last six; the `…` and the whole item have the full path as a tooltip. A click on a crumb moves the
 caret to that ancestor (Back returns), and the focus stays in the text. The path is indexed like a diagnostics source's
 checks (at once, then 0.3 s after the last change, longer on big files); while a newer text waits for its index the
@@ -232,8 +232,8 @@ Schema support of JSON and YAML editors registers them, [json-yaml-schemas.md](j
   section of a diagnostics source. It is asked in the background on a snapshot; an answer for a text that changed
   since, or after the mouse moved on, is dropped. An editor with a hover source and no diagnostics source gets the
   hover popup too.
-- **Status sources** (`CodeIntelligence.addStatusSource`): a label in the status line below the text, behind
-  the key path crumbs and before the metrics ([ADR 0213](../adr/0213-status-line-of-text-editors.md)), with a tooltip; a click on it opens a menu of the source's
+- **Status sources** (`CodeIntelligence.addStatusSource`): a label in the status line below the text, on the
+  right, before the metrics ([ADR 0213](../adr/0213-status-line-of-text-editors.md)), with a tooltip; a click on it opens a menu of the source's
   actions. The source runs as the key paths do (at once, then 0.3 s after the last change, longer on big files, one run
   at a time; what showed stays meanwhile); no status takes the label out of the line. A status may bring a banner above
   the text with a button per action, gone when the next status has none. A menu entry can open a search popup at the

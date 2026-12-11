@@ -1,6 +1,6 @@
 # 0206. Markdown editing helpers
 
-- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0167](0167-paste-clipboard-image-in-the-explorer.md); amended by [0207](0207-toolbar-groups.md) (the toolbar), [0211](0211-shared-markup-editing-library.md) (the syntax-neutral parts moved to `markup-editing`); see [0128](0128-read-aloud-in-editors.md)
+- Status: accepted; amends [0073](0073-explorer-multi-selection-and-moving.md), [0108](0108-code-editor-extensions-and-context-menu.md), [0141](0141-editor-api-for-language-features.md), [0145](0145-code-intelligence-module.md), [0167](0167-paste-clipboard-image-in-the-explorer.md); amended by [0207](0207-toolbar-groups.md) (the toolbar), [0211](0211-shared-markup-editing-library.md) (the syntax-neutral parts moved to `markup-editing`), [0213](0213-status-line-of-text-editors.md) (the word count is the status line's words metric); see [0128](0128-read-aloud-in-editors.md)
 - Date: 2026-12-07
 
 ## Context
@@ -191,10 +191,10 @@ All new members have interface defaults (doing nothing, or `false`), so the fake
   parse (a lone `%`) "cannot be resolved". Same-page fragments are decoded as the preview's `decodeURIComponent` does.
   `other.md#anchor` reads that file wherever it lies (also outside the project, through an absolute `file:` URI or
   `../..`), only if it is a regular file (a named pipe would block the check for ever), up to 1 MiB.
-- **Threads:** the diagnostics source runs where the intelligence runs sources (off the FX thread), the word count on a
-  named single thread, both read the text as a snapshot. The word count is debounced 300 ms with a `PauseTransition`
-  (a constructor parameter), drops a result for an older version of text or selection, and ends with the extension's
-  handle. Neither is a background task row: they are frequent reads the user did not start (`ui-conventions.md`).
+- **Threads:** the diagnostics source runs where the intelligence runs sources (off the FX thread), the word count on the
+  status line's counting thread (amended by 0213: it was a named single thread of its own, debounced 300 ms), both read
+  the text as a snapshot. Neither is a background task row: they are frequent reads the user did not start
+  (`ui-conventions.md`).
 - **Known limit:** commonmark-java 0.30 places the source spans of inlines in a table cell one character early after
   each `\|`. Both the link check (the destination is not found) and the word count (the link counts as an autolink)
   miss a link after an escaped pipe in a cell. Decided not to work around it; `MarkdownLinkDiagnosticsTest` and

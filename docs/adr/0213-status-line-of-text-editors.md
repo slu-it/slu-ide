@@ -1,6 +1,6 @@
 # 0213. Status line of text editors
 
-- Status: accepted
+- Status: accepted; amends [0108](0108-code-editor-extensions-and-context-menu.md), [0145](0145-code-intelligence-module.md), [0151](0151-workspace-folders-per-project.md), [0206](0206-markdown-editing-helpers.md), [0211](0211-shared-markup-editing-library.md), [0212](0212-asciidoc-editing-helpers.md)
 - Date: 2026-12-10
 
 ## Context
@@ -73,8 +73,9 @@ text editors to show such information in one place, structured the same way ever
 ## Consequences
 - Every file editor is one status-line row taller once it is hosted; tests that click at positions in a code view see
   the text move up by that row.
-- The existing items stay on the right (the `SOURCE` default) until their features choose their zones; the word count
-  becomes the words metric.
+- The key path crumbs moved to the `PLACE` zone (left, after the caret position); the schema status and the Python
+  project stay in `SOURCE`, so `keepLast()` is gone: the zones give the order. The Markdown and AsciiDoc word count
+  became the words metric (`WordCountExtension` sets the counter; its own item, stylesheet and reading time are gone).
 - Line endings are now convertible from the status line (amends [ADR 0020](0020-editing-and-saving-files.md), which
   only kept them as read, and [ADR 0098](0098-windows-1252-fallback.md), whose conversion the encoding item also offers).
 - Not decided here, kept as ideas ([../ideas/status-line.md](../ideas/status-line.md)): a status line under the whole

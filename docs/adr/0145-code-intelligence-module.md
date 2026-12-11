@@ -9,7 +9,8 @@
   [0196](0196-in-process-diagnostics-sources.md) (diagnostics sources beside the completion sources, the hover popup
   without a binding), [0197](0197-key-paths-at-the-caret.md) (key path sources, a third kind of in-process source),
   [0198](0198-format-sources.md) (format sources, a fourth kind of in-process source), [0201](0201-in-process-symbol-sources.md) (symbol sources),
-  [0206](0206-markdown-editing-helpers.md) (popup keys are `first` key bindings), and below (completion sources, 2026-11-21; trigger characters per source and filtering after a
+  [0206](0206-markdown-editing-helpers.md) (popup keys are `first` key bindings),
+  [0213](0213-status-line-of-text-editors.md) (the status line's zones replace `keepLast`), and below (completion sources, 2026-11-21; trigger characters per source and filtering after a
   fixed part, 2026-11-28; hover and status sources, their banner and `refreshSources`, 2026-11-29); amends
   [0142](0142-language-server-foundation.md) (`ServerInstaller.toolName`, `ServerAvailability.Failed.canRetry`),
   [0141](0141-editor-api-for-language-features.md) (`popupOwner`),
@@ -212,7 +213,9 @@ it stays for).
   stays while a newer text waits. `status/SourceStatusItem` (behind `StatusView`, so tests without a scene leave it
   out) shows the label as a status item that grows over the rest of the bar with the label at its right end, so it sits
   at the right end of the key path crumbs' row; when a key path source attaches anew its crumbs would land behind it,
-  so `EditorAttachment` then calls `AttachedStatus.keepLast()`, which adds the item again at the end. A left-click on
+  so `EditorAttachment` then calls `AttachedStatus.keepLast()`, which adds the item again at the end (amended by 0213:
+  the item is in the status line's source zone and the crumbs in its place zone, so neither the growing nor
+  `keepLast` exists any more). A left-click on
   the label opens a `ContextMenu` of the actions; the tooltip is the status's. `null` takes the item out of the bar
   (with no key path source the bar then hides) and the banner away.
 - **Banner:** one editor banner per status source (`editor-banner`, `code-intelligence-banner`, as the server banners
@@ -227,7 +230,7 @@ it stays for).
 Rejected: a hover section from the diagnostics source (a source of documentation is not one of findings; the two may
 come from different modules); a status item next to the crumbs inside the key path item (an editor with a schema and
 no key paths would have no row); an editor API for ordered status items (a change in `file-viewers` for one case that
-the re-add covers); rebuilding the banner on every run (it reruns after each pause in typing).
+the re-add covers; ADR 0213's status zones are that API now); rebuilding the banner on every run (it reruns after each pause in typing).
 
 ## Amendment 2026-11-30: contributions
 

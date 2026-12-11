@@ -66,7 +66,7 @@ with placeholders (the default, the first enum value, else `""`, `0`, `false`, `
 step. See [json-yaml-checks.md](json-yaml-checks.md).
 
 ## The status item and its menu
-At the right end of the status bar below the text, behind the key path: `Schema: GitHub Workflow` (the catalog name,
+On the right of the status line below the text, before the metrics (the source zone, ADR 0213): `Schema: GitHub Workflow` (the catalog name,
 `Deployment (apps/v1)`, or the schema file's name), `+N` when the documents of a YAML file have more than one,
 `Schema: none` after No Schema. Hidden when no schema applies and none is chosen. The tooltip lists each schema with
 where it comes from (bundled, downloaded, local file, not downloaded). A click opens a menu:

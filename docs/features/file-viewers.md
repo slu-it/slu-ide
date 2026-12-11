@@ -274,7 +274,8 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
     one for a name, by the name alone: of the content viewers that `opensContent(name)` (a `PathFileViewer` only if its
     path matches) the one `viewerFor` ranks first, else `DefaultTextFileViewer` if it opens the name, else `null`.
     Content that is `confidential` gets no `CodeEditorExtension` unless the
-    extension sets `attachesToConfidential` (none does yet). `FileView.wipe()` clears what a view holds of its
+    extension sets `attachesToConfidential` (only the Markdown and AsciiDoc
+    word count's `WordCountExtension` does: its counter shows in the status line's words metric and reveals nothing). `FileView.wipe()` clears what a view holds of its
     content before it is disposed (no-op by default); code views and `CodeEditor.wipe()` empty the text, forget the
     undo history, make the saved text empty (clean, no change markers) and clear the find bar's query and matches.
     `FileView.tabMenuItems` (items for the tab's context menu, none by default) and `FileView.lockMarkerText` (the

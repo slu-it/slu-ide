@@ -1,6 +1,6 @@
 # 0211. Shared markup editing library
 
-- Status: accepted; amends [0206](0206-markdown-editing-helpers.md); see [0203](0203-editor-modules-per-file-type.md)
+- Status: accepted; amends [0206](0206-markdown-editing-helpers.md); amended by [0213](0213-status-line-of-text-editors.md) (the word count is the status line's words metric: no status item, label or reading time); see [0203](0203-editor-modules-per-file-type.md)
 - Date: 2026-12-09
 
 ## Context
@@ -59,9 +59,12 @@ classes and project-data key.
   `LinksTest`'s, its wiring (predicate, syntax, popup hook) the contribution's and the Markdown view's tests. The
   marked-text notation (`parseMarked`, `checkChange`) and `RecordingEditor` are the library's test fixtures, which
   `markdown-editor`'s tests use.
-- **Word count (second step):** `WordCountExtension`, the status item with its stylesheet (`word-count.css`, style
+- **Word count (second step; amended by 0213: the extension no longer adds a status item, label or stylesheet, it sets
+  the format's counter on the editor, `setWordCounter`; the debounce, executor, thread name and format parameters and
+  `wordCountLabel` with the reading time are gone, and `WordCounter` and `WordCountResult` moved to `editor-core`):**
+  `WordCountExtension`, the status item with its stylesheet (`word-count.css`, style
   class and label id `word-count-status` unchanged), and `WordRules` (what a word is) moved to the library; the format
-  supplies which text counts (frozen signatures):
+  supplies which text counts (frozen signatures, as of that step):
 
   ```kotlin
   fun interface WordCounter { fun count(text: String, selection: IndexRange): WordCountResult }

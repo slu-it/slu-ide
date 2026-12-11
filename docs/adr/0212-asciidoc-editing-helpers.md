@@ -1,6 +1,6 @@
 # 0212. AsciiDoc editing helpers
 
-- Status: accepted; amends [0211](0211-shared-markup-editing-library.md); follows [0206](0206-markdown-editing-helpers.md)
+- Status: accepted; amends [0211](0211-shared-markup-editing-library.md); follows [0206](0206-markdown-editing-helpers.md); amended by [0213](0213-status-line-of-text-editors.md) (the count shows in the status line's words metric)
 - Date: 2026-12-10
 
 ## Context
@@ -133,7 +133,7 @@ source (Reformat) are set in `AsciidocEditingContribution`; the Table submenu mo
   `//host/share`) from an untrusted document, so it is left unchecked.
 
 ## Word count
-`AsciidocWordCounter` (a `WordCounter` of `markup-editing`, registered with a `WordCountExtension` for AsciiDoc sources)
+`AsciidocWordCounter` (a `WordCounter` of `editor-core`, amended by 0213; registered with a `WordCountExtension` for AsciiDoc sources)
 counts by an exact line scan over the highlighter's line rules (`AsciidocLines`), not by a regex over the text and not
 through Asciidoctor: the conversion is slow and asynchronous, the count must follow every edit. What is kept goes into
 one flow that `WordRules.count` counts; inline marks are deleted so that a marked word stays one, every other skipped

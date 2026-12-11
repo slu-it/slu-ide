@@ -7,7 +7,7 @@ its `JsonYamlContribution` registers the two sources; decision in
 [ADR 0197](../adr/0197-key-paths-at-the-caret.md)
 
 People need the path of a value all the time (jq, yq, kubectl, Helm, Spring). The editor shows the path of the value at
-the caret in the status bar, copies it in four notations and jumps to a typed path.
+the caret in the status line, copies it in four notations and jumps to a typed path.
 
 ## Where it applies
 The same editors as the [live checks](json-yaml-checks.md): the source of the JSON and YAML previews, the Compose and
@@ -17,8 +17,9 @@ workflow views' source, the HTTP client's environment files.
 - **YAML:** `.yml` and `.yaml`.
 A rename within the editor (say `a.json` to `a.jsonl`) indexes again with the new name.
 
-## The status bar
-The path of the value at the caret, as crumbs in the status bar below the text, e.g.
+## The status line
+The path of the value at the caret, as crumbs in the status line below the text, on the left right after the caret
+position (the place zone, ADR 0213), e.g.
 `spec › containers › [1] › image`.
 - A key shows as its name; control characters are escaped (`\n`, `\t`, `\u0001`) and a label longer than 40
   characters is cut to 40 followed by `…` (a cut never splits a character or an escape). An array item is `[1]`. A YAML

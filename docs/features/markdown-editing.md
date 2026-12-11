@@ -165,11 +165,11 @@ none. It looks at inline links `[…](…)`, images `![…](…)` and link refer
   an autolink (its words are not counted). Not worked around; tests pin it.
 
 ## Word count
-A status item below the source shows "1,234 words · 7 min", or "56 of 1,234 words" while text is selected ("1 word",
-"0 words" with no time). Digits are grouped by the default locale's integer format. The reading time is
-`ceil(words / 200)` minutes, "< 1 min" below 200 words. Counted debounced 300 ms after the last change of the text or
-the selection, on a named thread (`markdown-word-count`); a result for an older text is dropped, and the item and the
-job end with the editor's extension handle.
+The words metric of the status line ([status-line.md](status-line.md)) shows "1,234 words", or "56 of 1,234 words"
+while text is selected ("1 word"), counted by `MarkdownWordCounter` instead of the shared word rules. There is no
+reading time. `WordCountExtension` sets the counter on the editors of Markdown files (also on decrypted confidential
+views: the count stays local); closing its handle restores the default. When and on which thread the count runs is the
+status line's (ADR 0213).
 - **Words** are counted over the commonmark text nodes: not fenced and indented code, code spans, front matter, HTML,
   math, reference definitions, link destinations, autolinks (`<https://…>` and linkified `www.…` or URLs: links not written with a bracket) and image alt
   texts.

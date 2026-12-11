@@ -38,10 +38,11 @@ The password is stored nowhere: **if it is forgotten, the content is lost**; not
   so a crash never leaves a half-written file. A symbolic link at the file is replaced by a regular file then, not
   written through.
 - The tab's context menu has Lock and Change Password…, both disabled while the tab is locked.
-- **Blocked while unlocked:** the previews' Export menu; every code-editor extension (Read Aloud, Translate, Open in
+- **Blocked while unlocked:** the previews' Export menu; the other code-editor extensions (Read Aloud, Translate, Open in
   Codecs or Converting, code intelligence), which do not attach to confidential content; and the text is not offered
   to other views or windows (the tab is no `TextEditableView`), nor shown as a diff.
-- **Not blocked:** Copy to the clipboard (whatever is copied stays in the clipboard), and remote images in the
+- **Not blocked:** the Markdown and AsciiDoc word count (the status line's words metric, counted locally, revealing
+  nothing), Copy to the clipboard (whatever is copied stays in the clipboard), and remote images in the
   Markdown preview: an image from the web is loaded as in any Markdown file, which tells its server that the note was
   opened (not its text). Both are listed on the [ideas page](../ideas/encrypted-files.md).
 

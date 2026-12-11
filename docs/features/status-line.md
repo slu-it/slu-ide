@@ -15,8 +15,8 @@ Every file editor shows a status line below its text, built the same way in ever
 - **Caret position** `Ln 12, Col 5`: line and column, both from 1; a tab counts as one column, as in Go to Line.
   A click on it opens **Go to Line**, as Shortcut+G does, with the caret's position filled in; afterwards the text has
   the focus.
-- **Words** `1,234 words` (`1 word`): in plain-text files and in Markdown and AsciiDoc sources (which skip their
-  markup); code and data files show no words. With a selection: `56 of 1,234 words`. No reading time. A word is a run
+- **Words** `1,234 words` (`1 word`): in plain-text files and in Markdown and AsciiDoc sources (which count with their
+  own markup-aware rules and skip their markup); code and data files show no words. With a selection: `56 of 1,234 words`. No reading time. A word is a run
   of letters, digits and marks, with apostrophes and hyphens inside (`don't`, `well-known`); every Chinese character is
   one; a selection that cuts a word counts its part as one.
 - **Characters** `8,020 chars` (`1 char`): the length of the text in the editor, each line break counting as one
@@ -45,10 +45,6 @@ Words and size are counted again 300 ms after the text, a selection, the file's 
 counter (a feature setting its own) last changed; moving the caret without a selection counts nothing again. They
 are counted on a thread of their own (`status-line-count`, one for all editors), so typing in a large file does not
 wait for them, and each item takes its place in the line with its first count.
-
-The key path's move to the left comes next (ADR 0213; until then it shows on the right, before the schema), as does
-the Markdown and AsciiDoc word count's move into the words item (until then they show their own word count with a
-reading time among the features' items, and their sources no words item).
 
 ## Narrow editors
 When the line is too narrow, the features' items shrink first, ending in `…` (their tooltips keep the full text).

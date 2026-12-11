@@ -159,9 +159,9 @@ hover name "AsciiDoc"):
 - Internal references (`<<id>>`, `xref:#id`) are not checked by us: Asciidoctor reports them itself.
 
 ## Word count
-The status bar shows "N words · M min" for `.adoc` and `.asciidoc` files, or "S of N words" with a selection, as for
-Markdown. It counts what Asciidoctor shows as prose: the text of titles, block titles, paragraphs, list items, table
-cells, the labels of links, URL macros and `<<id,label>>` references, and the first attribute (the alt text) of an
+The words metric of the status line ([status-line.md](status-line.md)) shows "N words" for `.adoc` and `.asciidoc`
+files, or "S of N words" with a selection, counted by `AsciidocWordCounter` as for Markdown (no reading time). It counts what Asciidoctor shows as prose: the text of titles, block titles, paragraphs, list
+items, table cells, the labels of links, URL macros and `<<id,label>>` references, and the first attribute (the alt text) of an
 image. Not counted are listing, literal, passthrough, comment and stem blocks, fences, source paragraphs, indented
 literal paragraphs, comments, attribute entries and lines, directives, the author and revision lines under the document
 title, list markers, section markers, admonition labels, cell specs, anchors, `{name}` references, URLs and the targets
