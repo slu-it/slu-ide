@@ -1,6 +1,6 @@
 # 0098. Windows-1252 fallback for text that isn't UTF-8
 
-- Status: accepted
+- Status: accepted, amended by [0213](0213-status-line-of-text-editors.md)
 - Date: 2026-10-26
 
 ## Context

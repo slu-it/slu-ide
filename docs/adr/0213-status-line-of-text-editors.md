@@ -61,6 +61,8 @@ text editors to show such information in one place, structured the same way ever
   the text move up by that row.
 - The existing items stay on the right (the `SOURCE` default) until their features choose their zones; the word count
   becomes the words metric.
+- Line endings are now convertible from the status line (amends [ADR 0020](0020-editing-and-saving-files.md), which
+  only kept them as read, and [ADR 0098](0098-windows-1252-fallback.md), whose conversion the encoding item also offers).
 - Not decided here, kept as ideas ([../ideas/status-line.md](../ideas/status-line.md)): a status line under the whole
   of a run view (so it stays in Output-only), an indentation item, a language item, a shared byte-size formatter for
   the existing copies.

@@ -1,6 +1,6 @@
 # 0020. Editing and saving files
 
-- Status: accepted
+- Status: accepted, amended by [0213](0213-status-line-of-text-editors.md)
 - Date: 2026-10-14
 
 ## Context

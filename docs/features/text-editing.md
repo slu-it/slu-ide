@@ -119,7 +119,9 @@ and saving), [ADR 0022](../adr/0022-editor-key-bindings.md) (keys) and
 - Files are read as UTF-8, else as Windows-1252 ([ADR 0098](../adr/0098-windows-1252-fallback.md)). A Windows-1252
   file is edited and saved as Windows-1252, with the blue banner "*file* is not valid UTF-8: it is opened and saved
   as Windows-1252." and a **Convert to UTF-8** button: it makes the tab dirty without changing the text, hides the
-  banner, and the next save writes UTF-8. Saving a character Windows-1252 cannot store (e.g. an emoji) fails with the
+  banner, and the next save writes UTF-8. The status line's encoding item offers the same conversion in a menu, and its
+  line endings item converts LF and CRLF ([status line](status-line.md)). Saving a character Windows-1252 cannot store
+  (e.g. an emoji) fails with the
   error "*file* could not be saved. Line *n* contains '*c*' (U+*XXXX*), which Windows-1252 cannot store. Convert the
   file to UTF-8 first." and leaves the file as it is. The encoding follows the file on disk when it is read again
   (a reload, or the editor's own save coming back), unless a conversion is pending and the file is not UTF-8 yet;
@@ -139,8 +141,9 @@ and saving), [ADR 0022](../adr/0022-editor-key-bindings.md) (keys) and
     `TextSearch` (`SearchOptions`, find, replace, replace all), `parseGoTo` / `TextPosition`.
   - `editor-core`: `EditableFileView` (`dirty`, `save()`, `showChanges(diff)`), `CodeView` (editable RichTextFX
     area with plain-text undo, banners styled by `code-view.css` (`generated-banner` for generated files,
-    `encoding-banner` for Windows-1252 ones, whose encoding `FileEncoding` keeps), highlighting in the background with
-    `changedSpanRange` from `StyleRanges.kt`, line numbers and change markers in its `Gutter`); `EditorContextMenu` (the context menu, `menuStates`); `EditorKeys.kt` (the
+    `encoding-banner` for Windows-1252 ones, whose encoding and line ending `SavedFormat` keeps, with `FileEncoding`),
+    highlighting in the background with `changedSpanRange` from `StyleRanges.kt`, line numbers and change markers in
+    its `Gutter`); `EditorContextMenu` (the context menu, `menuStates`); `EditorKeys.kt` (the
     editing keys as a wellbehavedfx `InputMap`, `applyEdit`, `applyEdits`), `FindBar` (matches overlaid on the token
     styles), `GoToLine` (dialog replaceable in tests); the viewers pass their `CommentSyntax` to the view.
   - `editor-area`: `EditorArea.save()`, `saveAll()`, `confirmCloseAll()`, `confirmSave` and `showError` (replaceable in

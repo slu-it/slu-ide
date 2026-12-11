@@ -21,16 +21,19 @@ Every file editor shows a status line below its text, built the same way in ever
 - **Lines** `412 lines` (`1 line`): as the gutter numbers them; a file ending in a line break has an empty last line.
 - **Size** `4.3 kB`: the text as saving would write it, in the file's encoding and line endings, in decimal units (B,
   kB, MB, GB, one decimal below 100); the tooltip has the exact bytes, `4,321 bytes`. It follows unsaved edits.
-- **Encoding** `UTF-8` or `Windows-1252`; a file that is neither reads `Invalid UTF-8` and is read-only. A click on
-  `Windows-1252` offers Convert to UTF-8, as the banner does.
-- **Line endings** `LF` or `CRLF`. A click offers the conversion to the other; the editor has unsaved changes until
-  saved; not while it is read-only; reading the file again from disk drops a conversion not yet saved.
+- **Encoding** `UTF-8` or `Windows-1252`; a file that is neither reads `Invalid UTF-8` (tooltip: it is shown
+  read-only) and is read-only. A click on `Windows-1252` opens a menu with Convert to UTF-8, as the banner's button
+  does (disabled while the view is locked read-only); on `UTF-8` and `Invalid UTF-8` a click does nothing. The item
+  follows the file after a conversion, a save and a reload; the banner stays.
+- **Line endings** `LF`, `CRLF` (or `CR`). A click opens a menu with the one conversion, to CRLF on an LF file, else
+  to LF (disabled while the view is read-only, an invalid file too); the editor has unsaved changes until saved, the
+  item shows the new ending at once and saving writes it. Undo does not revert it; a move keeps it; reading the file
+  again from disk drops a conversion not yet saved. A file without a line break keeps the ending it was read or saved with.
 
 Numbers are grouped as the system's locale does (`8,020`, `8.020`); the caret position's are not.
 
-So far the caret position, characters and lines are shown; words, size, encoding and line endings come next
-(ADR 0213), as do the key path's move to the left (until then it shows on the right, before the schema) and the
-choices shared by all windows: until the app registers them, each editor keeps its own.
+So far the caret position, characters, lines, encoding and line endings are shown; words and size come next
+(ADR 0213), as does the key path's move to the left (until then it shows on the right, before the schema).
 
 ## Narrow editors
 When the line is too narrow, the features' items shrink first, ending in `…` (their tooltips keep the full text).
