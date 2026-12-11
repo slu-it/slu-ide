@@ -29,16 +29,16 @@ interface StatusLineChoices {
 
 /**
  * The [StatusLineChoices] of the user, in the field `statusLine` of `shared.json` (ADR 0101, 0213):
- * `{"hidden": ["LINE_ENDINGS", ...]}`. Read once when made; names that are no [StatusMetric] are ignored, a field of
- * another shape reads as nothing hidden. Every change
- * of [hidden] is written at once (a small file, as `SavedColors` does), only the hidden metrics: none removes the field.
- * FX thread.
+ * `{"hidden": ["LINE_ENDINGS", ...]}`. Read once, on the first access of [hidden] (making it does no I/O); names that
+ * are no [StatusMetric] are ignored, a field of another shape reads as nothing hidden. Every change of [hidden] is
+ * written at once (a small file, as `SavedColors` does), only the hidden metrics: none removes the field. FX thread.
  */
 class SharedStatusLineChoices(
     private val store: ProjectDataStore,
 ) : StatusLineChoices {
-    override val hidden: ObservableSet<StatusMetric> =
+    override val hidden: ObservableSet<StatusMetric> by lazy(LazyThreadSafetyMode.NONE) {
         FXCollections.observableSet(read().toHashSet()).apply { addListener(SetChangeListener { write() }) }
+    }
 
     private fun read(): List<StatusMetric> {
         val field = store.readShared()?.get(FIELD) as? ObjectNode ?: return emptyList()

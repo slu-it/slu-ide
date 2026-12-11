@@ -42,9 +42,18 @@ class SharedStatusLineChoicesTest {
         seed("""{"statusLine":{"hidden":["LINE_ENDINGS","Words","NOPE",3,null,"SIZE"]}}""")
 
         val choices = SharedStatusLineChoices(store)
+        assertEquals(setOf(StatusMetric.LINE_ENDINGS, StatusMetric.SIZE), choices.hidden.toSet())
         seed("""{"statusLine":{"hidden":["CARET"]}}""")
 
         assertEquals(setOf(StatusMetric.LINE_ENDINGS, StatusMetric.SIZE), choices.hidden.toSet())
+    }
+
+    @Test
+    fun `reads the file on the first access, not when made`() {
+        val choices = SharedStatusLineChoices(store)
+        seed("""{"statusLine":{"hidden":["CARET"]}}""")
+
+        assertEquals(setOf(StatusMetric.CARET), choices.hidden.toSet())
     }
 
     @ParameterizedTest
