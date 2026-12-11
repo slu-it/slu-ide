@@ -79,3 +79,7 @@ their changes in or deferred the split ("split before adding"), and each next ch
   `registerCodeEditors` (`WindowCodeEditors.kt`); `show` still calls them in the order that matters. `FileExplorerView`
   gave its key and context menu hosts to `ExplorerHosts.kt`. What is left of both is the API hooks with their KDoc, the
   test seams, construction and wiring.
+- `EpubFileView` followed: its loading and page building (`startLoad`, `showChapter`, `restyle`, …) became `internal`
+  extension functions in `EpubFileViewLoading.kt`; the state they work on went from `private` to `internal` (about 35
+  members, 15 of them `var`s). That shape stayed because the loading state is shared with navigation, the hooks and
+  `dispose`, so a class owning it would be a rewrite of the stale-result guards (`loadGeneration`, `pageGeneration`).
