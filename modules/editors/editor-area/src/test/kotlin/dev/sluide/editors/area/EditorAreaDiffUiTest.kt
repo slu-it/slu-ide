@@ -218,12 +218,12 @@ class EditorAreaDiffUiTest : EditorAreaUiFixture() {
             field.requestFocus()
             editor.toggleDiff()
         }
-        val diff = robot.lookup(".editor-content .diff-view").query<Node>()
-        assertTrue(stage.scene.focusOwner.isInside(diff), "the diff has the focus")
+        val diff = onFx { robot.lookup(".editor-content .diff-view").query<Node>() }
+        assertTrue(onFx { stage.scene.focusOwner.isInside(diff) }, "the diff has the focus")
 
         pressEscape(robot, diff)
 
-        assertSame(shownArea(robot), stage.scene.focusOwner)
+        assertSame(shownArea(robot), focusOwner())
     }
 
     @Test
@@ -248,7 +248,7 @@ class EditorAreaDiffUiTest : EditorAreaUiFixture() {
         editor.diffOf = immediately { TextDiff("old\n", listOf(LineChange(0..0, 0..0))) }
         val asked = openEdited(robot, a) { SaveChoice.SAVE }
         robot.interact { editor.toggleDiff() }
-        val close = tabLabel(robot, "● a.txt").parent.lookup(".close-button") as Button
+        val close = onFx { tabLabel(robot, "● a.txt").parent.lookup(".close-button") as Button }
 
         robot.interact { close.fire() }
 

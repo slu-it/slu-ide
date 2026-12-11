@@ -86,26 +86,38 @@ abstract class EditorAreaUiFixture {
         return results
     }
 
+    /**
+     * Runs [read] on the FX thread, at once if already on it. Reads of the scene graph go through it: a lookup from the
+     * test thread walks the children while the FX thread may change them (a file change, e.g. right after a save,
+     * shows the diff anew) and failed with an IndexOutOfBoundsException under load.
+     */
+    internal fun <T> onFx(read: () -> T): T =
+        if (Platform.isFxApplicationThread()) read() else WaitForAsyncUtils.asyncFx<T> { read() }.get()
+
     internal fun tabTitles(robot: FxRobot): List<String> =
-        robot
-            .lookup(".editor-tab .label")
-            .queryAllAs(Label::class.java)
-            .sortedBy { it.localToScene(0.0, 0.0).x }
-            .map { it.text }
+        onFx {
+            robot
+                .lookup(".editor-tab .label")
+                .queryAllAs(Label::class.java)
+                .sortedBy { it.localToScene(0.0, 0.0).x }
+                .map { it.text }
+        }
 
     /** The text of the shown file view, unless it is a diff. */
     internal fun shownText(robot: FxRobot): String? =
-        robot
-            .lookup(".editor-content .code-editor .code-area")
-            .queryAllAs(CodeArea::class.java)
-            // The editor stays below a diff shown over it, hidden.
-            .singleOrNull { area -> generateSequence<Node>(area) { it.parent }.all { it.isVisible } }
-            ?.text
+        onFx {
+            robot
+                .lookup(".editor-content .code-editor .code-area")
+                .queryAllAs(CodeArea::class.java)
+                // The editor stays below a diff shown over it, hidden.
+                .singleOrNull { area -> generateSequence<Node>(area) { it.parent }.all { it.isVisible } }
+                ?.text
+        }
 
     internal fun tabLabel(
         robot: FxRobot,
         name: String,
-    ): Label = robot.lookup(".editor-tab .label").queryAllAs(Label::class.java).single { it.text == name }
+    ): Label = onFx { robot.lookup(".editor-tab .label").queryAllAs(Label::class.java).single { it.text == name } }
 
     /** Sends a press/release/click through the scene graph without OS input, see docs/testing.md. */
     internal fun click(
@@ -268,7 +280,7 @@ abstract class EditorAreaUiFixture {
 
     /** The text area of the shown file view, unless it is a diff. */
     internal fun shownArea(robot: FxRobot): CodeArea =
-        robot.lookup(".editor-content .code-editor .code-area").queryAs(CodeArea::class.java)
+        onFx { robot.lookup(".editor-content .code-editor .code-area").queryAs(CodeArea::class.java) }
 
     /** Opens `.unsavable` files in an edited view whose saving always fails. */
     internal class UnsavableViewer : FileViewer {
@@ -314,19 +326,23 @@ abstract class EditorAreaUiFixture {
 
     /** The texts of the code areas of the shown diff, left to right; empty if no diff is shown. */
     internal fun shownDiff(robot: FxRobot): List<String> =
-        robot
-            .lookup(".editor-content .diff-view .code-area")
-            .queryAllAs(CodeArea::class.java)
-            .sortedBy { it.localToScene(0.0, 0.0).x }
-            .map { it.text }
+        onFx {
+            robot
+                .lookup(".editor-content .diff-view .code-area")
+                .queryAllAs(CodeArea::class.java)
+                .sortedBy { it.localToScene(0.0, 0.0).x }
+                .map { it.text }
+        }
 
     /** The text of the banner shown above the selected file's text, if any. */
     internal fun bannerText(robot: FxRobot): String? =
-        robot
-            .lookup(".editor-content .editor-banner .label")
-            .queryAllAs(Label::class.java)
-            .singleOrNull()
-            ?.text
+        onFx {
+            robot
+                .lookup(".editor-content .editor-banner .label")
+                .queryAllAs(Label::class.java)
+                .singleOrNull()
+                ?.text
+        }
 
     /** Moves [from] to [to] on disk and tells the editor area, in one go on the FX thread, as the explorer does. */
     internal fun move(
