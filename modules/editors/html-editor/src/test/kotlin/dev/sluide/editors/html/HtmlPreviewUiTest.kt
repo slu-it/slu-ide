@@ -304,20 +304,29 @@ class HtmlPreviewUiTest {
                 "../out.txt",
                 dir.resolve("outside.txt").toUri().toString(),
             )
+        // Asynchronous requests: a synchronous one hangs the WebView for good when its answer comes before JavaFX waits
+        // for it (HTTP2Loader.waitForRequestToComplete then never leaves its nested event loop), and with it every
+        // other page's timers, which failed three more tests of this class under load (docs/testing.md, "Portability").
         val script =
             """
             <script>
-            var lines = ${probes.joinToString(",", "[", "]") { "'$it'" }}.map(function (url) {
-                try {
-                    var request = new XMLHttpRequest();
-                    request.open('GET', url, false);
-                    request.send();
-                    return url + ' ' + request.status + ' ' + request.responseText.length;
-                } catch (e) {
-                    return url + ' failed';
-                }
+            Promise.all(${probes.joinToString(",", "[", "]") { "'$it'" }}.map(function (url) {
+                return new Promise(function (done) {
+                    try {
+                        var request = new XMLHttpRequest();
+                        request.open('GET', url);
+                        request.onload = function () {
+                            done(url + ' ' + request.status + ' ' + request.responseText.length);
+                        };
+                        request.onerror = function () { done(url + ' failed'); };
+                        request.send();
+                    } catch (e) {
+                        done(url + ' failed');
+                    }
+                });
+            })).then(function (lines) {
+                document.getElementById('out').textContent = lines.join('\n');
             });
-            document.getElementById('out').textContent = lines.join('\n');
             </script>
             """.trimIndent()
         val file = projectPage(script)

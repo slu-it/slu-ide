@@ -53,6 +53,10 @@ So only HTML needs confining, and an HTTP origin confines it to what a server ha
 - The `WebView`s do stop: a preview whose tab closes, or which a diff view replaces, loads a blank page
   (`FileView.dispose`), so the page's scripts, timers and requests end with it rather than when it is collected.
 - WebKit honours `Referrer-Policy` (tested), so remote requests do not reveal a page's URL.
+- The loopback server answers so fast that a page's synchronous `XMLHttpRequest` (scripts on) can hang for good:
+  JavaFX 27's `HTTP2Loader.waitForRequestToComplete` misses an answer that arrives before it enters its nested event
+  loop, and since that wait sits inside WebKit's timer, every web view's timers stop with it. A known limitation
+  (`docs/features/previews.md`, HTML); the tests use asynchronous requests.
 - Generated previews load through `loadPage` (ADR 0190), a `loadContent` that escapes astral characters; they need
   no server.
 - Amendment (ADR 0209): a page may be answered from memory with the editor's unsaved text. The override is keyed by

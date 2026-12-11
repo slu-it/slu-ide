@@ -44,7 +44,7 @@ updated when the summary or keywords no longer fit.
 | [0015](adr/0015-git-diff.md) | Side-by-side diff against `HEAD` from git, no diff library | diff, `git diff -U0`, `git cat-file`, side by side, filler rows | amended by 0021, 0062 |
 | [0016](adr/0016-markdown-preview.md) | Markdown rendered by commonmark-java as sanitised HTML in a WebView | Markdown, commonmark-java, jsoup, WebView, javafx.web | amended by 0017, 0157 |
 | [0017](adr/0017-webview-previews.md) | One `PreviewFileView` (source beside a WebView) for all rendered formats | `PreviewFileView`, WebView, scripts off, navigation, KaTeX, Mermaid, notebooks, vendored libraries, page assets | amends 0016; amended by 0075, 0203, 0209 |
-| [0018](adr/0018-html-preview-server.md) | HTML previews served by a loopback server confined to the project | HTML preview, local server, loopback, `file:` URLs, security | amended by 0209 |
+| [0018](adr/0018-html-preview-server.md) | HTML previews served by a loopback server confined to the project | HTML preview, local server, loopback, `file:` URLs, security, synchronous XHR, known limitation | amended by 0209 |
 | [0019](adr/0019-word-diff.md) | Changed words by an own token LCS over git's line diff | word diff, LCS, changed words, tokens, `git diff` |  |
 | [0020](adr/0020-editing-and-saving-files.md) | Editing in RichTextFX `CodeView`s with explicit save in place | `EditableFileView`, `CodeView`, undo, bounded undo history, `UNDO_HISTORY`, `BoundedChangeQueue`, dirty, save, line endings, `DiskChange` | amends 0004, 0005 |
 | [0021](adr/0021-change-markers-and-diffs-on-demand.md) | Files open in the editor with change markers; the diff on demand | `Gutter`, change markers, `LineMarkers`, Show Changes, Shortcut+Shift+D | amends 0015; amended by 0062 |
