@@ -237,7 +237,7 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
 - For viewers of other modules, the root package `dev.sluide.editors.core` is the API:
   - `CodeEditors.open(file, highlighter, lineComment, blockComment, ownStatusLine = true)` (`CodeEditors.kt`) creates
     the editable code view as a `CodeEditor` (with `ownStatusLine = false` the embedding view places
-    `CodeEditor.statusLine` itself and binds `statusLineCaretShown`, as the previews do below the whole view; ADR 0213): `EditableFileView` and `GutterColumns` with `text`, `textProperty`, `onTextChanged` (every
+    `CodeEditor.statusLine` itself and sets `statusLineCaretShown`, as the previews do below the whole view; ADR 0213): `EditableFileView` and `GutterColumns` with `text`, `textProperty`, `onTextChanged` (every
     edit, without building the text), `caretLine`, `caretLineProperty`, `moveCaretTo`, `savedText`,
     `savedTextProperty` (what a preview renders), `topLine` (-1 while no line is shown), `onShownLinesChanged`
     (scrolling, resizing, shown again, a shown line edited) and `showLineAtTop`. `CodeEditors.display()` creates a

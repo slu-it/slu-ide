@@ -7,7 +7,7 @@ import java.nio.file.Path
  *
  * @property text what the line says: `Python project: deployables/backend_one · .venv · Python 3.12`.
  * @property folder the folder a click on the line selects in the explorer; `null`: the line is not clickable.
- * @property tooltip the line's tooltip (absolute paths), or `null` for none.
+ * @property tooltip what the item's tooltip adds after its text (absolute paths), or `null` for nothing.
  */
 data class WorkspaceStatus(
     val text: String,

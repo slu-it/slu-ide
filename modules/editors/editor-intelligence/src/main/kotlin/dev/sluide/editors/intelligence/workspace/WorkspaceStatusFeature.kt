@@ -19,7 +19,7 @@ private val WORKSPACE_STATUS_CSS: String =
 /**
  * The project status line of a bound editor (ADR 0151), a status item below the text ([WorkspaceStatusModel]):
  * `Python project: deployables/backend_one · .venv · Python 3.12`. A line with a folder is a link; a click calls
- * [revealInExplorer] with it. The tooltip is the status's. FX thread.
+ * [revealInExplorer] with it. The tooltip is [workspaceTooltip]. FX thread.
  *
  * @param revealInExplorer selects a folder in the explorer.
  */
