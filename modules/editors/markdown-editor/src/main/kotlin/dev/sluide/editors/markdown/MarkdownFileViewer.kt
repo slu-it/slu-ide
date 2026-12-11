@@ -98,6 +98,13 @@ internal class MarkdownPreview(
 
     override val jumpsToSource get() = true
 
+    override val togglesTasks get() = true
+
+    override fun taskBox(
+        text: String,
+        line: Int,
+    ) = markdownTaskBox(text, line)
+
     override val hasOutline get() = true
 
     override fun outline(text: String) = MarkdownOutline.headings(text)

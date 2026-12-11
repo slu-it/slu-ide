@@ -94,6 +94,18 @@ class MarkdownFileViewUiTest {
 
     private fun <T> fx(block: () -> T): T = WaitForAsyncUtils.asyncFx<T> { block() }.get()
 
+    private val tasksDocument = "Intro\n\n- [ ] one\n- [x] two\n"
+
+    /** The web view's point of the centre of the [index]th task box of the page. */
+    private fun PreviewFileView.boxPoint(index: Int): Pair<Double, Double> {
+        val (x, y) =
+            script(
+                "(function () { var r = document.querySelectorAll('li input[type=checkbox]')[$index]" +
+                    ".getBoundingClientRect(); return (r.left + r.width / 2) + ',' + (r.top + r.height / 2); })()",
+            ).toString().split(',').map { it.toDouble() }
+        return x to y
+    }
+
     private fun FxRobot.modeButton(mode: PreviewMode) =
         lookup(".preview-mode").queryAllAs(ToggleButton::class.java).single { it.text == mode.label }
 
@@ -547,5 +559,32 @@ class MarkdownFileViewUiTest {
 
         view.awaitSourceFocus()
         assertEquals(8, fx { view.sourceArea.caretPosition }, "the start of line 2 of the unsaved text")
+    }
+
+    @Test
+    fun `a click on a task box in the preview flips it in the source and a second click flips it back`(robot: FxRobot) {
+        val (_, view) = show(robot, tasksDocument)
+        robot.interact { view.liveEnabled.set(true) }
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.pageIsCurrent() } }
+
+        val (x, y) = view.boxPoint(0)
+        robot.interact { view.clickAt(x, y, clickCount = 1) }
+
+        assertEquals("Intro\n\n- [x] one\n- [x] two\n", fx { view.source.text })
+        // The click's live update morphs the page; a click is only taken while the page shows the editor's text.
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.pageIsCurrent() } }
+        robot.interact { view.clickAt(x, y, clickCount = 1) }
+        assertEquals(tasksDocument, fx { view.source.text })
+    }
+
+    @Test
+    fun `a task box of a Markdown page shows a pointer`(robot: FxRobot) {
+        val (_, view) = show(robot, tasksDocument)
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { fx { view.pageIsCurrent() } }
+
+        assertEquals(
+            "pointer",
+            view.script("getComputedStyle(document.querySelector('li input[type=checkbox]')).cursor"),
+        )
     }
 }
