@@ -132,6 +132,9 @@ class EbookReadAloudUiTest {
                 }
             }
         await { view.page != null && view.bar.node.lookup(".fake-read-aloud") != null }
+        // The controls come with the page, their notice above it: the page moves down by its height at the next layout,
+        // which would move a point the test measured on the page before.
+        await { controls.notice.layoutBounds.height > 0 }
         return Opened(view, controls, surface as BookReadingSurface)
     }
 

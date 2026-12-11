@@ -318,14 +318,15 @@ CI once.
   it. Bring the row the test clicks into view itself (`list.scrollTo(14)`). Reproduce by running the class with every
   core busy (`nice` busy loops).
 - **A control's first pulse:** a control put into the scene in the same step as what the test waits for gets its skin
-  only at the next pulse (the PDF side panel opens when the document's info arrives, and page 0 may render before
-  that pulse). The outline scrolled its tree through the skin's `VirtualFlow`, so a follow before the skin existed was
-  dropped: `PdfSidePanelUiTest` found the item selected but the tree at its top ("no cell for Page 60"). It was a
-  product bug, also seen when the panel opens long after the outline followed (an outline that came with a reload):
-  the tree now scrolls at its next layout, as the thumbnails did. The other side panel tests clicked or looked up cells
-  of a tree with no skin yet: they wait for the panel's control itself (`awaitShown`), not for the page render. It
-  failed more often without load, when a warm JVM renders fast; reproduce by running the class repeatedly in one JVM,
-  and force the order with a temporary delay before the split adds the panel.
+  only a pulse later: the PDF side panel opens when the document arrives, and page 0 may render first. The outline's
+  follow was dropped before the tree had a skin (a product bug: it now scrolls at the tree's next layout), and the
+  side panel tests used cells that did not exist yet ("no cell for Page 60"); they wait for the panel's control
+  (`awaitShown`). It failed more often without load (a warm JVM renders fast); reproduce by running the class
+  repeatedly in one JVM, or with a temporary delay before the split adds the panel.
+- **A point measured before a layout:** a node added above the one the test measures moves it at the next layout: the
+  ebook's Read Aloud controls come with the page, their notice above it, and the test measured a click point before
+  the page moved down 16 px (`EbookReadAloudUiTest`, "expected 1, was 0"). Wait for the added node's layout (its
+  height) before measuring; log the measured node's scene position before and after a forced layout to see it.
 - **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
   every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
   `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound
