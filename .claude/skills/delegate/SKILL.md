@@ -19,6 +19,7 @@ One file, a few lines: do it yourself, no subagent.
 4. After the last wave: one cross-package review, the final gate, a last real-app check, then remove the worktrees.
 5. When an agent reports, and once more when the round closes: `.claude/scripts/leftover-shells.sh`. Polling loops it
    lists are stopped with `--kill`; a build or test run in a worktree whose agent has reported is stopped by its pid.
+   Runs a `merge-package.sh` started are listed apart: the main session's own merge, never stopped.
    `poll-loop-hook.sh` refuses new unbounded `while`/`until` loops; this catches the rest (the user saw hanging
    shells after six rounds, `docs/process-lessons.md`).
 
@@ -164,7 +165,10 @@ module that depends on them (`dependent-modules.sh`; minutes for a leaf, much lo
 would merge); `--no-dependents` skips the test stage. Run it with `run_in_background` and wait for its notification:
 the stage takes about 4 minutes for a leaf, and `editor-core` has 59 dependents, `test-support` 73, so the Bash tool's
 10-minute limit can pass. The stage counts like a UI stage: do not start it while another package's full mutation run
-(with UI stage) runs, and never run two merges at once (same displays). An agent hunting flakes with load generators
+(with UI stage) runs, and never run two merges at once (same displays): the merge and `full-build.sh` take the pool
+with `display-pool.sh --holder`, so the second one is refused while the first runs. Before the fast-forward the merge
+checks the main tree for a Gradle build once more; don't start `run-app.sh` (it builds the jar there) or `verify.sh` on
+`:99` while a merge runs in the background. An agent hunting flakes with load generators
 (`yes`, `stress-ng`) makes it time out too: 2 of 4 merges on 2026-12-11 hit a load flake that passed alone, so merge
 between its load runs or expect to rerun a failing class alone.
 - Exit 1, a check failed: unexpected files, or a compile error after the rebase (the branch is back at its
