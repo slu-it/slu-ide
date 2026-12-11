@@ -249,10 +249,10 @@ class PreviewFileView(
     internal var stopped = false
 
     /** Whether the view was [disposed][dispose]: it stays stopped for good. */
-    private var disposed = false
+    internal var disposed = false
 
     /** Whether the view was [wiped][wipe]: it shows nothing again, like a disposed one. */
-    private var wiped = false
+    internal var wiped = false
 
     /** Focuses the source or the preview once it is shown ([focus]). */
     private val pendingFocus = FocusWhenShown()
@@ -456,42 +456,4 @@ class PreviewFileView(
     internal val isLoaded
         get() =
             !stopped && engine.loadWorker.state == Worker.State.SUCCEEDED && preview.isOwnPage(engine.location, file)
-
-    /**
-     * The preview left its page. Right after the user's input (e.g. a link clicked in an HTML file) the target opens
-     * elsewhere and the page comes back; otherwise the page navigated on its own and the preview [stops][stop].
-     */
-    private fun navigatedAway(location: String) {
-        if (stopped) return
-        if (noticeView.isUserInput()) {
-            openLink(location)
-            Platform.runLater(::rerender)
-        } else {
-            stop("The page tried to go to $location on its own. It is not shown, so that it cannot keep doing so.")
-        }
-    }
-
-    /** Shows a blank preview with a notice saying [why], until [resume]. */
-    internal fun stop(why: String) {
-        stopped = true
-        live.pause()
-        inPlace.forget()
-        shownText = null
-        lastValid.blank()
-        preview.themed(dark, null)
-        noticeView.show(why)
-        Platform.runLater { engine.loadContent("") }
-    }
-
-    private fun resume() {
-        if (disposed || wiped) return
-        stopped = false
-        noticeView.hide()
-        rerender()
-    }
-
-    /** Opens what [href] leads to (see [resolveLink]) through the [host]. */
-    private fun openLink(href: String) {
-        host?.open(preview.linkTarget(href, file))
-    }
 }
