@@ -64,6 +64,18 @@ internal abstract class PdfSidePanelUiFixture : PdfViewUiFixture() {
     @Suppress("UNCHECKED_CAST")
     protected fun list(view: PdfFileView) = fx { tabs(view).tabs[1].content as ListView<Int> }
 
+    /**
+     * Waits until page 0 of [view] rendered and the side panel, if it opened, has laid out the control of its tab: it
+     * opens in the step the document arrives in, and page 0 may render before the pulse that puts the panel in the scene.
+     */
+    protected fun awaitShown(view: PdfFileView) {
+        awaitRendered(view, 0)
+        await {
+            val control = if (tabs(view).selectionModel.selectedIndex == 0) tree(view) else list(view)
+            !view.split.leftShown.get() || (control.skin != null && control.height > 0)
+        }
+    }
+
     protected fun selectedTitle(view: PdfFileView) =
         fx {
             tree(view)

@@ -43,7 +43,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `a PDF with an outline opens the panel on Outline, its items expanded as the PDF marks them`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         assertTrue(fx { view.split.leftShown.get() })
         val toggle = toggle(view)
         assertTrue(fx { toggle.isSelected })
@@ -73,7 +73,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `a click on an item scrolls to its page and gives the focus to the pages`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { tree(view).requestFocus() }
         fx { Event.fireEvent(cell(view, "1.2 More"), click()) }
         assertEquals(1, fx { view.currentPage.get() })
@@ -84,7 +84,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `Enter on the selected item jumps, the arrow keys only move the selection`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         assertEquals(5, fx { tree(view).root.children.size })
         fx {
             val tree = tree(view)
@@ -103,7 +103,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `scrolling the pages moves the selection to the item of the current page, never into a collapsed one`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         wheelTo(view, 1)
         assertEquals("1.2 More", selectedTitle(view))
         // Page 4 (0-based 3) is "2.1 Hidden"'s, under the collapsed "2 Body".
@@ -116,7 +116,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `a jump keeps the picked item selected until the user scrolls or the pages move away from its page`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { view.scrollTo(PageTarget(4)) }
         assertEquals("4 Late", selectedTitle(view))
         // Following would pick "1.1 Start", the last item of page 1.
@@ -140,7 +140,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `an item without a destination is dimmed and does nothing on a click or Enter`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { view.scrollTo(PageTarget(2)) }
         val dimmed = cell(view, "3 No destination")
         assertTrue(fx { "pdf-outline-dimmed" in dimmed.styleClass })
@@ -170,7 +170,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `only a single primary click on an item jumps, not another button, a double click, an arrow or empty space`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         val more = cell(view, "1.2 More")
         fx { Event.fireEvent(more, click(MouseButton.SECONDARY)) }
         fx { Event.fireEvent(more, click(count = 2)) }
@@ -188,7 +188,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `Enter in the lists is consumed, other keys do not jump, and Enter without a selection does nothing`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         var enters = 0
         fx { view.node.addEventHandler(KeyEvent.KEY_PRESSED) { if (it.code == KeyCode.ENTER) enters++ } }
         fx {
@@ -231,7 +231,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `a PDF without an outline opens with the panel closed, Thumbnails selected and a placeholder on Outline`() {
         val view = open(PanelPdfs.sideNoOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         assertFalse(fx { view.split.leftShown.get() })
         assertFalse(fx { toggle(view).isSelected })
         assertEquals("Thumbnails", selectedTab(view))
@@ -244,7 +244,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `the outline scrolls to show the item it follows, also one followed while the panel was hidden`() {
         val view = open(PanelPdfs.sideLongOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         // Page 1 comes before the first item's.
         assertNull(selectedTitle(view))
         fx { view.scrollTo(PageTarget(50)) }
@@ -281,7 +281,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
         Files.copy(PanelPdfs.sideNoOutline, file)
         var reloads = 0
         val view = open(file) { opening -> opening.onReload += { reloads++ } }
-        awaitRendered(view, 0)
+        awaitShown(view)
         replace(file, PanelPdfs.sideLongOutline)
         fx { view.reload() }
         await { reloads == 1 }
@@ -301,7 +301,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `a long title shows on one line, cut off within the panel, with the whole title as tooltip`() {
         val view = open(PanelPdfs.sideLongOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { view.scrollTo(PageTarget(PanelPdfs.SIDE_LONG_PAGES - 1)) }
         assertEquals(PanelPdfs.SIDE_LONG_TITLE, selectedTitle(view), "the outline did not follow the last page")
         paint()
@@ -318,7 +318,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `the toggle hides the panel and shows it again at the width it had, and follows the split`() {
         val view = open(PanelPdfs.sideOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         assertTrue(fx { view.split.leftShown.get() })
         await { view.split.left.width in 210.0..222.0 }
         fx { view.split.node.setDividerPosition(0, 0.4) }
@@ -348,7 +348,7 @@ internal class PdfSidePanelUiTest : PdfSidePanelUiFixture() {
         Files.copy(PanelPdfs.sideOutline, file)
         var reloads = 0
         val view = open(file) { opening -> opening.onReload += { reloads++ } }
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx {
             view.scrollTo(PageTarget(4))
             tabs(view).selectionModel.select(1)

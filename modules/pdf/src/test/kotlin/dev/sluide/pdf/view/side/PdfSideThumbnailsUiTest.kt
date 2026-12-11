@@ -43,7 +43,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `thumbnails paint their pages, follow the current page, and a click or Enter jumps`() {
         val view = open(PanelPdfs.sideNoOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { toggle(view).isSelected = true }
         assertTrue(fx { view.split.leftShown.get() })
         await { thumbnail(view, 0)?.let(::imageOf) != null && thumbnail(view, 1)?.let(::imageOf) != null }
@@ -104,7 +104,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `a picked thumbnail stays selected until the user scrolls or the pages move away, also below the top`() {
         val view = open(PanelPdfs.sideNoOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         // Several pages in the viewport: the last ones cannot scroll to its top, so the current page is an earlier one.
         fx { repeat(4) { view.pageColumn.zoomOut() } }
         fx { toggle(view).isSelected = true }
@@ -136,7 +136,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `thumbnails opened after the pages moved show the current page`() {
         val view = open(PanelPdfs.sideNoOutline)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { view.scrollTo(PageTarget(15)) }
         fx { toggle(view).isSelected = true }
         await { thumbnail(view, 15) != null }
@@ -156,7 +156,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `only a single primary click on a page jumps, not another button, a double click or empty space`() {
         val view = open(TestPdfs.text)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx {
             view.pageColumn.actualSize()
             view.scrollTo(PageTarget(0, 300.0))
@@ -183,7 +183,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
     @Test
     fun `a thumbnail has the shape of its own page`() {
         val view = open(PanelPdfs.sidePortraitLandscape)
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { toggle(view).isSelected = true }
         paint()
         val paper = fx { checkNotNull(thumbnail(view, 1)).lookup(".pdf-thumbnail-page") as Region }
@@ -196,7 +196,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
         Files.copy(PanelPdfs.sideNoOutline, file)
         var reloads = 0
         val view = open(file) { opening -> opening.onReload += { reloads++ } }
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { toggle(view).isSelected = true }
         await { thumbnail(view, 1)?.let(::imageOf) != null }
         replace(file, TestPdfs.text)
@@ -224,7 +224,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
                     atReload = imageOnFx(checkNotNull(cell)) to queuedThumbnailsOnFx(opening)
                 }
             }
-        awaitRendered(view, 0)
+        awaitShown(view)
         fx { toggle(view).isSelected = true }
         assertTrue(fx { view.split.leftShown.get() })
         await { thumbnail(view, 0)?.let(::imageOf) != null }
@@ -247,7 +247,7 @@ internal class PdfSideThumbnailsUiTest : PdfSidePanelUiFixture() {
     fun `thumbnails render only while their tab shows in the panel, and dispose drops the queued ones`() {
         val executor = NamedThreads.single("test-side-render")
         val view = open(PanelPdfs.sideOutline, executor)
-        awaitRendered(view, 0)
+        awaitShown(view)
         val release = CountDownLatch(1)
         try {
             executor.execute { release.await() }
