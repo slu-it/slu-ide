@@ -168,22 +168,7 @@ class PreviewTaskToggleUiTest {
     fun `only the disabled box that starts its item counts as its task box`(robot: FxRobot) {
         val preview =
             taskPreview().apply {
-                appendix =
-                    "<ul><li data-line=\"0\"><input type=\"checkbox\" id=\"enabled\"> a</li>" +
-                    "<li data-line=\"1\">text <input type=\"checkbox\" id=\"late\" disabled></li>" +
-                    "<li data-line=\"2\"><input type=\"checkbox\" id=\"first\" disabled> a " +
-                    "<input type=\"checkbox\" id=\"second\" disabled></li>" +
-                    "<li data-line=\"3\">\n<p data-line=\"3\">\n" +
-                    "<input type=\"checkbox\" id=\"loose\" disabled> a</p></li>" +
-                    "<li data-line=\"4\"><p data-line=\"4\">a</p><p data-line=\"5\">" +
-                    "<input type=\"checkbox\" id=\"later\" disabled></p></li>" +
-                    "<li data-line=\"6\"><blockquote><p><input type=\"checkbox\" id=\"quoted\" disabled></p>" +
-                    "</blockquote></li>" +
-                    "<li data-line=\"7\"><span><input type=\"checkbox\" id=\"wrapped\" disabled></span> a</li>" +
-                    "<li data-line=\"8\"><b>x</b><input type=\"checkbox\" id=\"afterTag\" disabled></li>" +
-                    "<li data-line=\"9\">text<p><input type=\"checkbox\" id=\"afterText\" disabled></p></li>" +
-                    "<li data-line=\"10\"><input type=\"checkbox\" id=\"outer\" disabled> a<ul>" +
-                    "<li><input type=\"checkbox\" id=\"rawInner\" disabled> x</li></ul></li></ul>"
+                appendix = MIXED_BOXES
             }
         val view = open(robot, preview)
 
@@ -197,6 +182,8 @@ class PreviewTaskToggleUiTest {
         assertEquals(-1, view.shownTaskBoxAt("wrapped"), "in an element that is neither the item nor its paragraph")
         assertEquals(-1, view.shownTaskBoxAt("afterTag"), "after an element")
         assertEquals(-1, view.shownTaskBoxAt("afterText"), "in a paragraph that text precedes")
+        assertEquals(-1, view.shownTaskBoxAt("afterTagInParagraph"), "after an element in the first paragraph")
+        assertEquals(-1, view.shownTaskBoxAt("enabledInParagraph"), "an enabled box in the first paragraph")
         assertEquals(10, view.shownTaskBoxAt("outer"))
         assertEquals(
             -1,
@@ -297,6 +284,7 @@ class PreviewTaskToggleUiTest {
         robot.interact { view.sourceArea.requestFocus() }
 
         robot.interact {
+            // Not the robot: this is the one way through Scene.ClickGenerator without OS input (Event.fireEvent skips it).
             // Through the scene, as the toolkit hands it a real press and release: the scene, not the test, makes the
             // click (Scene.ClickGenerator), also of a press and release that a filter consumed.
             for (type in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
@@ -524,6 +512,21 @@ class PreviewTaskToggleUiTest {
 
         val other = open(robot, taskPreview(togglesTasks = false))
         assertEquals("auto", other.script(cursor))
+
+        val mixed = open(robot, taskPreview().apply { appendix = MIXED_BOXES })
+
+        fun cursorOf(id: String) = mixed.script("getComputedStyle(document.getElementById('$id')).cursor")
+        assertEquals("pointer", cursorOf("first"), "an item's own box")
+        assertEquals("pointer", cursorOf("loose"), "an item's own box in its first paragraph")
+        assertEquals("auto", cursorOf("enabled"), "an enabled box is raw HTML")
+        assertEquals("auto", cursorOf("second"), "a box after another one")
+        assertEquals("auto", cursorOf("afterTag"), "a box after another element")
+        assertEquals("auto", cursorOf("later"), "a box in a later paragraph")
+        assertEquals("auto", cursorOf("afterTagInParagraph"), "a box after another element in the first paragraph")
+        assertEquals("auto", cursorOf("enabledInParagraph"), "an enabled box in the first paragraph")
+        assertEquals("auto", cursorOf("rawInner"), "a box in an item without a line")
+        // CSS cannot see text: a box after text in its item looks clickable without being a task box (previews.md).
+        assertEquals("pointer", cursorOf("late"), "a box after text")
     }
 
     private companion object {
@@ -536,6 +539,27 @@ class PreviewTaskToggleUiTest {
                 "<ul><li data-line=\"2\"><input type=\"checkbox\" id=\"inner\" disabled> inner</li></ul></li></ul>" +
                 "<p data-line=\"3\"><input type=\"checkbox\" id=\"loose\" disabled> loose</p>" +
                 "<ul><li data-line=\"none\"><input type=\"checkbox\" id=\"unnumbered\" disabled> no line</li></ul>"
+
+        /** Checkboxes where a renderer puts a task item's box and where only the file's own HTML can put one. */
+        const val MIXED_BOXES =
+            "<ul><li data-line=\"0\"><input type=\"checkbox\" id=\"enabled\"> a</li>" +
+                "<li data-line=\"1\">text <input type=\"checkbox\" id=\"late\" disabled></li>" +
+                "<li data-line=\"2\"><input type=\"checkbox\" id=\"first\" disabled> a " +
+                "<input type=\"checkbox\" id=\"second\" disabled></li>" +
+                "<li data-line=\"3\">\n<p data-line=\"3\">\n" +
+                "<input type=\"checkbox\" id=\"loose\" disabled> a</p></li>" +
+                "<li data-line=\"4\"><p data-line=\"4\">a</p><p data-line=\"5\">" +
+                "<input type=\"checkbox\" id=\"later\" disabled></p></li>" +
+                "<li data-line=\"6\"><blockquote><p><input type=\"checkbox\" id=\"quoted\" disabled></p>" +
+                "</blockquote></li>" +
+                "<li data-line=\"7\"><span><input type=\"checkbox\" id=\"wrapped\" disabled></span> a</li>" +
+                "<li data-line=\"8\"><b>x</b><input type=\"checkbox\" id=\"afterTag\" disabled></li>" +
+                "<li data-line=\"9\">text<p><input type=\"checkbox\" id=\"afterText\" disabled></p></li>" +
+                "<li data-line=\"10\"><input type=\"checkbox\" id=\"outer\" disabled> a<ul>" +
+                "<li><input type=\"checkbox\" id=\"rawInner\" disabled> x</li></ul></li>" +
+                "<li data-line=\"11\"><p><b>x</b>" +
+                "<input type=\"checkbox\" id=\"afterTagInParagraph\" disabled></p></li>" +
+                "<li data-line=\"12\"><p><input type=\"checkbox\" id=\"enabledInParagraph\"> a</p></li></ul>"
 
         private val ITEM = Regex("""^ *- (\[.])""")
 

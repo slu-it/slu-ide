@@ -60,14 +60,16 @@ typing (ADR 0209).
   only with the rebuilt page.
 - **Look:** boxes keep their look (disabled inputs). On the pages of a preview that `togglesTasks`, the view sets the
   body class `task-boxes` once a page of its own has loaded (pages with our script only); `preview.css` gives
-  `body.task-boxes li input[type=checkbox]` a pointer. Updates in place keep the body's classes. Exports carry no
-  class, so their boxes keep the default cursor. The frame order of ADR 0203 is unchanged.
+  a pointer to what CSS can say of a task box (`li[data-line] > input[type=checkbox][disabled]:first-child`, the same
+  in the item's first `p`); `:first-child` does not see text, so a box after text in its item also gets one. Updates
+  in place keep the body's classes. Exports carry no class, so their boxes keep the default cursor. The frame order
+  of ADR 0203 is unchanged.
 - No key binding, menu item, setting or persistence.
 
 ### Formats
 - **Markdown** (`markdown-editor`, built): `markdownTaskBox` walks the parsed commonmark document for the list item that
   starts on the line and has a `TaskListItemMarker`; its first paragraph's source span gives the brackets.
-- **AsciiDoc** (`asciidoc-editor`), built: `AsciidocTaskBoxes.show` replaces the markers Asciidoctor writes in
+- **AsciiDoc** (`asciidoc-editor`, built): `AsciidocTaskBoxes.show` replaces the markers Asciidoctor writes in
   `ul.checklist` items (glyphs, font icons, `%interactive` inputs) by `disabled` checkboxes, in the preview's page only
   (the export keeps the glyphs); `taskBox` parses the item's line with the editing helpers' list-line parser (ADR 0212).
   A box shows only on an item whose own line has a box (`[ ]`, `[x]`, `[*]` and a space), so items from an `include::`
@@ -86,6 +88,7 @@ for later: [preview-task-boxes-later.md](../ideas/preview-task-boxes-later.md).
   (`sluide.taskBoxAt`); other previews' pages are not asked. `sluide.sourceAt` knows nothing on a box on every page.
 - `CodeEditor` has a new member, `applyEditsInPlace`, for edits an embedding view makes from outside the source.
 - Tests: `PreviewTaskToggleTest` (the decision), `PreviewTaskToggleUiTest` (page contract, clicks, update, pointer;
-  `FakeLivePreview.taskBoxOf` gives the boxes), `CodeEditorUiTest` (the edit in place), and in
+  `FakeLivePreview.taskBoxOf` gives the boxes), `CodeEditorUiTest` (the edit in place), in
+  `markdown-editor` `TaskBoxesTest` (`markdownTaskBox`) and `MarkdownFileViewUiTest` (click and look), and in
   `asciidoc-editor` `AsciidocTaskBoxesTest` (the markers and `taskBox`), `AsciidocPreviewUiTest` (click and look).
 - Listed in [../index.md](../index.md).

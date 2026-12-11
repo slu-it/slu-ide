@@ -57,8 +57,11 @@ li > input[type=checkbox] {
 }
 
 /* A click on a task box flips it in the source (PreviewTaskToggle), on the pages of previews that find their task
-   items: the view sets the class on them. */
-body.task-boxes li input[type=checkbox] {
+   items: the view sets the class on them. A task box is what preview.js's taskBoxAt takes: a disabled checkbox that
+   starts its item (one with a line) or the item's first paragraph. CSS cannot see text: a box after text that no
+   element holds still gets the pointer. */
+body.task-boxes li[data-line] > input[type=checkbox][disabled]:first-child,
+body.task-boxes li[data-line] > p:first-child > input[type=checkbox][disabled]:first-child {
     cursor: pointer;
 }
 

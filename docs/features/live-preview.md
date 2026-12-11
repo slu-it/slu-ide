@@ -15,7 +15,8 @@ views build and load pages: [previews.md](previews.md).
 ## What updates and when
 - While it is on and the preview shows, the preview shows your unsaved text once you pause typing (at least a second,
   longer for slow previews); switching to Split or Preview, or turning the switch on, shows the current text at once.
-  Turning it off shows the saved text again.
+  Turning it off shows the saved text again. After a click on a task box the preview updates at once
+  ([previews.md](previews.md#task-boxes-previewtaskbox), "Task boxes").
 - HTML files follow too, their page served from memory with the unsaved text; their styles and scripts come from disk.
   While the tab's **Scripts** toggle is on an HTML preview updates on save only (the Live Preview toggle stays
   visible); turning Scripts off shows the current text.

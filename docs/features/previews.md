@@ -152,7 +152,8 @@ off and unsaved edits, or while the page has not caught up with typing, it does 
 updates its page at once after a flip, without the debounce; the page's box changes only with the rebuilt page.
 
 The boxes keep their look (disabled checkboxes); on the pages of a preview that sets `Preview.togglesTasks`, the view
-sets the body class `task-boxes` and the boxes show a pointer (`preview.css`). Ideas for later:
+sets the body class `task-boxes` and the boxes show a pointer (`preview.css`). CSS cannot see text: a disabled box
+after text in its item (no task box, a click does nothing) shows the pointer too. Ideas for later:
 [preview-task-boxes-later.md](../ideas/preview-task-boxes-later.md).
 
 ## Files dropped onto the view
