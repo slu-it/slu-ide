@@ -47,6 +47,8 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
 - Side by side, the preview scrolls with the source: the source line at the top of the source pane is brought to the
   top of the preview (interpolated between the rendered blocks, which carry their source line as `data-line`). Only
   this direction: scrolling the preview does not move the source.
+- The source's status line ([status-line.md](status-line.md)) sits below the whole view in every mode; Preview mode
+  hides its caret position.
 - When the file changes on disk, source and preview update (`FileView.reload`); the preview renders only when the text
   changed, then returns to the source's line (side by side) or to its own scroll position (preview alone).
 - Live preview ([live-preview.md](live-preview.md), [ADR 0209](../adr/0209-live-preview.md)): with the switch on the

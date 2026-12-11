@@ -85,7 +85,15 @@ class PreviewFileView(
     /** The file shown; it changes when the file is [moved]. */
     private var file = file.toAbsolutePath().normalize()
 
-    val source: CodeEditor = CodeEditors.open(file, highlighter, comment.line, comment.block, content)
+    val source: CodeEditor =
+        CodeEditors.open(
+            file,
+            highlighter,
+            comment.line,
+            comment.block,
+            content,
+            ownStatusLine = false,
+        )
     val webView = WebView().apply { isContextMenuEnabled = false }
     private val engine = webView.engine
 
@@ -292,6 +300,8 @@ class PreviewFileView(
 
     init {
         pane.top = toolbar.node
+        // Below the whole view; the caret position is of the source, which Preview does not show.
+        pane.bottom = source.statusLine
         noticeView.watch(webView)
         DoubleClickJump(webView, source, { preview.jumpsToSource }, ::pageIsCurrent, ::showPosition)
         if (toc != null) {
@@ -305,6 +315,7 @@ class PreviewFileView(
             if (new == null) modes.selectToggle(old) else mode.set(new.userData as PreviewMode)
         }
         mode.subscribe { mode ->
+            source.statusLineCaretShown.set(mode != PreviewMode.PREVIEW)
             modes.selectToggle(buttons.first { it.userData == mode })
             split.show(mode, source.node, previewPane)
             scroll.sync()

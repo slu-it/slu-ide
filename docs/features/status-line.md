@@ -29,9 +29,8 @@ Every file editor shows a status line below its text, built the same way in ever
 Numbers are grouped as the system's locale does (`8,020`, `8.020`); the caret position's are not.
 
 So far the caret position, characters and lines are shown; words, size, encoding and line endings come next
-(ADR 0213), as do the key path's move to the left (until then it shows on the right, before the schema), the line
-under the whole preview view and the choices shared by all windows: until the app
-registers them, each editor keeps its own.
+(ADR 0213), as do the key path's move to the left (until then it shows on the right, before the schema) and the
+choices shared by all windows: until the app registers them, each editor keeps its own.
 
 ## Narrow editors
 When the line is too narrow, the features' items shrink first, ending in `…` (their tooltips keep the full text).
@@ -46,9 +45,11 @@ hidden ones are written).
 
 ## Which editors
 Every editor of a file: code and plain-text files, the source side of previews (Markdown, AsciiDoc, HTML, ...) and of
-run views (shell scripts, Gradle, Docker), decrypted files. Not the text fields of dialogs and tools (the Databases
-console, a todo's description, Read Aloud, Translate), side-by-side diffs or terminals. Nothing in
-the line takes the focus or keys.
+run views (shell scripts, Gradle, Docker), decrypted files. A preview view (`PreviewFileView`: Markdown,
+AsciiDoc, JSON, YAML, XML, HTML, SVG, ...) shows its source's line under the whole view, spanning source and preview,
+in every mode; in Preview mode the caret position is hidden (`statusLineCaretShown`) and the other metrics stay. Not
+the text fields of dialogs and tools (the Databases console, a todo's description, Read Aloud, Translate),
+side-by-side diffs or terminals. Nothing in the line takes the focus or keys.
 
 ## Known limits
 - The caret position's columns count UTF-16 units: a character outside the Basic Multilingual Plane (an emoji) counts

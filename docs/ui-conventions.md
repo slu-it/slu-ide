@@ -91,7 +91,8 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   file is or comes from (its schema, its Python project); a zone keeps the order added. Items are not focusable,
   bring their own stylesheet and shrink before metrics drop, so a label item has a tooltip with its full text. An
   embedding view opens its editor with `ownStatusLine = false` and places `CodeEditor.statusLine` itself, binding
-  `statusLineCaretShown` to whether the text shows. `CodeEditors.text` editors have none.
+  `statusLineCaretShown` to whether the text shows; a preview view places it below the whole view, spanning source and
+  preview, in every mode, and hides the caret position in Preview mode. `CodeEditors.text` editors have none.
 
 ## Tool and service tabs
 - Tools menu (Coloring, Codecs, Converting, Read Aloud, Translate, Barcodes), Services menu (Databases, Docker) and Games menu
