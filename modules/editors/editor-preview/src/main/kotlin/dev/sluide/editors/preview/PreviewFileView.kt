@@ -12,8 +12,6 @@ import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.TextDiff
 import dev.sluide.textediting.CommentSyntax
-import javafx.application.ColorScheme
-import javafx.application.Platform
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
 import javafx.beans.property.ReadOnlyBooleanProperty
@@ -21,7 +19,6 @@ import javafx.beans.property.SimpleObjectProperty
 import javafx.concurrent.Worker
 import javafx.scene.Node
 import javafx.scene.control.ToggleGroup
-import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.StackPane
 import javafx.scene.web.WebView
@@ -158,8 +155,8 @@ class PreviewFileView(
         BorderPane(BorderPane(StackPane(webView, noticeView.node)).apply { top = lastValid.notice })
             .apply { top = banner }
 
-    private val split = SplitView()
-    private val modes = ToggleGroup()
+    internal val split = SplitView()
+    internal val modes = ToggleGroup()
 
     /** The table of contents, if the preview has [headings][Preview.outline]. */
     val toc: TableOfContents? =
@@ -192,7 +189,7 @@ class PreviewFileView(
             host?.windowService(BackgroundTasks::class.java)
         }
 
-    private val pane = previewViewPane(if (toc != null) StackPane(split.node, toc.overlay) else split.node)
+    internal val pane = previewViewPane(if (toc != null) StackPane(split.node, toc.overlay) else split.node)
 
     /** Shows the source's highlight (Read Aloud's) in the page, if the preview [can][Preview.mirrorsHighlights]. */
     internal val highlights = PreviewHighlightMirror.attach(preview, source, webView, mode, ::pageIsCurrent)
@@ -263,7 +260,7 @@ class PreviewFileView(
     internal val inPlace =
         InPlaceUpdates({ preview.liveUpdate }, { isLoaded }, ::loadWhole, engine::updateInPlace, ::updatedInPlace)
 
-    private val toolbar =
+    internal val toolbar =
         PreviewToolbar(
             preview,
             modes,
@@ -279,7 +276,7 @@ class PreviewFileView(
             live,
             source.toolbarItems,
         )
-    private val buttons = toolbar.buttons
+    internal val buttons = toolbar.buttons
 
     /** The source's activity: what the window's code editor extensions add to it. */
     override val activity get() = source.activity
@@ -297,53 +294,7 @@ class PreviewFileView(
     val actionButtons get() = toolbar.actionButtons
 
     init {
-        pane.top = toolbar.node
-        // Below the whole view; the caret position is of the source, which Preview does not show.
-        pane.bottom = source.statusLine
-        noticeView.watch(webView)
-        DoubleClickJump(webView, source, { preview.jumpsToSource }, ::pageIsCurrent, ::showPosition)
-        if (toc != null) {
-            // A press anywhere in the view, also in the web view, outside the table closes it.
-            pane.addEventFilter(MouseEvent.MOUSE_PRESSED, tocLink::closeOnPress)
-            source.caretLineProperty.subscribe { _ -> tocLink.refresh() }
-            source.onTextChanged { tocLink.refresh() }
-        }
-        modes.selectedToggleProperty().subscribe { old, new ->
-            // A mode is always selected: clicking the selected button keeps it.
-            if (new == null) modes.selectToggle(old) else mode.set(new.userData as PreviewMode)
-        }
-        mode.subscribe { mode ->
-            source.statusLineCaretShown.set(mode != PreviewMode.PREVIEW)
-            modes.selectToggle(buttons.first { it.userData == mode })
-            split.show(mode, source.node, previewPane)
-            scroll.sync()
-            live.changed()
-        }
-        source.onTextChanged { live.edited() }
-        source.onShownLinesChanged { scroll.sync() }
-        // Saved, reloaded, or the user kept the unsaved text over the file's new one, which then counts as saved.
-        source.savedTextProperty.addListener { _, _, _ -> if (!disposed) render() }
-        engine.loadWorker.stateProperty().subscribe { state ->
-            if (state == Worker.State.SUCCEEDED) onLoaded()
-            // A page that waits for a load the user cancelled (leaving the page) loads whole.
-            if (state == Worker.State.CANCELLED) inPlace.loadEnded()
-        }
-        preview.onProblem(lastValid::reported)
-        engine.locationProperty().subscribe { location ->
-            if (!location.isNullOrEmpty() && !preview.isOwnPage(location, this.file)) navigatedAway(location)
-        }
-        pane
-            .sceneProperty()
-            .flatMap { it.preferences.colorSchemeProperty() }
-            .orElse(ColorScheme.LIGHT)
-            .subscribe { scheme ->
-                dark = scheme == ColorScheme.DARK
-                applyTheme()
-            }
-        preview.attach({ if (!disposed && !stopped) rerender() }) { host }
-        // Whoever shows the view sets its host, and with it the root, right after creating it; loading the page
-        // before would serve it with the wrong files.
-        if (preview.usesRoot) Platform.runLater(::render) else render()
+        wire()
     }
 
     override val node: Node get() = pane
