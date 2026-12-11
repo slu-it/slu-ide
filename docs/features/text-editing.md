@@ -138,7 +138,8 @@ and saving), [ADR 0022](../adr/0022-editor-key-bindings.md) (keys) and
     positions), `DiskChange` (what a change on disk means for an edited file); the editing commands as `TextEdit`s of
     a text and `Selection`: `Indentation` (Enter, Tab, Shift+Tab, detection),
     `IndentStyle.forFile` with `EditorConfigIndent` (ec4j), `LineOperations`, `LineComments` with `CommentSyntax`,
-    `TextSearch` (`SearchOptions`, find, replace, replace all), `parseGoTo` / `TextPosition`.
+    `TextSearch` (`SearchOptions`, find, replace, replace all), `parseGoTo` / `TextPosition`, `WordRules` (what a
+    word is, for the status line's word counts).
   - `editor-core`: `EditableFileView` (`dirty`, `save()`, `showChanges(diff)`), `CodeView` (editable RichTextFX
     area with plain-text undo, banners styled by `code-view.css` (`generated-banner` for generated files,
     `encoding-banner` for Windows-1252 ones, whose encoding and line ending `SavedFormat` keeps, with `FileEncoding`),

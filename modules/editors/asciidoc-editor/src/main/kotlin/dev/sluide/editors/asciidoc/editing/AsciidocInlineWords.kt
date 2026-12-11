@@ -6,7 +6,7 @@ import java.util.BitSet
 
 /**
  * The words of the inline text of [AsciidocWordCounter]: [append] puts what of a stretch of [text] counts into [flow],
- * for [dev.sluide.editors.markupediting.WordRules]. Nothing is a word that Asciidoctor does not show: marks, anchors,
+ * for [dev.sluide.textediting.WordRules]. Nothing is a word that Asciidoctor does not show: marks, anchors,
  * `{name}` references, URLs, the targets and the attributes after the label of macros, the ids of `<<id,label>>`.
  *
  * A mark goes only where the highlighter ([AsciidocInlines]) pairs it, as Asciidoctor does: an opening mark and its

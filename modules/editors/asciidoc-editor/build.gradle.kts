@@ -32,6 +32,9 @@ dependencies {
     // markup-editing's, shared with the other markup formats (ADR 0211, 0212). Not api: no public signature of this
     // module has its types.
     implementation(project(":modules:editors:markup-editing"))
+    // Deliberate module dependency: the viewer states its comment syntax, and the word count takes what a word is from
+    // WordRules (text-editing, ADR 0213).
+    implementation(project(":modules:text-editing"))
     // Deliberate module dependency: the image features of the editors scan the project and save pasted images as
     // tasks of the window's BackgroundTasks, on logged NamedThreads, as does the link completion's virtual thread
     // (ADR 0060, 0061, 0211, 0212).

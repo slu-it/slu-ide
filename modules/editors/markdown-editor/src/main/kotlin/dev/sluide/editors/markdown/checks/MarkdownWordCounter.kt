@@ -8,7 +8,7 @@ import dev.sluide.editors.markdown.Step
 import dev.sluide.editors.markdown.walk
 import dev.sluide.editors.markupediting.WordCountResult
 import dev.sluide.editors.markupediting.WordCounter
-import dev.sluide.editors.markupediting.WordRules
+import dev.sluide.textediting.WordRules
 import javafx.scene.control.IndexRange
 import org.commonmark.ext.gfm.strikethrough.Strikethrough
 import org.commonmark.node.Code

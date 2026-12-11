@@ -29,8 +29,8 @@ dependencies {
     // Deliberate module dependency: image downloads of the preview and the export run on logged threads (ADRs 0060,
     // 0061).
     implementation(project(":modules:background-tasks"))
-    // Deliberate module dependency: the viewers state their comment syntax, and the list indentation of the Markdown
-    // editing actions takes the IndentStyle (text-editing).
+    // Deliberate module dependency: the viewers state their comment syntax, the list indentation of the Markdown
+    // editing actions takes the IndentStyle, and the word count what a word is, WordRules (text-editing, ADR 0213).
     implementation(project(":modules:text-editing"))
     // Deliberate module dependency: the contribution hands the window's project data to the image features, which
     // remember the folder of the last pasted image per project (ADR 0090, ADR 0206).

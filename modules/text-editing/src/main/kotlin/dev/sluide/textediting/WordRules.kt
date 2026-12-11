@@ -1,7 +1,7 @@
-package dev.sluide.editors.markupediting
+package dev.sluide.textediting
 
 /**
- * What a word is, for the word count of every markup format (ADR 0206, ADR 0211). FX-free.
+ * What a word is, for the word counts of plain text and of every markup format (ADR 0206, 0211, 0213). FX-free.
  *
  * A word is a run of letters, digits and combining marks. Inside a run between two letters or digits, an apostrophe
  * (`'`, `’`) or a hyphen (`-`, U+2010, U+2011) continues the word (`don't`, `well-known`), and between two digits so
