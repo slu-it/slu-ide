@@ -34,7 +34,8 @@ update, docs to read, the master commit and your displays.
    the hand break checks that remain) is the second bullet of `.claude/rules/testing.md`. The commands:
    - After the last commit and after each round of review fixes: `.claude/scripts/mutation-check.sh --unit-only
      --detach <master commit from the brief>`, then `.claude/scripts/mutation-check.sh --wait` (it returns within
-     100 s) until its exit code is not 5 (5 means still running). No UI stage here (ADR 0189).
+     100 s) until its exit code is not 5 (5 means still running): each `--wait` its own command, never inside a
+     polling loop (a hook refuses unbounded ones; they kept shells running after agents reported). No UI stage here (ADR 0189).
    - Reruns name the files: after the first complete run, a rerun (survivors you killed, a fix round) appends the
      production files it concerns, those you changed and those whose mutants you set out to kill. Kill or accept the
      whole list before you rerun, not one mutant per run.

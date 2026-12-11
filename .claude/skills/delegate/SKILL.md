@@ -17,6 +17,10 @@ One file, a few lines: do it yourself, no subagent.
    mutation run → merge.
 3. After each merged package that changes what the user sees: real-app check, before the next wave builds on it.
 4. After the last wave: one cross-package review, the final gate, a last real-app check, then remove the worktrees.
+5. When an agent reports, and once more when the round closes: `.claude/scripts/leftover-shells.sh`. Polling loops it
+   lists are stopped with `--kill`; a build or test run in a worktree whose agent has reported is stopped by its pid.
+   `poll-loop-hook.sh` refuses new unbounded `while`/`until` loops; this catches the rest (the user saw hanging
+   shells after six rounds, `docs/process-lessons.md`).
 
 ## Packages and model
 Split first, escalate second. A package is about one module and a handful of files, with the signatures other
