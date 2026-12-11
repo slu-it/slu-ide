@@ -1,6 +1,7 @@
 package dev.sluide.editors.preview
 
 import dev.sluide.editors.core.OffsetEdit
+import javafx.event.EventType
 import javafx.scene.input.KeyCode
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
@@ -79,15 +80,16 @@ class PreviewTaskToggleTest {
 
     @ParameterizedTest
     @MethodSource("clicks")
-    fun `only a click of the primary button, not moved since the press and without a modifier, is plain`(
+    fun `only a click of the primary button, not moved since the press and without a modifier, is plain, its press too`(
         button: MouseButton,
         stillSincePress: Boolean,
         modifier: KeyCode?,
-        plain: Boolean,
+        plainClick: Boolean,
+        plainPress: Boolean,
     ) {
-        val click =
+        fun event(type: EventType<MouseEvent>) =
             MouseEvent(
-                MouseEvent.MOUSE_CLICKED,
+                type,
                 1.0,
                 1.0,
                 1.0,
@@ -98,30 +100,32 @@ class PreviewTaskToggleTest {
                 modifier == KeyCode.CONTROL,
                 modifier == KeyCode.ALT,
                 modifier == KeyCode.META,
+                type == MouseEvent.MOUSE_PRESSED && button == MouseButton.PRIMARY,
                 false,
-                false,
-                false,
+                type == MouseEvent.MOUSE_PRESSED && button == MouseButton.SECONDARY,
                 false,
                 false,
                 stillSincePress,
                 null,
             )
 
-        assertEquals(plain, isPlainClick(click))
+        assertEquals(plainClick, isPlainClick(event(MouseEvent.MOUSE_CLICKED)), "the click")
+        // A press is still since the press only as the second of a double-click (Scene.ClickGenerator).
+        assertEquals(plainPress, isPlainPress(event(MouseEvent.MOUSE_PRESSED)), "the press")
     }
 
     companion object {
         @JvmStatic
         fun clicks() =
             listOf(
-                Arguments.of(MouseButton.PRIMARY, true, null, true),
-                Arguments.of(MouseButton.SECONDARY, true, null, false),
-                Arguments.of(MouseButton.MIDDLE, true, null, false),
-                Arguments.of(MouseButton.PRIMARY, false, null, false),
-                Arguments.of(MouseButton.PRIMARY, true, KeyCode.SHIFT, false),
-                Arguments.of(MouseButton.PRIMARY, true, KeyCode.CONTROL, false),
-                Arguments.of(MouseButton.PRIMARY, true, KeyCode.ALT, false),
-                Arguments.of(MouseButton.PRIMARY, true, KeyCode.META, false),
+                Arguments.of(MouseButton.PRIMARY, true, null, true, true),
+                Arguments.of(MouseButton.SECONDARY, true, null, false, false),
+                Arguments.of(MouseButton.MIDDLE, true, null, false, false),
+                Arguments.of(MouseButton.PRIMARY, false, null, false, true),
+                Arguments.of(MouseButton.PRIMARY, true, KeyCode.SHIFT, false, false),
+                Arguments.of(MouseButton.PRIMARY, true, KeyCode.CONTROL, false, false),
+                Arguments.of(MouseButton.PRIMARY, true, KeyCode.ALT, false, false),
+                Arguments.of(MouseButton.PRIMARY, true, KeyCode.META, false, false),
             )
 
         @JvmStatic

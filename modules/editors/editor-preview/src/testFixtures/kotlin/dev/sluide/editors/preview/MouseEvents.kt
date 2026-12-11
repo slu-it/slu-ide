@@ -43,14 +43,22 @@ fun PreviewFileView.clickAt(
 
 /**
  * Fires the press of [button] at ([x], [y]) of this view's web view, as [clickAt] does its click; a press that opens a
- * context menu on this platform is a [popupTrigger]. FX thread.
+ * context menu on this platform is a [popupTrigger]. The first press of a click: the scene marks a press still since
+ * the press only when it follows one at the same place (the second of a double-click). FX thread.
  */
 fun PreviewFileView.pressAt(
     x: Double,
     y: Double,
     button: MouseButton = MouseButton.PRIMARY,
     popupTrigger: Boolean = false,
-) = fireAt(MouseEvent.MOUSE_PRESSED, x, y, button, 1, true, popupTrigger)
+) = fireAt(MouseEvent.MOUSE_PRESSED, x, y, button, 1, stillSincePress = false, popupTrigger)
+
+/** Fires the release of [button] at ([x], [y]) of this view's web view, as [pressAt] does its press. FX thread. */
+fun PreviewFileView.releaseAt(
+    x: Double,
+    y: Double,
+    button: MouseButton = MouseButton.PRIMARY,
+) = fireAt(MouseEvent.MOUSE_RELEASED, x, y, button, 1, true, popupTrigger = false)
 
 private fun PreviewFileView.fireAt(
     type: EventType<MouseEvent>,

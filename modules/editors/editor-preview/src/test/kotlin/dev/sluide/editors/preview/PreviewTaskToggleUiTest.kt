@@ -1,5 +1,6 @@
 package dev.sluide.editors.preview
 
+import com.sun.javafx.scene.SceneHelper
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.ExtensibleCodeEditor
@@ -271,6 +272,94 @@ class PreviewTaskToggleUiTest {
             view.clickAt(x, y, clickCount = 1)
         }
         assertEquals(TASKS.replace("[ ] one", "[x] one"), fx { view.source.text })
+    }
+
+    @Test
+    fun `pressing, releasing and clicking a box flips it and leaves the focus in the source`(robot: FxRobot) {
+        val view = open(robot)
+        val (x, y) = view.point("one")
+        robot.interact { view.sourceArea.requestFocus() }
+
+        robot.interact {
+            view.pressAt(x, y)
+            view.releaseAt(x, y)
+            view.clickAt(x, y, clickCount = 1)
+        }
+
+        assertEquals(TASKS.replace("[ ] one", "[x] one"), fx { view.source.text })
+        assertSame(view.sourceArea, fx { container.scene.focusOwner })
+    }
+
+    @Test
+    fun `the scene still makes the click of a box's press and release, and the focus stays`(robot: FxRobot) {
+        val view = open(robot)
+        val (x, y) = view.point("one")
+        robot.interact { view.sourceArea.requestFocus() }
+
+        robot.interact {
+            // Through the scene, as the toolkit hands it a real press and release: the scene, not the test, makes the
+            // click (Scene.ClickGenerator), also of a press and release that a filter consumed.
+            for (type in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+                val scene = view.webView.localToScene(x, y)
+                val screen = view.webView.localToScreen(x, y)
+                SceneHelper.processMouseEvent(
+                    container.scene,
+                    MouseEvent(
+                        type,
+                        scene.x,
+                        scene.y,
+                        screen.x,
+                        screen.y,
+                        MouseButton.PRIMARY,
+                        1,
+                        false,
+                        false,
+                        false,
+                        false,
+                        type == MouseEvent.MOUSE_PRESSED,
+                        false,
+                        false,
+                        false,
+                        false,
+                        true,
+                        null,
+                    ),
+                )
+            }
+        }
+
+        assertEquals(TASKS.replace("[ ] one", "[x] one"), fx { view.source.text })
+        assertSame(view.sourceArea, fx { container.scene.focusOwner })
+    }
+
+    @Test
+    fun `a press on the page's text, or on a box with another button or opening the menu, focuses the page`(
+        robot: FxRobot,
+    ) {
+        val view = open(robot)
+
+        fun focusAfter(press: () -> Unit): Any? {
+            robot.interact { view.sourceArea.requestFocus() }
+            robot.interact(press)
+            return fx { container.scene.focusOwner }
+        }
+        val (textX, textY) = view.point("label")
+        val (x, y) = view.point("one")
+
+        assertSame(view.webView, focusAfter { view.pressAt(textX, textY) }, "the text")
+        assertSame(view.webView, focusAfter { view.pressAt(x, y, MouseButton.SECONDARY) }, "another button")
+        assertSame(view.webView, focusAfter { view.pressAt(x, y, popupTrigger = true) }, "the menu's gesture")
+    }
+
+    @Test
+    fun `a press on a box of a preview that does not toggle tasks focuses the page`(robot: FxRobot) {
+        val view = open(robot, taskPreview(togglesTasks = false))
+        val (x, y) = view.point("one")
+        robot.interact { view.sourceArea.requestFocus() }
+
+        robot.interact { view.pressAt(x, y) }
+
+        assertSame(view.webView, fx { container.scene.focusOwner })
     }
 
     @Test

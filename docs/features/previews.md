@@ -140,9 +140,10 @@ every page's script); the preview says, on the parsed source, whether a task ite
 box is (`TaskBox`: the `[`, after the `]`, checked or not). The
 character inside the brackets becomes a space if the box is checked, else `x` (`PreviewTaskToggle`,
 `taskToggleEdit`). Plain: the primary button, no modifier held, not moved since the press (a drag) and no popup
-trigger at the press (the context-menu gesture); anything else is left alone. The click is consumed, which keeps the
-other JavaFX handlers off it but not WebKit's own DOM click: the boxes are `disabled` inputs, so the page never flips
-them itself. A quick double-click flips the box twice.
+trigger at the press (the context-menu gesture); anything else is left alone. The press of such a click is kept from
+WebKit, whose page would otherwise take the keyboard focus on it; a press anywhere else focuses the page as before. The
+click is consumed, which keeps the other JavaFX handlers off it; the boxes are `disabled` inputs, so the page never
+flips them itself. A quick double-click flips the box twice.
 
 The edit is like typing: one undo step, unsaved, never saved (`CodeEditor.applyEditsInPlace`). The mode, the focus,
 the caret, the selection and the source's scroll position stay as they were, also with the caret out of view. A click

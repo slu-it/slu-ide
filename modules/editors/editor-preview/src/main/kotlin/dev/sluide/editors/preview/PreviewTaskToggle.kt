@@ -49,20 +49,28 @@ internal fun taskToggleEdit(
 }
 
 /**
- * Whether [event] is a plain click, the only one that flips a task box: of the primary button, with no modifier held
- * (Shift, Control, Alt, Meta), the pointer not moved since the press (a drag released over a box is no click).
+ * Whether [event] is the press of a plain click: of the primary button, with no modifier held (Shift, Control, Alt,
+ * Meta). Whether the pointer moves comes only with the click: a press is still since the press only as the second of
+ * a double-click (`Scene.ClickGenerator` compares it with the one before).
  */
-internal fun isPlainClick(event: MouseEvent): Boolean =
+internal fun isPlainPress(event: MouseEvent): Boolean =
     event.button == MouseButton.PRIMARY &&
-        event.isStillSincePress &&
         !(event.isShiftDown || event.isControlDown || event.isAltDown || event.isMetaDown)
+
+/**
+ * Whether [event] is a plain click, the only one that flips a task box: a plain press's ([isPlainPress]), the pointer
+ * not moved since the press (a drag released over a box is no click).
+ */
+internal fun isPlainClick(event: MouseEvent): Boolean = isPlainPress(event) && event.isStillSincePress
 
 /**
  * Flips a task item's box in the source on a plain click ([isPlainClick]) of any count on its box in [webView] while
  * [enabled]: the JavaFX `MouseEvent`, not a DOM event, and not after a press that opened the context menu (a popup
- * trigger); the point divided by the web view's zoom, as [DoubleClickJump] does. The click is consumed, which keeps
- * the other JavaFX handlers off it; WebKit has had the press and release already, so the page's boxes are `disabled`
- * inputs that never flip themselves. [taskBox] finds the box of the item on the page's line (`sluide.taskBoxAt`),
+ * trigger); the point divided by the web view's zoom, as [DoubleClickJump] does. A plain press ([isPlainPress]) on a
+ * box is consumed: WebKit never gets it, so its page does not take the focus (it asks for it on every press), and the
+ * scene still makes the click. The click is consumed, which keeps the other JavaFX handlers off it. WebKit still gets
+ * the release (a mouseup without its mousedown, which clicks nothing); the page's boxes are `disabled` inputs all the
+ * same, so that they never flip themselves. [taskBox] finds the box of the item on the page's line (`sluide.taskBoxAt`),
  * [taskToggleEdit] decides while the page is [current], and the edit goes into [source] like typing, without moving
  * caret, selection or scroll; [toggled] is told after it if the source took it.
  */
@@ -78,17 +86,30 @@ internal class PreviewTaskToggle(
     private var pressOpensMenu = false
 
     init {
-        webView.addEventFilter(MouseEvent.MOUSE_PRESSED) { event -> pressOpensMenu = event.isPopupTrigger }
+        webView.addEventFilter(MouseEvent.MOUSE_PRESSED) { event ->
+            pressOpensMenu = event.isPopupTrigger
+            // WebKit's page asks for the focus on every press it gets; one on a box is kept from it, so that the focus
+            // stays where it was (the source). The scene still makes the click of the press and its release.
+            if (isPlainPress(event) && boxLineOf(event) != null) event.consume()
+        }
         webView.addEventFilter(MouseEvent.MOUSE_CLICKED) { event ->
-            if (enabled() && isPlainClick(event) && !pressOpensMenu) {
-                val line = webView.engine.taskBoxAt(event.x / webView.zoom, event.y / webView.zoom)
-                if (line != null) {
-                    event.consume()
-                    toggle(line)
-                }
-            }
+            if (!isPlainClick(event)) return@addEventFilter
+            val line = boxLineOf(event) ?: return@addEventFilter
+            event.consume()
+            toggle(line)
         }
     }
+
+    /**
+     * The line of the task box under [event]'s point (divided by the web view's zoom) while the view toggles tasks and
+     * the press was not the context-menu gesture; else null.
+     */
+    private fun boxLineOf(event: MouseEvent): Int? =
+        if (enabled() && !pressOpensMenu) {
+            webView.engine.taskBoxAt(event.x / webView.zoom, event.y / webView.zoom)
+        } else {
+            null
+        }
 
     private fun toggle(line: Int) {
         val text = source.text

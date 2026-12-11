@@ -30,10 +30,18 @@ typing (ADR 0209).
   web view, its point divided by `webView.zoom`) flips the box: a quick double-click flips it twice, like a checkbox.
   Plain: the primary button, no modifier held (Shift, Control, Alt, Meta), the pointer not moved since the press
   (`isStillSincePress`: a drag released over a box is no click) and the press no popup trigger (the context-menu
-  gesture, macOS Ctrl+click, remembered from the press). Anything else is left alone and goes on. The click on a box
-  is consumed, which keeps the other JavaFX handlers off it; it does not keep WebKit from its DOM click, which comes
-  from the press and release the WebView has passed on already. So the boxes must be `disabled` inputs: the page never
-  flips a box itself. The decision is the FX-free `taskToggleEdit`: nothing unless the page is current; the preview's
+  gesture, macOS Ctrl+click, remembered from the press). Anything else is left alone and goes on. The press of such a
+  click on a box (primary button, no modifier, no popup trigger: `isPlainPress`; whether the pointer moves is known
+  only at the click, as a press is "still since press" only as the second of a double-click) is consumed in a filter
+  too (amended 2026-12-11, found in the real app): the WebView hands every
+  press to WebKit, whose page then asks for the focus (`WebPageClientImpl.setFocus` → `WebView.requestFocus`), so a
+  click on a box took the keyboard focus from the source and Undo went to the page. The scene still makes the click
+  of a consumed press and release (`Scene.ClickGenerator` runs whether the press was consumed or not;
+  `PreviewTaskToggleUiTest` drives a press and release through the scene). Any other press (text, links, the context
+  menu, other buttons, previews that do not toggle tasks) reaches WebKit as before and focuses the page. The click on
+  a box is consumed, which keeps the other JavaFX handlers off it. WebKit still gets the release, a mouseup without its
+  mousedown, which clicks nothing; the boxes must be `disabled` inputs all the same, so that the page never flips a box
+  itself. The decision is the FX-free `taskToggleEdit`: nothing unless the page is current; the preview's
   box is checked against the text (in range, `[`, one character, `]`) before the edit. The flip replaces the one
   character inside the brackets: a checked box's with a space, any other with `x`. A source that cannot be edited
   (read-only, locked) refuses the edit (`applyEditsInPlace` returns false), and then nothing else happens.
@@ -74,8 +82,8 @@ for later: [preview-task-boxes-later.md](../ideas/preview-task-boxes-later.md).
 - A format gets clickable boxes by implementing `taskBox`, setting `togglesTasks` and rendering its boxes `disabled`;
   the click, the strictness, the update and the look are the base's.
 - With live preview off, a box can be clicked once until the file is saved: the edit makes the page stale.
-- Every plain click on the page of a preview that `togglesTasks` asks the page once (`sluide.taskBoxAt`); other
-  previews' pages are not asked. `sluide.sourceAt` knows nothing on a box on every page.
+- Every plain press and every plain click on the page of a preview that `togglesTasks` asks the page once
+  (`sluide.taskBoxAt`); other previews' pages are not asked. `sluide.sourceAt` knows nothing on a box on every page.
 - `CodeEditor` has a new member, `applyEditsInPlace`, for edits an embedding view makes from outside the source.
 - Tests: `PreviewTaskToggleTest` (the decision), `PreviewTaskToggleUiTest` (page contract, clicks, update, pointer;
   `FakeLivePreview.taskBoxOf` gives the boxes), `CodeEditorUiTest` (the edit in place), and in
