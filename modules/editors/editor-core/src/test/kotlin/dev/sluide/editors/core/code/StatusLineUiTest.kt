@@ -16,6 +16,7 @@ import javafx.scene.Cursor
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.Scene
+import javafx.scene.control.Button
 import javafx.scene.control.CheckMenuItem
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
@@ -41,8 +42,11 @@ import org.testfx.util.WaitForAsyncUtils
 import java.net.URI
 import java.nio.file.Path
 import java.util.concurrent.Callable
+import kotlin.io.path.readBytes
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -120,8 +124,15 @@ class StatusLineUiTest {
         robot: FxRobot,
         text: String,
         host: FileViewHost? = host(),
+    ): CodeView = open(robot, text.toByteArray(), host)
+
+    /** A view of a file with the [bytes], as [open] does. */
+    private fun open(
+        robot: FxRobot,
+        bytes: ByteArray,
+        host: FileViewHost? = host(),
     ): CodeView {
-        val file = dir.resolve("file${opened.size}.txt").apply { writeText(text) }
+        val file = dir.resolve("file${opened.size}.txt").apply { writeBytes(bytes) }
         val view = WaitForAsyncUtils.asyncFx<CodeView> { DefaultTextFileViewer().open(file) as CodeView }.get()
         opened += view
         robot.interact {
@@ -390,6 +401,245 @@ class StatusLineUiTest {
         assertFalse(fx { caret.isVisible })
         robot.interact { embedded.statusLineCaretShown.set(true) }
         assertTrue(fx { caret.isVisible })
+    }
+
+    /** The one menu showing, `null` if none. */
+    private fun shownMenu(): ContextMenu? =
+        fx { Window.getWindows().filterIsInstance<ContextMenu>().singleOrNull { it.isShowing } }
+
+    /** Moves the focus to the text field above the views, as before a click on the status line. */
+    private fun focusField(robot: FxRobot) = robot.interact { field.requestFocus() }
+
+    private fun button(
+        view: CodeView,
+        selector: String,
+        text: String? = null,
+    ): Button =
+        fx {
+            view.node
+                .lookupAll(selector)
+                .filterIsInstance<Button>()
+                .single { text == null || it.text == text }
+        }
+
+    private fun fireItem(
+        robot: FxRobot,
+        menu: ContextMenu?,
+    ) = robot.interact {
+        assertNotNull(menu).items.single().fire()
+        // A click on an item closes its menu; firing it does not.
+        menu.hide()
+    }
+
+    private val windows1252 = "Gr\u00fc\u00dfe\r\n".toByteArray(Charsets.ISO_8859_1)
+
+    @Test
+    fun `the encoding item of a Windows-1252 file converts it to UTF-8 from a menu and follows the banner too`(
+        robot: FxRobot,
+    ) {
+        val view = open(robot, windows1252)
+        val encoding = assertNotNull(item(view, "status-encoding"))
+        assertEquals("Windows-1252", text(view, "status-encoding"))
+        assertEquals(Cursor.HAND, fx { encoding.cursor })
+
+        focusField(robot)
+        click(robot, encoding)
+        val menu = assertNotNull(shownMenu())
+        assertEquals(listOf("Convert to UTF-8"), fx { menu.items.map { it.text } })
+        assertFalse(fx { menu.items.single().isDisable })
+        fireItem(robot, menu)
+
+        assertEquals("UTF-8", text(view, "status-encoding"))
+        assertTrue(fx { view.dirty.get() })
+        assertTrue(focused(view), "the focus goes back to the text")
+        assertNull(fx { encoding.cursor }, "nothing to click on a UTF-8 file")
+        click(robot, encoding)
+        assertNull(shownMenu(), "a UTF-8 file has no menu")
+
+        val other = open(robot, windows1252)
+        assertEquals("Windows-1252", text(other, "status-encoding"))
+        robot.interact { button(other, ".encoding-banner .button").fire() }
+        assertEquals("UTF-8", text(other, "status-encoding"), "after the banner's button")
+    }
+
+    @Test
+    fun `the encoding item follows a save and a reload, and its menu is disabled while the view is locked`(
+        robot: FxRobot,
+    ) {
+        val view = open(robot, windows1252)
+        val encoding = assertNotNull(item(view, "status-encoding"))
+        val lock = fx { view.extensible.readOnlyLock() }
+        focusField(robot)
+        click(robot, encoding)
+        assertTrue(fx { assertNotNull(shownMenu()).items.single().isDisable }, "as the banner's button")
+        robot.interact { shownMenu()?.hide() }
+        robot.interact { lock.close() }
+
+        robot.interact { button(view, ".encoding-banner .button").fire() }
+        robot.interact { view.save() }
+        assertEquals("UTF-8", text(view, "status-encoding"))
+        robot.interact { view.reload() }
+        assertEquals("UTF-8", text(view, "status-encoding"), "the file is UTF-8 on disk now")
+    }
+
+    @Test
+    fun `a file that is no encoding shows Invalid UTF-8 with a tooltip and opens no menu`(robot: FxRobot) {
+        val view = open(robot, "a\u00e4".toByteArray(Charsets.ISO_8859_1) + 0x81.toByte())
+        val encoding = assertNotNull(item(view, "status-encoding"))
+
+        assertEquals("Invalid UTF-8", text(view, "status-encoding"))
+        assertEquals(
+            "The file is not valid UTF-8 nor Windows-1252; it is shown read-only.",
+            fx { encoding.tooltip?.text },
+        )
+        assertNull(fx { encoding.cursor })
+        click(robot, encoding)
+        assertNull(shownMenu())
+    }
+
+    @Test
+    fun `the line endings item converts a CRLF file to LF from a menu, saves it so, and a reload drops it`(
+        robot: FxRobot,
+    ) {
+        val view = open(robot, "a\r\nb\r\n")
+        val file = dir.resolve("file0.txt")
+        val endings = assertNotNull(item(view, "status-line-endings"))
+        assertEquals("CRLF", text(view, "status-line-endings"))
+        assertEquals(Cursor.HAND, fx { endings.cursor })
+
+        focusField(robot)
+        click(robot, endings)
+        val menu = assertNotNull(shownMenu())
+        assertEquals(listOf("Convert to LF"), fx { menu.items.map { it.text } })
+        fireItem(robot, menu)
+        assertEquals("LF", text(view, "status-line-endings"))
+        assertTrue(fx { view.dirty.get() })
+        assertTrue(focused(view))
+
+        robot.interact { view.save() }
+        assertContentEquals("a\nb\n".toByteArray(), file.readBytes())
+        assertFalse(fx { view.dirty.get() })
+        click(robot, endings)
+        assertEquals(listOf("Convert to CRLF"), fx { assertNotNull(shownMenu()).items.map { it.text } })
+        fireItem(robot, shownMenu())
+        assertEquals("CRLF", text(view, "status-line-endings"))
+        assertTrue(fx { view.dirty.get() })
+
+        // The file changed on disk: the view's conversion is dropped with the text it was for.
+        file.writeBytes("a\nb\nc\n".toByteArray())
+        robot.interact { view.reload() }
+        robot.interact { button(view, ".editor-banner .button", "Reload").fire() }
+        assertEquals("LF", text(view, "status-line-endings"))
+        assertFalse(fx { view.dirty.get() })
+    }
+
+    @Test
+    fun `an LF file offers CRLF, a move keeps the conversion, and the menu is disabled while read-only`(
+        robot: FxRobot,
+    ) {
+        val view = open(robot, "a\nb\n")
+        val endings = assertNotNull(item(view, "status-line-endings"))
+        assertEquals("LF", text(view, "status-line-endings"))
+        click(robot, endings)
+        assertEquals(listOf("Convert to CRLF"), fx { assertNotNull(shownMenu()).items.map { it.text } })
+        fireItem(robot, shownMenu())
+
+        val moved = dir.resolve("moved.txt")
+        robot.interact { view.moved(moved) }
+        assertEquals("CRLF", text(view, "status-line-endings"))
+        assertTrue(fx { view.dirty.get() })
+        robot.interact { view.save() }
+        assertContentEquals("a\r\nb\r\n".toByteArray(), moved.readBytes())
+
+        val lock = fx { view.extensible.readOnlyLock() }
+        click(robot, endings)
+        assertTrue(fx { assertNotNull(shownMenu()).items.single().isDisable })
+        robot.interact { shownMenu()?.hide() }
+        robot.interact { lock.close() }
+
+        val invalid = open(robot, "a".toByteArray() + 0x81.toByte())
+        click(robot, assertNotNull(item(invalid, "status-line-endings")))
+        assertTrue(fx { assertNotNull(shownMenu()).items.single().isDisable }, "an invalid file is read-only")
+    }
+
+    @Test
+    fun `only a primary click opens the menus and it is the item's alone, whose tooltips say what a click does`(
+        robot: FxRobot,
+    ) {
+        val view = open(robot, windows1252)
+        val encoding = assertNotNull(item(view, "status-encoding"))
+        val endings = assertNotNull(item(view, "status-line-endings"))
+        assertEquals("Click to convert the file to UTF-8", fx { encoding.tooltip?.text })
+        assertEquals("Click to convert the line endings", fx { endings.tooltip?.text })
+        assertEquals(fx { encoding.prefWidth(-1.0) }, fx { encoding.minWidth(-1.0) }, "metrics never shrink")
+        assertEquals(fx { endings.prefWidth(-1.0) }, fx { endings.minWidth(-1.0) }, "metrics never shrink")
+
+        for (item in listOf(encoding, endings)) {
+            click(robot, item, MouseButton.SECONDARY)
+            assertNull(shownMenu(), "a right-click opens no menu")
+        }
+        val beyond = mutableListOf<MouseEvent>()
+        robot.interact { views.addEventHandler(MouseEvent.MOUSE_CLICKED) { beyond += it } }
+        for (item in listOf(encoding, endings)) {
+            click(robot, item)
+            robot.interact { shownMenu()?.hide() }
+        }
+        assertEquals(emptyList(), beyond, "the click is the item's alone")
+
+        val lock = fx { view.extensible.readOnlyLock() }
+        assertEquals("The file is read-only, so it cannot be converted.", fx { encoding.tooltip?.text })
+        assertEquals(
+            "The file is read-only, so its line endings cannot be converted.",
+            fx { endings.tooltip?.text },
+        )
+        robot.interact { lock.close() }
+        assertEquals("Click to convert the file to UTF-8", fx { encoding.tooltip?.text })
+    }
+
+    @Test
+    fun `the tooltips of a UTF-8 file's encoding and of an invalid file's line endings say what holds`(robot: FxRobot) {
+        val utf8 = open(robot, "a\n")
+        assertNull(fx { item(utf8, "status-encoding")?.tooltip }, "nothing to click on")
+        val invalid = open(robot, "a".toByteArray() + 0x81.toByte())
+        assertEquals(
+            "The file is read-only, so its line endings cannot be converted.",
+            fx { item(invalid, "status-line-endings")?.tooltip?.text },
+        )
+    }
+
+    @Test
+    fun `a closed view's encoding and line endings items leave the line and stop following the file`(robot: FxRobot) {
+        val view = open(robot, windows1252)
+        val file = dir.resolve("file0.txt")
+        val encoding = assertNotNull(item(view, "status-encoding"))
+        val endings = assertNotNull(item(view, "status-line-endings"))
+        robot.interact {
+            view.dispose()
+            opened -= view
+        }
+        assertTrue(fx { encoding.parent == null && endings.parent == null })
+
+        file.writeBytes("a\nb\n".toByteArray())
+        robot.interact { view.reload() }
+        val lock = fx { view.extensible.readOnlyLock() }
+        assertEquals("Windows-1252", fx { encoding.text })
+        assertEquals("CRLF", fx { endings.text })
+        assertEquals("Click to convert the file to UTF-8", fx { encoding.tooltip?.text })
+        robot.interact { lock.close() }
+    }
+
+    @Test
+    fun `a menu of the status line closes with its view`(robot: FxRobot) {
+        val view = open(robot, "a\r\n")
+        click(robot, assertNotNull(item(view, "status-line-endings")))
+        assertNotNull(shownMenu())
+
+        robot.interact {
+            view.dispose()
+            opened -= view
+        }
+
+        assertNull(shownMenu())
     }
 
     private fun CodeView.statusLineShown() =

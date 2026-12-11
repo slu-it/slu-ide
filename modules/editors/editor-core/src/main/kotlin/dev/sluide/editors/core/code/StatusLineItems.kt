@@ -16,8 +16,8 @@ import java.text.NumberFormat
 
 /**
  * The core items of a file editor's [line] (ADR 0213): the caret position, characters and lines of [area]'s text,
- * attached when the view gets its first host ([attach]) and following the window's [StatusLineChoices] (choices of the
- * view's own without the service). A click on the caret position runs [goToLine]; [textChanged] runs an action after
+ * and the encoding and line endings [formatItems], attached when the view gets its first host ([attach]) and
+ * following the window's [StatusLineChoices] (choices of the view's own without the service). A click on the caret position runs [goToLine]; [textChanged] runs an action after
  * every change of the text until its handle is closed. Numbers are grouped as [format] does. FX thread.
  */
 internal class StatusLineItems(
@@ -25,6 +25,7 @@ internal class StatusLineItems(
     private val line: StatusLine,
     private val textChanged: (() -> Unit) -> AutoCloseable,
     private val goToLine: () -> Unit,
+    private val formatItems: FormatStatusItems,
     private val format: NumberFormat = NumberFormat.getIntegerInstance(),
 ) {
     private val caret =
@@ -58,6 +59,7 @@ internal class StatusLineItems(
                 StatusMetric.LINES to lines,
             )
         for ((metric, item) in items) subscriptions += Subscription(line.putMetric(metric, item)::close)
+        subscriptions += formatItems.attach(line)
         subscriptions += area.currentParagraphProperty().subscribe { _ -> showCaret() }
         subscriptions += area.caretColumnProperty().subscribe { _ -> showCaret() }
         subscriptions += area.selectionProperty().subscribe { _ -> showCharacters() }
@@ -88,12 +90,15 @@ internal class StatusLineItems(
         lines.text = linesLabel(area.paragraphs.size, format)
     }
 
-    private fun metric(styleClass: String) =
-        Label().apply {
-            this.styleClass += listOf("status-metric", styleClass)
-            minWidth = USE_PREF_SIZE
-        }
+    private fun metric(styleClass: String) = statusMetric(styleClass)
 }
+
+/** A label for a status metric: styled as one, with [styleClass] to find it by, and never shrunk below its text. */
+internal fun statusMetric(styleClass: String) =
+    Label().apply {
+        this.styleClass += listOf("status-metric", styleClass)
+        minWidth = USE_PREF_SIZE
+    }
 
 /** The choices of a view whose window has no [StatusLineChoices]: nothing hidden, until chosen in its own menu. */
 internal class LocalStatusLineChoices : StatusLineChoices {

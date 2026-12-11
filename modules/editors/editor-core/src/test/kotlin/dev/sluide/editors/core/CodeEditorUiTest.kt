@@ -377,6 +377,32 @@ class CodeEditorUiTest {
     }
 
     @Test
+    fun `a view that kept its text over the content takes nothing over when the content is read again`(
+        robot: FxRobot,
+    ) {
+        val virtual = dir.resolve("missing/notes.txt")
+        val content = MemoryContent("a\n".toByteArray())
+        val editor =
+            WaitForAsyncUtils.asyncFx<CodeEditor> { CodeEditors.open(virtual, null, content = content) }.get()
+        robot.interact { container.children.setAll(editor.node) }
+        robot.interact { editor.area().insertText(0, "x") }
+        content.bytes = "b\n".toByteArray()
+        robot.interact { editor.reload() }
+        robot.interact {
+            editor.node
+                .lookupAll(".editor-banner .button")
+                .filterIsInstance<javafx.scene.control.Button>()
+                .single { it.text == "Keep mine" }
+                .fire()
+        }
+
+        robot.interact { editor.reload() }
+
+        assertEquals("xa\n", editor.text)
+        assertEquals(0, content.adopted, "the content is the user's text's to overwrite, nothing was taken over")
+    }
+
+    @Test
     fun `an editor of content reads, saves and reloads through it and never touches its virtual path`(robot: FxRobot) {
         val virtual = dir.resolve("missing/notes.txt")
         val content = MemoryContent("a\r\nb\r\n".toByteArray())

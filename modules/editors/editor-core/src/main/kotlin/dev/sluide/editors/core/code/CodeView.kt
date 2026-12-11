@@ -185,12 +185,32 @@ internal class CodeView(
     /** Moves the caret to a line the user enters. */
     val goToLine = GoToLine(area, jumpScroll)
 
-    /** Caret position, characters and lines in the status line, from the first host on; the caret opens Go to Line. */
+    /** The encoding and line ending the file is saved with. */
+    private val format = SavedFormat()
+
+    /**
+     * Caret position, characters, lines, encoding and line endings in the status line, from the first host on; the
+     * caret opens Go to Line, the others menus that convert the saved format.
+     */
     private val statusItems =
-        StatusLineItems(area, additions.statusLine, additions.textChanges::addBatch, {
-            goToLine.goToLine()
-            area.requestFocus()
-        })
+        StatusLineItems(
+            area,
+            additions.statusLine,
+            additions.textChanges::addBatch,
+            {
+                goToLine.goToLine()
+                area.requestFocus()
+            },
+            FormatStatusItems(
+                format,
+                additions.locks.readOnlyMarked,
+                ::convertEncoding,
+                {
+                    format.convertLineEnding()
+                    area.requestFocus()
+                },
+            ),
+        )
 
     /** The styles of the text: tokens, find matches and the extensions' overlay layers. */
     private val styles = CodeViewStyles(area, highlighter, findBar, additions.layers)
@@ -222,9 +242,6 @@ internal class CodeView(
     /** Shown while the file is not valid UTF-8 nor Windows-1252, and so read-only. */
     private val invalidBanner = banner(fileName.map { "$it is not valid UTF-8; it is shown read-only." })
 
-    /** The encoding and line ending the file is saved with. */
-    private val format = SavedFormat()
-
     /** Shown while the file is Windows-1252, until converted to UTF-8; there is no dismissing it, saving needs it. */
     private val encodingBanner =
         banner(
@@ -232,11 +249,7 @@ internal class CodeView(
             Button("Convert to UTF-8").apply {
                 // Converting makes the view dirty, which a read-only lock then cannot save.
                 disableProperty().bind(additions.locks.readOnlyMarked)
-                setOnAction {
-                    format.convertEncoding()
-                    showEncoding()
-                    area.requestFocus()
-                }
+                setOnAction { convertEncoding() }
             },
         ).apply { styleClass += "encoding-banner" }
 
@@ -475,6 +488,13 @@ internal class CodeView(
     /** The text is editable unless shown [readOnly] or locked by an extension. */
     private fun showEditable() {
         area.isEditable = !readOnly && !additions.locks.held
+    }
+
+    /** Converts the file to UTF-8, as the encoding banner's button and the status line's menu do. */
+    private fun convertEncoding() {
+        format.convertEncoding()
+        showEncoding()
+        area.requestFocus()
     }
 
     private fun showEncoding() {
