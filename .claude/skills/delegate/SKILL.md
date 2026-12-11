@@ -164,7 +164,9 @@ module that depends on them (`dependent-modules.sh`; minutes for a leaf, much lo
 would merge); `--no-dependents` skips the test stage. Run it with `run_in_background` and wait for its notification:
 the stage takes about 4 minutes for a leaf, and `editor-core` has 59 dependents, `test-support` 73, so the Bash tool's
 10-minute limit can pass. The stage counts like a UI stage: do not start it while another package's full mutation run
-(with UI stage) runs, and never run two merges at once (same displays).
+(with UI stage) runs, and never run two merges at once (same displays). An agent hunting flakes with load generators
+(`yes`, `stress-ng`) makes it time out too: 2 of 4 merges on 2026-12-11 hit a load flake that passed alone, so merge
+between its load runs or expect to rerun a failing class alone.
 - Exit 1, a check failed: unexpected files, or a compile error after the rebase (the branch is back at its
   pre-rebase head). The fix goes to the implementer, who runs `worktree-check.sh start` again first.
 - Exit 4, the tests of the changed modules or their dependents failed (nothing merged, the branch stays rebased): the
