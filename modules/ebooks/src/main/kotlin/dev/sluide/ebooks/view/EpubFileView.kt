@@ -8,7 +8,6 @@ import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.preview.DocumentZoom
 import dev.sluide.editors.preview.TextMarks
-import dev.sluide.editors.preview.loadPage
 import javafx.animation.Animation
 import javafx.animation.PauseTransition
 import javafx.application.ColorScheme
@@ -24,7 +23,6 @@ import javafx.scene.layout.StackPane
 import javafx.scene.layout.VBox
 import javafx.scene.web.WebView
 import javafx.util.Duration
-import netscape.javascript.JSObject
 import java.io.IOException
 import java.nio.file.Path
 import java.util.concurrent.ExecutorService
@@ -44,29 +42,32 @@ internal class EpubViewConfig(
  * later features fill. FX thread only. Parsing and building run on [loadExecutor] (a late result of a replaced load,
  * or after [dispose], is ignored); [position] remembers the reading position.
  *
- * The `internal` members are the hooks of Read Aloud and the search. Offsets are whole-book offsets, in chapter mode
+ * The `internal` members are the hooks of Read Aloud and the search, except the "State shared with
+ * EpubFileViewLoading.kt" block and the parts that file uses (`location`, `position`, `loadExecutor`, `config`,
+ * `loading`, `engine`, `textMarks`, `toolbar`, `contentsPanel`, `noticeBar`, `reader`, `overlay`, `pageNotice`), which
+ * are no hooks. Offsets are whole-book offsets, in chapter mode
  * too, except where a member says "local": [webView] and [marks] belong to the page that is shown, which in chapter
  * mode is one chapter with offsets starting at 0; [toLocal] and [toWhole] translate (see [ShownPage]).
  */
 internal class EpubFileView(
-    private val location: BookLocation,
-    private val position: BookPosition,
-    private val loadExecutor: ExecutorService,
-    private val config: EpubViewConfig = EpubViewConfig(),
+    internal val location: BookLocation,
+    internal val position: BookPosition,
+    internal val loadExecutor: ExecutorService,
+    internal val config: EpubViewConfig = EpubViewConfig(),
 ) : FileView {
-    private val loading = BookLoading(PageBridge.SCRIPT, config.largeBookChars)
+    internal val loading = BookLoading(PageBridge.SCRIPT, config.largeBookChars)
 
     /** The web view of the page that is shown: its text offsets are local to that page (see [toLocal]). */
     internal val webView = WebView().apply { isContextMenuEnabled = false }
-    private val engine = webView.engine
-    private val textMarks = TextMarks(engine) { webView.zoom }
+    internal val engine = webView.engine
+    internal val textMarks = TextMarks(engine) { webView.zoom }
     private val zoom = DocumentZoom(webView).also { it.install() }
-    private val toolbar = EbookToolbar(zoom.node, zoom.compactNode)
-    private val contentsPanel = ContentsPanel { item -> jumpFromContents(item) }
-    private val noticeBar = NoticeBar()
-    private val reader = BorderPane()
+    internal val toolbar = EbookToolbar(zoom.node, zoom.compactNode)
+    internal val contentsPanel = ContentsPanel { item -> jumpFromContents(item) }
+    internal val noticeBar = NoticeBar()
+    internal val reader = BorderPane()
     private val overlayText = Label().apply { styleClass += "ebook-overlay-text" }
-    private val overlay = StackPane(overlayText).apply { styleClass += "ebook-overlay" }
+    internal val overlay = StackPane(overlayText).apply { styleClass += "ebook-overlay" }
     private val root = StackPane(reader, overlay).apply { setMinSize(0.0, 0.0) }
     private val pendingFocus = FocusWhenShown()
     private val scrollTimer = PauseTransition(config.scrollDelay)
@@ -74,7 +75,7 @@ internal class EpubFileView(
     internal val rightPane = StackPane()
 
     /** The page and what floats over it (Back to reading), apart from the side panels. */
-    private val pageNotice = PageNotice(webView)
+    internal val pageNotice = PageNotice(webView)
     private val pageArea = StackPane(webView, pageNotice.label)
     private val split =
         ReaderSplit(contentsPanel.node, pageArea, rightPane, { toolbar.contents.isSelected }, { !disposed })
@@ -98,35 +99,41 @@ internal class EpubFileView(
     /** Called for navigations of the user that move the page without a scroll: Contents, chapter buttons, links. */
     internal val onUserNavigate = mutableListOf<() -> Unit>()
 
-    private var loaded: LoadedBook? = null
-    private var shown: ShownPage? = null
-    private var pageReady = false
-    private var disposed = false
-
-    /** Set while the Book Style toggle is put back to the style of the shown page. */
-    private var syncingStyle = false
-
-    /** Whether the shown page is built in the book's own style. */
-    private var shownOwnStyle = false
-
-    /** Counts loads of the book; a result of an older one is dropped. */
-    private var loadGeneration = 0
-
-    /** Counts builds of a page (a load, a chapter, a style change); a result of an older one is dropped. */
-    private var pageGeneration = 0
-    private var loadPending = false
-    private var restyleAt: Int? = null
-    private var dark = false
-    private var current = 0
-    private var requested: Int? = null // the chapter asked for last, so the failed one while nothing is shown
-    private var pendingReveal: Int? = null
-    private var readingPosition = 0
     private val stamp = FileStamp { location.file }
 
-    /** Named marks (whole-book offsets, end exclusive), shown again after every load of a page. */
-    private val named = NamedMarks(textMarks, { shown }, { loaded?.page }, { pageReady })
+    // --- State shared with EpubFileViewLoading.kt (not hooks) --------------------------------------------------
 
-    private val bridge = PageBridge(::openLink, ::anchorFollowed, ::anchorElsewhere, ::textClicked)
+    internal var loaded: LoadedBook? = null
+    internal var shown: ShownPage? = null
+    internal var pageReady = false
+    internal var disposed = false
+        private set
+
+    /** Set while the Book Style toggle is put back to the style of the shown page. */
+    internal var syncingStyle = false
+
+    /** Whether the shown page is built in the book's own style. */
+    internal var shownOwnStyle = false
+
+    /** Counts loads of the book; a result of an older one is dropped. */
+    internal var loadGeneration = 0
+
+    /** Counts builds of a page (a load, a chapter, a style change); a result of an older one is dropped. */
+    internal var pageGeneration = 0
+    internal var loadPending = false
+    internal var restyleAt: Int? = null
+    internal var dark = false
+        private set
+    internal var current = 0
+    internal var requested: Int? = null // the chapter asked for last, so the failed one while nothing is shown
+    internal var pendingReveal: Int? = null
+    internal var readingPosition = 0
+        private set
+
+    /** Named marks (whole-book offsets, end exclusive), shown again after every load of a page. */
+    internal val named = NamedMarks(textMarks, { shown }, { loaded?.page }, { pageReady })
+
+    internal val bridge = PageBridge(::openLink, ::anchorFollowed, ::anchorElsewhere, ::textClicked)
 
     /**
      * The whole book once loaded (else null): text, skip ranges, chapters, contents and anchors, whole-book offsets.
@@ -199,209 +206,19 @@ internal class EpubFileView(
 
     // --- Layout ---------------------------------------------------------------------------------------------
 
-    private fun showOverlay(text: String) {
+    internal fun showOverlay(text: String) {
         overlayText.text = text
         overlay.isVisible = true
     }
 
-    // --- Loading --------------------------------------------------------------------------------------------
-
-    /** Reads and builds the book; [target] is where to scroll afterwards, else the saved position (first open). */
-    private fun startLoad(
-        target: Int?,
-        firstOpen: Boolean,
-        chapter: Int? = null,
-    ) {
-        val id = ++loadGeneration
-        loadPending = true
-        val ownStyle = toolbar.bookStyle.isSelected
-        val isDark = dark
-        val file = location.file
-        loadExecutor.execute {
-            val result = loading.load(file, ownStyle, isDark)
-            val saved =
-                if (result is BookLoad.Ready && target == null) position.read(result.loaded.page.text.length) else null
-            Platform.runLater {
-                if (id == loadGeneration && !disposed) {
-                    loadPending = false
-                    val at = target ?: saved?.offset
-                    loadedResult(result, at, saved?.chapter ?: chapter, saved != null, firstOpen, ownStyle)
-                    // The style was toggled while the book was loading: build the page again in the new one.
-                    if (result is BookLoad.Ready && toolbar.bookStyle.isSelected != ownStyle) restyle()
-                }
-            }
-        }
-    }
-
-    private fun loadedResult(
-        result: BookLoad,
-        target: Int?,
-        targetChapter: Int?,
-        fromSaved: Boolean,
-        firstOpen: Boolean,
-        ownStyle: Boolean,
-    ) {
-        when (result) {
-            is BookLoad.Notice -> {
-                // A book that cannot be read again stays as it is shown; only a first open has nothing to show.
-                if (loaded != null && !firstOpen) return
-                loaded = null
-                shown = null
-                pageReady = false
-                reader.isVisible = false
-                showOverlay(result.text)
-            }
-
-            is BookLoad.Ready -> {
-                val book = result.loaded
-                // Builds of the old book that are still on their way must not land over this one.
-                pageGeneration++
-                restyleAt = null
-                loaded = book
-                reader.isVisible = true
-                contentsPanel.show(contentsItems(book.page))
-                toolbar.showChapterButtons(book.chapterMode)
-                if (firstOpen && book.book.fixedLayout) noticeBar.show("Fixed-layout book, shown as flowing text.")
-                val start = target ?: 0
-                if (fromSaved) named.markSentence(start)
-                if (target != null) setPosition(start, save = false, chapter = targetChapter)
-                val first = result.first
-                if (first != null) {
-                    display(first, target, ownStyle)
-                } else {
-                    val opening = if (target == null) 0 else targetChapter // opens on the first, maybe a cover
-                    showChapter(chapterFor(book.page.chapters, start, opening), target, save = false)
-                }
-            }
-        }
-    }
-
-    private fun display(
-        next: ShownPage,
-        reveal: Int?,
-        ownStyle: Boolean,
-    ) {
-        shown = next
-        shownOwnStyle = ownStyle
-        pageReady = false
-        pendingReveal = reveal
-        pageNotice.hide()
-        updateChapterButtons()
-        engine.loadPage(next.html)
-    }
-
-    private fun onLoaded() {
-        val page = shown ?: return
-        if (disposed || pageReady) return
-        (engine.executeScript("window") as JSObject).setMember(PageBridge.MEMBER, bridge)
-        pageReady = true
-        overlay.isVisible = false
-        applyDark()
-        named.applyAll()
-        val reveal = pendingReveal
-        pendingReveal = null
-        if (reveal != null) {
-            textMarks.scrollToTop(page.toLocal(reveal))
-            setPosition(reveal, save = false, chapter = page.chapter)
-        } else if (page.chapter != null) {
-            val start =
-                loaded
-                    ?.page
-                    ?.chapters
-                    ?.getOrNull(page.chapter)
-                    ?.start ?: 0
-            setPosition(start, save = false, chapter = page.chapter)
-        } else {
-            recompute(follow = true, save = false)
-        }
-        onPageLoaded.toList().forEach { it() }
-    }
-
-    /** Builds the page of chapter [index] (large books) and shows it, scrolling to [reveal] if given. */
-    private fun showChapter(
-        index: Int,
-        reveal: Int? = null,
-        save: Boolean = true,
-    ) {
-        val book = loaded ?: return
-        if (index !in book.page.chapters.indices) return
-        val id = ++pageGeneration
-        requested = index
-        restyleAt = null
-        val ownStyle = toolbar.bookStyle.isSelected
-        val isDark = dark
-        loadExecutor.execute {
-            val next = renderSafely { config.render(loading, book, index, ownStyle, isDark) }
-            Platform.runLater { if (id == pageGeneration && !disposed) shownOrFailed(next, reveal, ownStyle) }
-        }
-        if (reveal == null) setPosition(book.page.chapters[index].start, save = save, chapter = index)
-    }
-
-    /** Shows a built page; a failed one keeps the shown page, else the notice takes its place (Contents stay usable). */
-    private fun shownOrFailed(
-        rendered: Rendered,
-        reveal: Int?,
-        ownStyle: Boolean,
-    ) {
-        when (rendered) {
-            is Rendered.Page -> {
-                display(rendered.page, reveal, ownStyle)
-            }
-
-            is Rendered.Failed -> {
-                if (shown == null) {
-                    pageNotice.show(rendered.notice)
-                    overlay.isVisible = false
-                    return updateChapterButtons()
-                }
-                noticeBar.show(rendered.notice)
-                syncingStyle = true
-                toolbar.bookStyle.isSelected = shownOwnStyle
-                syncingStyle = false
-                recompute(follow = true)
-            }
-        }
-    }
-
-    private fun updateChapterButtons() {
-        val chapters = loaded?.page?.chapters.orEmpty()
-        current = shown?.chapter ?: requested ?: 0
-        toolbar.previous.isDisable = current <= 0
-        toolbar.next.isDisable = current >= chapters.size - 1
-    }
-
-    /**
-     * The Book Style toggle: builds the page again in the other style, keeping the top of the view. A jump made while
-     * it builds wins ([restyleAt]); a book still loading is built in the right style when it arrives.
-     */
-    private fun restyle() {
-        val book = loaded ?: return
-        if (loadPending) return
-        restyleAt = (if (pageReady) topWhole() else null) ?: readingPosition
-        val id = ++pageGeneration
-        val ownStyle = toolbar.bookStyle.isSelected
-        val isDark = dark
-        val chapter = shown?.chapter ?: requested
-        loadExecutor.execute {
-            val next = renderSafely { config.render(loading, book, chapter, ownStyle, isDark) }
-            Platform.runLater {
-                if (id == pageGeneration && !disposed) {
-                    val at = restyleAt ?: readingPosition
-                    restyleAt = null
-                    shownOrFailed(next, at, ownStyle)
-                }
-            }
-        }
-    }
-
     // --- Position -------------------------------------------------------------------------------------------
 
-    private fun topWhole(): Int? {
+    internal fun topWhole(): Int? {
         val local = textMarks.topOffset() ?: return null
         return shown?.toWhole(local)
     }
 
-    private fun recompute(
+    internal fun recompute(
         follow: Boolean,
         save: Boolean = true,
     ) {
@@ -409,7 +226,7 @@ internal class EpubFileView(
         topWhole()?.let { setPosition(it, follow, save, shown?.chapter) }
     }
 
-    private fun setPosition(
+    internal fun setPosition(
         offset: Int,
         follow: Boolean = true,
         save: Boolean = true,
@@ -484,7 +301,7 @@ internal class EpubFileView(
         named.apply(NamedMarks.START)
     }
 
-    private fun applyDark() {
+    internal fun applyDark() {
         if (pageReady) engine.executeScript("document.body.classList.toggle('dark', $dark)")
     }
 
