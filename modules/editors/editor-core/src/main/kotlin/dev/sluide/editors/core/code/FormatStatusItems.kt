@@ -5,12 +5,13 @@ import dev.sluide.textediting.LineEnding
 import dev.sluide.textediting.TextEncoding
 import javafx.beans.binding.Bindings
 import javafx.beans.value.ObservableBooleanValue
-import javafx.geometry.Side
 import javafx.scene.Cursor
+import javafx.scene.Node
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.MenuItem
 import javafx.scene.control.Tooltip
 import javafx.scene.input.MouseButton
+import javafx.stage.PopupWindow
 import javafx.util.Subscription
 
 /**
@@ -40,13 +41,13 @@ internal class FormatStatusItems(
             if (event.button == MouseButton.PRIMARY) {
                 event.consume()
                 endingsItem.text = "Convert to ${lineEndingLabel(format.lineEndingTarget)}"
-                endingsMenu.show(endings, Side.TOP, 0.0, 0.0)
+                endingsMenu.showAbove(endings)
             }
         }
         encoding.setOnMouseClicked { event ->
             if (event.button == MouseButton.PRIMARY && convertible()) {
                 event.consume()
-                encodingMenu.show(encoding, Side.TOP, 0.0, 0.0)
+                encodingMenu.showAbove(encoding)
             }
         }
     }
@@ -102,6 +103,16 @@ internal class FormatStatusItems(
             setOnAction { action() }
         },
     )
+}
+
+/**
+ * Shows this menu just above [item], its right edge at the item's: the items stand at the right end of the line, where
+ * a menu opening to the right would hang past the window.
+ */
+private fun ContextMenu.showAbove(item: Node) {
+    anchorLocation = PopupWindow.AnchorLocation.CONTENT_BOTTOM_RIGHT
+    val corner = item.localToScreen(item.layoutBounds.maxX, item.layoutBounds.minY)
+    show(item, corner.x, corner.y)
 }
 
 /** The encoding item's text: `UTF-8`, `Windows-1252`, or `Invalid UTF-8` for a file that is no encoding (`null`). */

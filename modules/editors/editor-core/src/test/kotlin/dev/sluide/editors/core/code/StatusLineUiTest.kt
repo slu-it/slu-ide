@@ -433,6 +433,23 @@ class StatusLineUiTest {
 
     private val windows1252 = "Gr\u00fc\u00dfe\r\n".toByteArray(Charsets.ISO_8859_1)
 
+    /**
+     * Asserts that [menu] opened just above [item] with its right edge at the item's, so that at the right end of the
+     * line it stays inside the window.
+     */
+    private fun assertOpensAboveRightAligned(
+        menu: ContextMenu,
+        item: Node,
+    ) {
+        val (content, anchor) =
+            fx {
+                val node = menu.skin.node
+                node.localToScreen(node.layoutBounds) to item.localToScreen(item.layoutBounds)
+            }
+        assertEquals(anchor.maxX, content.maxX, 1.0, "the menu's right edge is the item's")
+        assertEquals(anchor.minY, content.maxY, 1.0, "the menu ends where the item starts")
+    }
+
     @Test
     fun `the encoding item of a Windows-1252 file converts it to UTF-8 from a menu and follows the banner too`(
         robot: FxRobot,
@@ -446,6 +463,7 @@ class StatusLineUiTest {
         click(robot, encoding)
         val menu = assertNotNull(shownMenu())
         assertEquals(listOf("Convert to UTF-8"), fx { menu.items.map { it.text } })
+        assertOpensAboveRightAligned(menu, encoding)
         assertFalse(fx { menu.items.single().isDisable })
         fireItem(robot, menu)
 
@@ -511,6 +529,7 @@ class StatusLineUiTest {
         click(robot, endings)
         val menu = assertNotNull(shownMenu())
         assertEquals(listOf("Convert to LF"), fx { menu.items.map { it.text } })
+        assertOpensAboveRightAligned(menu, endings)
         fireItem(robot, menu)
         assertEquals("LF", text(view, "status-line-endings"))
         assertTrue(fx { view.dirty.get() })
