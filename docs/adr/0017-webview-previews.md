@@ -1,6 +1,7 @@
 # 0017. WebView previews beyond Markdown
 
-- Status: accepted; amended by [0209](0209-live-preview.md) (live preview)
+- Status: accepted; amended by [0209](0209-live-preview.md) (live preview), [0214](0214-clickable-task-boxes.md)
+  (clickable task boxes)
 - Date: 2026-10-14
 
 ## Context
@@ -70,3 +71,6 @@ Note (2026-12-09, [ADR 0209](0209-live-preview.md)): while live preview is on, `
 unsaved text after a pause in typing, not only the saved text on save; previews that build their pages
 (`Preview.build`) have them built off the FX thread, also on save, and an invalid text keeps the last valid page with a
 notice.
+
+Note (2026-12-11, [ADR 0214](0214-clickable-task-boxes.md)): the page is no longer only a view of the source: a
+primary click on a task box flips it in the source, for previews that implement `Preview.taskBox`.

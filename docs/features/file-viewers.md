@@ -240,7 +240,9 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
     `CodeEditor.statusLine` itself and sets `statusLineCaretShown`, as the previews do below the whole view; ADR 0213): `EditableFileView` and `GutterColumns` with `text`, `textProperty`, `onTextChanged` (every
     edit, without building the text), `caretLine`, `caretLineProperty`, `moveCaretTo`, `savedText`,
     `savedTextProperty` (what a preview renders), `topLine` (-1 while no line is shown), `onShownLinesChanged`
-    (scrolling, resizing, shown again, a shown line edited) and `showLineAtTop`. `CodeEditors.display()` creates a
+    (scrolling, resizing, shown again, a shown line edited), `showLineAtTop` and `applyEditsInPlace(edits)`
+    (`applyEdits` of the extension API without keeping the caret in view: caret, selection and scroll stay, e.g. for a
+    preview's task box click, ADR 0214). `CodeEditors.display()` creates a
     read-only highlighted `CodeDisplay` (texts over 1 MiB stay plain). `CodeEditors.text(text, highlighter,
     lineComment, blockComment)` creates a file-less `TextEditor` (`node`, `text`, `textProperty`, `focus`) for fields of
     dialogs and tools: wrapped lines, no gutter, the editing keys, plain-text undo and background highlighting of code

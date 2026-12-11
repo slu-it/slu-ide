@@ -126,7 +126,32 @@ run under the point plus the index in it, `TextMarks`' `offsetAt`) and `line` th
 The view then does what `showPosition` does: Preview turns into Split, the source's caret goes there, scrolled into
 view, and the source gets the focus. `o` is used only while the page shows the editor's text (`pageIsCurrent`: no
 unsaved changes, or live preview showed them); otherwise, and without a run (an image, a table border), the caret goes to the start of the block's
-line (`PreviewSourceJump`). Without either, nothing happens. Other previews do nothing on a double-click.
+line (`PreviewSourceJump`). Without either, nothing happens. Other previews do nothing on a double-click. A
+double-click on a task box (a checkbox in a list item) does not jump: `sluide.sourceAt` knows nothing there, and the
+two clicks flip the box twice ("Task boxes" below).
+
+## Task boxes (`Preview.taskBox`)
+[ADR 0214](../adr/0214-clickable-task-boxes.md). A plain click of any click count on a task box in the page (a
+checkbox in a list item, `li input[type=checkbox]`) flips the box in the source, for previews that set
+`Preview.togglesTasks` and implement `Preview.taskBox(text, line)` (none yet; Markdown and AsciiDoc are planned); other
+previews' pages are not asked. The page names the `data-line` of the
+nearest block around the box (`sluide.taskBoxAt`, in every page's script); the preview says, on the parsed source,
+whether a task item starts on that line and where its box is (`TaskBox`: the `[`, after the `]`, checked or not). The
+character inside the brackets becomes a space if the box is checked, else `x` (`PreviewTaskToggle`,
+`taskToggleEdit`). Plain: the primary button, no modifier held, not moved since the press (a drag) and no popup
+trigger at the press (the context-menu gesture); anything else is left alone. The click is consumed, which keeps the
+other JavaFX handlers off it but not WebKit's own DOM click: the boxes are `disabled` inputs, so the page never flips
+them itself. A quick double-click flips the box twice.
+
+The edit is like typing: one undo step, unsaved, never saved (`CodeEditor.applyEditsInPlace`). The mode, the focus,
+the caret, the selection and the source's scroll position stay as they were, also with the caret out of view. A click
+toggles only while the page shows the editor's text (`pageIsCurrent`) and the source takes the edit: with live preview
+off and unsaved edits, or while the page has not caught up with typing, it does nothing. A view that follows the text
+updates its page at once after a flip, without the debounce; the page's box changes only with the rebuilt page.
+
+The boxes keep their look (disabled checkboxes); on the pages of a preview that sets `Preview.togglesTasks`, the view
+sets the body class `task-boxes` and the boxes show a pointer (`preview.css`). Ideas for later:
+[preview-task-boxes-later.md](../ideas/preview-task-boxes-later.md).
 
 ## Files dropped onto the view
 `PreviewFileView.fileDrop` hands a drag to the source's `CodeEditor.fileDrop` (so the editor's drop handlers get the

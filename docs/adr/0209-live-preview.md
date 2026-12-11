@@ -7,6 +7,8 @@
   [0193](0193-plantuml-engine.md) (the render queue skip), [0197](0197-key-paths-at-the-caret.md) (the page's menu
   without a node) and [0207](0207-toolbar-groups.md); see [0130](0130-soft-wrap.md),
   [0070](0070-window-services.md), [0054](0054-keep-source-files-small.md), [0190](0190-pages-reach-webkit-with-astral-chars-escaped.md)
+- Amended by [0214](0214-clickable-task-boxes.md): a click on a task box updates the page at once
+  (`LiveUpdates.changed`), without the debounce.
 - Date: 2026-12-09
 
 ## Context

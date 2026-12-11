@@ -1,0 +1,77 @@
+# 0214. Clickable task boxes in previews
+
+- Status: accepted (the base in `editor-preview` and `editor-core`; Markdown and AsciiDoc planned); amends
+  [0017](0017-webview-previews.md) and [0209](0209-live-preview.md); see [0016](0016-markdown-preview.md),
+  [0166](0166-read-aloud-highlight-in-markdown-preview.md)
+- Date: 2026-12-11
+
+## Context
+The user asked: "For checkbox lists, I would like to be able to click the checkbox in the preview to switch the state
+in the source." Previews render task items (`- [ ] item`) as disabled checkboxes; the page knows the source line of
+each block (`data-line`, the scroll sync and the double-click jump use it), but not where a box's character is, and a
+page can be out of date: with live preview off it shows the saved text, with it on it catches up after a pause in
+typing (ADR 0209).
+
+## Decision
+- **Hook:** `Preview.taskBox(text, line): TaskBox?` (default null: the boxes are not clickable) says, on the parsed
+  source, whether a task item starts on `line` of `text` and where its box is: `TaskBox(start, end, checked)`, `start`
+  the `[`, `end` after the `]`. The format decides, not a regex over the page or the text. `line` comes from the page
+  and may lie beyond the text (raw HTML can carry any `data-line`): the answer is null then, never an exception. A
+  format sets both `taskBox` and `Preview.togglesTasks`: the flag turns the clicks on (without it the page is not even
+  asked, so the user's own pages that define `window.sluide` decide nothing) and gives the boxes a pointer (below).
+  Its boxes are `disabled` inputs (below).
+- **Page contract** (`preview.js`, every page with our script): `sluide.taskBoxAt(x, y)` (CSS pixels of the viewport)
+  gives the `data-line` of the nearest `[data-line]` ancestor of a checkbox in a list item (`li input[type=checkbox]`)
+  under the point, else -1 (also for a line that is no non-negative number). `sluide.sourceAt` knows nothing on such a
+  box, as on a link, so the double-click jump ignores boxes.
+- **Click** (`PreviewTaskToggle`, beside `DoubleClickJump`, created in `PreviewFileViewWiring`, living as long as the
+  view): on a preview that `togglesTasks`, a plain click of any click count on a box (the JavaFX `MouseEvent` at the
+  web view, its point divided by `webView.zoom`) flips the box: a quick double-click flips it twice, like a checkbox.
+  Plain: the primary button, no modifier held (Shift, Control, Alt, Meta), the pointer not moved since the press
+  (`isStillSincePress`: a drag released over a box is no click) and the press no popup trigger (the context-menu
+  gesture, macOS Ctrl+click, remembered from the press). Anything else is left alone and goes on. The click on a box
+  is consumed, which keeps the other JavaFX handlers off it; it does not keep WebKit from its DOM click, which comes
+  from the press and release the WebView has passed on already. So the boxes must be `disabled` inputs: the page never
+  flips a box itself. The decision is the FX-free `taskToggleEdit`: nothing unless the page is current; the preview's
+  box is checked against the text (in range, `[`, one character, `]`) before the edit. The flip replaces the one
+  character inside the brackets: a checked box's with a space, any other with `x`. A source that cannot be edited
+  (read-only, locked) refuses the edit (`applyEditsInPlace` returns false), and then nothing else happens.
+- **Strict:** a click toggles only while the page shows the editor's text (`PreviewFileView.pageIsCurrent()`): only then
+  are the page's lines the source's. With live preview off and unsaved edits, or while the page has not caught up
+  with typing, the click does nothing. The second click of a quick double-click toggles only if the page caught up in
+  between (a small page does within the click interval; a large one may not).
+- **Like typing:** the edit goes into the source as one undo step, unsaved, never saved
+  (`CodeEditor.applyEditsInPlace`, new in `editor-core`: `ExtensibleCodeEditor.applyEdits` without keeping the caret in
+  view). Nothing else moves: the mode stays (Preview stays Preview), as do focus, caret, selection and the source's
+  scroll position, also with the caret out of view (`applyEdits` would scroll to it). The edit has the length of what
+  it replaces, so caret and selection keep their offsets.
+- **Immediate update:** after a flip the view asks `LiveUpdates.changed()`, so a view that follows the text (live
+  preview on, within the budget, not save-only) updates at once instead of after the debounce (at least 1 s); the
+  debounce the edit started then finds the text shown already. The page's box is never flipped by script: it changes
+  only with the rebuilt page.
+- **Look:** boxes keep their look (disabled inputs). On the pages of a preview that `togglesTasks`, the view sets the
+  body class `task-boxes` once a page of its own has loaded (pages with our script only); `preview.css` gives
+  `body.task-boxes li input[type=checkbox]` a pointer. Updates in place keep the body's classes. Exports carry no
+  class, so their boxes keep the default cursor. The frame order of ADR 0203 is unchanged.
+- No key binding, menu item, setting or persistence.
+
+### Planned formats
+- **Markdown** (`markdown-editor`): `taskBox` on the parsed commonmark document (the task list item's source span on
+  that line).
+- **AsciiDoc** (`asciidoc-editor`): Asciidoctor's per-item `data-line` (ADR 0210), the box found with the editing
+  helpers' list-line parser (ADR 0212); the preview shows `disabled` input boxes instead of the glyphs it shows today.
+
+### Out of scope
+Notebook Markdown cells (the source is the `.ipynb` JSON), HTML previews (the user's own page), MDX and exports. Ideas
+for later: [preview-task-boxes-later.md](../ideas/preview-task-boxes-later.md).
+
+## Consequences
+- A format gets clickable boxes by implementing `taskBox`, setting `togglesTasks` and rendering its boxes `disabled`;
+  the click, the strictness, the update and the look are the base's.
+- With live preview off, a box can be clicked once until the file is saved: the edit makes the page stale.
+- Every plain click on the page of a preview that `togglesTasks` asks the page once (`sluide.taskBoxAt`); other
+  previews' pages are not asked. `sluide.sourceAt` knows nothing on a box on every page.
+- `CodeEditor` has a new member, `applyEditsInPlace`, for edits an embedding view makes from outside the source.
+- Tests: `PreviewTaskToggleTest` (the decision), `PreviewTaskToggleUiTest` (page contract, clicks, update, pointer;
+  `FakeLivePreview.taskBoxOf` gives the boxes), `CodeEditorUiTest` (the edit in place).
+- Listed in [../index.md](../index.md).
