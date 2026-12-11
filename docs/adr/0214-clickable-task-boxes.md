@@ -56,8 +56,8 @@ typing (ADR 0209).
 - No key binding, menu item, setting or persistence.
 
 ### Planned formats
-- **Markdown** (`markdown-editor`): `taskBox` on the parsed commonmark document (the task list item's source span on
-  that line).
+- **Markdown** (`markdown-editor`, built): `markdownTaskBox` walks the parsed commonmark document for the list item that
+  starts on the line and has a `TaskListItemMarker`; its first paragraph's source span gives the brackets.
 - **AsciiDoc** (`asciidoc-editor`), built: `AsciidocTaskBoxes.show` replaces the markers Asciidoctor writes in
   `ul.checklist` items (glyphs, font icons, `%interactive` inputs) by `disabled` checkboxes, in the preview's page only
   (the export keeps the glyphs); `taskBox` parses the item's line with the editing helpers' list-line parser (ADR 0212).

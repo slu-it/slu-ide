@@ -64,6 +64,10 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
   A double-click on a link does nothing.
   Files dropped over the source in Split are the source's (ADR 0206);
   over the preview side they are refused. Details: [previews.md](previews.md#double-click-to-the-source-previewjumpstosource).
+- A click on a task box (`- [ ]`, `- [x]`) in the preview flips it in the source (`[X]` counts as checked), like typing:
+  unsaved, one undo step; the mode, focus, caret and scroll stay. Only while the preview shows the editor's text: with
+  Live Preview off, after one click the next ones do nothing until the file is saved. Checkboxes written as raw HTML
+  do nothing. Details: [previews.md](previews.md#task-boxes-previewtaskbox).
 - Table of contents: a toggle at the left of the toolbar (Markdown only) opens an overlay that floats over the top left
   of the source/preview split, in all three modes; it is hidden by default. It lists every heading (also in lists and
   quotes; `#` lines in fenced code or math are none), indented by the rank of its level among the levels the document
