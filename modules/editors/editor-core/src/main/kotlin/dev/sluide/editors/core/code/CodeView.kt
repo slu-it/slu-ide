@@ -13,7 +13,6 @@ import dev.sluide.editors.core.TextDiff
 import dev.sluide.editors.core.TextEditableView
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.textediting.CommentSyntax
-import dev.sluide.textediting.DiskChange
 import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.LineEnding
 import dev.sluide.textediting.TextReplacement
@@ -36,7 +35,6 @@ import org.fxmisc.flowless.VirtualizedScrollPane
 import org.fxmisc.richtext.CodeArea
 import org.fxmisc.richtext.util.UndoUtils
 import org.fxmisc.wellbehaved.event.Nodes
-import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.time.Duration
 
@@ -103,7 +101,7 @@ internal class CodeView(
     private var file = initialFile
 
     /** Where the file's bytes are read from and saved to; follows the file when it is [moved] if it is on disk. */
-    private var content = content
+    internal var content = content
 
     /** The name of [file], for the banners. */
     private val fileName = SimpleStringProperty(file.fileName.toString())
@@ -149,7 +147,7 @@ internal class CodeView(
         }
 
     // The default undo manager would also undo highlighting.
-    private val undoManager =
+    internal val undoManager =
         UndoUtils
             .plainTextUndoManager(area, BoundedUndoHistory(UNDO_HISTORY))
             .also { area.undoManager = it }
@@ -161,7 +159,7 @@ internal class CodeView(
         }
 
     /** Banners above the text, e.g. [conflictBanner]. */
-    private val banners = VBox()
+    internal val banners = VBox()
     private val root =
         BorderPane(pane).apply {
             // Unlike `code-view`, which the scroll panes of diff views have too.
@@ -188,7 +186,7 @@ internal class CodeView(
     val goToLine = GoToLine(area, jumpScroll)
 
     /** The encoding and line ending the file is saved with. */
-    private val format = SavedFormat()
+    internal val format = SavedFormat()
 
     /**
      * Caret position, words, characters, lines, size, encoding and line endings in the status line, from the first
@@ -226,16 +224,16 @@ internal class CodeView(
     /** The current value of [savedTextProperty]. */
     var savedText: String
         get() = savedTextWrapper.get()
-        private set(value) = savedTextWrapper.set(value)
+        internal set(value) = savedTextWrapper.set(value)
 
     /** The file's content on disk when it last changed while the view had unsaved changes. */
-    private var conflict: DecodedContent? = null
+    internal var conflict: DecodedContent? = null
 
     /** Whether the user kept the unsaved text over a change on disk ([keepMine]), which only a save writes. */
-    private val keptMine = SimpleBooleanProperty(false)
+    internal val keptMine = SimpleBooleanProperty(false)
 
     /** Shown while the file changed on disk and the view has unsaved changes. */
-    private val conflictBanner =
+    internal val conflictBanner =
         banner(
             fileName.map { "$it changed on disk." },
             Button("Reload").apply { setOnAction { answered { conflict?.let(::load) } } },
@@ -278,7 +276,7 @@ internal class CodeView(
     val changeMarkersText: String get() = changeMarkers.baseText
 
     /** Shown while the file does not exist, e.g. after it was deleted while the view had unsaved changes. */
-    private val deletedBanner = banner(fileName.map { "$it was deleted on disk; saving recreates it." })
+    internal val deletedBanner = banner(fileName.map { "$it was deleted on disk; saving recreates it." })
 
     /** How the editing keys indent, from `.editorconfig` or the text as opened; again when the file is [moved]. */
     var indentStyle: IndentStyle
@@ -385,54 +383,7 @@ internal class CodeView(
 
     override fun refreshGutter() = gutter.refresh()
 
-    override fun reload() {
-        val read =
-            try {
-                decodeContent(content.read())
-            } catch (_: NoSuchFileException) {
-                hideConflict()
-                if (!deletedShown) banners.children += deletedBanner
-                return
-            }
-        banners.children -= deletedBanner
-        when (DiskChange.decide(read.raw, savedText, area.text, dirty.get())) {
-            DiskChange.IGNORE -> {
-                // Kept mine: the next save writes the view's text in the view's encoding over the file.
-                format.unchanged(read.raw, read.encoding, !keptMine.get())
-                if (!keptMine.get()) content.adopted()
-                showEncoding()
-                hideConflict()
-            }
-
-            DiskChange.RELOAD -> {
-                load(read)
-            }
-
-            DiskChange.CONFLICT -> {
-                conflict = read
-                if (!conflictShown) banners.children += conflictBanner
-            }
-        }
-    }
-
-    /**
-     * Shows [read] as the saved text, keeping caret, scroll position and undo history. [read] is always the content's
-     * last read (a reload, or the conflict's, which every later reload replaces or hides), so the content is told.
-     */
-    private fun load(read: DecodedContent) {
-        val text = LineEnding.normalize(read.raw)
-        hideConflict()
-        format.read(read.raw, read.encoding)
-        showReadOnly(!read.valid)
-        showEncoding()
-        // The reload is an undo step of its own.
-        replaceMinimally(text)
-        savedText = text
-        keptMine.set(false)
-        undoManager.mark()
-        undoManager.preventMerge()
-        content.adopted()
-    }
+    override fun reload() = reloadFromDisk()
 
     /**
      * Replaces the text with [text] (`\n` line breaks; others are turned into them) as one undoable change, e.g. from
@@ -454,7 +405,7 @@ internal class CodeView(
      * Turns the area's text into [text] by replacing only what differs, as an undo step of its own; caret and scroll
      * position stay where possible. Returns whether the text changed.
      */
-    private fun replaceMinimally(text: String): Boolean {
+    internal fun replaceMinimally(text: String): Boolean {
         val replacement = TextReplacement.between(area.text, text)
         if (replacement.isEmpty) return false
         val caret = replacement.map(area.caretPosition)
@@ -471,19 +422,7 @@ internal class CodeView(
         return true
     }
 
-    /** Keeps the unsaved text over the file's new one, which only counts as saved, so the next save overwrites it. */
-    private fun keepMine() {
-        conflict?.let { savedText = LineEnding.normalize(it.raw) }
-        keptMine.set(true)
-        hideConflict()
-    }
-
-    private fun hideConflict() {
-        conflict = null
-        banners.children -= conflictBanner
-    }
-
-    private fun showReadOnly(readOnly: Boolean) {
+    internal fun showReadOnly(readOnly: Boolean) {
         showBanner(invalidBanner, readOnly)
         showEditable()
     }
@@ -500,7 +439,7 @@ internal class CodeView(
         area.requestFocus()
     }
 
-    private fun showEncoding() {
+    internal fun showEncoding() {
         showBanner(encodingBanner, format.encodingConvertible)
     }
 
