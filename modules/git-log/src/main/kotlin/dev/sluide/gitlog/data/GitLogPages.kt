@@ -15,7 +15,6 @@ import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import java.nio.file.Path
-import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicLong
 
 /** What [GitLogPages.loadUntil] waits for; [target] names the commit, e.g. a branch. */
@@ -58,20 +57,20 @@ private class Seek(
  * it as cancelled.
  */
 internal class GitLogPages(
-    private val load: (Path, GitLogFilter, Int, Int, GitCancellation) -> GitLogPage?,
-    private val loadRefs: (Path, GitCancellation) -> GitRefs?,
-    private val loadHashMatch: (Path, GitLogFilter, GitCancellation) -> GitCommit?,
-    private val background: (Runnable) -> Unit,
-    private val dispatch: (Runnable) -> Unit,
-    private val tasks: BackgroundTasks,
-    private val pageSize: Int = PAGE_SIZE,
+    load: (Path, GitLogFilter, Int, Int, GitCancellation) -> GitLogPage?,
+    loadRefs: (Path, GitCancellation) -> GitRefs?,
+    loadHashMatch: (Path, GitLogFilter, GitCancellation) -> GitCommit?,
+    background: (Runnable) -> Unit,
+    dispatch: (Runnable) -> Unit,
+    tasks: BackgroundTasks,
+    pageSize: Int = PAGE_SIZE,
     private val prefetch: Int = PREFETCH,
     private val seekLimit: Int = SEEK_LIMIT,
-    private val loadPending: (Path, GitCancellation) -> GitInProgress? = { _, _ -> null },
-    private val loadRemotes: (Path, GitCancellation) -> List<String>? = { _, _ -> null },
-    private val loadStashes: (Path, GitCancellation) -> List<GitStash>? = { _, _ -> null },
-    private val loadRemoteLocations: (Path, GitCancellation) -> Map<String, String>? = { _, _ -> null },
-    private val loadCounts: (Path, String, GitLogFilter, GitCancellation) -> GitComparisonCounts? =
+    loadPending: (Path, GitCancellation) -> GitInProgress? = { _, _ -> null },
+    loadRemotes: (Path, GitCancellation) -> List<String>? = { _, _ -> null },
+    loadStashes: (Path, GitCancellation) -> List<GitStash>? = { _, _ -> null },
+    loadRemoteLocations: (Path, GitCancellation) -> Map<String, String>? = { _, _ -> null },
+    loadCounts: (Path, String, GitLogFilter, GitCancellation) -> GitComparisonCounts? =
         { _, _, _, _ -> null },
 ) {
     /** The loaded commits with their graph, newest first. */
@@ -155,6 +154,23 @@ internal class GitLogPages(
 
     /** The current run; read on the background thread to skip runs that are no longer wanted. */
     private val run = AtomicLong()
+
+    private val reads =
+        GitLogPageReads(
+            load,
+            loadRefs,
+            loadHashMatch,
+            background,
+            dispatch,
+            tasks,
+            pageSize,
+            loadPending,
+            loadRemotes,
+            loadStashes,
+            loadRemoteLocations,
+            loadCounts,
+            run,
+        )
 
     /** Stops the git of the load going on, if any: the run's own. */
     private var cancellation: GitCancellation? = null
@@ -397,18 +413,6 @@ internal class GitLogPages(
             GitLogRow(commit, graph, at, refs?.currentBranch?.takeIf { head })
         }
 
-    /** A page read from git, and for a first page what is read with it (`null` for further pages). */
-    private class FirstPage(
-        val page: GitLogPage?,
-        val refs: GitRefs? = null,
-        val match: GitCommit? = null,
-        val pending: GitInProgress? = null,
-        val remotes: List<String>? = null,
-        val counts: GitComparisonCounts? = null,
-        val stashes: List<GitStash>? = null,
-        val remoteLocations: Map<String, String>? = null,
-    )
-
     /**
      * Loads the page after [skip] commits read from git with the [effectiveFilter]; for the first page then the refs,
      * the cherry-pick or revert in progress, the remotes, the counts of the comparison if there is one, and, if the
@@ -419,73 +423,11 @@ internal class GitLogPages(
         root: Path,
         skip: Int,
         name: String,
-        handle: (FirstPage) -> Unit,
+        handle: (GitLogPageReads.FirstPage) -> Unit,
     ) {
         val current = run.get()
         val token = GitCancellation().also { cancellation = it }
-        val filter = effectiveFilter
-        val barFilter = currentFilter
-        val compared = comparison
-        background {
-            if (run.get() != current || token.cancelled) return@background
-            val task = tasks.start(name)
-            var thrown: RuntimeException? = null
-            val loaded =
-                try {
-                    loadPage(root, filter, barFilter, compared, skip, current, token)
-                } catch (e: RuntimeException) {
-                    // A failed page, not a log that stays loading.
-                    thrown = e
-                    FirstPage(null)
-                } catch (t: Throwable) {
-                    task.failed(t)
-                    throw t
-                }
-            when {
-                thrown != null -> task.failed(thrown)
-
-                // Its git was stopped, or what it read is dropped anyway: no failure.
-                token.cancelled -> task.failed(CancellationException("Superseded"))
-
-                loaded.page == null -> task.failed(GitLogState.FAILED.message)
-
-                else -> task.close()
-            }
-            dispatch {
-                if (run.get() == current) handle(loaded)
-            }
-        }
-    }
-
-    /** What [start] reads on the background thread; what goes with a first page only while [current] is the run. */
-    private fun loadPage(
-        root: Path,
-        filter: GitLogFilter,
-        barFilter: GitLogFilter,
-        compared: LogComparison?,
-        skip: Int,
-        current: Long,
-        token: GitCancellation,
-    ): FirstPage {
-        val page = load(root, filter, skip, pageSize, token)
-        val first = skip == 0 && page != null
-
-        fun <T> read(value: () -> T?): T? = if (first && run.get() == current && !token.cancelled) value() else null
-        val refs = read { loadRefs(root, token) }
-        val pending = read { loadPending(root, token) }
-        val remotes = read { loadRemotes(root, token) }
-        val stashes = read { loadStashes(root, token) }
-        val locations = read { loadRemoteLocations(root, token) }
-        val counts = compared?.let { read { loadCounts(root, it.ref.name, barFilter, token) } }
-        val match =
-            if (compared == null &&
-                HASH_PREFIX.matches(filter.text.trim())
-            ) {
-                read { loadHashMatch(root, filter, token) }
-            } else {
-                null
-            }
-        return FirstPage(page, refs, match, pending, remotes, counts, stashes, locations)
+        reads.start(root, skip, name, effectiveFilter, currentFilter, comparison, current, token, handle)
     }
 
     companion object {
@@ -494,8 +436,5 @@ internal class GitLogPages(
 
         /** How many rows [loadUntil] loads at most. */
         const val SEEK_LIMIT = 10_000
-
-        /** A text that may name a commit by its hash. */
-        private val HASH_PREFIX = Regex("[0-9a-fA-F]{4,64}")
     }
 }
