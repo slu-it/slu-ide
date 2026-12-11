@@ -204,7 +204,11 @@ class EpubFileViewUiTest {
         fx {}
     }
 
-    private fun EpubFileView.loadedPage() = await { page != null }
+    /**
+     * Waits for the page and for the view's first layout: a small book's page can be ready before it (CI), and the
+     * split sizes the Contents panel then, and the page's text has no place yet for a click.
+     */
+    private fun EpubFileView.loadedPage() = await { page != null && webView.width > 0 }
 
     @Test
     fun `opens a book, shows its contents and the progress`() {

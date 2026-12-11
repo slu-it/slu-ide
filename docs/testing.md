@@ -377,6 +377,12 @@ CI once.
   test report then shows green; rerun the job (2026-12-02, `:spotlessKotlin`).
 - **Locale:** CI has a UTF-8 locale, the sandbox's default is not: tests with Unicode file names (`LspUrisTest`) skip
   those cases there, and a mutation run reports their survivors (`LspUris`). Run them with `LC_ALL=C.UTF-8`.
+- **Page before layout:** a WebView loads its page without a scene pulse, so on a runner a small page can be ready
+  while the view still has width 0 and no skin: a split that sizes a panel on its first layout then overrides a
+  divider the test set, and a click at a point of the page hits nothing (`EpubFileViewUiTest`, 2026-12-11, contents
+  toggle; also "a click on text marks the sentence", seen three times before). A test that clicks, measures or moves
+  dividers waits for the page and for the view's layout (`webView.width > 0`). Reproduce by putting the view into the
+  scene from a `PauseTransition` a second later than the test's `open` does.
 
 ## Running and screenshotting the real app (headless Linux sandbox)
 A sandbox started from `sbxenv.yaml` (`sbx env run`) has JDK 25 and the packages these scripts need preinstalled by the

@@ -145,7 +145,8 @@ class EbookChapterModeUiTest {
         }
     }
 
-    private fun EpubFileView.loadedPage() = await { page != null }
+    /** Waits for the page and for the view's first layout, which a small book's page can come before (CI). */
+    private fun EpubFileView.loadedPage() = await { page != null && webView.width > 0 }
 
     /** Whether the shown page is the one of the chapter with spine index [index] (its section is there); FX thread. */
     private fun EpubFileView.shows(index: Int) =
