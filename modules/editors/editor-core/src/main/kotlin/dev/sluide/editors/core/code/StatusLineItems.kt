@@ -16,9 +16,10 @@ import java.text.NumberFormat
 
 /**
  * The core items of a file editor's [line] (ADR 0213): the caret position, characters and lines of [area]'s text,
- * and the encoding and line endings [formatItems], attached when the view gets its first host ([attach]) and
- * following the window's [StatusLineChoices] (choices of the view's own without the service). A click on the caret position runs [goToLine]; [textChanged] runs an action after
- * every change of the text until its handle is closed. Numbers are grouped as [format] does. FX thread.
+ * the encoding and line endings [formatItems] and the words and size [countItems], attached when the view gets its
+ * first host ([attach]) and following the window's [StatusLineChoices] (choices of the view's own without the
+ * service). A click on the caret position runs [goToLine]; [textChanged] runs an action after every change of the text
+ * until its handle is closed. Numbers are grouped as [format] does. FX thread.
  */
 internal class StatusLineItems(
     private val area: CodeArea,
@@ -26,6 +27,7 @@ internal class StatusLineItems(
     private val textChanged: (() -> Unit) -> AutoCloseable,
     private val goToLine: () -> Unit,
     private val formatItems: FormatStatusItems,
+    private val countItems: DocumentCountItems,
     private val format: NumberFormat = NumberFormat.getIntegerInstance(),
 ) {
     private val caret =
@@ -60,6 +62,7 @@ internal class StatusLineItems(
             )
         for ((metric, item) in items) subscriptions += Subscription(line.putMetric(metric, item)::close)
         subscriptions += formatItems.attach(line)
+        subscriptions += countItems.attach(line, textChanged)
         subscriptions += area.currentParagraphProperty().subscribe { _ -> showCaret() }
         subscriptions += area.caretColumnProperty().subscribe { _ -> showCaret() }
         subscriptions += area.selectionProperty().subscribe { _ -> showCharacters() }

@@ -1,6 +1,7 @@
 # Status line
 
-**Module:** `editor-core` (`code/StatusLine.kt`, `code/StatusLineItems.kt`, `StatusLineChoices.kt`); decision in
+**Module:** `editor-core` (`code/StatusLine.kt`, `code/StatusLineItems.kt`, `code/DocumentCountItems.kt` with the
+counting in `code/DocumentCounts.kt`, `StatusLineChoices.kt`; what a word is: text-editing's `WordRules`); decision in
 [ADR 0213](../adr/0213-status-line-of-text-editors.md).
 
 Every file editor shows a status line below its text, built the same way in every editor:
@@ -15,12 +16,19 @@ Every file editor shows a status line below its text, built the same way in ever
   A click on it opens **Go to Line**, as Shortcut+G does, with the caret's position filled in; afterwards the text has
   the focus.
 - **Words** `1,234 words` (`1 word`): in plain-text files and in Markdown and AsciiDoc sources (which skip their
-  markup); code and data files show no words. With a selection: `56 of 1,234 words`. No reading time.
+  markup); code and data files show no words. With a selection: `56 of 1,234 words`. No reading time. A word is a run
+  of letters, digits and marks, with apostrophes and hyphens inside (`don't`, `well-known`); every Chinese character is
+  one; a selection that cuts a word counts its part as one.
 - **Characters** `8,020 chars` (`1 char`): the length of the text in the editor, each line break counting as one
   character (UTF-16 units, so an emoji counts as two). With a selection: `310 of 8,020 chars`.
 - **Lines** `412 lines` (`1 line`): as the gutter numbers them; a file ending in a line break has an empty last line.
 - **Size** `4.3 kB`: the text as saving would write it, in the file's encoding and line endings, in decimal units (B,
-  kB, MB, GB, one decimal below 100); the tooltip has the exact bytes, `4,321 bytes`. It follows unsaved edits.
+  kB, MB, GB, one decimal below 100, rounded half up; `999,950` bytes are `1.0 MB`, not `1000 kB`); the tooltip has the
+  exact bytes, `4,321 bytes`. It follows unsaved edits and a conversion of the encoding or the line endings at once,
+  before the file is saved. A byte order mark at the start of a UTF-8 file stays in the text and counts its three
+  bytes. A character the encoding cannot store, for which saving refuses the file, counts as one byte. A file that is
+  neither valid UTF-8 nor Windows-1252 is counted as its text in UTF-8, and the tooltip says so.
+
 - **Encoding** `UTF-8` or `Windows-1252`; a file that is neither reads `Invalid UTF-8` (tooltip: it is shown
   read-only) and is read-only. A click on `Windows-1252` opens a menu with Convert to UTF-8, as the banner's button
   does (disabled while the view is locked read-only); on `UTF-8` and `Invalid UTF-8` a click does nothing. The item
@@ -30,10 +38,17 @@ Every file editor shows a status line below its text, built the same way in ever
   item shows the new ending at once and saving writes it. Undo does not revert it; a move keeps it; reading the file
   again from disk drops a conversion not yet saved. A file without a line break keeps the ending it was read or saved with.
 
-Numbers are grouped as the system's locale does (`8,020`, `8.020`); the caret position's are not.
+Numbers are grouped as the system's locale does (`8,020`, `8.020`); the caret position's are not. A size's digits
+and decimal separator are the locale's too (`4,3 kB`).
 
-So far the caret position, characters, lines, encoding and line endings are shown; words and size come next
-(ADR 0213), as does the key path's move to the left (until then it shows on the right, before the schema).
+Words and size are counted again 300 ms after the text, a selection, the file's encoding or line ending, or the word
+counter (a feature setting its own) last changed; moving the caret without a selection counts nothing again. They
+are counted on a thread of their own (`status-line-count`, one for all editors), so typing in a large file does not
+wait for them, and each item takes its place in the line with its first count.
+
+The key path's move to the left comes next (ADR 0213; until then it shows on the right, before the schema), as does
+the Markdown and AsciiDoc word count's move into the words item (until then they show their own word count with a
+reading time among the features' items, and their sources no words item).
 
 ## Narrow editors
 When the line is too narrow, the features' items shrink first, ending in `…` (their tooltips keep the full text).

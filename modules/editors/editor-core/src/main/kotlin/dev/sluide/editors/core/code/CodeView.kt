@@ -72,8 +72,9 @@ import java.time.Duration
  * none. The file stays editable.
  *
  * Keys for editing ([editorKeys]) indent in the file's [indentStyle] (from `.editorconfig`, else detected, else
- * [defaultIndent]) and comment out lines with [comment]. [highlightPause] and [followPause] (find bar) are how long
- * typing pauses before the text is highlighted and the matches are found again; tests shorten them.
+ * [defaultIndent]) and comment out lines with [comment]. [highlightPause], [followPause] (find bar) and [countPause]
+ * are how long typing pauses before the text is highlighted, the matches are found and the status line's words and
+ * size are counted again; tests shorten them.
  *
  * Extensions (ADR 0108, [extensible]) add [toolbarItems], banners below the view's own, locks that make the text
  * read-only, overlay layers over all other styles and activities shown as the view's [activity], and get what language
@@ -89,6 +90,7 @@ internal class CodeView(
     private val defaultIndent: IndentStyle = IndentStyle.DEFAULT,
     highlightPause: Duration = HIGHLIGHT_PAUSE,
     followPause: Duration = FOLLOW_PAUSE,
+    countPause: Duration = COUNT_PAUSE,
     ownToolbar: Boolean = false,
     ownStatusLine: Boolean = true,
     macKeys: Boolean = onMac,
@@ -189,8 +191,8 @@ internal class CodeView(
     private val format = SavedFormat()
 
     /**
-     * Caret position, characters, lines, encoding and line endings in the status line, from the first host on; the
-     * caret opens Go to Line, the others menus that convert the saved format.
+     * Caret position, words, characters, lines, size, encoding and line endings in the status line, from the first
+     * host on; the caret opens Go to Line, encoding and line endings menus that convert the saved format.
      */
     private val statusItems =
         StatusLineItems(
@@ -210,6 +212,7 @@ internal class CodeView(
                     area.requestFocus()
                 },
             ),
+            DocumentCountItems(area, format, extensible.wordCounters, countPause),
         )
 
     /** The styles of the text: tokens, find matches and the extensions' overlay layers. */

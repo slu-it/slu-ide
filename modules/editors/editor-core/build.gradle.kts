@@ -15,7 +15,8 @@ javafx {
 }
 
 dependencies {
-    // Deliberate module dependency: highlighting runs on logged threads, ADR 0060.
+    // Deliberate module dependency: highlighting and the status line's word and size counts run on logged threads
+    // (ADR 0060, ADR 0213).
     implementation(project(":modules:background-tasks"))
     implementation(libs.spring.context)
     // Deliberate module dependency: code views read, edit and save text with its encoding (UTF-8, else Windows-1252),

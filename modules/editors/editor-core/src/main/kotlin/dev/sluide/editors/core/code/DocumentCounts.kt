@@ -1,12 +1,43 @@
 package dev.sluide.editors.core.code
 
 import dev.sluide.editors.core.WordCountResult
+import dev.sluide.editors.core.WordCounter
 import dev.sluide.textediting.LineEnding
 import dev.sluide.textediting.TextEncoding
+import javafx.scene.control.IndexRange
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 import java.util.concurrent.Executor
+
+/**
+ * What the words and size items are counted from, taken on the FX thread: the editor's [text] and [selection], the
+ * [encoding] and [ending] saving writes, whether the file has an encoding at all ([valid]), and the [counter] of the
+ * words, `null` for none.
+ */
+internal class CountSnapshot(
+    val text: String,
+    val selection: IndexRange,
+    val encoding: TextEncoding,
+    val ending: LineEnding,
+    val valid: Boolean,
+    val counter: WordCounter?,
+)
+
+/** The counted [words] (`null`: no words item), the size in [bytes], and whether the file has an encoding ([valid]). */
+internal data class DocumentCounts(
+    val words: WordCountResult?,
+    val bytes: Long,
+    val valid: Boolean,
+)
+
+/** Counts what [snapshot] holds; off the FX thread. */
+internal fun countDocument(snapshot: CountSnapshot): DocumentCounts =
+    DocumentCounts(
+        snapshot.counter?.count(snapshot.text, snapshot.selection),
+        encodedSize(snapshot.text, snapshot.encoding, snapshot.ending),
+        snapshot.valid,
+    )
 
 /**
  * The bytes saving writes for [text] (held with `\n` line breaks) in [encoding] with [ending]

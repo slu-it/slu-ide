@@ -10,6 +10,7 @@ import dev.sluide.editors.core.StatusZone
 import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.TextChange
 import dev.sluide.editors.core.ViewActivity
+import dev.sluide.editors.core.WordCounter
 import dev.sluide.editors.core.onShownParagraphsChanged
 import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.LineEnding
@@ -56,6 +57,9 @@ internal class ExtensibleCodeView(
     private val fileWrapper = ReadOnlyObjectWrapper(initialFile)
     private val menuItems = mutableListOf<(EditorMenuTarget) -> List<MenuItem>>()
     private val savedListeners = mutableListOf<() -> Unit>()
+
+    /** The counter of the status line's words item: the shared word rules in plain text, none in code. */
+    val wordCounters = WordCounters(if (plainText) PLAIN_WORDS else null)
 
     /** The view's last host until it was extended, then the host it was extended with; the no-host default first. */
     private val attachedHost = ReadOnlyObjectWrapper(super.host)
@@ -211,6 +215,8 @@ internal class ExtensibleCodeView(
         node: Node,
         zone: StatusZone,
     ): AutoCloseable = additions.addStatusItem(node, zone)
+
+    override fun setWordCounter(counter: WordCounter): AutoCloseable = wordCounters.set(counter)
 
     override fun lock(): AutoCloseable = additions.locks.lock()
 

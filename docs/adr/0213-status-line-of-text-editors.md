@@ -30,6 +30,20 @@ text editors to show such information in one place, structured the same way ever
   grouped by the locale (`NumberFormat.getIntegerInstance()`), the caret position's are not (Go to Line takes them as
   typed). Caret position, characters and lines come first; words and size, and encoding and line endings with their
   conversions, follow as items of the same line, each plugged in under its `StatusMetric` key.
+- **Words and size** are counted off the FX thread, on one named thread for all editors (`NamedThreads.single(
+  "status-line-count")`, made on the first count), 300 ms (`countPause`) after the last change of the text, the
+  selection (a caret move without one counts nothing again), the file's encoding or line ending, or the word counter,
+  and once when the line is attached; each item takes its place with its first count. The text, selection, format and
+  counter are taken on the FX thread; a result is shown only if nothing changed since and the view is not closed (`LatestCount`), the pattern of the markup word count (ADR 0206). The words item shows only while
+  the editor has a counter: `ExtensibleCodeEditor.setWordCounter(counter): AutoCloseable` (the counter set last wins;
+  closing its handle restores the one before, else the default), with `WordCounter` and `WordCountResult` moved from
+  markup-editing into editor-core's API; the default is the shared `WordRules` (moved to text-editing) in plain-text
+  editors (no highlighter), none in others. The size is counted without encoding the text: UTF-8 bytes per code point,
+  one byte per character in Windows-1252, the separator's length per line break, and equals what saving writes (a test
+  compares them). A UTF-8 byte order mark stays in the decoded text, so it is saved again and counts three bytes. A
+  character the encoding cannot store, which makes saving refuse, counts one byte, the `?` `String.toByteArray` would
+  write. A file that is no encoding (read-only) is counted as its text in UTF-8, which the tooltip says. Rounding is half
+  up in whole numbers, and a size that would round to 1000 of a unit moves to the next (`1.0 MB`, never `1000 kB`).
 - **No time estimate.** The reading time the Markdown and AsciiDoc word count showed (`· 7 min`, 200 words a minute)
   was a silent guess the user did not find useful; it goes, and no listening time comes for Read Aloud.
 - **Narrow width:** the zones' items shrink first, down to their minimum widths (a label to an ellipsis, with its full

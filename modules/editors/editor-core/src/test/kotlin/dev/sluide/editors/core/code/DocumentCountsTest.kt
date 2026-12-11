@@ -1,9 +1,11 @@
 package dev.sluide.editors.core.code
 
 import dev.sluide.editors.core.WordCountResult
+import dev.sluide.editors.core.WordCounter
 import dev.sluide.textediting.LineEnding
 import dev.sluide.textediting.TextEncoding
 import dev.sluide.textediting.decodeText
+import javafx.scene.control.IndexRange
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.io.IOException
@@ -156,6 +158,20 @@ class DocumentCountsTest {
         assertEquals(
             "1.234 words",
             wordsLabel(WordCountResult(1234, null), NumberFormat.getIntegerInstance(Locale.GERMANY)),
+        )
+    }
+
+    @Test
+    fun `a count takes the snapshot's counter, selection, encoding and line ending`() {
+        val selected = IndexRange(1, 3)
+        val counter = WordCounter { text, selection -> WordCountResult(text.length, selection.length) }
+        val snapshot = CountSnapshot("aé\nb", selected, TextEncoding.UTF_8, LineEnding.CRLF, false, counter)
+
+        assertEquals(DocumentCounts(WordCountResult(4, 2), 6, false), countDocument(snapshot))
+        assertEquals(
+            DocumentCounts(null, 4, true),
+            countDocument(CountSnapshot("aé\nb", selected, TextEncoding.WINDOWS_1252, LineEnding.LF, true, null)),
+            "no counter, no words",
         )
     }
 }
