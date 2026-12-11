@@ -202,7 +202,10 @@ else
     tasks=()
     for m in "${tested[@]}"; do tasks+=("$m:test" "$m:uiTest"); done
     echo "test stage: ${#tested[@]} modules (${modules[*]} and their dependents): ${tested[*]}"
-    pool="$("$(dirname "$0")/display-pool.sh")" || die "The display pool could not be set up."
+    pool_script="$(cd "$(dirname "$0")" && pwd -P)/display-pool.sh"
+    pool="$("$pool_script" --holder $$ "merge-package.sh $branch")" \
+      || die "The display pool is held by another run or could not be set up (see above); $branch may already be rebased onto master."
+    trap '"$pool_script" --release $$' EXIT
     [ -z "$pool" ] || { export DISPLAY=:99; tasks+=("$pool"); }
     marker="$(mktemp)"
     log="$(mktemp)"
@@ -313,6 +316,11 @@ if [ "$check_only" -eq 1 ]; then
   exit 0
 fi
 
+# Again right before the fast-forward: the test stage can take more than 10 minutes, and a build started meanwhile in
+# the main tree (run-app.sh builds the jar there) would have master's files change under it.
+if found="$("$(dirname "$0")/gradle-running.sh" "$main")"; then
+  die "A Gradle build started in the main tree $main during the test stage (pid ${found%% *}); wait for it to finish, then run this again with --no-dependents (the tests passed)."
+fi
 count="$(git -C "$main" rev-list --count "master..$branch")"
 git -C "$main" merge --ff-only -q "$branch" \
   || die "Fast-forward of master to $branch failed (see git's message above; local changes in the main tree in the way?). $branch may already be rebased onto master; fix the cause and run this again."

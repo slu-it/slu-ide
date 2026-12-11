@@ -21,7 +21,9 @@ if found="$("$root/.claude/scripts/gradle-running.sh" "$root")"; then
 fi
 
 # The pool of virtual displays (Linux only; its argument is empty elsewhere), see display-pool.sh.
-pool="$("$root/.claude/scripts/display-pool.sh")"
+# Held until the build ends, so that a merge's test stage (in a worktree, unseen by the check above) waits for it.
+pool="$("$root/.claude/scripts/display-pool.sh" --holder $$ "full-build.sh")" || exit 1
+trap '"$root/.claude/scripts/display-pool.sh" --release $$' EXIT
 if [ -n "$pool" ]; then
   export DISPLAY=:99
   set -- "$pool" "$@"

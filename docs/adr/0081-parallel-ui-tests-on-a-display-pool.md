@@ -24,6 +24,10 @@ parallelism as such. CI time was acceptable and is not the goal.
   single test classes behave as before: one task at a time.
 - **full-build.sh starts the pool.** On Linux it runs `setup-display.sh` for `:99` upwards, `SLUIDE_UI_DISPLAYS`
   displays (default 6), and passes them to Gradle. `DISPLAY=:99` stays exported for everything else.
+  (Amended 2026-12-11: `display-pool.sh` does this now, for `full-build.sh` and for the test stage of
+  `merge-package.sh`, which runs the tests of a package's modules and their dependents before a merge. Both take the
+  pool with `--holder`, a lock file in `build/` naming the pid, so that a merge running in a worktree, which the gate's
+  Gradle check cannot see, and the gate never share the displays.)
 - **Default of 6 by measurement.** Full build with all tests rerun (`--rerun-tasks`), 12 cores, 11 GB: one display
   14:02 min, 3 displays 5:18, 4 displays 4:42, 6 displays 3:48 with at most 7.7 GB in use. Six is close to the floor,
   the longest module (git-log, about 3.5 minutes); more displays would only cost memory. A machine with less memory
