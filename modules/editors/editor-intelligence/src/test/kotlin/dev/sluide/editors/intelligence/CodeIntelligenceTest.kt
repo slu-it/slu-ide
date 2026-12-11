@@ -292,8 +292,6 @@ class CodeIntelligenceTest {
                         statusShown[editor] = status?.label
                     }
 
-                    override fun keepLast() {}
-
                     override fun close() {
                         statusShown.remove(editor)
                     }
@@ -312,8 +310,6 @@ class CodeIntelligenceTest {
             StatusFeature(Runnable::run, Runnable::run, delaysNeverRun) {
                 object : StatusView {
                     override fun show(status: SourceStatus?) {}
-
-                    override fun keepLast() {}
 
                     override fun close() {}
                 }

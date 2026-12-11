@@ -37,6 +37,9 @@ internal open class FakeCodeEditor(
     var currentText = initialText
     val banners = mutableListOf<Node>()
     val statusItems = mutableListOf<Node>()
+
+    /** The zone each of the [statusItems] was added to. */
+    val statusZones = mutableMapOf<Node, StatusZone>()
     val keyBindings = mutableListOf<KeyCombination>()
 
     /** The actions of the key bindings added and not yet removed, by their keys. */
@@ -156,7 +159,11 @@ internal open class FakeCodeEditor(
         zone: StatusZone,
     ): AutoCloseable {
         statusItems += node
-        return AutoCloseable { statusItems -= node }
+        statusZones[node] = zone
+        return AutoCloseable {
+            statusItems -= node
+            statusZones -= node
+        }
     }
 
     override fun onTextChange(listener: (TextChange) -> Unit): AutoCloseable {

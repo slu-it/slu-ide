@@ -148,18 +148,16 @@ internal class EditorAttachment(
     }
 
     /**
-     * Gives the editor what the sources that apply to [file] add (none for `null`); key path crumbs attached anew go
-     * before the status item, which stays at the end of the status bar.
+     * Gives the editor what the sources that apply to [file] add (none for `null`).
      */
     private fun followSources(file: Path?) {
         followSource(file)
         diagnostics.follow(file)
-        val crumbsAdded = keyPaths.follow(file)
+        keyPaths.follow(file)
         formats.follow(file)
         hovers.follow(file)
         statuses.follow(file)
         symbols.follow(file)
-        if (crumbsAdded) statuses.attached?.keepLast()
     }
 
     /** Gives the editor the completion of the source that applies to [file] (none for `null`), if not already. */
@@ -207,20 +205,19 @@ private class FollowedSource<E : Any, A : AttachedSource>(
     /** The file the source last ran for, to tell it of a rename it stays for. */
     private var file: Path? = null
 
-    /** Attaches the source that applies to [file] (none for `null`), if not already; whether it attached one anew. */
-    fun follow(file: Path?): Boolean {
+    /** Attaches the source that applies to [file] (none for `null`), if not already. */
+    fun follow(file: Path?) {
         val wanted = file?.let(entryFor)
         val renamed = file != this.file
         this.file = file
         if (wanted === entry) {
             if (renamed) attached?.fileChanged()
-            return false
+            return
         }
         attached?.close()
         attached = null
         entry = wanted
         if (wanted != null) attached = attach(wanted)
-        return wanted != null
     }
 
     /** Detaches for good: the menu provider, still asked by a disposed editor's menu, gets no items any more. */

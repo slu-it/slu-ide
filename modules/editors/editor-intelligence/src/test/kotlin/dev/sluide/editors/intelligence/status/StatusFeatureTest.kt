@@ -44,17 +44,12 @@ class StatusFeatureTest {
 
     /** What the view was told to show, in order: the label, `null` for hidden. */
     private val shown = mutableListOf<String?>()
-    private var keptLast = 0
     private var viewClosed = false
 
     private val view =
         object : StatusView {
             override fun show(status: SourceStatus?) {
                 shown += status?.label
-            }
-
-            override fun keepLast() {
-                keptLast++
             }
 
             override fun close() {
@@ -87,15 +82,13 @@ class StatusFeatureTest {
     }
 
     @Test
-    fun `a rename runs the source again at once for the new name, and keeping the item last asks the view`() {
+    fun `a rename runs the source again at once for the new name`() {
         runNext()
         editor.fileProperty.set(Path.of("b.json"))
         attached.fileChanged()
         runNext()
-        attached.keepLast()
 
         assertEquals(listOf("a.json {}", "b.json {}"), runs.map { it.first })
-        assertEquals(1, keptLast)
         assertEquals(emptyList(), attached.menuItems(), "no menu items")
     }
 

@@ -1,6 +1,7 @@
 package dev.sluide.editors.intelligence.workspace
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StatusZone
 import dev.sluide.editors.intelligence.binding.BindingFeature
 import dev.sluide.editors.intelligence.binding.DocumentBinding
 import dev.sluide.languageservers.WorkspaceStatus
@@ -52,7 +53,7 @@ private class WorkspaceStatusItem(
     private fun render(status: WorkspaceStatus?) {
         handle?.close()
         handle = null
-        if (status != null) handle = editor.addStatusItem(nodeOf(status))
+        if (status != null) handle = editor.addStatusItem(nodeOf(status), StatusZone.SOURCE)
     }
 
     private fun nodeOf(status: WorkspaceStatus): Node {

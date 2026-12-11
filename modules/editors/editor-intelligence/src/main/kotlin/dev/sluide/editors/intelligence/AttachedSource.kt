@@ -21,11 +21,8 @@ internal interface AttachedSource : AutoCloseable {
     fun refresh() {}
 }
 
-/** What a status source adds to one editor: its status bar item, which [keepLast] puts after the others again. */
-internal interface AttachedStatus : AttachedSource {
-    /** Moves the status item to the end of the status bar, behind an item added since (the key path crumbs). */
-    fun keepLast()
-}
+/** What a status source adds to one editor: its status line item. */
+internal interface AttachedStatus : AttachedSource
 
 /** What a symbol source adds to one editor (ADR 0201): its context menu items act at the right-click's place. */
 internal interface AttachedSymbols : AttachedSource {

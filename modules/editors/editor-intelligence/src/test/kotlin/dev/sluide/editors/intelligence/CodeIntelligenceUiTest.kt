@@ -3,6 +3,7 @@ package dev.sluide.editors.intelligence
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.StatusZone
 import dev.sluide.editors.intelligence.navigation.NavigationServer
 import dev.sluide.editors.intelligence.navigation.location
 import dev.sluide.editors.intelligence.symbols.SymbolServer
@@ -356,6 +357,7 @@ internal class CodeIntelligenceUiTest : EditorUiFixture() {
                 listOf(Diagnostic(Range(Position(0, 0), Position(0, 1)), "Bad")),
             )
         awaitTrue("status line of the served one") { fx { served.statusItems.isNotEmpty() } }
+        assertEquals(listOf(StatusZone.SOURCE), fx { served.statusZones.values.toList() }, "the project: right side")
         awaitTrue("config banner of the served one") {
             // Pushed again until it shows: the install may have restarted the server the first push went to.
             checkNotNull(servers)

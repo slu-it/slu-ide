@@ -15,9 +15,6 @@ import kotlin.time.Duration
 internal interface StatusView : AutoCloseable {
     /** Shows [status] (its item and banner) instead of what showed; `null` hides both. */
     fun show(status: SourceStatus?)
-
-    /** Moves the item to the end of the status bar again, behind an item added since. */
-    fun keepLast()
 }
 
 /**
@@ -45,8 +42,6 @@ internal class StatusFeature(
         val shown = view(editor)
         val runner = SourceRunner(editor, "status", executor, dispatch, schedule, source::status, arrived = shown::show)
         return object : AttachedStatus {
-            override fun keepLast() = shown.keepLast()
-
             override fun fileChanged() = runner.fileChanged()
 
             override fun refresh() = runner.rerun()

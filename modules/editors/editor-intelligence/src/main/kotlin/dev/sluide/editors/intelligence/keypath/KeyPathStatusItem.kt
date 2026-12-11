@@ -1,6 +1,7 @@
 package dev.sluide.editors.intelligence.keypath
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StatusZone
 import dev.sluide.editors.intelligence.KeyPathCrumb
 import dev.sluide.editors.intelligence.KeyPathPlace
 import javafx.scene.control.Label
@@ -23,7 +24,7 @@ internal interface KeyPathStatus : AutoCloseable {
  * [shownCrumbs] says, the `…` and the whole item with the place's tooltip. A left-click on a crumb calls [jump] with
  * it, a right-click on the item [menu] with the screen point; the focus stays where it is (neither a `Label` nor an
  * `HBox` takes it). Dimmed (style class
- * `stale`) while a newer text waits for its index. In the editor's status bar for the whole attachment, also while it
+ * `stale`) while a newer text waits for its index. In the editor's status line for the whole attachment, also while it
  * shows no place (then an empty label keeps its height), so that the text area never changes height as the caret
  * moves. FX thread.
  */
@@ -37,7 +38,7 @@ internal class KeyPathStatusItem(
         HBox().apply {
             id = "key-path-status"
             styleClass += "key-path-status"
-            // On the item itself: the editor's stylesheets apply to the text area only, not to the status bar beside it.
+            // On the item itself: the editor's stylesheets apply to the text area only, not to the status line beside it.
             stylesheets += KEY_PATH_STATUS_CSS
             setOnContextMenuRequested { event ->
                 menu(event.screenX, event.screenY)
@@ -46,8 +47,8 @@ internal class KeyPathStatusItem(
             children += empty()
         }
 
-    /** The item's place in the status bar, from the start of the attachment to its end. */
-    private val handle = editor.addStatusItem(node)
+    /** The item's place in the status line, after the caret position, from the start of the attachment to its end. */
+    private val handle = editor.addStatusItem(node, StatusZone.PLACE)
 
     /** The tooltip installed on the whole item, if any. */
     private var itemTooltip: Tooltip? = null

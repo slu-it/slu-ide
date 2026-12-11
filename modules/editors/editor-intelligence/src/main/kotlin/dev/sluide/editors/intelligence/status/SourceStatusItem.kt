@@ -1,6 +1,7 @@
 package dev.sluide.editors.intelligence.status
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.StatusZone
 import dev.sluide.editors.intelligence.SourceBanner
 import dev.sluide.editors.intelligence.SourceStatus
 import dev.sluide.editors.intelligence.StatusAction
@@ -46,8 +47,6 @@ internal class SourceStatusItem(
             id = "source-status"
             // On the item itself: the editor's stylesheets apply to the text area only, not to the status line below it.
             stylesheets += SOURCE_STATUS_CSS
-            alignment = Pos.CENTER_RIGHT
-            HBox.setHgrow(this, Priority.ALWAYS)
         }
 
     /** The actions of the status shown; set before the label is in the bar to be clicked. */
@@ -72,14 +71,8 @@ internal class SourceStatusItem(
         label.text = status.label
         // A new tooltip uninstalls the old one, which closes it while it shows: keep it while its text stays.
         if (label.tooltip?.text != status.tooltip) label.tooltip = status.tooltip?.let(::Tooltip)
-        if (item == null) item = editor.addStatusItem(node)
+        if (item == null) item = editor.addStatusItem(node, StatusZone.SOURCE)
         showBanner(status.banner)
-    }
-
-    override fun keepLast() {
-        val shown = item ?: return
-        shown.close()
-        item = editor.addStatusItem(node)
     }
 
     private fun openMenu(

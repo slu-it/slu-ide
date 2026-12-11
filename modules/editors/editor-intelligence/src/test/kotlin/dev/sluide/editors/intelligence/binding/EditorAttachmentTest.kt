@@ -79,10 +79,9 @@ class EditorAttachmentTest {
     private val hovering = mutableListOf<HoverSourceEntry>()
     private var hoverRenamesTold = 0
 
-    /** The status sources attached now, how often one was told of a rename, and how often to keep its item last. */
+    /** The status sources attached now, and how often one was told of a rename. */
     private val statusing = mutableListOf<StatusSourceEntry>()
     private var statusRenamesTold = 0
-    private var keptLast = 0
 
     private fun attachment(
         editor: FakeCodeEditor,
@@ -154,10 +153,6 @@ class EditorAttachmentTest {
     }, statusesFor, { _, entry ->
         statusing += entry
         object : AttachedStatus {
-            override fun keepLast() {
-                keptLast++
-            }
-
             override fun fileChanged() {
                 statusRenamesTold++
             }
@@ -452,24 +447,6 @@ class EditorAttachmentTest {
         fx.onFx { editor.fileProperty.set(folder.resolve("c.yaml")) }
         fx.onFx { attachment.close() }
         assertEquals(emptyList(), statusing, "closing takes it away")
-    }
-
-    @Test
-    fun `the status item is kept behind the key path crumbs each time a key path source attaches anew`() {
-        fx = FxServers(folder, spec)
-        val editor = FakeCodeEditor(folder.resolve("a.yaml"), "a: 1")
-        var keyPaths: KeyPathSourceEntry? = null
-        val attachment = fx.onFx { attachment(editor, keyPathsFor = { keyPaths }, statusesFor = { status }) {} }
-        assertEquals(0, keptLast, "attached after the key paths' turn")
-
-        keyPaths = yaml
-        fx.onFx { attachment.sourcesChanged() }
-        assertEquals(1, keptLast, "the crumbs came after it")
-        fx.onFx { editor.fileProperty.set(folder.resolve("b.yaml")) }
-        assertEquals(1, keptLast, "the same crumbs stay where they are")
-        keyPaths = null
-        fx.onFx { attachment.sourcesChanged() }
-        assertEquals(1, keptLast, "crumbs taken away leave the item where it is")
     }
 
     @Test

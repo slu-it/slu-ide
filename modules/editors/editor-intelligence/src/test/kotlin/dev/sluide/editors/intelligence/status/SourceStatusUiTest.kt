@@ -44,10 +44,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The status of a status source in a real code view: its label at the right end of the status bar behind the key path
- * crumbs, with its tooltip, its menu running an action with the editor; its banner above the text with a button per
- * action, gone when the source has none. When the source runs is `StatusFeatureTest`'s. Needs a display: the status
- * bar's layout, the context menu, the banner and the mouse routing exist only in a shown code view.
+ * The status of a status source in a real code view: its label in the status line's source zone (right), behind the key
+ * path crumbs of the place zone (left), with its tooltip, its menu running an action with the editor; its banner above
+ * the text with a button per action, gone when the source has none. When the source runs is `StatusFeatureTest`'s.
+ * Needs a display: the status line's layout, the context menu, the banner and the mouse routing exist only in a shown code view.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -156,7 +156,7 @@ internal class SourceStatusUiTest : EditorUiFixture() {
         assertEquals("package.json from the catalog", fx { label()?.tooltip?.text })
         assertEquals(0.8, fx { label()?.opacity }, "muted by its stylesheet")
 
-        // Crumbs of another key path source, added to the bar after the label, go before it again.
+        // Crumbs of another key path source, added after the label, stay in their zone, before it.
         fx {
             keyPaths.close()
             keyPaths = intelligence.addKeyPathSource({ true }, "JSON") { _, _, _ -> Root }
@@ -299,16 +299,10 @@ internal class SourceStatusUiTest : EditorUiFixture() {
     private fun messageOf(banner: Parent?): String? = fx { (banner?.lookup(".label") as Label?)?.text }
 
     @Test
-    fun `no status shows no label, also after crumbs return, a status gone takes the label, a closed source the menu`(
-        robot: FxRobot,
-    ) {
+    fun `no status shows no label, a status gone takes the label, a closed source the menu`(robot: FxRobot) {
         openStatus(robot)
         awaitTrue("the crumbs") { fx { view?.node?.lookup(".key-path-crumb") } != null }
-        fx {
-            keyPaths.close()
-            keyPaths = intelligence.addKeyPathSource({ true }, "JSON") { _, _, _ -> Root }
-        }
-        assertNull(label(), "keeping the item last added none")
+        assertNull(label(), "no status, no label")
 
         answer = SourceStatus("Schema: X", null, emptyList(), null)
         typeText(robot, " ")

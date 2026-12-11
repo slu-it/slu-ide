@@ -211,6 +211,24 @@ internal class KeyPathStatusUiTest : EditorUiFixture() {
     }
 
     @Test
+    fun `the crumbs sit right after the caret position, on the left of the line`(robot: FxRobot) {
+        openKeyPaths(robot, "alpha\n")
+        awaitTrue("the crumbs") { texts() == listOf("doc 1", "›", "root", "›", "alpha") }
+
+        val (caret, crumbs, metric) =
+            fx {
+                val node = checkNotNull(view).node
+                node.applyCss()
+                (node as Parent).layout()
+                listOf(node.lookup(".status-caret"), itemNow(), node.lookup(".status-characters"))
+                    .map { checkNotNull(it).localToScreen(it.boundsInLocal) }
+            }
+        val gap = crumbs.minX - caret.maxX
+        assertTrue(gap >= 0 && gap < 40, "right after the caret position: ${caret.maxX}, ${crumbs.minX}")
+        assertTrue(metric.minX - crumbs.maxX > 100, "far from the metrics on the right: ${crumbs.maxX}, ${metric.minX}")
+    }
+
+    @Test
     fun `ten crumbs show the first, an ellipsis and the last six, the ellipsis and the item with the full path`(
         robot: FxRobot,
     ) {
