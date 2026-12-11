@@ -1,6 +1,6 @@
 package dev.sluide.editors.markdown.checks
 
-import dev.sluide.editors.markupediting.WordCountResult
+import dev.sluide.editors.core.WordCountResult
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout

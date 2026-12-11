@@ -3,9 +3,9 @@ package dev.sluide.editors.markupediting
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.WordCounter
 import javafx.animation.PauseTransition
 import javafx.application.Platform
-import javafx.scene.control.IndexRange
 import javafx.scene.control.Label
 import javafx.util.Duration.millis
 import java.nio.file.Path
@@ -17,20 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 private val STYLESHEET =
     checkNotNull(WordCountStatus::class.java.getResource("/dev/sluide/editors/markupediting/word-count.css"))
         .toExternalForm()
-
-/** The words of a text and of a part of it, as [WordCounter] counts them; [selected] is null without a selection. */
-data class WordCountResult(
-    val words: Int,
-    val selected: Int?,
-)
-
-/** Counts the words of [text] and, when [selection] is not empty, of the selected part; off the FX thread. */
-fun interface WordCounter {
-    fun count(
-        text: String,
-        selection: IndexRange,
-    ): WordCountResult
-}
 
 /**
  * The word count of the sources [appliesTo] accepts, as a status item below the text (ADR 0206, ADR 0151, ADR 0211):

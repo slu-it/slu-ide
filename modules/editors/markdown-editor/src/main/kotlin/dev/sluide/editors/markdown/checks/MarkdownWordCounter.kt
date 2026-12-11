@@ -1,13 +1,13 @@
 package dev.sluide.editors.markdown.checks
 
+import dev.sluide.editors.core.WordCountResult
+import dev.sluide.editors.core.WordCounter
 import dev.sluide.editors.markdown.FrontMatterBlock
 import dev.sluide.editors.markdown.MarkdownRenderer
 import dev.sluide.editors.markdown.MathBlock
 import dev.sluide.editors.markdown.MathInline
 import dev.sluide.editors.markdown.Step
 import dev.sluide.editors.markdown.walk
-import dev.sluide.editors.markupediting.WordCountResult
-import dev.sluide.editors.markupediting.WordCounter
 import dev.sluide.textediting.WordRules
 import javafx.scene.control.IndexRange
 import org.commonmark.ext.gfm.strikethrough.Strikethrough

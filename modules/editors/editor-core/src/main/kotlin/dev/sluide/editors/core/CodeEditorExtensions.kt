@@ -161,6 +161,14 @@ interface ExtensibleCodeEditor : GutterColumns {
     ): AutoCloseable = AutoCloseable {}
 
     /**
+     * Counts the words of the status line's words item (ADR 0213) with [counter] from now on, until the handle is
+     * closed (closing it twice is harmless): the counter set last wins, and closing its handle restores the one set
+     * before, else the editor's default: the shared word rules in a plain-text editor ([plainText]), none in others,
+     * which show no words item. The counter runs off the FX thread. Does nothing by default.
+     */
+    fun setWordCounter(counter: WordCounter): AutoCloseable = AutoCloseable {}
+
+    /**
      * Makes the editor read-only until every returned lock is closed (closing one twice is harmless): typing and
      * pasting change nothing, `canReplaceText` is false, `replaceText` and the find bar's Replace and Replace All
      * refuse; caret, selection, copy, find and scrolling work. Saving still works, and a change on disk still reloads.

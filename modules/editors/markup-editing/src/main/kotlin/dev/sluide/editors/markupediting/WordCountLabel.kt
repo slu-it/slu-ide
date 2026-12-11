@@ -1,5 +1,6 @@
 package dev.sluide.editors.markupediting
 
+import dev.sluide.editors.core.WordCountResult
 import java.text.NumberFormat
 
 /** Words a reader gets through in a minute, for the reading time. */

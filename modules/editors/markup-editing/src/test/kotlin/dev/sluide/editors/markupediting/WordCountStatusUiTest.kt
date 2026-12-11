@@ -5,6 +5,8 @@ import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.KotlinSampleViewer
 import dev.sluide.editors.core.OffsetEdit
+import dev.sluide.editors.core.WordCountResult
+import dev.sluide.editors.core.WordCounter
 import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.control.Label

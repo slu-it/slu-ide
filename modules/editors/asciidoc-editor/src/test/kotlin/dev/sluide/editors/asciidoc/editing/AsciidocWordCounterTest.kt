@@ -1,8 +1,8 @@
 package dev.sluide.editors.asciidoc.editing
 
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.core.WordCountResult
 import dev.sluide.editors.core.highlight.assertFast
-import dev.sluide.editors.markupediting.WordCountResult
 import javafx.scene.control.IndexRange
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout

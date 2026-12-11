@@ -1,8 +1,8 @@
 package dev.sluide.editors.asciidoc.editing
 
 import dev.sluide.editors.asciidoc.highlight.AsciidocLines
-import dev.sluide.editors.markupediting.WordCountResult
-import dev.sluide.editors.markupediting.WordCounter
+import dev.sluide.editors.core.WordCountResult
+import dev.sluide.editors.core.WordCounter
 import dev.sluide.textediting.WordRules
 import javafx.scene.control.IndexRange
 
