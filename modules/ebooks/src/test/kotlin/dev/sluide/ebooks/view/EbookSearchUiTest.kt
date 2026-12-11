@@ -95,6 +95,11 @@ class EbookSearchUiTest {
         override fun write(position: SavedPosition) {
             saved = position
         }
+
+        override fun moved(
+            from: Path,
+            to: Path,
+        ) {}
     }
 
     private fun keyPressed(

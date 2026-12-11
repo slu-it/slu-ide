@@ -142,6 +142,11 @@ class EbookReadAloudUiTest {
         override fun read(): SavedPosition? = null
 
         override fun write(position: SavedPosition) {}
+
+        override fun moved(
+            from: Path,
+            to: Path,
+        ) {}
     }
 
     private fun highlighted(

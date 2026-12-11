@@ -2,6 +2,7 @@ package dev.sluide.ebooks.view
 
 import dev.sluide.projectdata.ProjectDataStore
 import tools.jackson.databind.node.ObjectNode
+import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
@@ -20,6 +21,16 @@ internal interface PositionStore {
     fun read(): SavedPosition?
 
     fun write(position: SavedPosition)
+
+    /**
+     * The book moved from [from] to [to] (the explorer moved it), and whatever tells this store the book's place says
+     * [to] already: carries over what was written under [from] after the data was re-keyed. Called under
+     * [BookPosition]'s writes' lock, so no write runs meanwhile; a store that does not go by the file name does nothing.
+     */
+    fun moved(
+        from: Path,
+        to: Path,
+    )
 }
 
 /** The position as per-file project data: field `ebook` with `{"offset": N, "chapter": C}` (ADR 0101, ADR 0165). */
@@ -41,6 +52,20 @@ internal class ProjectDataPositionStore(
             field.put(OFFSET, position.offset)
             if (position.chapter != null) field.put(CHAPTER, position.chapter) else field.remove(CHAPTER)
         }
+    }
+
+    /**
+     * The explorer re-keys the data before it tells the view, and the writer may write under the old name in between:
+     * such a field is the newest (every write before this one went to the old name), so it replaces the re-keyed one.
+     */
+    override fun moved(
+        from: Path,
+        to: Path,
+    ) {
+        val folder = location.projectFolder
+        val written = data.fileData(from, folder)?.get(FIELD) ?: return
+        data.updateFileData(to, folder) { root -> root.set(FIELD, written) }
+        data.updateFileData(from, folder) { root -> root.remove(FIELD) }
     }
 
     private companion object {
@@ -89,6 +114,20 @@ internal class BookPosition(
 
     fun flush() {
         synchronized(writeLock) { pending.getAndSet(null)?.let(store::write) }
+    }
+
+    /**
+     * The book moved from [from] to [to]: [relocate] points the book's place to [to], then the store carries over what
+     * was written under [from] ([PositionStore.moved]); both under the writes' lock, so that no write reads the old
+     * name and lands under it after this.
+     */
+    fun moved(
+        from: Path,
+        to: Path,
+        relocate: () -> Unit,
+    ) = synchronized(writeLock) {
+        relocate()
+        store.moved(from, to)
     }
 
     /** Writes a pending position now and ignores later changes. */

@@ -575,8 +575,8 @@ internal class EpubFileView(
     override fun moved(to: Path): Boolean {
         if (disposed || to.extension.lowercase() != "epub") return false
         // No flush: the data was re-keyed to the new name already, so a pending offset has to be written there, by the
-        // writer, which reads the file when it runs.
-        location.file = to
+        // writer, which reads the file when it runs; one it wrote under the old name in between is moved over.
+        position.moved(location.file, to) { location.file = to }
         return true
     }
 

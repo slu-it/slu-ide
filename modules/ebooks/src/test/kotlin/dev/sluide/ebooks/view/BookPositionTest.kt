@@ -4,6 +4,8 @@ import dev.sluide.projectdata.ProjectDataStore
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -31,6 +33,11 @@ class BookPositionTest {
             writes += position
             saved = position
         }
+
+        override fun moved(
+            from: Path,
+            to: Path,
+        ) {}
     }
 
     private val executor = Executors.newSingleThreadExecutor { Thread(it).apply { isDaemon = true } }
@@ -127,5 +134,100 @@ class BookPositionTest {
                 ?.get("offset")
                 ?.asInt(),
         )
+    }
+
+    private fun offsetIn(
+        data: ProjectDataStore,
+        book: Path,
+        project: Path,
+    ) = data
+        .fileData(book, project)
+        ?.get("ebook")
+        ?.get("offset")
+        ?.asInt()
+
+    @Test
+    fun `an offset written under the old name between the re-key and the move goes to the new name`() {
+        val data = ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())
+        val project = dir.resolve("project")
+        val old = project.resolve("old.epub")
+        val new = project.resolve("new.epub")
+        val location = BookLocation(old).apply { projectFolder = project }
+        val position = BookPosition(ProjectDataPositionStore(data, location), executor, Duration.ZERO)
+        position.changed(10)
+        awaitIdle()
+        // As the explorer moves a book: the data is re-keyed first, then the view is told; the writer ran in between.
+        data.moved(old, new, project)
+        position.changed(20)
+        awaitIdle()
+        position.moved(old, new) { location.file = new }
+        assertEquals(20, offsetIn(data, new, project))
+        assertNull(data.fileData(old, project), "nothing is left under the old name")
+        position.changed(30)
+        awaitIdle()
+        assertEquals(30, offsetIn(data, new, project))
+        assertNull(data.fileData(old, project))
+    }
+
+    @Test
+    fun `a move without a write in between keeps the re-keyed position and the old name's other data`() {
+        val data = ProjectDataStore(dir.resolve("projects"), dir.resolve("shared.json"), emptyList())
+        val project = dir.resolve("project")
+        val old = project.resolve("old.epub")
+        val new = project.resolve("new.epub")
+        val third = project.resolve("third.epub")
+        val location = BookLocation(old).apply { projectFolder = project }
+        val position = BookPosition(ProjectDataPositionStore(data, location), executor, Duration.ZERO)
+        position.changed(10)
+        awaitIdle()
+        data.moved(old, new, project)
+        position.moved(old, new) { location.file = new }
+        assertEquals(10, offsetIn(data, new, project))
+        assertNull(data.fileData(old, project))
+        // Data of another feature under the old name stays where it is.
+        data.moved(new, third, project)
+        data.updateFileData(new, project) { root -> root.put("other", 1) }
+        position.moved(new, third) { location.file = third }
+        assertEquals(10, offsetIn(data, third, project))
+        assertEquals("""{"other":1}""", data.fileData(new, project).toString())
+    }
+
+    @Test
+    fun `a move waits for a write under way, so that the write cannot land under the old name after it`() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val events = CopyOnWriteArrayList<String>()
+        val store =
+            object : PositionStore {
+                override fun read(): SavedPosition? = null
+
+                override fun write(position: SavedPosition) {
+                    events += "write"
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    events += "written"
+                }
+
+                override fun moved(
+                    from: Path,
+                    to: Path,
+                ) {
+                    events += "moved"
+                }
+            }
+        val position = BookPosition(store, executor, Duration.ZERO)
+        position.changed(1)
+        assertTrue(entered.await(10, TimeUnit.SECONDS))
+        val mover =
+            Thread { position.moved(dir.resolve("old.epub"), dir.resolve("new.epub")) { events += "relocated" } }
+                .apply { start() }
+        // The mover blocks on the write's lock, or (without one) has moved already.
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (mover.state != Thread.State.BLOCKED && "relocated" !in events && System.nanoTime() < deadline) {
+            Thread.sleep(1)
+        }
+        release.countDown()
+        mover.join(10_000)
+        assertEquals(listOf("write", "written", "relocated", "moved"), events.toList())
     }
 }

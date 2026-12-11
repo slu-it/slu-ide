@@ -327,6 +327,10 @@ CI once.
   ebook's Read Aloud controls come with the page, their notice above it, and the test measured a click point before
   the page moved down 16 px (`EbookReadAloudUiTest`, "expected 1, was 0"). Wait for the added node's layout (its
   height) before measuring; log the measured node's scene position before and after a forced layout to see it.
+- **A rename in two steps:** a background writer that reads a file's name when it writes can land under the old name
+  between the re-key of the data and the view being told (a book's reading position, `EpubFileViewUiTest` under load);
+  the move and the writes share a lock and the move carries such an entry over (`BookPositionTest`). Reproduce with a
+  sleep longer than the save delay between the two steps.
 - **Media playback:** JavaFX Media on Linux plays through ALSA, and CI runners and the sandbox have no sound card:
   every `MediaPlayer` then fails with "Could not create player!" ("Could not open audio device" with
   `-Djfxmedia.loglevel=debug`). So the root `build.gradle.kts` points the test tasks of the modules that play sound

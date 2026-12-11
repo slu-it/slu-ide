@@ -71,6 +71,11 @@ class EpubFileViewUiTest {
         override fun write(position: SavedPosition) {
             saved = position
         }
+
+        override fun moved(
+            from: Path,
+            to: Path,
+        ) {}
     }
 
     private class FakeHost : FileViewHost {
@@ -710,6 +715,24 @@ class EpubFileViewUiTest {
         assertEquals(0, heard.get())
         fx { view.webView.engine.executeScript("window.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }))") }
         await { heard.get() == 1 }
+    }
+
+    @Test
+    fun `a moved book is read again from its new place, whatever store keeps its position`() {
+        // The default store is a fake whose moved does nothing: the view follows the book itself.
+        val view = open()
+        view.loadedPage()
+        val loads = AtomicInteger()
+        fx { view.onPageLoaded += { loads.incrementAndGet() } }
+        val moved = dir.resolve("moved.epub")
+        Files.move(lastFile, moved)
+        assertTrue(fx { view.moved(moved) })
+        val longer =
+            chapters.dropLast(1) + chapters.last().copy(body = chapters.last().body + "<p>Added at the end.</p>")
+        TestEpub(longer).write(dir, moved.fileName.toString())
+        fx { view.reload() }
+        await { loads.get() == 1 }
+        fx { assertTrue(assertNotNull(view.page).text.endsWith("Added at the end.")) }
     }
 
     @Test

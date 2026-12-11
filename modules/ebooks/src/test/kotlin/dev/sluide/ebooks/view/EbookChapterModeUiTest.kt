@@ -56,6 +56,11 @@ class EbookChapterModeUiTest {
         override fun write(position: SavedPosition) {
             saved = position
         }
+
+        override fun moved(
+            from: Path,
+            to: Path,
+        ) {}
     }
 
     @Start
