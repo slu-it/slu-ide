@@ -66,17 +66,20 @@ internal class TreeWatches(
         // A callback queued before the folder left the tree, e.g. by open.
         if (!isShown(folder)) return
         keepSelection {
+            // The folder itself is reported when events were lost or it was deleted; watch it anew if it is there, before
+            // it is read, as its subfolders below.
+            if (folder.value in changed && Files.isDirectory(folder.value)) watch(folder)
             folder.refresh()
             folder.forgetReadability(changed)
-            // The folder itself is reported when events were lost or it was deleted; watch it anew if it is there.
-            if (folder.value in changed && Files.isDirectory(folder.value)) watch(folder)
-            // A loaded subfolder that was deleted and recreated (e.g. build/) has new content and needs a new watch.
+            // A loaded subfolder that was deleted and recreated (e.g. build/) or renamed into place has new content and
+            // needs a new watch. Watched before it is read: what is created in between is read or reported, not lost
+            // with the old watch.
             folder.children
                 .filterIsInstance<FileTreeItem>()
                 .filter { it.isLoaded && it.sourcePath in changed }
                 .forEach { subfolder ->
-                    subfolder.refresh()
                     watch(subfolder)
+                    subfolder.refresh()
                 }
             // The same for the middle folders of a compacted row that was never expanded (watch renews the others).
             folder.children

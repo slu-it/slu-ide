@@ -11,7 +11,10 @@ import java.util.concurrent.TimeUnit
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
+import kotlin.io.path.createParentDirectories
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.moveTo
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -31,10 +34,16 @@ class TreeWatchesTest {
     private val watcher = FileWatcher({ callbacks.add(it) }, 50.milliseconds)
     private val reported = mutableListOf<Set<Path>>()
     private val hidden = TreeItem<Path>()
+
+    /** Runs before each check whether an item is in the tree: a test acts there, inside the watches' own steps. */
+    private var beforeShownCheck: (TreeItem<Path>) -> Unit = {}
     private val watches =
         TreeWatches(
             watcher,
-            isShown = { item -> generateSequence(item) { it.parent }.last() === hidden },
+            isShown = { item ->
+                beforeShownCheck(item)
+                generateSequence(item) { it.parent }.last() === hidden
+            },
             keepSelection = { it() },
             onFilesChanged = { reported += it },
         )
@@ -142,5 +151,95 @@ class TreeWatchesTest {
         project.resolve("a/b/c/more.txt").createFile()
 
         runCallbacksUntil("the row splits") { top.rows() == listOf("a/b/c") }
+    }
+
+    @Test
+    fun `an entry created while a renamed folder is read again and watched anew shows`() {
+        project.resolve("sub/inner.txt").createParentDirectories().createFile()
+        val top = openProject()
+        // Expanded: loaded and watched.
+        (top.children.single() as FileTreeItem).children
+        // Renamed as the explorer does it: the old watches end, the parent is read again and the new row expanded.
+        project.resolve("sub").moveTo(project.resolve("renamed"))
+        watches.closeUnder(project.resolve("sub"))
+        top.refresh()
+        val renamed = top.children.single() as FileTreeItem
+        renamed.children
+        // The project's watch reports the new name, so the folder is read again and watched anew. An entry created as
+        // that begins (its place in the tree checked first) must be read or reported by the new watch, not lost with
+        // the old one: the full build caught it between the two once.
+        var created = false
+        beforeShownCheck = { item ->
+            if (item === renamed && !created) {
+                created = true
+                project.resolve("renamed/later.txt").createFile()
+            }
+        }
+
+        runCallbacksUntil("the entry created meanwhile shows") { renamed.rows() == listOf("inner.txt", "later.txt") }
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    @Test
+    fun `an entry created while a recreated folder is read again and watched anew shows`() {
+        assumeWatchesEndWithTheirFolder()
+        val top = openProject()
+        project.deleteRecursively()
+        project.createDirectories()
+        // The folder's own watch reports it, so it is read again and watched anew. An entry created as the new watch
+        // begins (its place in the tree checked once more) must be read or reported by it, not lost in between.
+        var checks = 0
+        beforeShownCheck = { item ->
+            if (item === top && ++checks == 2) project.resolve("later.txt").createFile()
+        }
+
+        runCallbacksUntil("the entry created meanwhile shows") { top.rows() == listOf("later.txt") }
+    }
+
+    @Test
+    fun `a folder that reported only its entries keeps its watch, and with it a change made meanwhile`() {
+        val notes = project.resolve("notes.txt").createFile()
+        val top = openProject()
+        // Edited as the folder's report of the new entry is handled: a watch renewed then would lose the edit.
+        var checks = 0
+        beforeShownCheck = { item ->
+            if (item === top && ++checks == 1) notes.writeText("edited")
+        }
+
+        project.resolve("new.txt").createFile()
+
+        runCallbacksUntil("the edit is reported") { reported.any { notes in it } }
+    }
+
+    /** Whether the watches' step running now is [step] (`onFolderChanged`, `onMiddleChanged`), by the call stack. */
+    private fun inStep(step: String) = Thread.currentThread().stackTrace.any { it.methodName == step }
+
+    @OptIn(ExperimentalPathApi::class)
+    @Test
+    fun `a deleted compacted folder leaves the watches of its middle folders alone`() {
+        assumeWatchesEndWithTheirFolder()
+        project.resolve("a/b/c/f.txt").createParentDirectories().createFile()
+        val top = openProject()
+        assertEquals(listOf("a/b/c"), top.rows())
+        // Expanded: its folder is watched, as are the middle folders a and b.
+        (top.children.single() as FileTreeItem).children
+        // The row's own watch reports its deleted folder; as that is handled, b gets an entry, which b's watch must
+        // report. b's report of the deletion, which would read the parent folder again anyway, is dropped (its step
+        // fails at once), so that the order of the two reports does not matter.
+        var created = false
+        var dropped = false
+        beforeShownCheck = {
+            if (!created && inStep("onFolderChanged")) {
+                created = true
+                project.resolve("a/b/x").createFile()
+            } else if (!dropped && inStep("onMiddleChanged")) {
+                dropped = true
+                throw IllegalStateException("b's report of the deletion, dropped by the test")
+            }
+        }
+
+        project.resolve("a/b/c").deleteRecursively()
+
+        runCallbacksUntil("the row shows its new folders") { top.rows() == listOf("a/b") }
     }
 }
