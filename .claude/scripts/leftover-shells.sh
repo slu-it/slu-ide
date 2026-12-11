@@ -21,9 +21,10 @@ merges=()
 declare -A parent
 while read -r p pp; do parent[$p]="$pp"; done < <(ps -eo pid=,ppid=)
 # Bounded as poll-loop-hook.sh sees it: `timeout <n> bash -c '<loop>'` right in front of the loop (a `timeout` anywhere
-# else on the line bounds another command), or a loop whose parent is `timeout`.
+# else on the line bounds another command), or a loop whose parent is `timeout`. Any run of quotes may stand between
+# `-c` and the loop: the Bash tool runs a command as `eval '<command>'`, so its own single quotes show as '"'"'.
 bounded() { # pid args
-  grep -qE "\\btimeout\\s+(-\\S+\\s+)*[0-9]+[smh]?\\s+(ba|z)?sh\\s+-c\\s+['\"]?\\s*(while|until)\\b" <<<"$2" && return 0
+  grep -qE "\\btimeout\\s+(-\\S+\\s+)*[0-9]+[smh]?\\s+(ba|z)?sh\\s+-c\\s+['\"]*\\s*(while|until)\\b" <<<"$2" && return 0
   local pp="${parent[$1]:-}"
   [ -n "$pp" ] && ps -o args= -p "$pp" 2>/dev/null | grep -qE '^timeout\s'
 }

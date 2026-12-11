@@ -22,12 +22,14 @@ if [ "${1:-}" = "--holder" ]; then
   holder="${2:?--holder needs a pid}" label="${3:-a run}"
   mkdir -p "$root/build"
   if [ -f "$lock" ]; then
-    read -r held_pid held_label <"$lock" || true
+    held="$(cat "$lock" 2>/dev/null || true)"
+    read -r held_pid held_label <<<"$held" || true
     if [ -n "${held_pid:-}" ] && [ "$held_pid" != "$holder" ] && kill -0 "$held_pid" 2>/dev/null; then
       echo "The display pool is held by ${held_label:-another run} (pid $held_pid); wait for it to finish." >&2
       exit 2
     fi
-    rm -f "$lock"
+    # Only the stale lock just read: a caller that took it over meanwhile keeps its own.
+    [ "$(cat "$lock" 2>/dev/null || true)" = "$held" ] && rm -f "$lock"
   fi
   (set -C; echo "$holder $label" >"$lock") 2>/dev/null \
     || { echo "The display pool was taken just now ($(cat "$lock" 2>/dev/null)); wait for it to finish." >&2; exit 2; }
