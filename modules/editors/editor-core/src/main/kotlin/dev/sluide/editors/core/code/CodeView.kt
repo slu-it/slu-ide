@@ -15,7 +15,6 @@ import dev.sluide.editors.core.ViewActivity
 import dev.sluide.textediting.CommentSyntax
 import dev.sluide.textediting.IndentStyle
 import dev.sluide.textediting.LineEnding
-import dev.sluide.textediting.TextReplacement
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.ReadOnlyStringProperty
@@ -150,7 +149,7 @@ internal class CodeView(
         UndoUtils
             .plainTextUndoManager(area, BoundedUndoHistory(UNDO_HISTORY))
             .also { area.undoManager = it }
-    private val pane =
+    internal val pane =
         VirtualizedScrollPane(area).apply {
             styleClass += "code-view"
             stylesheets +=
@@ -213,7 +212,7 @@ internal class CodeView(
         )
 
     /** The styles of the text: tokens, find matches and the extensions' overlay layers. */
-    private val styles = CodeViewStyles(area, highlighter, findBar, additions.layers)
+    internal val styles = CodeViewStyles(area, highlighter, findBar, additions.layers)
 
     private val savedTextWrapper = ReadOnlyStringWrapper()
 
@@ -397,27 +396,6 @@ internal class CodeView(
             // Typing on would otherwise extend this change.
             undoManager.preventMerge()
         }
-        return true
-    }
-
-    /**
-     * Turns the area's text into [text] by replacing only what differs, as an undo step of its own; caret and scroll
-     * position stay where possible. Returns whether the text changed.
-     */
-    internal fun replaceMinimally(text: String): Boolean {
-        val replacement = TextReplacement.between(area.text, text)
-        if (replacement.isEmpty) return false
-        val caret = replacement.map(area.caretPosition)
-        val scrollX = pane.estimatedScrollX
-        val scrollY = pane.estimatedScrollY
-        undoManager.preventMerge()
-        area.replaceText(replacement.start, replacement.end, replacement.replacement)
-        styles.highlight(text)
-        area.moveTo(caret)
-        // Moving the caret makes the area follow it during the next layout; lay out now, then scroll back.
-        pane.layout()
-        pane.scrollXToPixel(scrollX)
-        pane.scrollYToPixel(scrollY)
         return true
     }
 
