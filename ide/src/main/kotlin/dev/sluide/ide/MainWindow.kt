@@ -15,7 +15,6 @@ import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.area.askToClose
 import dev.sluide.editors.core.CodeEditorExtensions
-import dev.sluide.editors.core.EditableFileView
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.StatusLineChoices
@@ -26,8 +25,6 @@ import dev.sluide.editors.preview.LivePreview
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.fileexplorer.ExplorerBar
 import dev.sluide.fileexplorer.FileExplorerView
-import dev.sluide.fileexplorer.FolderAction
-import dev.sluide.fileexplorer.FolderActionResult
 import dev.sluide.games.Game
 import dev.sluide.git.GitFileComparison
 import dev.sluide.git.GitRemotes
@@ -37,31 +34,25 @@ import dev.sluide.git.RemoteSourceCache
 import dev.sluide.gitlog.GitLogView
 import dev.sluide.gradle.GradleSession
 import dev.sluide.httpclient.HttpClientSession
-import dev.sluide.httpclient.HttpClientSetup
 import dev.sluide.ide.clipboard.ClipboardTextTypes
 import dev.sluide.ide.codeintelligence.CodeIntelligenceWiring
-import dev.sluide.ide.compare.WindowFileComparison
-import dev.sluide.ide.conversions.WindowConversions
 import dev.sluide.ide.encryptedfiles.WindowEncryptedFiles
 import dev.sluide.ide.explorer.ExplorerProjectData
 import dev.sluide.ide.explorer.WindowExplorer
+import dev.sluide.ide.explorer.WindowExplorerActions
 import dev.sluide.ide.files.TextToolLabels
 import dev.sluide.ide.files.UnsavedChoice
-import dev.sluide.ide.files.WindowTextFileActions
 import dev.sluide.ide.files.askUnsaved
 import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.git.WindowGitLog
 import dev.sluide.ide.git.gitStatusChanged
 import dev.sluide.ide.git.ignoreRuleEffects
-import dev.sluide.ide.git.showGitStatus
 import dev.sluide.ide.git.textDiff
 import dev.sluide.ide.git.wouldCommit
 import dev.sluide.ide.github.RemoteCache
 import dev.sluide.ide.github.WindowWorkflowSources
 import dev.sluide.ide.help.windowHelp
-import dev.sluide.ide.logging.currentLogFolder
 import dev.sluide.ide.scratches.WindowScratches
-import dev.sluide.ide.scripts.WindowScriptRuns
 import dev.sluide.ide.todos.WindowTodos
 import dev.sluide.ide.tools.GitLogClaude
 import dev.sluide.ide.tools.WindowTools
@@ -271,20 +262,6 @@ class MainWindow(
     /** Which lines of `.gitignore` files have an effect, as git decides (ADR 0080). */
     private val ignoreRuleEffects = gitStatus.ignoreRuleEffects()
 
-    /** The explorer's Run for files their view can run, e.g. shell scripts (ADR 0089). */
-    private val scriptRuns = WindowScriptRuns(fileViewers::viewerFor, { editorArea.open(it) }, editorArea::viewOf)
-
-    /** The explorer's Read Aloud and Translate for `.txt` and `.md` files (ADR 0124, ADR 0126). */
-    private val textFileActions =
-        WindowTextFileActions(
-            readAloud,
-            translate,
-            { (editorArea.viewOf(it) as? EditableFileView)?.dirty?.get() == true },
-            { editorArea.save(it) },
-            { labels, file -> askUnsavedChoice(shownStage, labels, file) },
-            { editorArea.showError(it) },
-        )
-
     /** The Terminal, Docker Sandbox, Tools and Services menus and the tabs they open. */
     internal val tools =
         WindowTools(
@@ -310,29 +287,26 @@ class MainWindow(
     internal val help =
         windowHelp(diagnostics, resourceMonitor, backgroundTasks, editorArea) { s, m -> showError(s, m) }
 
-    /** Compare Files of the explorer: two files side by side in a read-only tab (ADR 0113). */
-    private val comparisons =
-        WindowFileComparison(
+    /** The explorer's context-menu actions: Run, Read Aloud, Compare Files, Convert to and the git status markers. */
+    private val explorerActions =
+        WindowExplorerActions(
+            fileExplorer,
             editorArea,
+            gitStatus,
+            converting,
+            clipboardTextTypes,
+            readAloud,
+            translate,
             fileViewers,
             gitFileComparison,
+            scratches,
+            tools,
             projectFolder = { folder },
-            // The editor area's hook shows the message on this window's stage, set in show.
-            showError = { editorArea.showError(it) },
-        )
-
-    /** Convert to of the explorer: a data file converted beside itself, shown and opened (ADR 0115). */
-    private val conversions =
-        WindowConversions(
-            targets = converting::conversionTargets,
-            convert = converting::convertFile,
-            reveal = { fileExplorer.reveal(it) },
-            open = { editorArea.open(it) },
+            openWebPage = { openWebPage(it) },
+            askUnsavedChoice = { labels, file -> askUnsavedChoice(shownStage, labels, file) },
             askToOverwrite = { askToOverwrite(shownStage, it) },
-            hasUnsavedChanges = { editorArea.dirtyUnder(it).isNotEmpty() },
             askToConvertSaved = { askToConvertSaved(shownStage, it) },
-            showError = { editorArea.showError(it) },
-            showNotes = { showConversionNotes(shownStage, it) },
+            showConversionNotes = { showConversionNotes(shownStage, it) },
         )
 
     fun show(stage: Stage) {
@@ -395,20 +369,7 @@ class MainWindow(
         fileExplorer.canOpenFile = editorArea::canOpen
         // Per-file project data follows what the explorer moves and deletes (ADR 0091).
         explorerProjectData.wire()
-        // A folder's context menu creates the files to start with the HTTP client there (ADR 0056).
-        fileExplorer.folderActions =
-            listOf(
-                FolderAction("New HTTP Client Setup") { folder ->
-                    HttpClientSetup.create(folder).let { FolderActionResult(it.example, it.note) }
-                },
-            )
-        // Paste Text names the type of the text with Converting's data formats too (ADR 0187, ADR 0188).
-        fileExplorer.textTypes = clipboardTextTypes.detector
-        // A file's context menu opens it in the default app, runs it where its view can (ADR 0089), reads text aloud.
-        fileExplorer.fileActions =
-            listOf(textFileActions.defaultApp { openWebPage(it) }, scriptRuns.action) + textFileActions.actions
-        // A context menu's Open in Terminal opens a terminal tab in the folder (ADR 0093).
-        fileExplorer.openInTerminal = { tools.openTerminal(stage, it) }
+        explorerActions.wire(stage)
         // The Converting and Translate tools' sides open their text as a scratch file (ADR 0115, ADR 0126).
         converting.openScratch = { extension, text -> scratches.openText(stage, "converted", extension, text) }
         translate.openScratch = { text, extension -> scratches.openText(stage, "translation", extension, text) }
@@ -417,18 +378,6 @@ class MainWindow(
         // The Databases tool's dialogs are owned by this window; its Show DDL opens a scratch file (ADR 0121).
         databases.window = { stage }
         databases.openScratch = { baseName, extension, text -> scratches.openText(stage, baseName, extension, text) }
-        // A context menu's Compare Files shows the two files side by side (ADR 0113).
-        fileExplorer.compareFiles = comparisons::compare
-        // A context menu's Convert to writes a data file in another format beside it (ADR 0115).
-        fileExplorer.conversionTargets = conversions::targetNames
-        fileExplorer.convertFile = conversions::convert
-        // Git status markers, if git is installed and the folder is a repository (ADR 0013).
-        fileExplorer.showGitStatus(gitStatus.snapshot::get)
-        // Not for the log file growing inside the folder: the status's own log lines would trigger the next refresh.
-        // Nor for scratch files, which are normally in no repository (ADR 0066).
-        fileExplorer.onFilesChanged = { changed ->
-            if (!currentLogFolder.onlyLogFiles(changed) && !scratches.onlyScratches(changed)) gitStatus.refresh()
-        }
         // The changes of modified files against HEAD are marked in their editors, updated with the status (ADR 0021).
         editorArea.diffOf = gitStatus::textDiff
         // Links in file views (e.g. the Markdown preview) to web pages open in the system browser.
@@ -568,8 +517,7 @@ class MainWindow(
     fun dispose() {
         // First: the tabs' content (an encrypted file's key) is wiped even if a later step throws.
         editorArea.closeAll()
-        comparisons.dispose()
-        conversions.dispose()
+        explorerActions.dispose()
         help.dispose()
         fileExplorer.open(null)
         gitStatus.open(null)
