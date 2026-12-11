@@ -390,9 +390,10 @@ DISPLAY=:107 xdotool key ctrl+o                      # drive the UI
   appears in your own command line matches and kills your own shell (a `[S]etClip` bracket keeps it from matching).
 - The sandbox JDK is headless (no `libawt_xawt`), and the app runs with `.headless(false)`: anything that touches
   `BufferedImage`/`ImageIO` (pasted images, SVG → PNG) fails with an `UnsatisfiedLinkError` while `DISPLAY` is set.
-  Start the app with `JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Djava.awt.headless=true" run-app.sh …` for such checks
-  (Spring keeps a value that is already set). PDF pages and PlantUML diagrams render through `BufferedImage` too, so
-  the PDF viewer and the PlantUML previews need it as well (without it a PlantUML preview shows "PlantUML cannot
+  `run-app.sh` passes `-Djava.awt.headless=true` itself when the JDK has no `libawt_xawt` (for a hand-started app:
+  `JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Djava.awt.headless=true"`; Spring keeps a value that is already set). PDF
+  pages and PlantUML diagrams render through `BufferedImage` too, so the PDF viewer and the PlantUML previews need it
+  as well (without it a PlantUML preview shows "PlantUML cannot
   start", [ADR 0193](adr/0193-plantuml-engine.md)). The PDF tests set `pdfbox.fontcache` (module `pdf`'s test task) so
   that PDFBox keeps its font cache in `build/`, not in the home folder ([ADR 0192](adr/0192-pdf-viewer.md)).
 - Never claim the UI was verified unless you actually ran it.

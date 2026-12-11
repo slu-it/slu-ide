@@ -9,6 +9,8 @@
 # version comes from the Gradle property releaseVersion); Gradle builds it when there is none or it is older than the
 # sources, and the script fails (exit 1) when the build leaves none. The window counts as shown when a visible window
 # named Thoreau belongs to the app's own pid (xdotool search --all; without it, it matches either condition).
+# On a JDK without libawt_xawt (the sandbox's headless one) it passes -Djava.awt.headless=true, so that PDF pages,
+# PlantUML and pasted images render.
 # Prints pid=, display=, home= (the throwaway folder) and log= (app output), one per line.
 # Afterwards (see docs/testing.md):
 #   DISPLAY=:107 import -window root shot.png      # screenshot
@@ -103,7 +105,12 @@ home="$(mktemp -d "$state_dir/thoreau-run-XXXXXX")"
 mkdir -p "$home/.sluide"
 echo "theme=${theme^^}" >"$home/.sluide/settings.properties"
 for setting in ${settings[@]+"${settings[@]}"}; do echo "$setting" >>"$home/.sluide/settings.properties"; done
-nohup java -Dprism.order=sw "-Duser.home=$home" -jar "$jar" "$folder" >"$home/app.log" 2>&1 &
+# A headless JDK (the sandbox's) has no libawt_xawt: with DISPLAY set, every BufferedImage use (PDF pages, PlantUML,
+# pasted images) then fails, so AWT runs headless there (docs/testing.md, "Running and screenshotting the real app").
+awt=()
+java_home="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+[[ -e "$java_home/lib/libawt_xawt.so" || -e "$java_home/lib/libawt_lwawt.dylib" ]] || awt=(-Djava.awt.headless=true)
+nohup java -Dprism.order=sw ${awt[@]+"${awt[@]}"} "-Duser.home=$home" -jar "$jar" "$folder" >"$home/app.log" 2>&1 &
 pid=$!
 echo "$home" >"$state_dir/thoreau-run-$pid.home"
 
