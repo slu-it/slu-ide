@@ -93,8 +93,8 @@ Places are named by class and function.
   of the folder when the folder itself is reported (events lost), so such a folder re-reads its files on the next
   rendering. `FileExplorerView.closeWatchesOfVanishedFolders` runs `Files.isDirectory` over every watch key after each change. Fix: list and
   classify on a background thread, and check the watch keys off the thread.
-- Watcher callbacks that reload synchronously: `EditorArea` (`onChangedOnDisk`, `updateView`; the reload reads the
-  file as in the first item). Their git diff (`showChanges` with `diffOf`) no longer runs on the FX thread: fixed by
+- Watcher callbacks that reload synchronously: `EditorArea` (`onChangedOnDisk`, `updateView`, now in
+  `EditorAreaWatching.kt`; the reload reads the file as in the first item). Their git diff (`showChanges` with `diffOf`) no longer runs on the FX thread: fixed by
   [ADR 0062](0062-git-concurrency.md), which moved the editor's change markers to a thread of their own.
 - Process and server start: the pty process of a terminal (`TerminalSession`, `PtyProcessBuilder.start`) and
   the join on the preview server's start thread (`PreviewServer.Site`). Fix: start terminals on a thread and

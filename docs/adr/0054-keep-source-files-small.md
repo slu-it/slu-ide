@@ -69,3 +69,7 @@ their changes in or deferred the split ("split before adding"), and each next ch
   `GitLogPanes` (tests reach the panes through `view.panes`). The public methods stayed on the first class and forward.
 ### Consequences
 - About 20 files are listed as near; most are cohesive and stay until a change reaches them.
+- `EditorArea`, `CodeView` and `PreviewFileView` were split with the `GitCli` idiom: what the extracted part needs
+  went from `private` to `internal`, its functions became `internal` extension functions in `EditorArea{Diffs,Opening,
+  Watching,Saving}.kt`, `CodeView{DiskChanges,Banners,TextReplacement}.kt` and `PreviewFileView{Page,Stop,Wiring}.kt`.
+  Public members stayed where callers find them.
