@@ -14,7 +14,6 @@ import dev.sluide.docker.DockerSession
 import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.area.askToClose
-import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.SoftWrap
 import dev.sluide.editors.core.StatusLineChoices
@@ -399,28 +398,22 @@ class MainWindow(
         )
         // A saved build file marks its build's task list stale (ADR 0085).
         editorArea.onFileSaved = gradleSession::fileSaved
-        // Code editors: color swatches (ADR 0108, 0109), Codecs (ADR 0112), barcodes (ADR 0174), Converting (ADR 0115),
-        // one soft wrap switch for all editors (ADR 0130), code intelligence from the window's language servers (ADR
-        // 0145); Read Aloud last, so its controls follow the other toolbar items, Markdown's included (ADR 0206).
-        codeIntelligence.register(editorArea.windowServices)
-        editorArea.windowServices.register(
-            CodeEditorExtensions::class.java,
-            CodeEditorExtensions().apply {
-                add(coloring.editorExtension)
-                add(codecs.editorExtension)
-                add(converting.editorExtension)
-                add(translate.editorExtension)
-                add(barcodes.editorExtension)
-                add(codeIntelligence.editorExtension)
-                add(findInFiles.editorExtension)
-                add(tools.askClaude.editorExtension)
-                add(libraryCode)
-                codeIntelligence.contributedExtensions.forEach { add(it) }
-                add(readAloud.editorExtension)
-            },
+        // Code editors: the shared extensions and code intelligence.
+        editorArea.windowServices.registerCodeEditors(
+            coloring,
+            codecs,
+            converting,
+            translate,
+            barcodes,
+            codeIntelligence,
+            findInFiles,
+            tools.askClaude,
+            libraryCode,
+            readAloud,
         )
         jshell.register(editorArea, stage, scratches)
         gitLog.connectAskClaude(GitLogClaude(tools.askClaude) { folder })
+        // One soft wrap switch for all editors (ADR 0130).
         editorArea.windowServices.register(SoftWrap::class.java, softWrap)
         editorArea.windowServices.register(StatusLineChoices::class.java, statusLineChoices)
         // Previews follow the editor's unsaved text by the one switch of all windows (ADR 0209).
