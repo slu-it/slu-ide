@@ -11,9 +11,11 @@ import javafx.scene.input.MouseEvent
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.io.TempDir
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
@@ -187,6 +189,52 @@ class FileExplorerViewUiTest : FileExplorerViewUiFixture() {
             Event.fireEvent(manual, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.F5, false, false, false, false))
         }
         assertEquals(listOf(project.name, "late.txt", "later.txt"), renderedNames(robot))
+    }
+
+    @Test
+    fun `an entry created while Refresh reads the folders again shows`(robot: FxRobot) {
+        project.resolve("data.xyz").createFile()
+        robot.interact { view.open(project) }
+        // Refresh forgets whether the files can be opened, and the row asks again, between reading the folder and
+        // renewing its watch: an entry created then must be read or reported by the new watch.
+        var create = false
+        view.canOpenFile = {
+            if (create) {
+                create = false
+                project.resolve("later.txt").createFile()
+            }
+            true
+        }
+        create = true
+
+        robot.interact { view.refreshAll() }
+
+        eventually(robot) { assertEquals(listOf(project.name, "data.xyz", "later.txt"), renderedNames(robot)) }
+    }
+
+    @Test
+    fun `Refresh watches a folder again whose watch ended unnoticed`(
+        @TempDir outside: Path,
+        robot: FxRobot,
+    ) {
+        // A linked folder outside the project: no watch of the project sees it come back after it was deleted.
+        val target = outside.resolve("target")
+        target.resolve("a.txt").createParentDirectories().createFile()
+        Files.createSymbolicLink(project.resolve("link"), target)
+        robot.interact { view.open(project) }
+        robot.interact {
+            view.projectNode.children
+                .single()
+                .isExpanded = true
+        }
+        target.toFile().deleteRecursively()
+        eventually(robot) { assertEquals(listOf(project.name, "link"), renderedNames(robot)) }
+        target.createDirectories()
+
+        robot.interact { view.refreshAll() }
+
+        target.resolve("later.txt").createFile()
+        eventually(robot) { assertEquals(listOf(project.name, "link", "later.txt"), renderedNames(robot)) }
     }
 
     @Test

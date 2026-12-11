@@ -69,14 +69,17 @@ internal class TreeOperations(
         }
     }
 
-    /** Reads every loaded folder again, forgets whether its files can be opened and renews its watch. */
+    /**
+     * Renews the watch of every loaded folder, reads it again and forgets whether its files can be opened; watched
+     * before it is read, so that an entry created in between is read or reported, not lost with the old watch.
+     */
     fun refreshAll() {
         val revealed = generated.clearRevealed()
         tree.keepSelection(revealed.isNotEmpty()) {
             topLevel().flatMap(FileTreeItem::loadedFolders).asSequence().filter { tree.isShown(it) }.forEach { folder ->
+                watches.watch(folder)
                 folder.refresh()
                 folder.forgetReadability(listOf(folder.value))
-                watches.watch(folder)
             }
             watches.closeVanished()
         }
