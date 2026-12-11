@@ -7,6 +7,20 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Clickable task boxes in previews
+
+2026-12-11, [ADR 0214](../adr/0214-clickable-task-boxes.md). A click on a task box in the Markdown or AsciiDoc preview
+flips it in the source ([previews](../features/previews.md#task-boxes-previewtaskbox)). Checked on Linux with the
+mouse; the pointer cursor only as computed style, and macOS input not at all.
+
+- [ ] Open a Markdown file with `- [ ] a` items in Split: hovering a box in the preview shows the hand cursor; a click
+  flips `[ ]`/`[x]` in the source, and Cmd+Z right after it undoes the flip (the focus stayed in the source).
+- [ ] Ctrl+click on a box (the Mac's right-click) opens the preview's context menu and flips nothing; so does a
+  two-finger trackpad click.
+- [ ] A one-finger trackpad tap on a box (tap to click on) flips it like a click; a quick double-tap flips it twice.
+- [ ] The same in an AsciiDoc file with `* [ ] a` items: the boxes look like checkboxes on the light page, a click
+  flips the box, `[*]` counts as checked.
+
 ## Reflection round: splits and race fixes
 
 2026-12-11, no new feature. Ten large files split ([ADR 0054](../adr/0054-keep-source-files-small.md)) and four races

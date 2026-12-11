@@ -55,7 +55,9 @@ Details, examples and the stories behind these rules: `docs/testing.md`, ADR 008
   state to a sentinel right before the action, or the unmutated run's leftover passes it for every mutant.
 - Input on a WebView is tested with the JavaFX event a real pointer or key produces (a `ContextMenuEvent` or
   `MouseEvent` at the WebView), never a DOM event dispatched by `executeScript`: that skips WebKit's own handling
-  (a real right-click fires no DOM `contextmenu` while the WebView's menu is off; ADR 0197).
+  (a real right-click fires no DOM `contextmenu` while the WebView's menu is off; ADR 0197). A click is a press,
+  a release and a click: test all three when the press matters (WebKit focuses the WebView on every press it gets),
+  and a real first press is never `isStillSincePress` (ADR 0214).
 - No synthetic OS input (`clickOn`, `moveTo`, `type`, `scroll`) unless only real input can test it (`//` reason);
   `interact` already waits for FX events.
 - A test's name claims only what it asserts: "without saving", "zeroes the array", "dismissible" each need their

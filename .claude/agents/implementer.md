@@ -76,7 +76,9 @@ Stop and report instead of guessing when the brief leaves a design decision open
 Each commit compiles with its tests on its own (bisecting relies on it), and the tests of a change go into the
 commit that makes it, not into a later "add tests" commit: a moved or renamed class takes every import
 it breaks, tests included, into the same commit, and a production fix found while writing tests goes into the commit
-that added that code (a `fixup!`), not into the test commit. Check with `git show --stat` before reporting.
+that added that code (a `fixup!`), not into the test commit. A `fixup!` names the commit whose text it changes: one
+that rewraps lines a later commit wrote, filed under an earlier one, makes the autosquash conflict. Check with
+`git show --stat` before reporting.
 
 Report briefly: commits, the verify command and its last line, per new test its red line (test name and the failing
 assertion from the digest; for a test of existing behavior, the targeted mutants: SURVIVED or no coverage before,
