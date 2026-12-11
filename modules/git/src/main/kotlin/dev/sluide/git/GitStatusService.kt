@@ -4,14 +4,8 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.git.cli.GitCli
-import dev.sluide.git.cli.diffToHead
-import dev.sluide.git.cli.headContent
-import dev.sluide.git.cli.ignoreRules
 import dev.sluide.git.cli.status
-import dev.sluide.git.cli.unignoredFolders
-import dev.sluide.git.parse.GitDiffParser
 import dev.sluide.projecttrust.ProjectTrust
-import dev.sluide.textediting.decodeTextLeniently
 import javafx.application.Platform
 import javafx.beans.property.ReadOnlyLongProperty
 import javafx.beans.property.ReadOnlyLongWrapper
@@ -87,17 +81,7 @@ class GitStatusService(
     private val executor =
         NamedThreads.single("sluide-git")
 
-    /** Runs the diffs of [diffAsync], so that they never wait behind a slow status run or trust check (ADR 0062). */
-    private val diffExecutor = NamedThreads.single("sluide-git-diff")
-
-    /** The newest request of [diffAsync] by file, which alone is answered. */
-    private val diffs = NewestRequests<Path>(diffExecutor, dispatch)
-
-    /** The newest request of [ignoreRulesAsync] by file, apart from the diffs. */
-    private val ignoreRulesRequests = NewestRequests<Path>(diffExecutor, dispatch)
-
-    /** The newest request of [unignoredFoldersAsync] by its folders. */
-    private val unignored = NewestRequests<List<Path>>(diffExecutor, dispatch)
+    private val queries = GitStatusQueries(git, dispatch, { target }, ::allowsGit)
 
     /** The repository being followed; a new object for every [open], so results for an older one are dropped. */
     @Volatile private var target: GitStatusTarget? = null
@@ -365,17 +349,10 @@ class GitStatusService(
     fun diffAsync(
         file: Path,
         done: (GitDiff?) -> Unit,
-    ) {
-        val path = file.toAbsolutePath().normalize()
-        val current = target
-        // Not for a repository no longer followed: [open] emptied the snapshot, which asks anew.
-        diffs.submit(path, { target === current }, { diff(current, path, it) }, done)
-    }
+    ) = queries.diffAsync(file, done)
 
-    /** Drops the request for the diff of [file], if any, e.g. once it has no diff anyway; its git is stopped. */
-    fun cancelDiff(file: Path) {
-        diffs.cancel(file.toAbsolutePath().normalize())
-    }
+    /** Drops the request for the diff of [file], if any ([GitStatusQueries.cancelDiff]). */
+    fun cancelDiff(file: Path) = queries.cancelDiff(file)
 
     /**
      * Finds which lines of the ignore [file] decide which paths ([GitIgnoreRules], ADR 0080) on the thread of
@@ -388,24 +365,13 @@ class GitStatusService(
     fun ignoreRulesAsync(
         file: Path,
         done: (GitIgnoreRules?) -> Unit,
-    ) {
-        val path = file.toAbsolutePath().normalize()
-        val current = target
-        ignoreRulesRequests.submit(
-            path,
-            { target === current },
-            { request -> current?.takeIf(::allowsGit)?.let { git.ignoreRules(it.root, path, request) } },
-            done,
-        )
-    }
+    ) = queries.ignoreRulesAsync(file, done)
 
-    /** Drops the request of [ignoreRulesAsync] for [file], if any; its git is stopped. */
-    fun cancelIgnoreRules(file: Path) {
-        ignoreRulesRequests.cancel(file.toAbsolutePath().normalize())
-    }
+    /** Drops the request of [ignoreRulesAsync] for [file], if any ([GitStatusQueries.cancelIgnoreRules]). */
+    fun cancelIgnoreRules(file: Path) = queries.cancelIgnoreRules(file)
 
     /**
-     * Finds which of [folders] hold untracked files git does not ignore ([unignoredFolders]) on the thread of
+     * Finds which of [folders] hold untracked files git does not ignore (`unignoredFolders`) on the thread of
      * [diffAsync], and gives them to [done] through [dispatch]; the answer of [ignoreRulesAsync] otherwise: `null` if no
      * repository is followed, a folder is not in it, git is kept off or fails. The newest request for the same
      * [folders] is answered; an older one is stopped.
@@ -413,33 +379,12 @@ class GitStatusService(
     fun unignoredFoldersAsync(
         folders: List<Path>,
         done: (List<Path>?) -> Unit,
-    ) {
-        val current = target
-        unignored.submit(
-            folders,
-            { target === current },
-            { request -> current?.takeIf(::allowsGit)?.let { git.unignoredFolders(it.root, folders, request) } },
-            done,
-        )
-    }
+    ) = queries.unignoredFoldersAsync(folders, done)
 
     /** Whether git may run for [current] on the thread of [diffAsync]: it is followed and allowed to run. */
     private fun allowsGit(current: GitStatusTarget?): Boolean =
         current != null && target === current && gitChanges.get() == confirmedChanges &&
             trust.allows(GitTrustCheck.ID)
-
-    /** The diff of [diffAsync], on its thread: git runs only while [current] is followed and allowed to run. */
-    private fun diff(
-        current: GitStatusTarget?,
-        path: Path,
-        cancellation: GitCancellation,
-    ): GitDiff? {
-        if (current == null || !allowsGit(current)) return null
-        // Decoded as the editor decodes the file: UTF-8 or Windows-1252 (ADR 0098).
-        val original = git.headContent(current.root, path, cancellation)?.let(::decodeTextLeniently) ?: return null
-        val output = git.diffToHead(current.root, path, cancellation) ?: return null
-        return GitDiff(original, GitDiffParser.parse(output))
-    }
 
     private fun watchGitFolder(root: Path) {
         val gitFolder = root.resolve(".git")
@@ -502,7 +447,7 @@ class GitStatusService(
         target = null
         hold = null
         executor.shutdownNow()
-        diffExecutor.shutdownNow()
+        queries.close()
     }
 
     /** Waits up to [timeout] for the threads that [close] stopped to end: tests delete the folders git runs in next. */
@@ -510,7 +455,7 @@ class GitStatusService(
         val millis = timeout.inWholeMilliseconds
         check(
             executor.awaitTermination(millis, TimeUnit.MILLISECONDS) &&
-                diffExecutor.awaitTermination(millis, TimeUnit.MILLISECONDS),
+                queries.awaitClosed(millis),
         ) { "The git status threads still run $timeout after close" }
     }
 
