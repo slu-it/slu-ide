@@ -77,6 +77,15 @@ internal class PdfHooksUiTest : PdfViewUiFixture() {
         assertTrue(textOf(view).text.startsWith(TestPdfs.FIRST_LINE))
     }
 
+    /** What a failed scroll check says: the column's position, the pane's, and whether the view still waits for a layout. */
+    private fun scrollState(view: PdfFileView) =
+        fx {
+            val pane = view.pages as ScrollPane
+            "top=${view.pageColumn.viewTop} v=${pane.vvalue} viewport=${pane.viewportBounds} " +
+                "content=${pane.content.layoutBounds.height} scale=${view.pageColumn.zoom.scale} " +
+                "needsLayout=${view.node.parent?.isNeedsLayout}"
+        }
+
     @Test
     fun `scrollTo moves the pages without calling userScrolled, a wheel scroll calls it`() {
         val view = open(TestPdfs.manyPages)
@@ -89,9 +98,13 @@ internal class PdfHooksUiTest : PdfViewUiFixture() {
         val top = fx { view.pageColumn.viewTop }
         val slot = fx { view.pageColumn.pageSlots.getValue(3) }
         val centre = fx { slot.localToScene(slot.layoutBounds) }
+        val before = scrollState(view)
         fx { Event.fireEvent(slot, wheel(centre.centerX, centre.centerY, -40.0)) }
-        assertTrue(scrolls > 0)
-        assertTrue(fx { view.pageColumn.viewTop } > top)
+        // The states tell, should it fail, whether the pane could not scroll yet or the scroll was not reported.
+        val scrolled = fx { view.pageColumn.viewTop }
+        val after = scrollState(view)
+        assertTrue(scrolls > 0, "$before | $after")
+        assertTrue(scrolled > top, "$before | $after")
     }
 
     @Test
@@ -99,9 +112,11 @@ internal class PdfHooksUiTest : PdfViewUiFixture() {
         val view = open(TestPdfs.manyPages)
         awaitRendered(view, 0)
         val bounds = sceneRect(view, 1, PageRect(100.0, 200.0, 50.0, 40.0))
+        val before = scrollState(view)
         fx { view.scrollTo(PageTarget(1, 150.0)) }
         val moved = sceneRect(view, 1, PageRect(100.0, 200.0, 50.0, 40.0))
-        assertNotEquals(bounds.minY, moved.minY)
+        val after = scrollState(view)
+        assertNotEquals(bounds.minY, moved.minY, "$before | $after")
         val point = checkNotNull(fx { view.pagePointAt(moved.centerX, moved.centerY) })
         assertEquals(1, point.page)
         assertEquals(125.0, point.x, 0.01)
