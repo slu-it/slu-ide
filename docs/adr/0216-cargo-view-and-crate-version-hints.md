@@ -24,10 +24,20 @@ per Cargo root in the window bean `CargoSession` (`cargo metadata --no-deps`, tr
   A load that was running when trust came is repeated once if it ended refused. The workspace root is looked up off the
   FX thread (it reads the manifests on the way up), on a thread of its own: the session's thread runs `cargo metadata`
   for up to a minute. A saved Cargo file marks the loaded
-  workspace stale ("Manifest changed — Refresh to reload."); nothing reloads by itself.
+  workspace stale ("Manifest changed — Refresh to reload."); nothing reloads by itself. `rust-toolchain(.toml)` counts
+  as a Cargo file, and a `.cargo/config(.toml)` or `rust-toolchain(.toml)` in a folder above a root, inside the project
+  folder, marks it too. Any such file saved inside the window's folder sets a session-wide flag, whatever the roots'
+  states: the next load of any root runs `ProjectTrust.recheck` instead of `allows`, on the session's thread, and the
+  flag is spent by that recheck, whatever it answers; a file saved while the recheck runs asks once more before the
+  load goes on. A refusal ends the load untrusted (the trust state becomes Ask)
+  and cargo does not run. A forget of the cargo lookup while a load looks for cargo makes it look again. A change made outside Thoreau still
+  asks only when the window opens.
+- **Runs use the cargo path only when usable** (`usableCargo` of `rust-common`: absolute, a regular executable file), as
+  the lookup does; otherwise they run plain `cargo`.
 - **States.** The tree shows a note in its place for each state that is not a loaded workspace: checking the trust,
   not loaded, loading, failed (with cargo's message), no cargo found (with **Install Rust…**, rustup's install command
-  in a terminal tab, and **Retry**, which forgets the found toolchain and loads), untrusted (with **Review…**) and
+  in a terminal tab, and **Retry**, which forgets the found toolchain; every forget, also from the Rust notice or a new cargo path, resets the
+  roots without cargo and the views load them again), untrusted (with **Review…**) and
   outside what the trust check covers.
 - **Stopping asks.** A run started while another one runs asks first, with Cancel as the default button: stopping kills
   a process (`docs/safety.md`).

@@ -146,7 +146,11 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   without a new question (contradicts ADR 0085).
 - Cargo's trust check sees the Cargo workspaces present when it runs: a folder without a `Cargo.toml` then is clean,
   so a crate that arrives later (a pull, a copy) loads in rust-analyzer, build scripts and proc macros included,
-  without a question (ADR 0215).
+  without a question (ADR 0215). A Cargo manifest, config or `rust-toolchain` file saved in Thoreau is asked about again at the
+  Cargo view's next load of any root (`recheck`); one changed from outside (a pull) asks only at window open (no
+  recheck on window focus). rust-analyzer is not rechecked: a restart of it (Restart, either Retry, a new cargo path)
+  runs a saved config under the existing decision, as its gate waits with `awaitAllows` and a running server is not
+  stopped when the state becomes Ask.
 - `docker compose config` runs on attach and save without a trust check (ADR 0119); it follows `extends`, `env_file`
   and `include:` to any path, and remote `include:` entries reach the network on open (not decided anywhere).
 - Plain-text storage is stated only on `docs/features/docker.md`, not on the Compose, Dockerfile or shell-script pages.

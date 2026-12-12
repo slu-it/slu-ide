@@ -21,7 +21,7 @@ read-only ([library-code.md](library-code.md)).
   (`rust.analyzer.path`) ([external-artifacts.md](../external-artifacts.md)). A new path restarts the server.
 - **Cargo** (`rust.cargo.path`): empty, Thoreau looks for cargo in the login shell's `PATH`, `$CARGO_HOME/bin`,
   `~/.cargo/bin` and Homebrew, once per window; rust-analyzer runs with that toolchain's environment. A changed path
-  restarts the server.
+  restarts the server and also makes the Cargo view look again.
 - **Check on save** (`rust.check.command`): `cargo check` (default), `cargo clippy` or Off. The check runs on load and
   on each save and builds in `target/rust-analyzer`, so it never waits for the user's own `cargo build`. A change
   takes effect at the next save, without a restart.
@@ -41,14 +41,15 @@ read-only ([library-code.md](library-code.md)).
 ## Trust and the network
 - Loading a Cargo project runs its build scripts and proc macros and follows `.cargo/config.toml`, so rust-analyzer
   starts only once the folder is trusted for Cargo ("Cargo builds in …", one entry per Cargo workspace whose
-  `.cargo/config` and `rust-toolchain` files are part of what is trusted; [project-trust.md](project-trust.md)).
+  `.cargo/config`, `rust-toolchain` and `rust-analyzer.toml` files are part of what is trusted; [project-trust.md](project-trust.md)).
 - A trusted load downloads the crates of the lock file and, when missing, the standard library's sources (rustup's
   rust-src) without a click ([safety.md](../safety.md)).
 
 ## Without a toolchain
 - Without cargo, rust-analyzer starts but cannot load: the notice **"Rust toolchain not found"** shows above Rust files
   of a Cargo project, with **Install Rust…** (rustup's install command in a terminal tab) and **Retry** (looks for
-  cargo again and restarts the server).
+  cargo again and restarts the server). Retry in the Cargo view reaches both as well, and a new cargo path too: one
+  restart per forget.
 - A `rust-toolchain.toml` naming a toolchain that is not installed installs nothing (`RUSTUP_AUTO_INSTALL=0`): the
   load fails with rustup's message in the status.
 

@@ -28,7 +28,8 @@ runs them. Decisions: [ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.
     warnings included, monospaced in a box that scrolls and can be selected), or Thoreau's own sentence when cargo did
     not start or its output was unusable ("cargo did not start: …", "cargo metadata took longer than 60 s");
   - "No cargo found." with **Install Rust…** (rustup's install command in a terminal tab named "Install Rust") and
-    **Retry** (looks for cargo again and loads);
+    **Retry** (looks for cargo again and loads; a Retry of the Rust notice or a new cargo path loads it as well, without a
+    click);
   - "This Cargo project is outside what the trust check covers." for a manifest outside the project folder, in a
     hidden folder, `target`, `node_modules`, `build`, `out`, below a symbolic link or more than 8 folders deep (as
     for rust-analyzer, [rust.md](rust.md));
@@ -52,7 +53,7 @@ runs them. Decisions: [ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.
 
 ## Runs
 - Runs show in the run pane's terminal, in the workspace root, with the cargo of the Rust settings (`rust.cargo.path`)
-  or `cargo` from the login shell; every word is quoted for the shell.
+  when that is an absolute path to an executable file, else `cargo` from the login shell; every word is quoted for the shell.
 - The **arguments** field adds its words after cargo's own (`--release`, `-- --help` for the program); quotes group
   words, an unclosed quote shows in the status and runs nothing. The last 20 arguments of runs are kept per manifest
   (Down opens them).
@@ -82,8 +83,13 @@ disabled while a check runs.
 - Limits: 200 crates per click, 10 s and 5 MiB per crate. Nothing runs from the project, so no trust is needed.
 
 ## Limits
-- Runs use the cargo of `rust.cargo.path`, else `cargo` of the login shell's `PATH`, while loading the packages also
+- Runs use the cargo of `rust.cargo.path` if it is usable (else the setting is ignored, as in the lookup), else
+  `cargo` of the login shell's `PATH`, while loading the packages also
   finds cargo in `$CARGO_HOME/bin`, `~/.cargo/bin` and Homebrew. Where only those find it, the tree loads but runs say
   "command not found": set `rust.cargo.path` then.
 - Changes to a manifest made outside Thoreau are noticed on Refresh only.
+- Saving a Cargo manifest, config or `rust-toolchain` file in Thoreau marks the packages stale; the next load of any
+  root after it, whatever its state, asks the trust check again, so a changed config (a `rustc` wrapper) is a question
+  first. A change from outside (a
+  pull) asks only when the window opens.
 - Crate versions are checked only on the click, per window; answers from earlier clicks stay until the next one.

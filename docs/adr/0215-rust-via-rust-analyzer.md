@@ -45,13 +45,22 @@ design rests on (`modules/editors/rust-editor/src/test/resources/rust-analyzer/`
    `command(projectFolder)` at each start, off the FX thread; the spec keeps its result for the notice. Without a
    cargo rust-analyzer starts all the same: it reports the failed load as its status, and the notice "Rust toolchain
    not found" offers **Install Rust…** (rustup's install command in a terminal) and **Retry** (forget the lookup,
-   restart). A missing command would have left the editor with the server's "not installed" state, and the editor
-   shows a served file's environment notice only while its server runs. A new cargo path restarts the server; a new
-   rust-analyzer path restarts it as every server tool does.
+   which restarts the server). A missing command would have left the editor with the server's "not installed" state, and the editor
+   shows a served file's environment notice only while its server runs. Every forget of the lookup (that Retry, the Cargo view's
+   Retry, a new cargo path) notifies both sides through `CargoToolchains.onForget`: the `RustSession` restarts the
+   server once per forget, which looks for cargo again and replaces the spec's stored lookup, and the `CargoSession`
+   resets its roots without cargo. A new rust-analyzer path restarts it as every server tool does.
 3. **Trust before the start.** The spec runs project code and names the cargo trust check (`CargoTrustCheck`, one entry
    per Cargo workspace): rust-analyzer starts only once it allows the folder, because the load runs build scripts and
    proc macros and follows `.cargo/config.toml`. The downloads of a trusted load (the crates of the lock file, rust-src
    through rustup) are an exception to "no fetch without a click", as the trusted Java import's are (ADR 0179).
+   The fingerprint also hashes `rust-analyzer.toml` (rust-analyzer reads it, as the spike recordings show) like the
+   `rust-toolchain*` files. The prompt says what runs: rust-analyzer its build scripts and proc macros, cargo follows
+   its config (the Cargo view's `cargo metadata --no-deps` runs no build scripts but honours a `rustc` wrapper). A
+   Cargo file saved in Thoreau sets a flag that makes the Cargo view's next load of any root run `recheck` instead of
+   `allows` (ADR 0216). rust-analyzer itself is not covered by it: a restart (Restart, either Retry, a new cargo path)
+   runs a saved config under the existing trust decision, because the server's gate uses `awaitAllows` and a running
+   server is not stopped when the state becomes Ask.
 4. **The check beside the user's build.** The options are `cargo.targetDir: true` and the check command of the Rust
    settings (`checkOnSave` with `check.command` `check` or `clippy`, or `checkOnSave: false`), in
    `initializationOptions` and as the answer to every configuration request. A changed check command is sent as a
