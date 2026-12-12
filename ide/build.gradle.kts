@@ -165,6 +165,8 @@ dependencies {
     // JShellWiring resolves the JDKs with JavaHomes and Jdks and reads the project's JDK with JavaProjectSettings, a bean
     // found by component scan (ADR 0179, ADR 0191).
     implementation(project(":modules:java-common"))
+    // Finding cargo, Cargo roots, the cargo trust check and the cargo path setting, found by component scan.
+    implementation(project(":modules:rust-common"))
     // Java through the language server jdtls: the viewer, JdtlsSpec, JdtlsInstaller, JdtlsUpdates, the trust check for
     // Maven builds, Settings → Languages → Java and the jdtls log contribution are found by component scan; ide's main
     // code calls OutputIgnoreChecks (ADR 0179, ADR 0203).

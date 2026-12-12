@@ -143,6 +143,9 @@ import dev.sluide.projecttrust.LegacyTrustDecisions
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.TrustedProjects
 import dev.sluide.resourcemonitor.ResourceMonitor
+import dev.sluide.rustcommon.CargoSettings
+import dev.sluide.rustcommon.CargoToolchains
+import dev.sluide.rustcommon.CargoTrustCheck
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
 import dev.sluide.secrets.settings.SecretsSettingsPage
@@ -263,6 +266,8 @@ class SpringWiringTest {
                         ProjectPicker::class.java,
                         GitTrustCheck::class.java,
                         GradleTrustCheck::class.java,
+                        CargoTrustCheck::class.java,
+                        CargoSettings::class.java,
                         GradleSession::class.java,
                         CommandRunSession::class.java,
                         ArgumentHistories::class.java,
@@ -437,6 +442,7 @@ class SpringWiringTest {
                         ProjectSettings::class.java,
                         FolderRegistrations::class.java,
                         JavaProjectSettingsPage::class.java,
+                        CargoToolchains::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,
