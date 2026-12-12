@@ -21,6 +21,7 @@ Facts were checked against the repository on 2026-11-07; items marked "unverifie
 | Gradle wrapper | 9.8.1 | build tool | `gradle/wrapper/gradle-wrapper.properties`, vendored `gradle/wrapper/gradle-wrapper.jar` | `distributionSha256Sum`; jar: `gradle-<v>-wrapper.jar.sha256` |
 | espeak-ng | user's installation | external, never bundled | ADR 0124; `modules/speech/src/main/kotlin/dev/sluide/speech/kokoro/EspeakLocator.kt` | none |
 | ty (Python language server) | 0.0.99 | download on click (Settings → Languages → Python) | `modules/editors/python-editor/src/main/resources/dev/sluide/editors/python/ty-release.properties` | bytes + sha256 per platform asset, same file (checked against the `.sha256` files and the GitHub API `digest`); updates: GitHub's `digest` and `size` at runtime |
+| rust-analyzer (Rust language server) | 2026-12-07 | download on click (Settings → Languages → Rust) | `modules/editors/rust-editor/src/main/resources/dev/sluide/editors/rust/rust-analyzer-release.properties` | bytes + sha256 per platform asset, same file (GitHub API `digest`, compared with a downloaded copy); updates: GitHub's `digest` and `size` at runtime |
 | TypeScript language server | 7.0.2 | download on click (Settings → Languages → TypeScript) | `modules/editors/typescript-editor/src/main/resources/dev/sluide/editors/typescript/typescript-release.properties` | bytes + npm SRI `sha512` integrity per platform package tarball, same file (compared with a recomputed sha512 of the download); updates: the registry's `dist.integrity` and the tarball size at runtime |
 | jdtls (Java language server) | 1.63.0 | download on click (Settings → Languages → Java) | `modules/editors/java-editor/src/main/resources/dev/sluide/editors/java/jdtls-release.properties` | bytes + sha256 of the one archive for every platform, same file (checked against the `.sha256` file beside it and a recomputed hash); updates: the `.sha256` file and the size at runtime |
 | Lombok (agent jar for jdtls) | 1.18.48 | download on click, with jdtls | constants of `modules/editors/java-editor/src/main/kotlin/dev/sluide/editors/java/LombokTool.kt` | bytes + sha256 in `LombokTool.PIN` (computed; the published sha1 was compared when the pin was made); no update check |
@@ -171,6 +172,37 @@ asset's `digest`, take `.bytes` from the API `size` (and `stat`), and check that
 `ty-<target>/ty` (`tar -tzf`). Update the properties and this section (version,
 sizes). Tests: `verify.sh :modules:editors:python-editor` (`TyToolTest`; run `TySmokeTestTest` with `SLUIDE_TEST_TY=<unpacked ty>` for
 the real smoke test). Real-app check: Settings → Languages → Python → Install, then open a Python file.
+
+## rust-analyzer (Rust language server)
+- Source: GitHub releases of `rust-lang/rust-analyzer`,
+  `https://github.com/rust-lang/rust-analyzer/releases/download/<tag>/<asset>` (redirects to
+  `release-assets.githubusercontent.com`). The version is the release's date tag; pinned: 2026-12-07, on 2026-12-12.
+- Platforms and assets (each one gzip stream holding the executable): linux-x64
+  `rust-analyzer-x86_64-unknown-linux-gnu.gz` (15,625,087 bytes), linux-aarch64
+  `rust-analyzer-aarch64-unknown-linux-gnu.gz` (15,209,513 bytes), mac-aarch64 `rust-analyzer-aarch64-apple-darwin.gz`
+  (14,395,982 bytes). No pin for macOS on Intel or Windows: the page says "No rust-analyzer build for this platform"
+  and a custom path still works.
+- Integrity: `rust-analyzer-release.properties` holds `version` and per platform `<platform>.asset`, `.bytes`,
+  `.sha256`, taken from the GitHub API's asset `digest` and `size` (the release has no `.sha256` files); the
+  linux-aarch64 asset was also downloaded and hashed. The installer (`ToolInstaller`, ADR 0143) checks size and sha256,
+  decompresses the stream (the cap counts the decompressed bytes), then runs a smoke test (`rust-analyzer --version`,
+  an LSP `initialize`; the server answers it without cargo on the PATH) before it switches. An update uses the `size`
+  and `digest` of the GitHub API's `releases/latest` answer instead.
+- Installed under `~/.sluide/tools/rust-analyzer/<tag>/rust-analyzer`, the previous version kept for rollback.
+- Licence: MIT or Apache-2.0 (GitHub repository licence of `rust-lang/rust-analyzer`).
+- Update at runtime: Settings → Languages → Rust → Check for Updates (installs for this user only).
+- Tests: `RustAnalyzerToolTest` (reads the pin), `RustAnalyzerInstallerTest`, `RustAnalyzerUpdatesTest` (a recorded
+  GitHub answer), `RustAnalyzerSmokeTestTest` (its real case runs when rust-analyzer is installed or
+  `SLUIDE_TEST_RUST_ANALYZER` names one).
+
+**Update.** Latest via `https://api.github.com/repos/rust-lang/rust-analyzer/releases/latest` (`tag_name`; skip a
+`prerelease`). The pin is `modules/editors/rust-editor/src/main/resources/dev/sluide/editors/rust/rust-analyzer-release.properties`:
+`version` and per Thoreau platform (`linux-x64`, `linux-aarch64`, `mac-aarch64`) `<platform>.asset`, `.bytes`,
+`.sha256`. For each of the three assets: download it into a fresh folder (`curl -L`), compare its `sha256sum` with the
+API asset's `digest`, take `.bytes` from the API `size` (and `stat`), and check that `gunzip` yields an executable that
+prints `rust-analyzer --version`. Update the properties and this section (version, sizes). Tests:
+`verify.sh :modules:editors:rust-editor` (run `RustAnalyzerSmokeTestTest` with `SLUIDE_TEST_RUST_ANALYZER=<gunzipped
+binary>` for the real smoke test). Real-app check: Settings → Languages → Rust → Install.
 
 ## TypeScript language server
 - Source: the npm registry, one package per platform (the native server is not in the `typescript` package):

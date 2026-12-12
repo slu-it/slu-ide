@@ -1,6 +1,6 @@
 ---
 name: update-external-artifacts
-description: Use when asked to update or bump bundled versions, or to check for newer models, tools or libraries in Thoreau (Kokoro, Opus-MT, KaTeX, Mermaid, workflow parser, Simple Icons, Gradle wrapper, ty, TypeScript, jdtls, Lombok, Gradle libraries). Finds the latest upstream version, verifies checksums, changes the pin, runs the tests and reports.
+description: Use when asked to update or bump bundled versions, or to check for newer models, tools or libraries in Thoreau (Kokoro, Opus-MT, KaTeX, Mermaid, workflow parser, Simple Icons, Gradle wrapper, ty, rust-analyzer, TypeScript, jdtls, Lombok, Gradle libraries). Finds the latest upstream version, verifies checksums, changes the pin, runs the tests and reports.
 ---
 
 # Updating external artifacts and libraries
@@ -11,7 +11,8 @@ section of each artifact you bump (not the whole page), and update its rows with
 
 Sandbox network: a host may be blocked (HTTP 403 with an explanation). Read the body and follow the sandbox's
 "Network access" instructions; hosts used here: `api.github.com`, `github.com`, `objects.githubusercontent.com`,
-`registry.npmjs.org`, `huggingface.co`, `services.gradle.org`, `repo1.maven.org`, `plugins.gradle.org`,
+`release-assets.githubusercontent.com`, `registry.npmjs.org`, `huggingface.co`, `services.gradle.org`,
+`repo1.maven.org`, `plugins.gradle.org`,
 `packages.jetbrains.team` (JediTerm), `raw.githubusercontent.com`.
 
 Download into a fresh scratchpad directory per artifact, always `curl -L`, and compute `sha256sum` yourself; never
@@ -23,6 +24,9 @@ Per bump: find latest, download and verify, change the pin, run tests, update th
 artifact (where the latest version is, the pin, what to verify, the tests and the real-app check) are the "Update"
 paragraph of its section in `docs/external-artifacts.md`: read only the sections of what you bump. A `:module` target
 of `verify.sh` runs unit tests only; name the UI test classes.
+
+rust-analyzer: see the "Update" paragraph of its section in `docs/external-artifacts.md` (GitHub date tags, `.gz` assets,
+sha256 from the API digest).
 
 The JSON Schema bundle is rebuilt by a script, not by hand: section "JSON Schema bundle" of
 `docs/external-artifacts.md` (`python3 -I modules/json-schema/bundle/update-bundle.py --update-pins`, then the script

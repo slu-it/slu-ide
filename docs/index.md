@@ -21,7 +21,7 @@ updated when the summary or keywords no longer fit.
 | [process-lessons.md](process-lessons.md) | The incidents behind rules of the agent workflow in `.claude/`, kept out of the rule files | agents, skills, delegate, briefs, lessons, incidents, workflow rules, mutation run, backfill |
 | [todos/human-todos.md](todos/human-todos.md) | Checklist of checks and decisions only the user can do (macOS, Windows, tools the sandbox lacks) | human todos, macOS checks, manual verification, checklist, open decisions, Retina, Keychain, sbx, tick off |
 | [safety.md](safety.md) | Conventions that protect the user's files, commands and secrets, with the patterns to copy and known deviations | overwrite, `ATOMIC_MOVE`, confirmation, Cancel default, `ProjectTrust`, quoting, secrets, untrusted input |
-| [external-artifacts.md](external-artifacts.md) | Bundled and downloaded external artifacts: models, vendored JS, word lists, wrapper, with their pins | external artifacts, `libs.versions.toml`, vendor, Kokoro, Opus-MT, KaTeX, Mermaid, `update-external-artifacts`, ty, TypeScript server, npm |
+| [external-artifacts.md](external-artifacts.md) | Bundled and downloaded external artifacts: models, vendored JS, word lists, wrapper, with their pins | external artifacts, `libs.versions.toml`, vendor, Kokoro, Opus-MT, KaTeX, Mermaid, `update-external-artifacts`, ty, rust-analyzer, TypeScript server, npm |
 | [ui-conventions.md](ui-conventions.md) | Conventions new UI follows: view modes, toolbars, tool tabs, menus, run panes, dialogs, storage, theming | Source/Split, `SourceSplit`, `FileAction`, `WindowTool`, Tools menu, Services menu, Games menu, `RealtimeSession`, `ProjectDataStore`, unsaved changes, `BackgroundTasks`, `theme.css` |
 
 ## Decisions (ADRs)
