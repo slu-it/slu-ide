@@ -394,4 +394,18 @@ class CargoFileViewRunsUiTest : CargoFileViewUiFixture() {
             taskLog.toString(),
         )
     }
+
+    @Test
+    fun `the runs start the chosen cargo only when it is a usable one, else plain cargo`(robot: FxRobot) {
+        // CargoViews is built only over this fixture's window services, so its getter is read here, not in a unit test.
+        workspace()
+        assertEquals(cargo.toString(), views.cargoPath)
+
+        for (unusable in listOf(support.resolve("missing/cargo").toString(), "bin/cargo", support.toString())) {
+            settings.apply(unusable)
+            assertNull(views.cargoPath, unusable)
+        }
+        settings.apply("")
+        assertNull(views.cargoPath)
+    }
 }

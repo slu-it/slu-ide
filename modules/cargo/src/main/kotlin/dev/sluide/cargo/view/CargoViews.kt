@@ -7,6 +7,7 @@ import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.rustcommon.CargoRoots
 import dev.sluide.rustcommon.CargoSettings
+import dev.sluide.rustcommon.usableCargo
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
 import java.nio.file.Path
@@ -46,6 +47,9 @@ class CargoViews(
         CargoRoots.packageRoot(manifest, folder)?.let { CargoRoots.workspaceRoot(it, folder) }
     }
 
-    /** The cargo the runs start: the one chosen in the settings, `null` for `cargo` of the login shell's `PATH`. */
-    internal val cargoPath: String? get() = settings.path
+    /**
+     * The cargo the runs start: the one chosen in the settings if it is usable ([usableCargo], as the lookup takes it),
+     * else `null` for `cargo` of the login shell's `PATH`.
+     */
+    internal val cargoPath: String? get() = usableCargo(settings.path)?.toString()
 }

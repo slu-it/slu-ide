@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
-import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -114,26 +113,16 @@ class CargoToolchains internal constructor(
     private fun lookup(): CargoToolchain? {
         // The login shell is asked even for a chosen cargo: the setting only decides which cargo, not its environment.
         val shell = loginShell(LOGIN_SHELL_SCRIPT)?.let { parse(it) }
-        settings.path?.let { executable(it) }?.let { return toolchain(it, shell) }
-        shell?.get("cargo")?.let { executable(it) }?.let { return toolchain(it, shell) }
+        usableCargo(settings.path)?.let { return toolchain(it, shell) }
+        usableCargo(shell?.get("cargo"))?.let { return toolchain(it, shell) }
         val candidates =
             listOfNotNull(
                 environment["CARGO_HOME"]?.let { Path.of(it, "bin", "cargo") },
                 home.resolve(".cargo/bin/cargo"),
             ) + homebrew
-        val found = candidates.firstOrNull { isExecutable(it) } ?: return null
+        val found = candidates.firstNotNullOfOrNull { usableCargo(it.toString()) } ?: return null
         return toolchain(found, shell)
     }
-
-    private fun executable(path: String): Path? =
-        try {
-            Path.of(path).takeIf { isExecutable(it) }
-        } catch (_: InvalidPathException) {
-            null
-        }
-
-    // Absolute only: a relative path would be looked up in the process's working directory.
-    private fun isExecutable(path: Path) = path.isAbsolute && Files.isRegularFile(path) && Files.isExecutable(path)
 
     private fun toolchain(
         cargo: Path,
