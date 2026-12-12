@@ -14,13 +14,16 @@ enum class ArchiveFormat {
 
     /** The file is the executable itself. */
     PLAIN,
+
+    /** The file is one gzip stream (not a tar) that decompresses to the executable (`rust-analyzer-….gz`). */
+    GZIP,
 }
 
 /**
  * One release of a command-line tool, for one platform: its [version] (also the name of its folder, so letters,
  * digits and `.`, `_`, `+`, `-` only), where its file comes from, the file's size and [checksum] (from a pin or the
  * release's published digest), its [format], and the [executable]'s path inside the archive (`/`-separated; for
- * [ArchiveFormat.PLAIN] the name the file gets).
+ * [ArchiveFormat.PLAIN] and [ArchiveFormat.GZIP] the name the file gets).
  */
 data class ToolRelease(
     val version: String,

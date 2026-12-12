@@ -229,6 +229,49 @@ class ToolInstallerTest {
         assertTrue(log.any { it.contains("failed after") && it.contains("does not work") }, log.toString())
     }
 
+    private fun gzipRelease(
+        version: String,
+        compressed: ByteArray,
+        sha256: String = sha(compressed),
+    ): ToolRelease {
+        val url = URI("https://example.com/download/$version/ty-aarch64.gz")
+        served[url] = compressed
+        return ToolRelease(version, url, compressed.size.toLong(), sha256, ArchiveFormat.GZIP, "ty")
+    }
+
+    @Test
+    fun `a gzip release installs as the decompressed executable, its checksum on the compressed file`() {
+        val script = "#!/bin/sh\necho ty gz\n".toByteArray()
+
+        installer.install(gzipRelease("0.0.1", gzip(script)), null)
+        runQueued()
+
+        assertEquals(InstallState.Installed, installer.state.get())
+        assertEquals(InstalledTool("0.0.1", root.resolve("0.0.1/ty").toAbsolutePath()), installer.current.get())
+        assertEquals(String(script), root.resolve("0.0.1/ty").readText())
+
+        installer.install(gzipRelease("0.0.2", gzip(script), sha256 = sha(script)), null)
+        runQueued()
+
+        assertEquals(
+            "Download of ty-aarch64.gz failed: checksum mismatch",
+            assertIs<InstallState.Failed>(installer.state.get()).message,
+        )
+        assertEquals(listOf("0.0.1", "current"), entries())
+    }
+
+    @Test
+    fun `a truncated gzip release fails and leaves nothing behind`() {
+        val whole = gzip(ByteArray(20_000) { (it % 7).toByte() })
+
+        installer.install(gzipRelease("0.0.1", whole.copyOf(whole.size / 2)), null)
+        runQueued()
+
+        val state = assertIs<InstallState.Failed>(installer.state.get())
+        assertTrue(state.message.contains("truncated"), state.message)
+        assertEquals(emptyList(), entries())
+    }
+
     @Test
     fun `a checksum mismatch fails and leaves the installed versions as they were`() {
         install("0.0.1")

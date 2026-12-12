@@ -71,6 +71,10 @@ internal class ArchiveExtractor(
                 unpack.check(Files.size(archive))
                 Files.newInputStream(archive).use { unpack.file(executable, it, false) }
             }
+
+            ArchiveFormat.GZIP -> {
+                extractGzip(archive, executable, unpack, target.resolve(exe))
+            }
         }
         val file = target.resolve(exe)
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
@@ -101,6 +105,31 @@ internal class ArchiveExtractor(
             throw ArchiveException("the archive is damaged or not gzip-compressed (${e.message})")
         } catch (_: EOFException) {
             throw ArchiveException("the archive is truncated")
+        }
+    }
+
+    /** One gzip stream, decompressed to [executable]; the cap counts the decompressed bytes, nothing half-written stays. */
+    private fun extractGzip(
+        archive: Path,
+        executable: String,
+        unpack: Unpack,
+        file: Path,
+    ) {
+        try {
+            Files.newInputStream(archive).use { raw ->
+                unpack.file(executable, GZIPInputStream(raw, BUFFER_SIZE), false)
+            }
+        } catch (e: Exception) {
+            try {
+                Files.deleteIfExists(file)
+            } catch (deleting: IOException) {
+                e.addSuppressed(deleting)
+            }
+            throw when (e) {
+                is ZipException -> ArchiveException("the archive is damaged or not gzip-compressed (${e.message})")
+                is EOFException -> ArchiveException("the archive is truncated")
+                else -> e
+            }
         }
     }
 

@@ -40,7 +40,8 @@ class ArchiveExtractorTest {
         bytes: ByteArray,
         format: ArchiveFormat = ArchiveFormat.TAR_GZ,
         extractor: ArchiveExtractor = ArchiveExtractor(),
-    ): String = assertFailsWith<ArchiveException> { extract(bytes, format, extractor = extractor) }.message.orEmpty()
+        executable: String = "tool/ty",
+    ): String = assertFailsWith<ArchiveException> { extract(bytes, format, executable, extractor) }.message.orEmpty()
 
     @Test
     fun `a release-style tar_gz unpacks with the executable bit from the archive and on the named executable`() {
@@ -83,6 +84,50 @@ class ArchiveExtractorTest {
         assertEquals(target.resolve("ty"), ty)
         assertEquals(String(exe), ty.readText())
         assertTrue(Files.isExecutable(ty))
+    }
+
+    @Test
+    fun `a gzip download decompresses to the named executable`() {
+        val ty = extract(gzip(exe), ArchiveFormat.GZIP, executable = "ty")
+
+        assertEquals(target.resolve("ty"), ty)
+        assertEquals(String(exe), ty.readText())
+        assertTrue(Files.isExecutable(ty))
+        assumeTrue(posix, "POSIX modes")
+        assertEquals(mode755, modeOf(ty))
+    }
+
+    @Test
+    fun `a gzip stream that decompresses past the cap is refused and leaves no executable`() {
+        // Small when compressed, large when decompressed: the cap counts the decompressed bytes.
+        val big = gzip(ByteArray(5000))
+        val small = ArchiveExtractor(maxBytes = 1000)
+
+        assertContains(refused(big, ArchiveFormat.GZIP, small, "ty"), "more than")
+        assertFalse(target.resolve("ty").exists())
+        assertEquals(String(exe), extract(gzip(exe), ArchiveFormat.GZIP, "ty", small).readText())
+    }
+
+    @Test
+    fun `a truncated or damaged gzip is refused and leaves no executable`() {
+        val whole = gzip(ByteArray(20_000) { (it % 7).toByte() })
+
+        assertContains(refused(whole.copyOf(whole.size / 2), ArchiveFormat.GZIP, executable = "ty"), "truncated")
+        assertFalse(target.resolve("ty").exists())
+        assertContains(
+            refused(ByteArray(100) { 7 }, ArchiveFormat.GZIP, executable = "ty"),
+            "not gzip-compressed (Not in GZIP format)",
+        )
+    }
+
+    @Test
+    fun `a failed gzip keeps its error when the cleanup fails too`() {
+        Files.createDirectories(target.resolve("ty/inside"))
+
+        val e = assertFailsWith<ArchiveException> { extract(gzip(exe), ArchiveFormat.GZIP, executable = "ty") }
+
+        assertContains(e.message.orEmpty(), "clashes with another entry")
+        assertEquals(1, e.suppressed.size)
     }
 
     @ParameterizedTest
