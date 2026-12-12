@@ -2,6 +2,7 @@ package dev.sluide.cargo.versions
 
 import dev.sluide.editors.intelligence.IntelligenceContribution
 import dev.sluide.editors.intelligence.IntelligenceWindow
+import dev.sluide.rustcommon.isCargoToml
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
 

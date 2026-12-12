@@ -73,7 +73,7 @@ class CargoTrustCheck internal constructor(
                     if (dir == top) complete = false
                     return
                 }
-            if (Files.isRegularFile(dir.resolve("Cargo.toml"))) roots.add(CargoRoots.workspaceRoot(dir, top, manifests))
+            if (Files.isRegularFile(dir.resolve(CARGO_TOML))) roots.add(CargoRoots.workspaceRoot(dir, top, manifests))
             if (depth >= CargoCoverage.MAX_DEPTH) return
             for (child in children.sorted()) {
                 if (CargoCoverage.skips(child.fileName.toString())) continue

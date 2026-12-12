@@ -7,6 +7,7 @@ import dev.sluide.editors.core.NamedFileViewer
 import dev.sluide.editors.core.SourceFileViewer
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.isTextFile
+import dev.sluide.rustcommon.CARGO_TOML
 import org.springframework.stereotype.Component
 import java.nio.file.Path
 
@@ -20,7 +21,7 @@ class CargoFileViewer :
     NamedFileViewer {
     override val sourceHighlighter: SyntaxHighlighter = CoreHighlighters.toml
 
-    override val fileNames: Set<String> = setOf("Cargo.toml")
+    override val fileNames: Set<String> = setOf(CARGO_TOML)
 
     // Only the exact name, the one cargo reads. isTextFile reads the file: an unreadable or missing one is no text file.
     override fun canOpen(file: Path): Boolean = file.fileName?.toString() in fileNames && isTextFile(file)

@@ -4,10 +4,12 @@ import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.cargo.model.CargoMetadata
 import dev.sluide.cargo.model.CargoMetadataException
 import dev.sluide.projecttrust.ProjectTrust
+import dev.sluide.rustcommon.CARGO_TOML
 import dev.sluide.rustcommon.CARGO_TRUST_CHECK_ID
 import dev.sluide.rustcommon.CargoCoverage
 import dev.sluide.rustcommon.CargoToolchain
 import dev.sluide.rustcommon.CargoToolchains
+import dev.sluide.rustcommon.isCargoToml
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
@@ -178,7 +180,7 @@ class CargoSession internal constructor(
                 "--format-version",
                 "1",
                 "--manifest-path",
-                key.resolve("Cargo.toml").toString(),
+                key.resolve(CARGO_TOML).toString(),
             )
         // A project's `[term]` table may colour or link stderr even into a pipe; the environment wins over it.
         val environment =
@@ -323,8 +325,7 @@ class CargoSession internal constructor(
 }
 
 /** Whether saving [path] can change what `cargo metadata` lists or the toolchain and config it runs with. */
-internal fun isCargoFile(path: Path): Boolean =
-    path.endsWith("Cargo.toml") || isCargoConfig(path) || isToolchainFile(path)
+internal fun isCargoFile(path: Path): Boolean = isCargoToml(path) || isCargoConfig(path) || isToolchainFile(path)
 
 private fun isCargoConfig(path: Path): Boolean = path.endsWith(".cargo/config.toml") || path.endsWith(".cargo/config")
 

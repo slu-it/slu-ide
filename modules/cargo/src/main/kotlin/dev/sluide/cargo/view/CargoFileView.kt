@@ -16,7 +16,9 @@ import dev.sluide.editors.core.TextEditableView
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
+import dev.sluide.rustcommon.INSTALL_RUST_TAB
 import dev.sluide.rustcommon.RUSTUP_INSTALL_COMMAND
+import dev.sluide.rustcommon.isCargoToml
 import javafx.application.Platform
 import javafx.beans.property.ReadOnlyObjectWrapper
 import javafx.beans.value.ObservableValue
@@ -211,9 +213,21 @@ internal class CargoFileView(
     private fun follow(link: NoteLink) {
         val views = views ?: return
         when (link) {
-            NoteLink.REVIEW -> views.reviewTrust()
-            NoteLink.INSTALL -> views.runInTerminal(workspaceRoot ?: file.parent, INSTALL_TAB, RUSTUP_INSTALL_COMMAND)
-            NoteLink.RETRY -> cargoPackages?.retry()
+            NoteLink.REVIEW -> {
+                views.reviewTrust()
+            }
+
+            NoteLink.INSTALL -> {
+                views.runInTerminal(
+                    workspaceRoot ?: file.parent,
+                    INSTALL_RUST_TAB,
+                    RUSTUP_INSTALL_COMMAND,
+                )
+            }
+
+            NoteLink.RETRY -> {
+                cargoPackages?.retry()
+            }
         }
     }
 
@@ -249,7 +263,7 @@ internal class CargoFileView(
      * shows the history stored for the new path.
      */
     override fun moved(to: Path): Boolean {
-        if (to.fileName?.toString() != CARGO_TOML || !editor.moved(to)) return false
+        if (!isCargoToml(to) || !editor.moved(to)) return false
         file = to.toAbsolutePath().normalize()
         cargoPackages?.opened()
         history?.reload()
@@ -276,10 +290,6 @@ internal class CargoFileView(
 
     private companion object {
         const val CSS = "/dev/sluide/cargo/view/cargo-view.css"
-        const val CARGO_TOML = "Cargo.toml"
-
-        /** The terminal tab of Install Rust…, as the Rust editor's notice names it. */
-        const val INSTALL_TAB = "Install Rust"
     }
 }
 

@@ -26,6 +26,9 @@ internal const val LOGIN_SHELL_SCRIPT =
 /** rustup's own install command (rustup.rs), which Install Rust… runs in a terminal tab on the user's click. */
 const val RUSTUP_INSTALL_COMMAND = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
 
+/** The terminal tab Install Rust… opens, in the Cargo view and in the toolchain notice. */
+const val INSTALL_RUST_TAB = "Install Rust"
+
 /** A cargo found for the user, and the environment background calls (rust-analyzer, cargo metadata) run with. */
 data class CargoToolchain(
     val cargo: Path,

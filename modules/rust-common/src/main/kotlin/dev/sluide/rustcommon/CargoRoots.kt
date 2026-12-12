@@ -113,8 +113,6 @@ object CargoRoots {
         return line
     }
 
-    internal const val CARGO_TOML = "Cargo.toml"
-
     internal fun isWorkspaceHeader(line: String) = WORKSPACE_HEADER.matches(line)
 }
 
@@ -141,7 +139,7 @@ internal class CargoManifests(
 
     fun of(dir: Path): Manifest =
         manifests.getOrPut(dir) {
-            val lines = reader(dir.resolve(CargoRoots.CARGO_TOML))
+            val lines = reader(dir.resolve(CARGO_TOML))
             if (lines == null || lines.none { CargoRoots.isWorkspaceHeader(it) }) {
                 Manifest(false, emptyList())
             } else {

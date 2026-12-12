@@ -15,7 +15,9 @@ import dev.sluide.rustcommon.CargoCoverage
 import dev.sluide.rustcommon.CargoRoots
 import dev.sluide.rustcommon.CargoToolchain
 import dev.sluide.rustcommon.CargoToolchains
+import dev.sluide.rustcommon.INSTALL_RUST_TAB
 import dev.sluide.rustcommon.RUSTUP_INSTALL_COMMAND
+import dev.sluide.rustcommon.isCargoToml
 import javafx.application.Platform
 import org.eclipse.lsp4j.ClientCapabilities
 import org.eclipse.lsp4j.ConfigurationItem
@@ -163,7 +165,7 @@ class RustAnalyzerSpec internal constructor(
     ): DocumentGate = if (workspaceFolder(file, projectFolder) != null) DocumentGate.SERVED else NOT_SERVED
 
     /** rust-analyzer watches the manifests itself; only where a manifest appears or goes can a file's root move. */
-    override fun affectsWorkspaceFolders(change: Path): Boolean = change.fileName?.toString() == CARGO_TOML
+    override fun affectsWorkspaceFolders(change: Path): Boolean = isCargoToml(change)
 
     /**
      * `Cargo <name>` ([cargoName]); ` · loading…` while rust-analyzer loads, and once it is done ` · ⚠` with its
@@ -199,7 +201,7 @@ class RustAnalyzerSpec internal constructor(
             projectFolder,
             "Rust toolchain not found",
             listOf(
-                ProblemAction.Terminal("Install Rust…", "Install Rust", RUSTUP_INSTALL_COMMAND),
+                ProblemAction.Terminal("Install Rust…", INSTALL_RUST_TAB, RUSTUP_INSTALL_COMMAND),
                 // The forget restarts the server (the session hears it), which looks for cargo again.
                 ProblemAction.Callback("Retry") { forgetToolchain() },
             ),
@@ -238,7 +240,6 @@ class RustAnalyzerSpec internal constructor(
         }
 
         private const val HASH_DIGITS = 16
-        private const val CARGO_TOML = "Cargo.toml"
         private const val RUSTUP_AUTO_INSTALL = "RUSTUP_AUTO_INSTALL"
         private val NOT_SERVED = DocumentGate(false)
 

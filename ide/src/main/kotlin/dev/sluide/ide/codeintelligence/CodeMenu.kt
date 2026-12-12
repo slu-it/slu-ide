@@ -1,11 +1,11 @@
 package dev.sluide.ide.codeintelligence
 
 import dev.sluide.cargo.versions.CrateVersionChecks
-import dev.sluide.cargo.versions.isCargoToml
 import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.editors.intelligence.FormatAction
 import dev.sluide.editors.intelligence.REFORMAT_KEYS
 import dev.sluide.editors.jsonyaml.schema.SchemaUpdates
+import dev.sluide.rustcommon.isCargoToml
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem

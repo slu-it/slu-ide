@@ -1,4 +1,4 @@
-package dev.sluide.cargo.versions
+package dev.sluide.rustcommon
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.params.ParameterizedTest
