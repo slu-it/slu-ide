@@ -70,6 +70,12 @@ its time: `SLUIDE_OPUSMT_SMOKE=1 ./gradlew :modules:translation:test --tests 'Op
 JDK homes (separated like a class path): a value, a stopped endless loop, `System.exit`'s status, no agent or execution
 JVM left after `close()` or a killed agent, and a runtime without `jdk.jshell`:
 `SLUIDE_TEST_JSHELL=/usr/lib/jvm/java-25-openjdk-arm64:/usr/lib/jvm/java-21-openjdk-arm64 ./gradlew :modules:jshell:test --tests 'JShellRealTest' -q`.
+`RustAnalyzerRealTest` (module `rust-editor`) starts the real rust-analyzer that `SLUIDE_TEST_RUST_ANALYZER` names
+through the spec and the real `LanguageServers` on a temporary Cargo project without dependencies, and skips itself
+without the variable or without a cargo that `CargoToolchains` finds: the load reaches a quiescent, healthy status, a
+hover over `String::from` shows its signature, and the check builds in `target/rust-analyzer`; the same variable makes
+`RustAnalyzerSmokeTestTest` check that executable:
+`SLUIDE_TEST_RUST_ANALYZER=/path/to/rust-analyzer ./gradlew :modules:editors:rust-editor:test --tests 'RustAnalyzerRealTest' -q`.
 
 ## Display handling
 - **Linux without `DISPLAY` and without `CI`:** `uiTest` is *skipped* (not failed), so a headless sandbox stays usable.

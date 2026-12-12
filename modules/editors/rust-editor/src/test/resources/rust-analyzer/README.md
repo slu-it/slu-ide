@@ -25,6 +25,8 @@ folder, no `initializationOptions` and no `experimental` capabilities unless not
   load as `experimental/serverStatus`.
 - `failing-request.jsonl`: `single`: requests that fail (an inlay hint past the end, hovers on a missing file and on
   one of another project, positions past the end, an unknown method).
+- `check-blocked-by-build.jsonl`: project `slow` (its build script sleeps 25 s), default options: the user's
+  `cargo build` holds the target folder's lock while main.rs is saved; the check waits for it.
 - `old-toolchain.jsonl`: `single` with `RUSTUP_TOOLCHAIN=1.92.0`: two warnings about the outdated toolchain.
 
 Recorded for this package (2026-12-12) as Thoreau starts rust-analyzer: folders mode (no root, no folders, an empty
@@ -35,5 +37,27 @@ working folder), `experimental.serverStatusNotification` declared, Thoreau's opt
   quiescent, a hover; the check command changed to clippy (`didChangeConfiguration`, answered with the new options),
   a save; a feature added to Cargo.toml (`didChangeWatchedFiles`), the reload to quiescent.
 - `check-beside-build.jsonl`: project `slow` (its build script sleeps 25 s), the user's `cargo build` running in
-  `target/debug` while main.rs is saved: the check in `target/rust-analyzer` ends at once (in the spike, without
-  `cargo.targetDir`, it waited for the build's lock).
+  `target/debug` while main.rs is saved: the check in `target/rust-analyzer` ends at once (without
+  `cargo.targetDir` it waited for the build's lock: `check-blocked-by-build`).
+
+## The stopper crate (ADR 0215, decision 5)
+
+Recorded for this package (2026-12-12) as Thoreau starts rust-analyzer (folders mode, `serverStatus` declared,
+Thoreau's options), with no folder added: the working folder `${CWD}` lies in `${STOPPER}` (Thoreau's
+`~/.sluide/cache/rust-analyzer`), two folders below `${PARENT}`, which holds a crate's `src/main.rs` with the function
+`parent_marker_fn` and one project file. Each session asks `workspace/symbol` for that function: an answer means the
+crate above was loaded. "crate" is the stopper `Cargo.toml` and `lib.rs` alone, "full" the stopper as Thoreau writes
+it, with `rust-project.json` `{"crates": []}` beside them.
+
+- `stopper-none-parent-cargo.jsonl`: no stopper, a `Cargo.toml` above: loaded, checked, built.
+- `stopper-crate-parent-cargo.jsonl`: the stopper crate, a `Cargo.toml` above: not loaded.
+- `stopper-crate-parent-rust-project.jsonl`, `stopper-crate-parent-dot-rust-project.jsonl`: the stopper crate, a
+  `rust-project.json` or `.rust-project.json` above (naming that crate): loaded, the stopper not.
+- `stopper-crate-cwd-ratoml.jsonl`, `stopper-crate-parent-ratoml.jsonl`: the stopper crate, a `rust-analyzer.toml`
+  with `check.overrideCommand` in the working folder (read: a warning about the field) or above (no warning: not read).
+- `stopper-full-parent-cargo.jsonl`, `stopper-full-parent-rust-project.jsonl`,
+  `stopper-full-parent-dot-rust-project.jsonl`, `stopper-full-parent-ratoml.jsonl`: the full stopper, each kind of
+  file above: none loaded or read, the status ok and quiescent, no check.
+
+Not recorded: with the full stopper and a project folder added, the status went loading and back to ok, and only the
+project's check ran.

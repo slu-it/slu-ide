@@ -66,6 +66,7 @@ import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.python.TySpec
 import dev.sluide.editors.python.TyUpdates
 import dev.sluide.editors.python.settings.PythonSettingsPage
+import dev.sluide.editors.rust.RustAnalyzerSpec
 import dev.sluide.editors.rust.RustAnalyzerUpdates
 import dev.sluide.editors.rust.settings.RustSettingsPage
 import dev.sluide.editors.simple.languages.IgnoreFileViewer
@@ -449,6 +450,8 @@ class SpringWiringTest {
                         FolderRegistrations::class.java,
                         JavaProjectSettingsPage::class.java,
                         CargoToolchains::class.java,
+                        // Per window: it looks for cargo with the window's CargoToolchains.
+                        RustAnalyzerSpec::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,

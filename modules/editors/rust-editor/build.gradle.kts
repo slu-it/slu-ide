@@ -35,14 +35,18 @@ dependencies {
 
     // ServerToolFakes, HttpAnswer and the dialogs fake of the installer, update and settings page tests.
     testImplementation(testFixtures(project(":modules:server-tools")))
+    // FakeLanguageServers and FakeServer: the spec's sessions run against rust-analyzer replayed from recordings.
+    testImplementation(testFixtures(project(":modules:language-servers")))
+    // LogCapture for the warning of a working folder that cannot be made.
+    testImplementation(project(":modules:test-support"))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }
 
 tasks.test {
-    // The real-rust-analyzer smoke test runs only with SLUIDE_TEST_RUST_ANALYZER: a set variable means "check this
-    // rust-analyzer now", so the task is never up to date then (a cached run would keep the skipped test). Its
-    // ~/.sluide/tools/rust-analyzer fallback needs --rerun.
+    // The real-rust-analyzer smoke test and RustAnalyzerRealTest run only with SLUIDE_TEST_RUST_ANALYZER: a set
+    // variable means "check this rust-analyzer now", so the task is never up to date then (a cached run would keep the
+    // skipped tests). The smoke test's ~/.sluide/tools/rust-analyzer fallback needs --rerun.
     inputs.property(
         "sluideTestRustAnalyzer",
         providers.environmentVariable("SLUIDE_TEST_RUST_ANALYZER").orElse(""),

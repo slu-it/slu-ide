@@ -84,6 +84,68 @@ Responses to the server's own requests (workDoneProgress/create, registerCapabil
 
 ---
 
+# contract: check-blocked-by-build  (265 lines; last line L265: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L4 textDocument/didOpen
+- L8 response to server request id=0
+- L16 response to server request id=1
+- L19 response to server request id=2
+- L24 response to server request id=3
+- L28 response to server request id=4
+- L71 response to server request id=5
+- L80 response to server request id=6
+- L84 response to server request id=7
+- L90 response to server request id=8
+- L93 response to server request id=9
+- L98 response to server request id=10
+- L105 response to server request id=11
+- L138 response to server request id=12
+- L148 response to server request id=13
+- L149 response to server request id=14
+- L151 response to server request id=15
+- L153 response to server request id=16
+- L238 response to server request id=17
+- L246 response to server request id=18
+- L247 textDocument/didChange
+- L248 textDocument/didSave
+- L252 response to server request id=19
+- L253 response to server request id=20
+- L254 response to server request id=21
+- L257 response to server request id=22
+- L262 response to server request id=23
+- L263 shutdown#2
+- L265 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x14 L5..L255
+- client/registerCapability: x2 L15..L89
+- workspace/semanticTokens/refresh: x2 L145..L249
+- workspace/inlayHint/refresh: x2 L146..L250
+- workspace/diagnostic/refresh: x4 L147..L261
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L6', 'L69', 'L136'], ends ['L14', 'L77', 'L144'], 18 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L18', 'L79', 'L92'], ends ['L20', 'L81', 'L94'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L22', 'L96'], ends ['L62', 'L134'], 66 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L27'], ends ['L88'], 7 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L83', 'L103'], ends ['L85', 'L106'], 1 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L152'], ends ['L235'], 81 reports
+- rust-analyzer/flycheck/0 'cargo check': begins ['L237', 'L256'], ends ['L244', 'L260'], 7 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L264 response to L263 shutdown
+
+## notable messages
+
+## failure/absence notes (checked against the lines above)
+- After didSave: flycheck begin, no report, no end until the user build finished; no showMessage/logMessage/progress text about the lock. The end arrives with flycheck's own results afterwards.
+
+---
+
 # contract: edit-and-save  (232 lines; last line L232: dir=in exit)
 
 ## in (client to server), in order
@@ -799,6 +861,581 @@ Responses to the server's own requests (workDoneProgress/create, registerCapabil
 - L236 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
 
 ## failure/absence notes (checked against the lines above)
-- Thoreau's options (cargo.targetDir true) in folders mode on the project slow (build.rs sleeps 25 s): the user's cargo build runs in target/debug and holds its lock while main.rs is saved (L246); without the option the spike's check waited for that lock; the check begins at L254 and ends at L258, 37 ms later, while the user's build still holds its lock (it ended about 21 s later).
+- Thoreau's options (cargo.targetDir true) in folders mode on the project slow (build.rs sleeps 25 s): the user's cargo build runs in target/debug and holds its lock while main.rs is saved (L246); without the option the check waited for that lock (check-blocked-by-build); the check begins at L254 and ends at L258, 37 ms later, while the user's build still holds its lock (it ended about 21 s later).
+
+---
+
+# contract: stopper-none-parent-cargo  (191 lines; last line L191: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L8 response to server request id=0
+- L16 response to server request id=1
+- L19 response to server request id=2
+- L26 response to server request id=3
+- L27 response to server request id=4
+- L61 response to server request id=5
+- L64 response to server request id=6
+- L69 response to server request id=7
+- L73 response to server request id=8
+- L82 response to server request id=9
+- L91 response to server request id=10
+- L96 response to server request id=11
+- L97 response to server request id=12
+- L98 response to server request id=13
+- L101 response to server request id=14
+- L105 response to server request id=15
+- L110 response to server request id=16
+- L111 response to server request id=17
+- L112 response to server request id=18
+- L115 response to server request id=19
+- L181 response to server request id=20
+- L186 response to server request id=21
+- L187 workspace/symbol#2
+- L189 shutdown#3
+- L191 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x13 L4..L179
+- experimental/serverStatus: x2 L7..L178
+- client/registerCapability: x2 L15..L60
+- workspace/semanticTokens/refresh: x2 L93..L107
+- workspace/inlayHint/refresh: x2 L94..L108
+- workspace/diagnostic/refresh: x3 L95..L185
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5', 'L80'], ends ['L14', 'L88'], 12 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L18', 'L63', 'L90'], ends ['L20', 'L65', 'L92'], 0 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L22'], ends ['L57'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L24', 'L67'], ends ['L59', 'L78'], 36 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L72', 'L100'], ends ['L74', 'L102'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L104', 'L114'], ends ['L106', 'L177'], 61 reports
+- rust-analyzer/flycheck/0 'cargo check': begins ['L180'], ends ['L184'], 2 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L188 response to L187 workspace/symbol
+- L190 response to L189 shutdown
+
+## notable messages
+- L7 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L178 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- No stopper: the crate above the working folder is loaded (L187 workspace/symbol for its function, answered at L188), its check runs (L180), and its target folder was built (seen on disk).
+
+---
+
+# contract: stopper-crate-parent-cargo  (218 lines; last line L218: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L7 response to server request id=0
+- L16 response to server request id=1
+- L19 response to server request id=2
+- L26 response to server request id=3
+- L27 response to server request id=4
+- L61 response to server request id=5
+- L64 response to server request id=6
+- L69 response to server request id=7
+- L73 response to server request id=8
+- L112 response to server request id=9
+- L121 response to server request id=10
+- L126 response to server request id=11
+- L127 response to server request id=12
+- L128 response to server request id=13
+- L131 response to server request id=14
+- L135 response to server request id=15
+- L140 response to server request id=16
+- L141 response to server request id=17
+- L142 response to server request id=18
+- L145 response to server request id=19
+- L208 response to server request id=20
+- L213 response to server request id=21
+- L214 workspace/symbol#2
+- L216 shutdown#3
+- L218 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x13 L4..L206
+- experimental/serverStatus: x2 L8..L205
+- client/registerCapability: x2 L15..L60
+- workspace/semanticTokens/refresh: x2 L123..L137
+- workspace/inlayHint/refresh: x2 L124..L138
+- workspace/diagnostic/refresh: x3 L125..L212
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5', 'L110'], ends ['L14', 'L118'], 12 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L18', 'L63', 'L120'], ends ['L20', 'L65', 'L122'], 0 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L22'], ends ['L59'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L24', 'L67'], ends ['L58', 'L108'], 66 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L72', 'L130'], ends ['L74', 'L132'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L134', 'L144'], ends ['L136', 'L204'], 58 reports
+- rust-analyzer/flycheck/0 'cargo check': begins ['L207'], ends ['L211'], 2 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L215 response to L214 workspace/symbol
+- L217 response to L216 shutdown
+
+## notable messages
+- L8 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L205 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- Only the stopper crate: the crate above is not loaded (L215 empty); the check that runs (L207) is the stopper's.
+
+---
+
+# contract: stopper-crate-parent-rust-project  (85 lines; last line L85: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L9 response to server request id=0
+- L14 response to server request id=1
+- L20 response to server request id=2
+- L21 response to server request id=3
+- L28 response to server request id=4
+- L38 response to server request id=5
+- L39 response to server request id=6
+- L40 response to server request id=7
+- L41 response to server request id=8
+- L46 response to server request id=9
+- L54 response to server request id=10
+- L55 response to server request id=11
+- L56 response to server request id=12
+- L59 response to server request id=13
+- L60 response to server request id=14
+- L64 response to server request id=15
+- L69 response to server request id=16
+- L70 response to server request id=17
+- L71 response to server request id=18
+- L74 response to server request id=19
+- L81 workspace/symbol#2
+- L83 shutdown#3
+- L85 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x12 L4..L72
+- experimental/serverStatus: x2 L8..L80
+- client/registerCapability: x2 L11..L26
+- workspace/semanticTokens/refresh: x2 L51..L66
+- workspace/inlayHint/refresh: x2 L52..L67
+- workspace/diagnostic/refresh: x2 L53..L68
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5', 'L43'], ends ['L10', 'L47'], 4 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L13', 'L29', 'L49'], ends ['L15', 'L30', 'L50'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L17', 'L32'], ends ['L25', 'L34'], 3 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L23'], ends ['L24'], 0 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L36', 'L58'], ends ['L37', 'L61'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L63', 'L73'], ends ['L65', 'L79'], 4 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L82 response to L81 workspace/symbol
+- L84 response to L83 shutdown
+
+## notable messages
+- L8 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L80 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- Only the stopper crate: the rust-project.json above wins (L82 finds its crate's function); the stopper's check never runs.
+
+---
+
+# contract: stopper-crate-parent-dot-rust-project  (85 lines; last line L85: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L7 response to server request id=0
+- L14 response to server request id=1
+- L16 response to server request id=2
+- L25 response to server request id=3
+- L26 response to server request id=4
+- L27 response to server request id=5
+- L30 response to server request id=6
+- L34 response to server request id=7
+- L40 response to server request id=8
+- L45 response to server request id=9
+- L51 response to server request id=10
+- L56 response to server request id=11
+- L57 response to server request id=12
+- L58 response to server request id=13
+- L59 response to server request id=14
+- L63 response to server request id=15
+- L68 response to server request id=16
+- L69 response to server request id=17
+- L70 response to server request id=18
+- L73 response to server request id=19
+- L81 workspace/symbol#2
+- L83 shutdown#3
+- L85 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x12 L4..L71
+- experimental/serverStatus: x2 L9..L80
+- client/registerCapability: x2 L11..L24
+- workspace/semanticTokens/refresh: x2 L50..L65
+- workspace/inlayHint/refresh: x2 L52..L66
+- workspace/diagnostic/refresh: x2 L53..L67
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5', 'L42'], ends ['L10', 'L46'], 4 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L13', 'L29', 'L48'], ends ['L15', 'L31', 'L49'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L18', 'L33'], ends ['L20', 'L36'], 2 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L22'], ends ['L23'], 0 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L38', 'L55'], ends ['L39', 'L60'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L62', 'L72'], ends ['L64', 'L79'], 5 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L82 response to L81 workspace/symbol
+- L84 response to L83 shutdown
+
+## notable messages
+- L9 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L80 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- Only the stopper crate: the .rust-project.json above wins as well (L82).
+
+---
+
+# contract: stopper-crate-cwd-ratoml  (222 lines; last line L222: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L8 response to server request id=0
+- L16 response to server request id=1
+- L19 response to server request id=2
+- L25 response to server request id=3
+- L26 response to server request id=4
+- L64 response to server request id=5
+- L67 response to server request id=6
+- L72 response to server request id=7
+- L76 response to server request id=8
+- L113 response to server request id=9
+- L122 response to server request id=10
+- L129 response to server request id=11
+- L130 response to server request id=12
+- L131 response to server request id=13
+- L132 response to server request id=14
+- L136 response to server request id=15
+- L141 response to server request id=16
+- L142 response to server request id=17
+- L143 response to server request id=18
+- L146 response to server request id=19
+- L212 response to server request id=20
+- L217 response to server request id=21
+- L218 workspace/symbol#2
+- L220 shutdown#3
+- L222 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x13 L4..L210
+- experimental/serverStatus: x3 L7..L209
+- client/registerCapability: x2 L15..L63
+- workspace/semanticTokens/refresh: x2 L124..L138
+- workspace/inlayHint/refresh: x2 L125..L139
+- workspace/diagnostic/refresh: x3 L126..L216
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5', 'L111'], ends ['L14', 'L119'], 12 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L18', 'L66', 'L121'], ends ['L20', 'L68', 'L123'], 0 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L22'], ends ['L62'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L24', 'L70'], ends ['L60', 'L109'], 66 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L75', 'L128'], ends ['L77', 'L133'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L135', 'L145'], ends ['L137', 'L208'], 61 reports
+- rust-analyzer/flycheck/0 'cargo check': begins ['L211'], ends ['L215'], 2 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L219 response to L218 workspace/symbol
+- L221 response to L220 shutdown
+
+## notable messages
+- L7 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L61 serverStatus {'health': 'warning', 'quiescent': False, 'message': 'invalid config value:\ncheck/overrideCommand: unexpected field\n;'}
+- L209 serverStatus {'health': 'warning', 'quiescent': True, 'message': 'invalid config value:\ncheck/overrideCommand: unexpected field\n;'}
+
+## failure/absence notes (checked against the lines above)
+- Control: a rust-analyzer.toml in the working folder itself is read: its check.overrideCommand, a field it refuses there, gives the warning of L61 and L209.
+
+---
+
+# contract: stopper-crate-parent-ratoml  (209 lines; last line L209: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L8 response to server request id=0
+- L16 response to server request id=1
+- L19 response to server request id=2
+- L26 response to server request id=3
+- L27 response to server request id=4
+- L63 response to server request id=5
+- L66 response to server request id=6
+- L71 response to server request id=7
+- L75 response to server request id=8
+- L98 response to server request id=9
+- L107 response to server request id=10
+- L112 response to server request id=11
+- L113 response to server request id=12
+- L114 response to server request id=13
+- L117 response to server request id=14
+- L121 response to server request id=15
+- L126 response to server request id=16
+- L127 response to server request id=17
+- L128 response to server request id=18
+- L131 response to server request id=19
+- L199 response to server request id=20
+- L204 response to server request id=21
+- L205 workspace/symbol#2
+- L207 shutdown#3
+- L209 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x13 L4..L197
+- experimental/serverStatus: x2 L7..L196
+- client/registerCapability: x2 L15..L62
+- workspace/semanticTokens/refresh: x2 L109..L123
+- workspace/inlayHint/refresh: x2 L110..L124
+- workspace/diagnostic/refresh: x3 L111..L203
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5', 'L96'], ends ['L14', 'L104'], 12 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L18', 'L65', 'L106'], ends ['L20', 'L67', 'L108'], 0 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L22'], ends ['L55'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L24', 'L69'], ends ['L61', 'L94'], 52 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L74', 'L116'], ends ['L76', 'L118'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L120', 'L130'], ends ['L122', 'L195'], 63 reports
+- rust-analyzer/flycheck/0 'cargo check': begins ['L198'], ends ['L202'], 2 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L206 response to L205 workspace/symbol
+- L208 response to L207 shutdown
+
+## notable messages
+- L7 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L196 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- The same rust-analyzer.toml two folders above: no warning (L7, L196 ok), so it is not read; the stopper's check (L198) is the usual one.
+
+---
+
+# contract: stopper-full-parent-cargo  (56 lines; last line L56: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L9 response to server request id=0
+- L13 response to server request id=1
+- L15 response to server request id=2
+- L25 response to server request id=3
+- L26 response to server request id=4
+- L27 response to server request id=5
+- L30 response to server request id=6
+- L34 response to server request id=7
+- L43 response to server request id=8
+- L44 response to server request id=9
+- L45 response to server request id=10
+- L46 response to server request id=11
+- L49 response to server request id=12
+- L52 workspace/symbol#2
+- L54 shutdown#3
+- L56 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x8 L4..L47
+- experimental/serverStatus: x2 L8..L51
+- client/registerCapability: x2 L11..L24
+- workspace/semanticTokens/refresh: x1 L40
+- workspace/inlayHint/refresh: x1 L41
+- workspace/diagnostic/refresh: x1 L42
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5'], ends ['L10'], 2 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L14', 'L29'], ends ['L16', 'L31'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L18', 'L33'], ends ['L20', 'L36'], 2 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L22'], ends ['L23'], 0 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L38'], ends ['L39'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L48'], ends ['L50'], 0 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L53 response to L52 workspace/symbol
+- L55 response to L54 shutdown
+
+## notable messages
+- L8 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L51 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- Stopper with rust-project.json: the crate above is not loaded (L53 empty), no check runs, the status ends ok and quiescent (L51).
+
+---
+
+# contract: stopper-full-parent-rust-project  (56 lines; last line L56: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L8 response to server request id=0
+- L19 response to server request id=1
+- L20 response to server request id=2
+- L21 response to server request id=3
+- L27 response to server request id=4
+- L28 response to server request id=5
+- L29 response to server request id=6
+- L38 response to server request id=7
+- L39 response to server request id=8
+- L44 response to server request id=9
+- L45 response to server request id=10
+- L46 response to server request id=11
+- L49 response to server request id=12
+- L52 workspace/symbol#2
+- L54 shutdown#3
+- L56 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x8 L4..L47
+- experimental/serverStatus: x2 L9..L51
+- client/registerCapability: x2 L11..L25
+- workspace/semanticTokens/refresh: x1 L41
+- workspace/inlayHint/refresh: x1 L42
+- workspace/diagnostic/refresh: x1 L43
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5'], ends ['L10'], 2 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L13', 'L30'], ends ['L14', 'L31'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L16', 'L36'], ends ['L18', 'L40'], 2 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L23'], ends ['L24'], 0 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L33'], ends ['L34'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L48'], ends ['L50'], 0 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L53 response to L52 workspace/symbol
+- L55 response to L54 shutdown
+
+## notable messages
+- L9 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L51 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- Stopper with rust-project.json: the rust-project.json above is not loaded (L53 empty), quietly (L51 ok, quiescent).
+
+---
+
+# contract: stopper-full-parent-dot-rust-project  (56 lines; last line L56: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L9 response to server request id=0
+- L14 response to server request id=1
+- L24 response to server request id=2
+- L25 response to server request id=3
+- L26 response to server request id=4
+- L27 response to server request id=5
+- L31 response to server request id=6
+- L37 response to server request id=7
+- L41 response to server request id=8
+- L42 response to server request id=9
+- L45 response to server request id=10
+- L46 response to server request id=11
+- L49 response to server request id=12
+- L52 workspace/symbol#2
+- L54 shutdown#3
+- L56 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x8 L4..L47
+- experimental/serverStatus: x2 L8..L51
+- client/registerCapability: x2 L11..L23
+- workspace/semanticTokens/refresh: x1 L40
+- workspace/inlayHint/refresh: x1 L43
+- workspace/diagnostic/refresh: x1 L44
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5'], ends ['L10'], 2 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L13', 'L29'], ends ['L15', 'L30'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L17', 'L33'], ends ['L22', 'L35'], 2 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L19'], ends ['L20'], 0 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L38'], ends ['L39'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L48'], ends ['L50'], 0 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L53 response to L52 workspace/symbol
+- L55 response to L54 shutdown
+
+## notable messages
+- L8 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L51 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- Stopper with rust-project.json: the .rust-project.json above is not loaded (L53 empty).
+
+---
+
+# contract: stopper-full-parent-ratoml  (56 lines; last line L56: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L9 response to server request id=0
+- L14 response to server request id=1
+- L15 response to server request id=2
+- L21 response to server request id=3
+- L25 response to server request id=4
+- L27 response to server request id=5
+- L30 response to server request id=6
+- L36 response to server request id=7
+- L41 response to server request id=8
+- L42 response to server request id=9
+- L45 response to server request id=10
+- L46 response to server request id=11
+- L49 response to server request id=12
+- L52 workspace/symbol#2
+- L54 shutdown#3
+- L56 exit
+
+## out: notifications and server requests (count, first..last line)
+- window/workDoneProgress/create: x8 L4..L47
+- experimental/serverStatus: x2 L8..L51
+- client/registerCapability: x2 L11..L26
+- workspace/semanticTokens/refresh: x1 L40
+- workspace/inlayHint/refresh: x1 L43
+- workspace/diagnostic/refresh: x1 L44
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L5'], ends ['L10'], 2 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L13', 'L29'], ends ['L16', 'L31'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L18', 'L33'], ends ['L20', 'L35'], 2 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L23'], ends ['L24'], 0 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L38'], ends ['L39'], 0 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L48'], ends ['L50'], 0 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L53 response to L52 workspace/symbol
+- L55 response to L54 shutdown
+
+## notable messages
+- L8 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L51 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+
+## failure/absence notes (checked against the lines above)
+- Stopper with rust-project.json: the rust-analyzer.toml above gives no warning (L51 ok).
 
 ---
