@@ -28,6 +28,8 @@ internal class EditorSettingsPageModel(
                 "pyvenv.cfg), in site-packages and dist-packages, in __pypackages__, the Python standard library " +
                 "and ty's typeshed stubs. Changes there are lost on the next install. Java library classes that " +
                 "Go to Definition opens as copies in Thoreau's cache are library code too; changes to a copy " +
-                "never reach the library. Edit Anyway in a tab unlocks it."
+                "never reach the library. Cargo's dependency sources (registry crates and git checkouts; a change " +
+                "there affects every project that uses the crate) and the Rust standard library sources (builds " +
+                "use the prebuilt library, not these) are library code too. Edit Anyway in a tab unlocks it."
     }
 }

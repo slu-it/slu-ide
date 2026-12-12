@@ -88,6 +88,27 @@ class LibraryLockPolicyTest {
         )
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "CARGO_REGISTRY, true, 'src/lib.rs is library code (Cargo crate anyhow-1.0.105): read-only, as a change affects every project that uses it.'",
+        "CARGO_REGISTRY, false, 'Editing library code (Cargo crate anyhow-1.0.105): changes affect every project that uses it.'",
+        "CARGO_GIT, true, 'src/lib.rs is library code (Cargo git dependency anyhow-1.0.105): read-only, as a change affects every project that uses it.'",
+        "CARGO_GIT, false, 'Editing library code (Cargo git dependency anyhow-1.0.105): changes affect every project that uses it.'",
+        "RUST_STANDARD_LIBRARY, true, 'src/lib.rs is library code (Rust standard library): read-only, as builds use the prebuilt library, not these sources.'",
+        "RUST_STANDARD_LIBRARY, false, 'Editing library code (Rust standard library): builds use the prebuilt library, not these sources.'",
+    )
+    fun `the Rust kinds say what an edit does to them`(
+        kind: LibraryKind,
+        locked: Boolean,
+        expected: String,
+    ) {
+        val file = Path.of("anyhow-1.0.105", "src", "lib.rs")
+        val git = kind == LibraryKind.CARGO_GIT
+        val root = if (git) Path.of("anyhow-1.0.105-0123456789abcdef", "1a2b3c4") else Path.of("anyhow-1.0.105")
+
+        assertEquals(expected, bannerMessage(LibraryLocation(root, kind), file, locked))
+    }
+
     @Test
     fun `a file that stops being library code forgets the unlock`() {
         val policy = LibraryLockPolicy()

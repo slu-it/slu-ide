@@ -123,7 +123,8 @@ internal fun displayName(file: Path): String {
 /**
  * The banner text of a library [file] at [location]: the locked one, or the one after Edit Anyway. A Java library class
  * is a copy from the language server and is named by its file name alone (its folder is a hash); the Python kinds say
- * their changes are lost on the next install.
+ * their changes are lost on the next install; Cargo sources say a change affects every project that uses the crate (it
+ * is extracted once and never again), the Rust standard library that builds use the prebuilt library instead.
  */
 internal fun bannerMessage(
     location: LibraryLocation,
@@ -136,6 +137,20 @@ internal fun bannerMessage(
             "$name is a ${location.description}: read-only, a copy from jdtls that changes don't reach."
         } else {
             "Editing a copy of a ${location.description}: changes don't reach the library."
+        }
+    } else if (location.kind == LibraryKind.CARGO_REGISTRY || location.kind == LibraryKind.CARGO_GIT) {
+        if (locked) {
+            "${displayName(file)} is library code (${location.description}): read-only, as a change affects every " +
+                "project that uses it."
+        } else {
+            "Editing library code (${location.description}): changes affect every project that uses it."
+        }
+    } else if (location.kind == LibraryKind.RUST_STANDARD_LIBRARY) {
+        if (locked) {
+            "${displayName(file)} is library code (${location.description}): read-only, as builds use the prebuilt " +
+                "library, not these sources."
+        } else {
+            "Editing library code (${location.description}): builds use the prebuilt library, not these sources."
         }
     } else if (locked) {
         "${displayName(file)} is library code (${location.description}): read-only, as changes are lost on the " +

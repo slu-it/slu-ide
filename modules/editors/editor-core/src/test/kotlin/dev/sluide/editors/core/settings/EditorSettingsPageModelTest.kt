@@ -30,4 +30,21 @@ class EditorSettingsPageModelTest {
         model.load()
         assertFalse(model.libraryReadOnly.get(), "load drops the draft")
     }
+
+    @Test
+    fun `the explanation names every kind of library code`() {
+        listOf(
+            "virtual environments",
+            "pyvenv.cfg",
+            "site-packages",
+            "__pypackages__",
+            "Python standard library",
+            "typeshed",
+            "Java library classes",
+            "Cargo",
+            "Rust standard library",
+        ).forEach {
+            assertTrue(EditorSettingsPageModel.EXPLANATION.contains(it), it)
+        }
+    }
 }

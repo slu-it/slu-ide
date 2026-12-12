@@ -70,6 +70,12 @@ class LibraryCodeTest {
     }
 
     @Test
+    fun `a git dependency's description survives a root without parent`() {
+        assertEquals("Cargo git dependency x", LibraryLocation(Path("x"), LibraryKind.CARGO_GIT).description)
+        assertEquals("Cargo git dependency x", LibraryLocation(Path("/x"), LibraryKind.CARGO_GIT).description)
+    }
+
+    @Test
     fun `the default Java classes root is the cache folder of the user's data`() {
         assertEquals(
             Path(System.getProperty("user.home"), ".sluide", "cache", "java-classes"),
@@ -106,6 +112,9 @@ class LibraryCodeTest {
 
     companion object {
         private const val PROJECT = "/home/u/work/app"
+        private const val CARGO = "/home/u/.cargo"
+        private const val RUSTUP = "/home/u/.rustup"
+        private const val CRATE = "$CARGO/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.105"
         private const val VENV = "$PROJECT/.venv"
         private const val HOMEBREW_FRAMEWORK =
             "/opt/homebrew/Cellar/python@3.12/3.12.7/Frameworks/Python.framework/Versions/3.12"
@@ -315,6 +324,129 @@ class LibraryCodeTest {
                     "/usr/lib/python3.12/site-packages/x.py",
                     "/usr/lib/python3.12",
                     null,
+                ),
+                // Rust: Cargo's sources and the standard library (paths as rust-analyzer answers them)
+                Case(
+                    "a Rust standard library file",
+                    "$RUSTUP/toolchains/stable-aarch64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc/src/string.rs",
+                    PROJECT,
+                    at(
+                        "$RUSTUP/toolchains/stable-aarch64-unknown-linux-gnu/lib/rustlib/src/rust/library",
+                        LibraryKind.RUST_STANDARD_LIBRARY,
+                    ),
+                    "Rust standard library",
+                ),
+                Case(
+                    "a Cargo registry crate file, deep in src",
+                    "$CRATE/src/error/chain.rs",
+                    PROJECT,
+                    at(CRATE, LibraryKind.CARGO_REGISTRY),
+                    "Cargo crate anyhow-1.0.105",
+                ),
+                Case(
+                    "a Cargo registry crate of a git index host",
+                    "/home/u/.cargo/registry/src/github.com-1ecc6299db9ec823/serde-1.0.0/src/lib.rs",
+                    PROJECT,
+                    at(
+                        "/home/u/.cargo/registry/src/github.com-1ecc6299db9ec823/serde-1.0.0",
+                        LibraryKind.CARGO_REGISTRY,
+                    ),
+                    "Cargo crate serde-1.0.0",
+                ),
+                Case(
+                    "a Cargo git checkout file",
+                    "$CARGO/git/checkouts/my-lib-0123456789abcdef/1a2b3c4/src/lib.rs",
+                    PROJECT,
+                    at("$CARGO/git/checkouts/my-lib-0123456789abcdef/1a2b3c4", LibraryKind.CARGO_GIT),
+                    "Cargo git dependency my-lib",
+                ),
+                Case(
+                    "a registry folder without the hash suffix",
+                    "$CARGO/registry/src/x/anyhow-1.0.105/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a registry folder with an upper-case hash",
+                    "$CARGO/registry/src/index.crates.io-1949CF8C6B5B557F/anyhow-1.0.105/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a registry folder with a short hash",
+                    "$CARGO/registry/src/index.crates.io-1949cf8c6b5b557/anyhow-1.0.105/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a clone of rust-lang/rust, opened as the project: no rustlib above library",
+                    "/home/u/src/rust/library/core/src/lib.rs",
+                    "/home/u/src/rust",
+                    null,
+                ),
+                Case(
+                    "rustlib sources of the rustc folder",
+                    "$RUSTUP/toolchains/s/lib/rustlib/src/rustc/library/x.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a registry cache folder instead of src",
+                    "$CARGO/registry/cache/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.105/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a git checkout folder without the hash suffix",
+                    "$CARGO/git/checkouts/my-lib/1a2b3c4/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a hashed folder in src outside a registry folder",
+                    "/home/u/work/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.105/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a hashed folder in checkouts outside a git folder",
+                    "$CARGO/other/checkouts/my-lib-0123456789abcdef/1a2b3c4/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "a hashed folder in a git folder outside checkouts",
+                    "$CARGO/git/db/my-lib-0123456789abcdef/1a2b3c4/src/lib.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case(
+                    "rustlib sources outside library",
+                    "$RUSTUP/toolchains/stable/lib/rustlib/src/rust/src/tools/x.rs",
+                    PROJECT,
+                    null,
+                ),
+                Case("a library folder not in rustlib", "/home/u/rust/library/core/src/lib.rs", PROJECT, null),
+                Case("a crate opened as the project", "$CRATE/src/lib.rs", CRATE, null),
+                Case("a project inside a crate folder", "$CRATE/src/lib.rs", "$CRATE/src", null),
+                Case(
+                    "a git checkout opened as the project",
+                    "$CARGO/git/checkouts/my-lib-0123456789abcdef/1a2b3c4/src/lib.rs",
+                    "$CARGO/git/checkouts/my-lib-0123456789abcdef/1a2b3c4",
+                    null,
+                ),
+                Case(
+                    "the Rust standard library opened as the project",
+                    "$RUSTUP/toolchains/s/lib/rustlib/src/rust/library/core/src/lib.rs",
+                    "$RUSTUP/toolchains/s/lib/rustlib/src/rust/library",
+                    null,
+                ),
+                Case(
+                    "a site-packages folder vendored in a crate: the Python kind comes first in the order",
+                    "$CRATE/vendor/site-packages/x.py",
+                    PROJECT,
+                    at("$CRATE/vendor/site-packages", LibraryKind.SITE_PACKAGES),
+                    "site-packages",
                 ),
             )
     }
