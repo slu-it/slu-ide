@@ -157,3 +157,53 @@ install_git() {
   fi
 }
 install_git
+
+# Rust for the real-app checks of Thoreau's Rust support and the opt-in rust-analyzer smoke test
+# (docs/features/rust.md): rustup with the stable toolchain, rust-src (rust-analyzer's std sources), clippy and
+# rustfmt, for the agent user in ~/.rustup and ~/.cargo, the layout Thoreau finds through the login shell as on a
+# Mac. rustup-init comes from static.rust-lang.org with its published SHA-256. A failure only warns: the build and
+# the tests need no Rust.
+rust_user=agent
+install_rustup() {
+  local home arch init workdir
+  home=$(getent passwd "$rust_user" | cut -d: -f6)
+  if [ -z "$home" ]; then
+    echo "Warning: no user $rust_user; Rust not installed" >&2
+    return 0
+  fi
+  if [ -x "$home/.cargo/bin/rustup" ]; then
+    echo "thoreau-dev: rustup is installed ($("$home/.cargo/bin/rustup" --version 2>/dev/null | head -n 1))"
+    return 0
+  fi
+  case "$(uname -m)" in
+    aarch64 | arm64) arch=aarch64 ;;
+    x86_64 | amd64) arch=x86_64 ;;
+    *)
+      echo "Warning: no rustup for $(uname -m); Rust not installed" >&2
+      return 0
+      ;;
+  esac
+  workdir=$(mktemp -d)
+  chmod 755 "$workdir"
+  init="$workdir/rustup-init"
+  local url="https://static.rust-lang.org/rustup/dist/$arch-unknown-linux-gnu/rustup-init"
+  if curl -fsSL -o "$init" "$url" && curl -fsSL -o "$init.sha256" "$url.sha256" &&
+    echo "$(awk '{print $1}' "$init.sha256")  $init" | sha256sum -c --quiet - &&
+    chmod 755 "$init" &&
+    runuser -u "$rust_user" -- env HOME="$home" USER="$rust_user" "$init" -y -q --profile minimal \
+      --default-toolchain stable -c rust-src -c clippy -c rustfmt >"$workdir/rustup.log" 2>&1; then
+    # rustup adds this line to the files it knows; make sure zsh (.zshenv), login shells and bash all have it.
+    local file
+    for file in .zshenv .profile .bashrc; do
+      runuser -u "$rust_user" -- touch "$home/$file"
+      grep -qF '.cargo/env' "$home/$file" || echo '. "$HOME/.cargo/env"' >>"$home/$file"
+    done
+    local cargo_version
+    cargo_version=$(runuser -u "$rust_user" -- env HOME="$home" "$home/.cargo/bin/cargo" --version)
+    echo "thoreau-dev: installed $("$home/.cargo/bin/rustup" --version 2>/dev/null | head -n 1) with $cargo_version"
+    rm -rf "$workdir"
+  else
+    echo "Warning: installing rustup failed (log: $workdir/rustup.log); Rust is missing" >&2
+  fi
+}
+install_rustup

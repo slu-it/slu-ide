@@ -19,7 +19,7 @@ capabilities:
           user: "0"
           env: [HTTP_PROXY, HTTPS_PROXY, NO_PROXY, http_proxy, https_proxy, no_proxy]
           description: Install JDK 25 if missing, the display stack, openbox, zsh, espeak-ng, secret-tool and npm, fill
-            the JDK's trust store, and build the newest git 2.x
+            the JDK's trust store, build the newest git 2.x, and install rustup with stable Rust for the agent user
       files:
         - path: /home/agent/.zshrc
           content: ""
@@ -40,9 +40,20 @@ capabilities:
           - dhi.io
           # git's sources (install.sh builds the newest git 2.x)
           - github.com
-      # The Gradle build resolves jediterm (the terminal module) from JetBrains' repository, which redirects the
-      # downloads to its CloudFront distribution.
+          # rustup-init, the stable toolchain and its components
+          - static.rust-lang.org
       runtime:
         allow:
+          # The Gradle build resolves jediterm (the terminal module) from JetBrains' repository, which redirects the
+          # downloads to its CloudFront distribution.
           - packages.jetbrains.team
           - db2uklzeiyqq6.cloudfront.net
+          # Rust: toolchain updates and the channels a rust-toolchain.toml names, rust-src (rust-analyzer installs it
+          # when missing), crates for cargo and the crate version hints, and Thoreau's rust-analyzer download with its
+          # update check on GitHub (assets redirect to release-assets.githubusercontent.com).
+          - static.rust-lang.org
+          - index.crates.io
+          - static.crates.io
+          - github.com
+          - api.github.com
+          - release-assets.githubusercontent.com

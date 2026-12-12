@@ -14,7 +14,8 @@ Thoreau's **Docker Sandbox → New Session (Environment)** (Shortcut+Shift+B) ru
 
 A mixin on top of the default `claude` agent (today Debian 13; Ubuntu works too). Its install hook runs
 `install.sh` as root once, when the sandbox is created (log: `/var/log/sbx-kits/thoreau-dev/install-*.log`), and
-installs what is missing:
+installs what is missing (rustup for the `agent` user, with `rustup-init` from `static.rust-lang.org` checked against
+its published SHA-256; `.cargo/env` goes into `.zshenv`, `.profile` and `.bashrc`):
 
 | Packages | For |
 |---|---|
@@ -28,6 +29,7 @@ installs what is missing:
 | espeak-ng | Read Aloud |
 | libsecret-tools, gnome-keyring, dbus | Saved secrets on Linux (`secret-tool`) |
 | nodejs, npm | The real-tsc tests (`SLUIDE_TEST_TSC`) |
+| rustup with stable Rust (cargo, rust-src, clippy, rustfmt), for `agent` in `~/.rustup` and `~/.cargo` | Real-app checks of the Rust support and the opt-in rust-analyzer smoke test (`SLUIDE_RUST_SMOKE`); not needed by the build |
 
 It also builds the JDK's trust store `/etc/ssl/certs/java/cacerts` from the system CAs when `ca-certificates-java`
 left it missing (the default image lacks the links it builds from; without the store Gradle cannot download), adds
@@ -35,7 +37,9 @@ the sandbox proxy's CA to it, and writes an empty `~/.zshrc` (zsh's new-user men
 Displays are not started at boot: `.claude/scripts/setup-display.sh` and `run-app.sh` start Xvfb and openbox when needed and repair hung ones.
 The kit's network policy opens the apt mirrors only while the install hook runs, and, for the whole sandbox lifetime,
 `packages.jetbrains.team` and its CloudFront download host (`db2uklzeiyqq6.cloudfront.net`), where Gradle resolves
-jediterm.
+jediterm. For Rust it opens `static.rust-lang.org` while installing (rustup) and, at runtime, `static.rust-lang.org`,
+`index.crates.io`, `static.crates.io` (crates, crate version hints), and `github.com`, `api.github.com` and
+`release-assets.githubusercontent.com` (Thoreau's rust-analyzer download and update check).
 
 Files: `thoreau-dev.yaml` (descriptor), `thoreau-dev.dockerfile` (puts `install.sh` at `/opt/thoreau-dev/`),
 `install.sh`.
