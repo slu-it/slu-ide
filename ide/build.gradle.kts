@@ -48,6 +48,9 @@ dependencies {
     // Python: the viewer, the language server ty (TySpec, TyInstaller, TyUpdates) and Settings → Languages → Python are
     // found by component scan; the page opens release notes in the system browser (ADR 0144).
     implementation(project(":modules:editors:python-editor"))
+    // Rust: rust-analyzer as a downloaded server tool (RustAnalyzerInstaller, RustAnalyzerUpdates, RustSettings) and
+    // Settings → Languages → Rust are found by component scan; the page opens release notes in the system browser.
+    implementation(project(":modules:editors:rust-editor"))
     // TypeScript and JavaScript: the viewers, the TypeScript 7 language server (TypeScriptSpec, TypeScriptInstaller,
     // TypeScriptUpdates) and Settings → Languages → TypeScript are found by component scan; the page opens release
     // notes in the system browser (ADR 0159).

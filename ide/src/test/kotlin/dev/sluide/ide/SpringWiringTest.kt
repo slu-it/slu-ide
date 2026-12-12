@@ -66,6 +66,8 @@ import dev.sluide.editors.python.PythonFileViewer
 import dev.sluide.editors.python.TySpec
 import dev.sluide.editors.python.TyUpdates
 import dev.sluide.editors.python.settings.PythonSettingsPage
+import dev.sluide.editors.rust.RustAnalyzerUpdates
+import dev.sluide.editors.rust.settings.RustSettingsPage
 import dev.sluide.editors.simple.languages.IgnoreFileViewer
 import dev.sluide.editors.typescript.TypeScriptSpec
 import dev.sluide.editors.typescript.TypeScriptUpdates
@@ -328,6 +330,10 @@ class SpringWiringTest {
                         TySpec::class.java,
                         TyUpdates::class.java,
                         PythonSettingsPage::class.java,
+                        // Counted, not created: the page needs the rust-analyzer installer and the settings, whose
+                        // creation reads settings.properties. Its logic is in RustSettingsPageModelTest.
+                        RustAnalyzerUpdates::class.java,
+                        RustSettingsPage::class.java,
                         // Counted, not created: the spec needs TypeScriptInstaller and TypeScriptSettings, whose creation
                         // reads settings.properties. Its logic is in TypeScriptSpecTest.
                         TypeScriptSpec::class.java,

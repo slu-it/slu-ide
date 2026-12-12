@@ -2,6 +2,7 @@ package dev.sluide.ide
 
 import dev.sluide.diagnostics.Diagnostics
 import dev.sluide.editors.python.settings.PythonSettingsPage
+import dev.sluide.editors.rust.settings.RustSettingsPage
 import dev.sluide.editors.typescript.settings.TypeScriptSettingsPage
 import dev.sluide.ide.logging.FxWatchdog
 import dev.sluide.ide.logging.logUncaught
@@ -48,6 +49,7 @@ class SluIdeApplication : Application() {
         val browser = context.getBean(SystemBrowser::class.java)
         browser.hostServices = hostServices
         context.getBean(PythonSettingsPage::class.java).openWebPage = browser::open
+        context.getBean(RustSettingsPage::class.java).openWebPage = browser::open
         context.getBean(TypeScriptSettingsPage::class.java).openWebPage = browser::open
         val folders = startupFolders(parameters.unnamed)
         // The project picker replaces quitting when the last window is closed (ADR 0034).
