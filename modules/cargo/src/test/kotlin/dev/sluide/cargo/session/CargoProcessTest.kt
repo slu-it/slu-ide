@@ -116,7 +116,7 @@ internal class CargoProcessTest : CargoSessionFixture() {
 
         val failure = process().run() as MetadataRun.Failure
 
-        assertTrue(failure.message.startsWith("Could not start cargo: "), failure.message)
+        assertTrue(failure.message.startsWith("cargo did not start: "), failure.message)
         assertTrue(failure.message.contains(cargo.toString()), failure.message)
     }
 

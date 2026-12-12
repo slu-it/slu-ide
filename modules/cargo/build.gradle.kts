@@ -5,9 +5,10 @@ plugins {
 }
 
 javafx {
-    // ProjectTrust (the session's constructor takes it) keeps its state in a JavaFX property: javafx.base, no UI.
+    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars. The Cargo view
+    // (dev.sluide.cargo.view) is JavaFX UI.
     version = libs.versions.javafx.get()
-    modules("javafx.base")
+    modules("javafx.controls")
 }
 
 dependencies {
@@ -16,8 +17,12 @@ dependencies {
     // Deliberate module API dependency: CargoSession's public constructor takes the window's CargoToolchains, and its
     // views ask CargoCoverage and CargoRoots.
     api(project(":modules:rust-common"))
-    // CargoCommands quotes every word with ShellWords (ADR 0088).
-    implementation(project(":modules:command-runs"))
+    // Deliberate module API dependency: CargoViews' public constructor takes the window's CommandRunSession; the Cargo
+    // view runs cargo with a CommandRunner in a RunPane, and CargoCommands quotes every word with ShellWords (ADR 0088).
+    api(project(":modules:command-runs"))
+    // Deliberate module API dependency: CargoFileViewer is a public SourceFileViewer and NamedFileViewer showing a
+    // CodeEditor highlighted with CoreHighlighters.toml (ADR 0047).
+    api(project(":modules:editors:editor-core"))
     // The session's thread is one of NamedThreads (ADR 0060).
     implementation(project(":modules:background-tasks"))
     // Reads the crates.io index's JSON lines and `cargo metadata`'s output. No version here: the Spring Boot BOM manages it.
@@ -28,4 +33,8 @@ dependencies {
     testImplementation(project(":modules:settings"))
     // LogCapture (ADR 0186).
     testImplementation(project(":modules:test-support"))
+    testImplementation(libs.testfx.core)
+    testImplementation(libs.testfx.junit5)
+    // The TOML sample viewer that CargoFileViewerTest compares the Cargo viewer with, from editor-core's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

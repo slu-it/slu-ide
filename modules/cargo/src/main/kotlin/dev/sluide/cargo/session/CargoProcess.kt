@@ -67,7 +67,7 @@ internal class CargoProcess(
                 try {
                     builder.start().also { process = it }
                 } catch (e: IOException) {
-                    return MetadataRun.Failure("Could not start cargo: ${e.message}")
+                    return MetadataRun.Failure("cargo did not start: ${e.message}")
                 }
             }
         started.outputStream.close()

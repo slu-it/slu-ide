@@ -28,3 +28,12 @@ class ShellSampleViewer :
         CommentSyntax.HASH,
         names = setOf(".bashrc", ".bash_profile", ".zshrc", ".zprofile", ".profile"),
     )
+
+/** TOML files and the TOML lock files, like toml-editor's TomlFileViewer. */
+class TomlSampleViewer :
+    CodeFileViewer(
+        setOf("toml"),
+        CoreHighlighters.toml,
+        CommentSyntax.HASH,
+        names = setOf("uv.lock", "poetry.lock", "pdm.lock", "cargo.lock", "pipfile"),
+    )

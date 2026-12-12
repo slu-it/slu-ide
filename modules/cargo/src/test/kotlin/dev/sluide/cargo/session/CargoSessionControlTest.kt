@@ -225,8 +225,8 @@ internal class CargoSessionControlTest : CargoSessionFixture() {
         session.load(b)
         awaitState(session, b) { it is CargoLoad.Failed }
 
-        assertEquals(CargoLoad.Failed("Cargo could not be loaded: boom"), session.state(a))
-        assertEquals(CargoLoad.Failed("Cargo could not be loaded: IllegalStateException"), session.state(b))
+        assertEquals(CargoLoad.Failed("Unexpected error: boom"), session.state(a))
+        assertEquals(CargoLoad.Failed("Unexpected error: IllegalStateException"), session.state(b))
     }
 
     @Test

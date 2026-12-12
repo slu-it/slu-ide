@@ -4,6 +4,8 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
 import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.view.CargoFileViewer
+import dev.sluide.cargo.view.CargoViews
 import dev.sluide.codecs.Codecs
 import dev.sluide.codereview.Reviews
 import dev.sluide.coloring.Coloring
@@ -71,6 +73,7 @@ import dev.sluide.editors.rust.RustAnalyzerSpec
 import dev.sluide.editors.rust.RustAnalyzerUpdates
 import dev.sluide.editors.rust.settings.RustSettingsPage
 import dev.sluide.editors.simple.languages.IgnoreFileViewer
+import dev.sluide.editors.toml.TomlFileViewer
 import dev.sluide.editors.typescript.TypeScriptSpec
 import dev.sluide.editors.typescript.TypeScriptUpdates
 import dev.sluide.editors.typescript.settings.TypeScriptSettingsPage
@@ -276,6 +279,7 @@ class SpringWiringTest {
                         CommandRunSession::class.java,
                         ArgumentHistories::class.java,
                         GradleKotlinFileViewer::class.java,
+                        CargoFileViewer::class.java,
                         GradleGroovyFileViewer::class.java,
                         ShellScriptFileViewer::class.java,
                         TrustedProjects::class.java,
@@ -454,6 +458,7 @@ class SpringWiringTest {
                         // Per window: it looks for cargo with the window's CargoToolchains.
                         RustAnalyzerSpec::class.java,
                         CargoSession::class.java,
+                        CargoViews::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,
@@ -622,6 +627,10 @@ class SpringWiringTest {
                     )
                 }
                 assertIs<MarkdownFileViewer>(fileViewers.viewerFor(dir.resolve("Dockerfile.md")))
+                // Cargo.toml gets the Cargo view by name, beating TOML's extension; Cargo.lock stays TOML (ADR 0216).
+                for (name in listOf("Cargo.toml", "Cargo.lock")) dir.resolve(name).writeText("[package]\n")
+                assertIs<CargoFileViewer>(fileViewers.viewerFor(dir.resolve("Cargo.toml")))
+                assertIs<TomlFileViewer>(fileViewers.viewerFor(dir.resolve("Cargo.lock")))
                 assertIs<IgnoreFileViewer>(fileViewers.viewerFor(dir.resolve("Dockerfile.dockerignore")))
                 // Encrypted files get their viewer by the last extension, which shows the inner type's content viewer
                 // (ADR 0162); the file is binary, so no text viewer may take it.

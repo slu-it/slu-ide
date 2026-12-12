@@ -1,0 +1,56 @@
+/*
+ * View of Cargo.toml (CargoFileView): the toolbar above the source and the Cargo side, which holds the package tree
+ * above the run pane (RunPane, styled by run-pane.css of the command-runs module). As gradle-view.css: looked-up colours
+ * only, except the stale note, whose colours of its own have a dark rule with a single-class selector (ADR 0009).
+ */
+
+.cargo-toolbar {
+    -fx-padding: 2 6 2 6;
+    -fx-background-color: derive(-fx-background, 4%);
+    -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
+}
+
+.cargo-view .split-pane {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+
+.cargo-note {
+    -fx-padding: 8;
+    -fx-spacing: 6;
+}
+
+/* Cargo's own output below a note: its carets point at columns of the lines above them. */
+.cargo-note-details {
+    -fx-font-family: "Monospaced";
+}
+
+.cargo-note-links {
+    -fx-spacing: 6;
+}
+
+.cargo-target {
+    -fx-spacing: 8;
+}
+
+.cargo-target-kind {
+    -fx-opacity: 0.65;
+    -fx-font-size: 0.9em;
+    -fx-min-width: 4.5em;
+}
+
+.cargo-target-features {
+    -fx-opacity: 0.65;
+}
+
+.cargo-stale {
+    -fx-text-fill: #b26a00;
+    -fx-font-size: 0.9em;
+    -fx-padding: 3 8 3 8;
+}
+
+@media (prefers-color-scheme: dark) {
+    .cargo-stale {
+        -fx-text-fill: #e0a040;
+    }
+}

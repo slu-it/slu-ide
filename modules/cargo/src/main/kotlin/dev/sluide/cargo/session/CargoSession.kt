@@ -108,7 +108,7 @@ class CargoSession internal constructor(
                     if (toolchain == null) CargoLoad.NoToolchain else metadata(key, toolchain, run)
                 }
             } catch (e: RuntimeException) {
-                CargoLoad.Failed("Cargo could not be loaded: ${e.message ?: e.javaClass.simpleName}")
+                CargoLoad.Failed("Unexpected error: ${e.message ?: e.javaClass.simpleName}")
             } catch (_: InterruptedException) {
                 // close() interrupts the thread: the work ends, nobody is waiting for its result.
                 Thread.currentThread().interrupt()

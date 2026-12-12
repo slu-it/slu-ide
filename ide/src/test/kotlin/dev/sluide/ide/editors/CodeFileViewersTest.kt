@@ -172,6 +172,7 @@ class CodeFileViewersTest {
             GitBlameIgnoreRevsFileViewer() to listOf(".git-blame-ignore-revs"),
             SshConfigFileViewer() to listOf("sshd_config", "ssh_config"),
             CaddyfileFileViewer() to listOf("Caddyfile", "Caddyfile.dev", "site.caddyfile"),
+            // Of all viewers, the cargo module's Cargo view takes Cargo.toml by name (SpringWiringTest).
             TomlFileViewer() to
                 listOf("pyproject.toml", "Cargo.toml", "uv.lock", "poetry.lock", "pdm.lock", "Cargo.lock", "Pipfile"),
             BicepParamFileViewer() to listOf("main.bicepparam", "Prod.BICEPPARAM"),
