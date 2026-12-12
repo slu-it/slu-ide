@@ -16,7 +16,8 @@ decisions in [ADR 0145](../adr/0145-code-intelligence-module.md), [ADR 0146](../
 
 Code editors of files a language server serves get code intelligence from it: Python (`.py`, `.pyi`, `.pyw`)
 through ty ([python.md](python.md)), and TypeScript and JavaScript (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`,
-`.mjs`, `.cjs`) of TypeScript 6 or later projects through the TypeScript 7 server ([typescript.md](typescript.md)), and Java (`.java`) through jdtls ([java.md](java.md)).
+`.mjs`, `.cjs`) of TypeScript 6 or later projects through the TypeScript 7 server ([typescript.md](typescript.md)), and Java (`.java`) through jdtls ([java.md](java.md)),
+and Rust (`.rs`) of Cargo projects through rust-analyzer ([rust.md](rust.md)).
 The sections below use Python's texts as examples. Only files inside the window's project folder are served; a window without a
 folder, scratch files and files outside the project get none. Highlighting and editing work as before in every state
 below, with or without a server.
@@ -43,7 +44,7 @@ One at a time, above the text of a Python editor:
   ty path does not work, and likewise "No ty build for this platform. Change it in …": installing again cannot help.
 - **"The Python language server stopped: …"** with **Restart** when ty crashed after three restarts or could not start.
 - **"The Python language server waits for this project to be trusted."** for a server that runs project code and
-  waits for the trust question (ty does not).
+  waits for the trust question (ty does not; jdtls and rust-analyzer do).
 
 Once ty is installed (from the banner, Settings, an update or a custom path), the servers of open Python editors start;
 a server that ran restarts with the new ty.
@@ -53,7 +54,7 @@ An item in the status line's source zone of a bound editor says which project th
 server's spec has something to say (`workspaceStatus`) and only while the server runs: for Python `Python project:
 deployables/backend_one · .venv · Python 3.12`, or `No Python project · default Python` (the texts:
 [python.md](python.md)), for Java `Java project: services/billing · Gradle · Java 17` or `No Java build · JDK 25`
-([java.md](java.md)). It follows the file's project when `pyproject.toml`, `uv.lock` or the venv changes, and goes away
+([java.md](java.md)), for Rust `Cargo billing · loading…` ([rust.md](rust.md)). It follows the file's project when `pyproject.toml`, `uv.lock` or the venv changes, and goes away
 when the server stops or fails. A line with a project folder is a link: a click selects the folder in the explorer and
 expands the column. The tooltip repeats the text (a narrow line cuts it), then shows the absolute paths.
 `WorkspaceStatusFeature`; ADR 0151.
@@ -62,7 +63,8 @@ expands the column. The tooltip repeats the text (a narrow line cuts it), then s
 A banner above the text of a bound editor when the spec reports an environment problem (`environmentProblem`), only
 while the server runs; for Python "No virtual environment for backend_one, so its packages cannot be resolved."
 (when: [python.md](python.md)); for Java "Importing services/billing (Gradle)… 0:42" and "Import of services/billing
-failed: …", and the offer to ignore jdtls's compiled output ([java.md](java.md)). Buttons: one per action of the problem (`EnvironmentProblem.actions`, in the spec's
+failed: …", and the offer to ignore jdtls's compiled output ([java.md](java.md)); for Rust "Rust toolchain not
+found" with Install Rust… and Retry ([rust.md](rust.md)). Buttons: one per action of the problem (`EnvironmentProblem.actions`, in the spec's
 order, after the message), then Not Now and Don't Ask Again, unless the problem is not `dismissible` (Java's
 "Importing …", which only reports progress: Don't Ask Again would hide the spec's later problems too); such a banner
 updates its message in place. A problem that is not `dismissible` is shown whether or not its folder is in Not Now

@@ -36,6 +36,11 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   `ProjectTrust.allows(id)` / `awaitAllows` (ADR 0053). An explicit Run by the user needs no trust check (ADR 0089).
   Reading or rendering project files (previews, parsers) is not running them. A new integration's ADR lists what it
   runs without a click.
+- A tool started outside the project folder must not pick up a configuration above its working folder: rust-analyzer
+  runs in an app-owned folder under `~/.sluide/cache/rust-analyzer` and loads the nearest `rust-project.json`,
+  `.rust-project.json` or `Cargo.toml` above it (measured; a `rust-analyzer.toml` above was not read), so that folder
+  holds an empty stopper project, rewritten before each start; when it cannot be written rust-analyzer does not start
+  (ADR 0215).
 - Values from the user or the project never become shell code. Background CLI calls (git, the Docker tab) get
   argument lists through `ProcessBuilder`, never a shell string; names starting with `-` are refused and git writes
   use `--end-of-options` (ADR 0041). Commands shown in a terminal (`$SHELL -l -i -c`, ADR 0087) quote every value
@@ -80,7 +85,8 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   (ADR 0175); a trusted Gradle task-list load may download the wrapper's distribution (ADR 0085); a trusted Java build import downloads
   the build's dependencies, their source jars and the Gradle distribution (ADR 0179); a click on Download (or Update
   Downloaded Schemas) fetches a JSON Schema and its remote `$ref`s over https, bounded to 10 s, 5 MiB and 50 files, with
-  host-only messages (ADR 0200). A new exception needs an ADR.
+  host-only messages (ADR 0200); a trusted Cargo project's load in rust-analyzer downloads the crates of its lock file
+  and, when missing, rustup's rust-src (ADR 0215). A new exception needs an ADR.
 - Local servers bind `127.0.0.1` with a token in the path and serve only the project folder, or the file's own folder
   when it is outside any project, without hidden files (ADR 0018); the HTML preview's unsaved text is served from memory only for a
   page that passes the same checks (ADR 0209).
@@ -136,6 +142,9 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   `ImageLimits.readFile`; its header check still runs before anything is decoded (ADR 0175).
 - Gradle's trust check runs only at window open (no `recheck`), so a wrapper that arrives or changes later loads
   without a new question (contradicts ADR 0085).
+- Cargo's trust check sees the Cargo workspaces present when it runs: a folder without a `Cargo.toml` then is clean,
+  so a crate that arrives later (a pull, a copy) loads in rust-analyzer, build scripts and proc macros included,
+  without a question (ADR 0215).
 - `docker compose config` runs on attach and save without a trust check (ADR 0119); it follows `extends`, `env_file`
   and `include:` to any path, and remote `include:` entries reach the network on open (not decided anywhere).
 - Plain-text storage is stated only on `docs/features/docker.md`, not on the Compose, Dockerfile or shell-script pages.
