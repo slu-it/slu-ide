@@ -3,6 +3,7 @@ package dev.sluide.cargo.session
 import dev.sluide.rustcommon.CargoCoverage
 import dev.sluide.rustcommon.CargoToolchain
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -57,7 +58,17 @@ internal abstract class CargoSessionFixture {
 
     protected var environment: Map<String, String?> = mapOf("PATH" to "/usr/bin:/bin")
     protected val cargo: Path get() = dir.resolve("bin/cargo")
-    protected val project: Path get() = dir.resolve("project")
+
+    /**
+     * The window's folder, reached through a link as macOS reaches every temp folder (`/var` is a link to
+     * `/private/var`): the session compares real paths, and must do so also for files that do not exist.
+     */
+    protected val project: Path get() = dir.resolve("linked/project")
+
+    @BeforeEach
+    fun linkProjectFolder() {
+        Files.createSymbolicLink(dir.resolve("linked"), dir.resolve("real").createDirectories())
+    }
 
     /** What the fake cargo wrote: one line per start in `calls`, and the files its script makes. */
     protected fun note(name: String): Path = dir.resolve("notes/$name")

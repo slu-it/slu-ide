@@ -89,7 +89,7 @@ class CargoSession internal constructor(
 
     private val forgetSubscription = onForget { resetNoToolchain() }
 
-    /** What [root] shows now; any thread, cheap (one real-path lookup). */
+    /** What [root] shows now; any thread, cheap (a real-path lookup: a few stats). */
     fun state(root: Path): CargoLoad = synchronized(lock) { states[realPath(root)] ?: CargoLoad.NotLoaded }
 
     /**
@@ -332,10 +332,19 @@ private fun isCargoConfig(path: Path): Boolean = path.endsWith(".cargo/config.to
 private fun isToolchainFile(path: Path): Boolean =
     path.endsWith("rust-toolchain") || path.endsWith("rust-toolchain.toml")
 
-/** [path] with links resolved; absolute and normalized if it does not exist. */
-internal fun realPath(path: Path): Path =
-    try {
-        path.toRealPath()
-    } catch (_: IOException) {
-        path.toAbsolutePath().normalize()
+/**
+ * [path] with links resolved as far as it exists, the rest appended, absolute and normalized: a saved file that is
+ * gone again still compares with the real paths of the roots and the window's folder.
+ */
+internal fun realPath(path: Path): Path {
+    val absolute = path.toAbsolutePath().normalize()
+    var existing: Path? = absolute
+    while (existing != null) {
+        try {
+            return existing.toRealPath().resolve(existing.relativize(absolute))
+        } catch (_: IOException) {
+            existing = existing.parent
+        }
     }
+    return absolute
+}

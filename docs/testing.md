@@ -255,8 +255,11 @@ CI once.
   `EpubFileViewUiTest` fail (2026-12-04); the sandbox kit installs it (`.sbx-kit/thoreau-dev/install.sh`).
 - **Linked temp folders:** on macOS `/var/folders/...` is a link to `/private/var/folders/...`. When the code resolves
   links (the file watcher reports real paths), compare against `tempDir.toRealPath()`. A missing file has no real
-  path, so code comparing real paths handles missing files first; test such code with a project reached through a
-  `Files.createSymbolicLink` (`BindingRenameFileStatesTest`), which fails on Linux too.
+  path, so code comparing real paths handles missing files first (the real path of the nearest existing folder plus
+  the rest, as `GradleSession`'s and `CargoSession`'s `realPath`: falling back to the unresolved path failed every
+  save of a missing Cargo file on macOS, 2026-12-12); test such code with a project reached through a
+  `Files.createSymbolicLink` (`BindingRenameFileStatesTest`; `CargoSessionFixture` puts every test's project behind
+  one), which fails on Linux too.
 - **Few cores:** the macOS runner has 3 cores, so the common `ForkJoinPool` has 2 threads. Code that must not stall
   never waits on `Process.onExit()` or other default async completions (git cancel once hung until its timeout).
   Reproduce with `-XX:ActiveProcessorCount=3`.
