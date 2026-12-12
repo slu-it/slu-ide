@@ -23,6 +23,9 @@ internal const val LOGIN_SHELL_SCRIPT =
         "printf 'cargo_home=%s\\n' \"\$CARGO_HOME\"\n" +
         "printf 'rustup_home=%s\\n' \"\$RUSTUP_HOME\""
 
+/** rustup's own install command (rustup.rs), which Install Rust… runs in a terminal tab on the user's click. */
+const val RUSTUP_INSTALL_COMMAND = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+
 /** A cargo found for the user, and the environment background calls (rust-analyzer, cargo metadata) run with. */
 data class CargoToolchain(
     val cargo: Path,

@@ -16,6 +16,7 @@ import dev.sluide.rustcommon.CargoRoots
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchain
 import dev.sluide.rustcommon.CargoToolchains
+import dev.sluide.rustcommon.RUSTUP_INSTALL_COMMAND
 import javafx.application.Platform
 import org.eclipse.lsp4j.ClientCapabilities
 import org.eclipse.lsp4j.ConfigurationItem
@@ -200,7 +201,7 @@ class RustAnalyzerSpec internal constructor(
             projectFolder,
             "Rust toolchain not found",
             listOf(
-                ProblemAction.Terminal("Install Rust…", "Install Rust", RUSTUP_INSTALL),
+                ProblemAction.Terminal("Install Rust…", "Install Rust", RUSTUP_INSTALL_COMMAND),
                 ProblemAction.Callback("Retry") {
                     forgetToolchain()
                     session?.restart()
@@ -244,9 +245,6 @@ class RustAnalyzerSpec internal constructor(
         private const val CARGO_TOML = "Cargo.toml"
         private const val RUSTUP_AUTO_INSTALL = "RUSTUP_AUTO_INSTALL"
         private val NOT_SERVED = DocumentGate(false)
-
-        /** rustup's own install command (rustup.rs), run in a terminal on the user's click. */
-        private const val RUSTUP_INSTALL = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
 
         val DEFAULT_CACHE_ROOT: Path = Path.of(System.getProperty("user.home"), ".sluide", "cache", "rust-analyzer")
     }
