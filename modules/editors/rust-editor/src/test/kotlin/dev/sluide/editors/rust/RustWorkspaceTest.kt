@@ -304,6 +304,7 @@ class RustWorkspaceTest {
         retry.perform()
 
         assertEquals(1, fixture.forgets.size)
+        fixture.dispatch.runAll()
         assertEquals(1, access.restarts.size)
     }
 

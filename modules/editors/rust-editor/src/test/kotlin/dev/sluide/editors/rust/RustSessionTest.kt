@@ -6,6 +6,7 @@ import dev.sluide.editors.rust.RustHealth.ERROR
 import dev.sluide.editors.rust.RustHealth.OK
 import dev.sluide.editors.rust.RustHealth.WARNING
 import dev.sluide.rustcommon.CargoSettings
+import dev.sluide.rustcommon.CargoToolchains
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -25,7 +26,9 @@ class RustSessionTest {
     private val dispatch = QueuedDispatch()
     private val closed = mutableListOf<RustSession>()
 
-    private val session by lazy { RustSession(access, fakes.settings, cargoSettings, dispatch) { closed += it } }
+    private val toolchains by lazy { CargoToolchains(cargoSettings) }
+
+    private val session by lazy { RustSession(access, fakes.settings, toolchains::onForget, dispatch) { closed += it } }
 
     /** The session once the first folder reached the server: its statuses count from then on. */
     private val loaded by lazy { session.also { it.onFolderAdded(dir) } }
@@ -175,20 +178,13 @@ class RustSessionTest {
     }
 
     @Test
-    fun `a changed cargo path restarts the server, handed to the FX thread`() {
+    fun `a forget of the cargo lookup restarts the server once, handed to the FX thread`() {
         session.status
 
-        cargoSettings.apply("/opt/cargo/bin/cargo")
+        toolchains.forget()
         assertEquals(0, access.restarts.size)
 
         dispatch.runAll()
-        assertEquals(1, access.restarts.size)
-    }
-
-    @Test
-    fun `Retry restarts the server`() {
-        session.restart()
-
         assertEquals(1, access.restarts.size)
     }
 
@@ -198,7 +194,7 @@ class RustSessionTest {
         session.close()
 
         fakes.settings.applyCheckCommand(RustCheckCommand.OFF)
-        cargoSettings.apply("/opt/cargo/bin/cargo")
+        toolchains.forget()
         assertEquals(0, dispatch.size)
         assertEquals(1, closed.size)
         assertSame(session, closed.single())
@@ -208,7 +204,7 @@ class RustSessionTest {
     fun `a change handed over before the close is dropped`() {
         session.status
         fakes.settings.applyCheckCommand(RustCheckCommand.OFF)
-        cargoSettings.apply("/opt/cargo/bin/cargo")
+        toolchains.forget()
 
         session.close()
         dispatch.runAll()

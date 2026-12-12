@@ -5,7 +5,6 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import dev.sluide.languageservers.SessionAccess
 import dev.sluide.languageservers.SessionExtension
-import dev.sluide.rustcommon.CargoSettings
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -51,12 +50,12 @@ internal data class RustStatus(
 
 /**
  * The Rust part of one window's rust-analyzer session: the server's latest status for the status line, the check
- * command sent as a configuration change, and a restart when the cargo path changes.
+ * command sent as a configuration change, and a restart whenever the cargo lookup is forgotten (Retry, a new cargo path).
  */
 internal class RustSession(
     private val access: SessionAccess,
     settings: RustSettings,
-    cargoSettings: CargoSettings,
+    onToolchainForgotten: (() -> Unit) -> AutoCloseable,
     private val dispatch: (Runnable) -> Unit,
     private val onClose: (RustSession) -> Unit,
 ) : SessionExtension {
@@ -80,7 +79,7 @@ internal class RustSession(
             settings.onCheckCommandChange { command ->
                 later { access.configurationChanged(rustAnalyzerOptions(command)) }
             },
-            cargoSettings.onChange { later { access.restart() } },
+            onToolchainForgotten { later { access.restart() } },
         )
 
     /** Runs [action] on the FX thread unless the session closed meanwhile. */
@@ -111,9 +110,6 @@ internal class RustSession(
         status = null
         access.workspaceChanged()
     }
-
-    /** Starts the server again (the notice's Retry). FX thread. */
-    fun restart() = access.restart()
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return

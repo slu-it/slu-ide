@@ -13,7 +13,6 @@ import dev.sluide.languageservers.WorkspaceStatus
 import dev.sluide.rustcommon.CARGO_TRUST_CHECK_ID
 import dev.sluide.rustcommon.CargoCoverage
 import dev.sluide.rustcommon.CargoRoots
-import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchain
 import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.rustcommon.RUSTUP_INSTALL_COMMAND
@@ -42,9 +41,9 @@ private val log = System.getLogger(RustAnalyzerSpec::class.java.name)
 class RustAnalyzerSpec internal constructor(
     override val installer: RustAnalyzerInstaller,
     private val settings: RustSettings,
-    private val cargoSettings: CargoSettings,
     private val findToolchain: () -> CargoToolchain?,
     private val forgetToolchain: () -> Unit,
+    private val onToolchainForgotten: (() -> Unit) -> AutoCloseable,
     private val cacheRoot: Path,
     private val dispatch: (Runnable) -> Unit,
 ) : LanguageServerSpec {
@@ -52,14 +51,13 @@ class RustAnalyzerSpec internal constructor(
     constructor(
         installer: RustAnalyzerInstaller,
         settings: RustSettings,
-        cargoSettings: CargoSettings,
         toolchains: CargoToolchains,
     ) : this(
         installer,
         settings,
-        cargoSettings,
         toolchains::find,
         toolchains::forget,
+        toolchains::onForget,
         DEFAULT_CACHE_ROOT,
         Platform::runLater,
     )
@@ -189,7 +187,7 @@ class RustAnalyzerSpec internal constructor(
     /**
      * "Rust toolchain not found" once a start looked for cargo and found none (the editor asks while the server runs,
      * so after the start's lookup, and only for served files, which the [gate] keeps to Cargo projects), with Install
-     * Rust in a terminal and Retry (looks again and restarts). Reads only that lookup: for the FX thread.
+     * Rust in a terminal and Retry (forgets the lookup, which restarts the server and so looks again). Reads only that lookup: for the FX thread.
      */
     override fun environmentProblem(
         file: Path,
@@ -202,10 +200,8 @@ class RustAnalyzerSpec internal constructor(
             "Rust toolchain not found",
             listOf(
                 ProblemAction.Terminal("Install Rust…", "Install Rust", RUSTUP_INSTALL_COMMAND),
-                ProblemAction.Callback("Retry") {
-                    forgetToolchain()
-                    session?.restart()
-                },
+                // The forget restarts the server (the session hears it), which looks for cargo again.
+                ProblemAction.Callback("Retry") { forgetToolchain() },
             ),
         )
     }
@@ -214,7 +210,7 @@ class RustAnalyzerSpec internal constructor(
         projectFolder: Path,
         access: SessionAccess,
     ): SessionExtension =
-        RustSession(access, settings, cargoSettings, dispatch) { closed ->
+        RustSession(access, settings, onToolchainForgotten, dispatch) { closed ->
             if (session === closed) session = null
         }.also { session = it }
 

@@ -2,6 +2,7 @@ package dev.sluide.editors.rust
 
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchain
+import dev.sluide.rustcommon.CargoToolchains
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -33,16 +34,22 @@ internal class RustSpecFixture(
     val lookups = CopyOnWriteArrayList<Unit>()
     val forgets = CopyOnWriteArrayList<Unit>()
 
+    /** The real forget notification, as the window's [CargoToolchains] gives it (its lookup is not used). */
+    val toolchains = CargoToolchains(cargoSettings)
+
     val spec =
         RustAnalyzerSpec(
             installer,
             fakes.settings,
-            cargoSettings,
             {
                 lookups += Unit
                 toolchain
             },
-            { forgets += Unit },
+            {
+                forgets += Unit
+                toolchains.forget()
+            },
+            toolchains::onForget,
             cacheRoot,
             dispatch,
         )

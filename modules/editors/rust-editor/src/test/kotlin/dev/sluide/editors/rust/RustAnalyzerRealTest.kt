@@ -57,9 +57,9 @@ class RustAnalyzerRealTest {
             RustAnalyzerSpec(
                 fakes.installer(),
                 fakes.settings,
-                cargoSettings,
                 toolchains::find,
                 toolchains::forget,
+                toolchains::onForget,
                 dir.resolve("cache"),
                 fx::execute,
             )
