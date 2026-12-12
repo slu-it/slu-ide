@@ -23,6 +23,10 @@ dependencies {
     // Deliberate module API dependency: CargoFileViewer is a public SourceFileViewer and NamedFileViewer showing a
     // CodeEditor highlighted with CoreHighlighters.toml (ADR 0047).
     api(project(":modules:editors:editor-core"))
+    // Deliberate module API dependency: the crate version marks are a DiagnosticsSource and an IntelligenceContribution
+    // to the window's code intelligence (ADR 0196, 0216), as http-client's completion is; api: the public contribution
+    // bean exposes its types.
+    api(project(":modules:editors:editor-intelligence"))
     // The session's thread is one of NamedThreads (ADR 0060).
     implementation(project(":modules:background-tasks"))
     // Reads the crates.io index's JSON lines and `cargo metadata`'s output. No version here: the Spring Boot BOM manages it.

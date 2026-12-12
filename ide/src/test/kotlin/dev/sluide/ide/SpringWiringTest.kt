@@ -4,6 +4,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
 import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.versions.CrateVersionChecks
 import dev.sluide.cargo.view.CargoFileViewer
 import dev.sluide.cargo.view.CargoViews
 import dev.sluide.codecs.Codecs
@@ -459,6 +460,7 @@ class SpringWiringTest {
                         RustAnalyzerSpec::class.java,
                         CargoSession::class.java,
                         CargoViews::class.java,
+                        CrateVersionChecks::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,
