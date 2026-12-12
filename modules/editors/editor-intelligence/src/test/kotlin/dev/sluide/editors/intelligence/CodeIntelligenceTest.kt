@@ -30,6 +30,7 @@ import java.util.concurrent.CompletableFuture
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 
@@ -617,6 +618,27 @@ class CodeIntelligenceTest {
         assertTrue(fx.onFx { intelligence.previousProblem() })
         assertEquals(0, json.caret)
         assertEquals(listOf(0, 0), json.caretMoves.takeLast(2))
+    }
+
+    @Test
+    fun `the focused editor is the extended one with the focus, whatever it shows, none after its handle closes`() {
+        val intelligence = diagnosing(PySpec())
+        val plain = editor("a.txt", "x")
+        val other = editor("b.txt", "y")
+        val handle = fx.onFx { intelligence.extend(plain) }
+        fx.onFx { intelligence.extend(other) }
+        var focused: ExtensibleCodeEditor? = null
+        fx.onFx { intelligence.problems.isFocused = { it === focused } }
+        assertNull(fx.onFx { intelligence.focusedEditor() }, "no editor focused")
+
+        focused = plain
+        assertSame(plain, fx.onFx { intelligence.focusedEditor() }, "also without a diagnostics owner")
+        focused = other
+        assertSame(other, fx.onFx { intelligence.focusedEditor() })
+
+        fx.onFx { handle?.close() }
+        focused = plain
+        assertNull(fx.onFx { intelligence.focusedEditor() }, "a closed editor is no longer asked")
     }
 
     @Test

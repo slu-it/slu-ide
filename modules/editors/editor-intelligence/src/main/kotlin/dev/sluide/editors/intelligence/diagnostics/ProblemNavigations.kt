@@ -5,7 +5,8 @@ import dev.sluide.editors.intelligence.ui.hasFocus
 
 /**
  * The [ProblemNavigation] of every editor of a window, bound or not, and the one that has the focus, for the Navigate
- * menu's Next and Previous Problem. FX thread.
+ * menu's Next and Previous Problem. Every attached editor is listed here, so [focusedEditor] also serves the Code menu,
+ * which asks which editor has the focus whatever it shows. FX thread.
  */
 internal class ProblemNavigations {
     private val all = LinkedHashMap<ExtensibleCodeEditor, ProblemNavigation>()
@@ -28,6 +29,9 @@ internal class ProblemNavigations {
 
     /** Previous Problem in the focused editor; `false` without one that has a diagnostics owner. */
     fun previous(): Boolean = focused()?.previous() ?: false
+
+    /** The attached editor that has the focus, with or without a diagnostics owner. */
+    fun focusedEditor(): ExtensibleCodeEditor? = all.keys.firstOrNull(isFocused)
 
     /** Why Next and Previous Problem cannot act now, `null` if they can. */
     fun blocker(): String? = if (focused() != null) null else "no editor with problems checked"

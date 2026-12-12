@@ -353,6 +353,9 @@ class CodeIntelligence internal constructor(
     /** Previous Problem in the focused code editor; `false` without one that shows diagnostics. */
     fun previousProblem(): Boolean = problems.previous()
 
+    /** The extended code editor that has the focus, bound or not, whatever it shows; `null` if the focus is elsewhere. */
+    fun focusedEditor(): ExtensibleCodeEditor? = problems.focusedEditor()
+
     /** Why Next and Previous Problem cannot act now, `null` if they can; for the Navigate menu. */
     fun problemBlocker(): String? = problems.blocker()
 
