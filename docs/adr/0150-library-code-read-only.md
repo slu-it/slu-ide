@@ -1,7 +1,8 @@
 # 0150. Library code opens read-only
 
 - Status: accepted; amended by [0179](0179-java-via-jdtls.md) (`LibraryKind.JAVA_CLASS`: a file below
-  `~/.sluide/cache/java-classes` is library code, checked first, "Java library class"); see [0146](0146-navigation.md), [0148](0148-diagnostics-quick-fixes-semantic-highlighting.md),
+  `~/.sluide/cache/java-classes` is library code, checked first, "Java library class"); amended 2026-12-12 (Rust: see
+  the last section); see [0146](0146-navigation.md), [0148](0148-diagnostics-quick-fixes-semantic-highlighting.md),
   [0149](0149-rename-file-structure-go-to-symbol.md), [0144](0144-python-via-ty.md), [0008](0008-settings.md),
   [0047](0047-module-dependencies-and-shared-modules.md)
 - Date: 2026-11-08
@@ -74,3 +75,15 @@ can write closed files, so they could change library files too.
   and `code-intelligence` (the closed-file refusal) use; it knows nothing of them.
 - Not checkable in the Linux sandbox: the macOS locations of ty's cache and of Homebrew framework Pythons; the rules
   cover them by folder names.
+
+## Amendment 2026-12-12: Rust sources
+Three more kinds, matched by folder-name shape so a moved `CARGO_HOME` or `RUSTUP_HOME` works: `CARGO_REGISTRY` (crate
+folder `registry/src/<index host>-<16 hex>/<crate>`, "Cargo crate anyhow-1.0.105"), `CARGO_GIT` (rev folder
+`git/checkouts/<name>-<16 hex>/<rev>`, "Cargo git dependency <name>") and `RUST_STANDARD_LIBRARY` (`library` in
+`rustlib/src/rust`). They come last in the order, so a `site-packages` folder vendored in a crate reads as
+site-packages. The project-folder rule is unchanged (a crate opened as a project edits freely); a project that merely
+looks like `registry/src/foo-<hash>/bar` opens locked, and Edit Anyway covers it.
+Their banners differ from the Python one, as an edit is not lost on an install: a Cargo crate is extracted once and
+never again, so a change stays and affects every project using it ("… read-only, as a change affects every project
+that uses it."); the standard library's sources take no part in builds ("… read-only, as builds use the prebuilt
+library, not these sources."). Settings → Editor explains them too.

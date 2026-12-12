@@ -4,19 +4,29 @@
 `LibraryCodeExtension`, `LibraryLockPolicy` in `dev.sluide.editors.core.library`; the page in
 `dev.sluide.editors.core.settings`); decision in [ADR 0150](../adr/0150-library-code-read-only.md)
 
-A dependency you installed is overwritten by the next install, so an edit there is lost. Files of Python library code
-therefore open locked, however they are opened (Go to Definition, the explorer, Back and Forward, any open).
+A dependency you installed is overwritten by the next install, so an edit there is lost (a Cargo crate is extracted
+once, so an edit there stays and affects every project using it). Files of library code therefore open locked,
+however they are opened (Go to Definition, the explorer, Back and Forward, any open).
 
 ## What counts
 
-Decided by the file's path alone (Python, and Java classes fetched by a language server; the rules are a list, so
-other ecosystems can be added later):
+Decided by the file's path alone (Python, Java classes fetched by a language server, and Rust sources; the rules are a
+list, so other ecosystems can be added later):
 
 - inside a virtual environment: an ancestor folder with a `pyvenv.cfg` (`.venv`, `venv`, `.tox/*`, Poetry's);
 - under a `site-packages` or `dist-packages` folder;
 - under `__pypackages__`;
 - the Python standard library (`lib/pythonX.Y`, also outside venvs);
 - ty's typeshed stubs;
+- Rust sources, matched by folder names under any `CARGO_HOME` or `RUSTUP_HOME` (ADR 0150, amendment 2026-12-12):
+  a crate in Cargo's registry (`registry/src/<index host>-<16 hex>/<crate>`, "Cargo crate anyhow-1.0.105"), a git
+  dependency (`git/checkouts/<name>-<16 hex>/<rev>`, "Cargo git dependency <name>") and the standard library
+  (`rustlib/src/rust/library`, "Rust standard library"). Their banner says why a change is unwise: "`src/lib.rs` is
+  library code (Cargo crate anyhow-1.0.105): read-only, as a change affects every project that uses it." (Cargo
+  extracts a crate once and never again); for the standard library "… read-only, as builds use the prebuilt library,
+  not these sources." (after Edit Anyway: "Editing library code (…): changes affect every project that uses it." and
+  "…: builds use the prebuilt library, not these sources."). They lie outside projects, so the explorer shows no icons
+  for them.
 - Java library classes: a file below `~/.sluide/cache/java-classes` (`LibraryKind.JAVA_CLASS`, described as "Java
   library class"), the documents Go to Definition fetches from a Java language server for the JDK and libraries
   ([code-intelligence.md](code-intelligence.md), ADR 0179). It is checked before the other rules; the banner says

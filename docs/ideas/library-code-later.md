@@ -3,9 +3,9 @@
 Follow-ups of [ADR 0150](../adr/0150-library-code-read-only.md) ("Library code opens read-only",
 [library-code.md](../features/library-code.md)) that the first round left out.
 
-- **Other ecosystems.** The rules of `LibraryCode` are Python only. Candidates, each a path rule like the Python ones:
-  `node_modules` (JavaScript, TypeScript), the Gradle and Maven caches (`~/.gradle/caches`, `~/.m2/repository`,
-  sources jars extracted for navigation), Cargo's registry (`~/.cargo/registry/src`), Go's module cache
+- **Other ecosystems.** The rules of `LibraryCode` cover Python, Java classes and Rust (Cargo, rustlib). Candidates,
+  each a path rule like the Python ones: `node_modules` (JavaScript, TypeScript), the Gradle and Maven caches
+  (`~/.gradle/caches`, `~/.m2/repository`, sources jars extracted for navigation), Go's module cache
   (`$GOPATH/pkg/mod`) and Ruby gems. They matter once a language server of that language navigates into them.
 - **Remembering Edit Anyway** beyond the view, e.g. per file for the session, for someone debugging a dependency over
   several restarts of a tab. Today every new view of the file opens locked again.
