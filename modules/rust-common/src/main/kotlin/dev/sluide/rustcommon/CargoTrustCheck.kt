@@ -16,8 +16,10 @@ const val CARGO_TRUST_CHECK_ID = "cargo"
 private const val MAX_FOLDERS = 20_000
 private const val MAX_CONFIG_BYTES = 1 shl 20
 
-// Files whose content cargo or rustup runs or follows: a rustc wrapper in a config, a custom toolchain `path`.
-private val CONFIG_FILES = listOf(".cargo/config.toml", ".cargo/config", "rust-toolchain.toml", "rust-toolchain")
+// Files whose content cargo, rustup or rust-analyzer runs or follows: a rustc wrapper in a config, a custom toolchain
+// `path`, rust-analyzer's own settings (rust-analyzer.toml, as the spike recordings show).
+private val CONFIG_FILES =
+    listOf(".cargo/config.toml", ".cargo/config", "rust-toolchain.toml", "rust-toolchain", "rust-analyzer.toml")
 
 /** The first MiB of [config], null if it cannot be read. */
 internal fun readConfigFile(config: Path): ByteArray? =
@@ -89,7 +91,7 @@ class CargoTrustCheck internal constructor(
             findings +=
                 TrustFinding(
                     "Cargo builds in $relative",
-                    "rust-analyzer and the Cargo view run its build scripts and proc macros",
+                    "rust-analyzer runs its build scripts and proc macros; cargo follows its config",
                     "cargo\u0000$relative\u0000" + configsHash(root, top, digests),
                 )
         }
@@ -97,7 +99,7 @@ class CargoTrustCheck internal constructor(
     }
 
     /**
-     * The SHA-256 over every `.cargo/config(.toml)` and `rust-toolchain(.toml)` file from [root] up to [top]: each
+     * The SHA-256 over every `.cargo/config(.toml)`, `rust-toolchain(.toml)` and `rust-analyzer.toml` file from [root] up to [top]: each
      * file's path and the digest of its content, which [digests] remembers for the whole check.
      */
     private fun configsHash(

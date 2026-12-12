@@ -62,7 +62,7 @@ class CargoTrustCheckTest {
 
         assertEquals(listOf("Cargo builds in single", "Cargo builds in ws"), findings.map { it.text })
         assertEquals(
-            setOf("rust-analyzer and the Cargo view run its build scripts and proc macros"),
+            setOf("rust-analyzer runs its build scripts and proc macros; cargo follows its config"),
             findings
                 .map {
                     it.note
@@ -386,6 +386,33 @@ class CargoTrustCheckTest {
                 byteArrayOf(0),
             )
         assertEquals("cargo\u0000ws/app\u0000$expected", above)
+    }
+
+    @Test
+    fun `a rust-analyzer toml in the root or above it is part of the fingerprint`() {
+        pkg("ws/app")
+        val plain = check.check(folder)!!.single().fingerprint
+
+        val inRoot = write("ws/app/rust-analyzer.toml", "[cargo]\nfeatures = \"all\"\n")
+        val withRoot = check.check(folder)!!.single().fingerprint
+        assertNotEquals(plain, withRoot)
+
+        inRoot.writeText("[cargo]\nfeatures = []\n")
+        assertNotEquals(withRoot, check.check(folder)!!.single().fingerprint)
+
+        write("ws/rust-analyzer.toml", "x")
+        val expected =
+            sha256(
+                bytes("ws/app/rust-analyzer.toml"),
+                byteArrayOf(0),
+                content("[cargo]\nfeatures = []\n"),
+                byteArrayOf(0),
+                bytes("ws/rust-analyzer.toml"),
+                byteArrayOf(0),
+                content("x"),
+                byteArrayOf(0),
+            )
+        assertEquals("cargo\u0000ws/app\u0000$expected", check.check(folder)!!.single().fingerprint)
     }
 
     @Test
