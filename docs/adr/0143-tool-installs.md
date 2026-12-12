@@ -88,3 +88,7 @@ this belongs to the Python module.
 - Tar features beyond the list (links in particular) make an archive fail with a clear message; a tool that needs
   them needs a change here.
 - Added to [../index.md](../index.md).
+
+- Amended 2026-12-12: `ArchiveFormat.GZIP`, a download that is one gzip stream (not a tar) decompressed to the named
+  executable (rust-analyzer's `.gz` assets). The 512 MiB cap counts the decompressed bytes, a corrupt, truncated or too
+  large stream fails the install and leaves no half-written executable; the checksum stays on the downloaded bytes.

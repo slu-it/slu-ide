@@ -67,3 +67,6 @@ a Subresource Integrity value, `sha512-<base64>`, while `local-models` only knew
 - `python` no longer depends on `background-tasks`; it depends on `server-tools` with `api`, since its beans extend
   that module's classes.
 - Added to [../index.md](../index.md).
+
+- Amended 2026-12-12: the GitHub update source is shared in `server-tools` (`GitHubReleases(pin, fetch, repository,
+  toolName)`, `gitHubLatestRelease`, `gitHubStatusMessage`); `TyUpdates` uses it for `astral-sh/ty`.
