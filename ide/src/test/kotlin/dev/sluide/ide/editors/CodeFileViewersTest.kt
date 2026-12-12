@@ -13,6 +13,7 @@ import dev.sluide.editors.jsonyaml.json.JsonLinesFileViewer
 import dev.sluide.editors.kql.KqlFileViewer
 import dev.sluide.editors.markdown.MdxFileViewer
 import dev.sluide.editors.python.PythonFileViewer
+import dev.sluide.editors.rust.RustFileViewer
 import dev.sluide.editors.simple.languages.AssemblerFileViewer
 import dev.sluide.editors.simple.languages.BatchFileViewer
 import dev.sluide.editors.simple.languages.CFileViewer
@@ -51,7 +52,6 @@ import dev.sluide.editors.simple.languages.PowerShellFileViewer
 import dev.sluide.editors.simple.languages.PropertiesFileViewer
 import dev.sluide.editors.simple.languages.ProtobufFileViewer
 import dev.sluide.editors.simple.languages.RubyFileViewer
-import dev.sluide.editors.simple.languages.RustFileViewer
 import dev.sluide.editors.simple.languages.SassFileViewer
 import dev.sluide.editors.simple.languages.ScalaFileViewer
 import dev.sluide.editors.simple.languages.ScssFileViewer

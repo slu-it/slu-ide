@@ -20,6 +20,11 @@ dependencies {
     // Deliberate module API dependency: rust-analyzer's releases are ToolReleases with a Checksum and an
     // ArchiveFormat; its InstallState and InstalledTool are in RustAnalyzerInstaller's API (ADR 0143).
     api(project(":modules:local-models"))
+    // Deliberate module API dependency: the viewer is a CodeFileViewer on the editor base, highlighted by
+    // RSyntaxHighlighter (ADR 0203).
+    api(project(":modules:editors:editor-core"))
+    // Deliberate module dependency: the viewer states its comment syntax (CommentSyntax).
+    implementation(project(":modules:text-editing"))
     // Deliberate module dependency: the rust-analyzer path and the check command are stored in settings.properties
     // (ADR 0008, ADR 0067).
     implementation(project(":modules:settings"))
