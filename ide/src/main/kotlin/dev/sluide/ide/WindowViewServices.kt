@@ -1,6 +1,7 @@
 package dev.sluide.ide
 
 import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.cargo.view.CargoViews
 import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
@@ -17,7 +18,7 @@ import dev.sluide.speech.ReadAloud
  *   register their work as background tasks (ADR 0061); workflow graphs read remote references (ADR 0076);
  *   .gitignore views show which of their lines have an effect (ADR 0080);
  * - views of build files share the task lists of their builds, and Review… of a view whose Gradle is off asks about the
- *   folder's trust (ADR 0085);
+ *   folder's trust (ADR 0085); views of `Cargo.toml` share the loaded workspaces the same way (ADR 0216);
  * - views that run commands (shell scripts) run them in the window's terminals and list them among its background
  *   tasks (ADR 0088, ADR 0089);
  * - views of Compose files and Dockerfiles share the window's engine state, lists and events stream (ADR 0117); Compose
@@ -30,6 +31,7 @@ internal fun WindowServices.registerSessions(
     workflowSources: RemoteSources,
     ignoreRuleEffects: IgnoreRuleEffects,
     gradleSession: GradleSession,
+    cargoViews: CargoViews,
     commandRuns: CommandRunSession,
     dockerSession: DockerSession,
     docker: Docker,
@@ -40,6 +42,7 @@ internal fun WindowServices.registerSessions(
     register(RemoteSources::class.java, workflowSources)
     register(IgnoreRuleEffects::class.java, ignoreRuleEffects)
     register(GradleSession::class.java, gradleSession)
+    register(CargoViews::class.java, cargoViews)
     register(CommandRunSession::class.java, commandRuns)
     register(DockerSession::class.java, dockerSession)
     register(Docker::class.java, docker)

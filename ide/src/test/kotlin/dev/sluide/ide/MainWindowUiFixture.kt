@@ -3,6 +3,9 @@ package dev.sluide.ide
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
+import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.view.CargoFileViewer
+import dev.sluide.cargo.view.CargoViews
 import dev.sluide.codecs.Codecs
 import dev.sluide.codereview.Reviews
 import dev.sluide.coloring.Coloring
@@ -112,6 +115,8 @@ import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.TrustedProjects
 import dev.sluide.resourcemonitor.ResourceMonitor
+import dev.sluide.rustcommon.CargoSettings
+import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
 import dev.sluide.settings.FontSettings
@@ -275,6 +280,7 @@ abstract class MainWindowUiFixture {
         watcher.close()
         httpSessions.forEach(HttpClientSession::close)
         gradleSessions.forEach(GradleSession::close)
+        cargoViews.forEach { it.session.close() }
         commandRunSessions.forEach(CommandRunSession::close)
         backgroundTasks.forEach(BackgroundTasks::close)
         todoPanels.forEach(TodoPanel::close)
@@ -364,6 +370,12 @@ abstract class MainWindowUiFixture {
 
     /** The Gradle sessions of the windows a test created, the main window's first; closed after it. */
     internal val gradleSessions = mutableListOf<GradleSession>()
+
+    /** The Cargo view services of the windows a test created, the main window's first; their sessions are closed. */
+    internal val cargoViews = mutableListOf<CargoViews>()
+
+    /** The chosen cargo of all windows, as the app's singleton; a test may choose a fake one. */
+    internal val cargoSettings by lazy { CargoSettings(SettingsStore(settingsDir.resolve("settings.properties"))) }
 
     /** The command run sessions of the windows a test created; closed after it. */
     internal val commandRunSessions = mutableListOf<CommandRunSession>()
@@ -496,7 +508,11 @@ abstract class MainWindowUiFixture {
                 override fun getIfUnique() = all
             }
         val encrypted = EncryptedFileViewer(encryptedFiles, settings, provider)
-        all = FileViewers(listOf(fallback, BinaryFileViewer(), encrypted, JShellFileViewer()), fallback)
+        all =
+            FileViewers(
+                listOf(fallback, BinaryFileViewer(), encrypted, JShellFileViewer(), CargoFileViewer()),
+                fallback,
+            )
         all
     }
 
@@ -566,6 +582,12 @@ abstract class MainWindowUiFixture {
             remoteSourceCache,
             GitRemotes(git),
             GradleSession(projectTrust, commandRuns).also(gradleSessions::add),
+            CargoViews(
+                CargoSession(projectTrust, CargoToolchains(cargoSettings)),
+                projectTrust,
+                commandRuns,
+                cargoSettings,
+            ).also(cargoViews::add),
             commandRuns,
             projectData,
             TodoPanel(todos).also(todoPanels::add),

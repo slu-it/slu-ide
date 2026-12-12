@@ -2,6 +2,7 @@ package dev.sluide.ide
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.BackgroundTasksView
+import dev.sluide.cargo.view.CargoViews
 import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
@@ -109,6 +110,7 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
 
         assertSame(httpSessions.single(), editorArea.windowServices.get(HttpClientSession::class.java))
         assertSame(gradleSessions.single(), editorArea.windowServices.get(GradleSession::class.java))
+        assertSame(cargoViews.single(), editorArea.windowServices.get(CargoViews::class.java))
         assertSame(commandRunSessions.single(), editorArea.windowServices.get(CommandRunSession::class.java))
         assertSame(backgroundTasks.single(), editorArea.windowServices.get(BackgroundTasks::class.java))
         assertIs<WindowWorkflowSources>(editorArea.windowServices.get(RemoteSources::class.java))

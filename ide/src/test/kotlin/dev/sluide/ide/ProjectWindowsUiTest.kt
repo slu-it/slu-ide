@@ -3,6 +3,8 @@ package dev.sluide.ide
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
+import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.view.CargoViews
 import dev.sluide.codecs.Codecs
 import dev.sluide.codereview.Reviews
 import dev.sluide.coloring.Coloring
@@ -105,6 +107,8 @@ import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.TrustedProjects
 import dev.sluide.resourcemonitor.ResourceMonitor
+import dev.sluide.rustcommon.CargoSettings
+import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.scratches.SCRATCH_TYPES
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
@@ -289,6 +293,7 @@ class ProjectWindowsUiTest {
                 )
                 registerBean(TranslationPreferences::class.java, Supplier { TranslationPreferences(projectData) })
                 register(SavedPassphrases::class.java)
+                register(CargoSettings::class.java)
                 register(ProjectSettingsOpeners::class.java)
                 register(OutputIgnoreChecks::class.java)
                 register(JavaProjectSettings::class.java)
@@ -311,6 +316,9 @@ class ProjectWindowsUiTest {
                     Reviews::class.java,
                     HttpClientSession::class.java,
                     GradleSession::class.java,
+                    CargoToolchains::class.java,
+                    CargoSession::class.java,
+                    CargoViews::class.java,
                     CommandRunSession::class.java,
                     ProjectTrust::class.java,
                     BackgroundTasks::class.java,

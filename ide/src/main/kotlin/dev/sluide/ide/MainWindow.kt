@@ -2,6 +2,7 @@ package dev.sluide.ide
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.Barcodes
+import dev.sluide.cargo.view.CargoViews
 import dev.sluide.codecs.Codecs
 import dev.sluide.codereview.Reviews
 import dev.sluide.coloring.Coloring
@@ -112,6 +113,7 @@ class MainWindow(
     remoteSourceCache: RemoteSourceCache,
     gitRemotes: GitRemotes,
     private val gradleSession: GradleSession,
+    private val cargoViews: CargoViews,
     private val commandRuns: CommandRunSession,
     projectData: ProjectDataStore,
     todoPanel: TodoPanel,
@@ -411,13 +413,17 @@ class MainWindow(
             workflowSources,
             ignoreRuleEffects,
             gradleSession,
+            cargoViews,
             commandRuns,
             dockerSession,
             docker,
             readAloud,
         )
-        // A saved build file marks its build's task list stale (ADR 0085).
-        editorArea.onFileSaved = gradleSession::fileSaved
+        // A saved build file marks its build's task list stale (ADR 0085), a saved Cargo file its workspace (ADR 0216).
+        editorArea.onFileSaved = {
+            gradleSession.fileSaved(it)
+            cargoViews.session.fileSaved(it)
+        }
         // Code editors: the shared extensions and code intelligence.
         editorArea.windowServices.registerCodeEditors(
             coloring,
@@ -439,6 +445,8 @@ class MainWindow(
         // Previews follow the editor's unsaved text by the one switch of all windows (ADR 0209).
         editorArea.windowServices.register(LivePreview::class.java, livePreview)
         gradleSession.reviewTrust = { trust.review(stage) }
+        cargoViews.reviewTrust = { trust.review(stage) }
+        cargoViews.runInTerminal = { folder, name, command -> tools.runInTerminal(stage, folder, name, command) }
         // It warns about private environment files that git would commit.
         httpSession.wouldCommit = { gitStatus.snapshot.get().wouldCommit(it) }
         lifecycle.wire(stage, split)

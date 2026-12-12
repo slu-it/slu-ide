@@ -184,7 +184,9 @@ class MainWindowToolsUiTest : MainWindowUiFixture() {
     }
 
     @Test
-    fun `the code intelligence's environment banner opens its command as a named terminal tab`(robot: FxRobot) {
+    fun `the environment banner and Install Rust of a Cargo view open their commands as named terminal tabs`(
+        robot: FxRobot,
+    ) {
         val sub = project.resolve("backend").createDirectories()
         robot.interact { projectService.open(project) }
 
@@ -195,6 +197,11 @@ class MainWindowToolsUiTest : MainWindowUiFixture() {
         // The command may already have ended: the tab then says "(exited)".
         assertTrue(tabTitles(robot).single().startsWith("uv sync (backend)"), tabTitles(robot).toString())
         assertEquals("Terminal in $sub: echo done", checkNotNull(editorArea.selectedTab).tooltip)
+
+        // Install Rust… of a Cargo view opens its command the same way.
+        robot.interact { cargoViews.single().runInTerminal(project, "Install Rust", "echo rust") }
+        assertTrue(tabTitles(robot).last().startsWith("Install Rust"), tabTitles(robot).toString())
+        assertEquals("Terminal in $project: echo rust", checkNotNull(editorArea.selectedTab).tooltip)
     }
 
     @Test
