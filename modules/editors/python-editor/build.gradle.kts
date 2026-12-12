@@ -28,8 +28,6 @@ dependencies {
     implementation(project(":modules:text-editing"))
     // Deliberate module dependency: the custom ty path is stored in settings.properties (ADR 0008, ADR 0067).
     implementation(project(":modules:settings"))
-    // Reads the GitHub release answer of the update check (JSON).
-    implementation(libs.jackson.databind)
     implementation(libs.spring.context)
 
     // ServerToolFakes, HttpAnswer and the dialogs fake of the installer, update and settings page tests.

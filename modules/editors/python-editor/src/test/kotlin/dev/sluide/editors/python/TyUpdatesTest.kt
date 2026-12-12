@@ -1,16 +1,14 @@
 package dev.sluide.editors.python
 
-import com.sun.net.httpserver.HttpServer
 import dev.sluide.localmodels.ArchiveFormat
 import dev.sluide.localmodels.Checksum
 import dev.sluide.servertools.HttpAnswer
+import dev.sluide.servertools.ServerToolFakes
 import dev.sluide.servertools.UpdateCheck
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.io.IOException
-import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.net.URI
 import java.net.http.HttpTimeoutException
 import java.nio.file.Path
@@ -29,7 +27,7 @@ class TyUpdatesTest {
     private val latest = resource("releases-latest.json")
     private val ok = HttpAnswer(200, emptyMap(), latest)
 
-    private fun resource(name: String) = checkNotNull(TyUpdatesTest::class.java.getResource(name)) { name }.readText()
+    private fun resource(name: String) = checkNotNull(ServerToolFakes::class.java.getResource(name)) { name }.readText()
 
     private fun updates(fetch: () -> HttpAnswer = { ok }) =
         TyUpdates(TyFakes(dir).tool, fetch, Runnable::run, { it.run() })
@@ -174,28 +172,5 @@ class TyUpdatesTest {
             ),
             results,
         )
-    }
-
-    @Test
-    fun `the request asks for GitHub's JSON`() {
-        val requests = mutableListOf<Pair<String?, String?>>()
-        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-        server.createContext("/repos/astral-sh/ty/releases/latest") { exchange ->
-            requests += exchange.requestHeaders.getFirst("Accept") to exchange.requestHeaders.getFirst("User-Agent")
-            val body = "{}".toByteArray()
-            exchange.sendResponseHeaders(200, body.size.toLong())
-            exchange.responseBody.use { it.write(body) }
-        }
-        server.start()
-        try {
-            val uri = URI("http://127.0.0.1:${server.address.port}/repos/astral-sh/ty/releases/latest")
-
-            val answer = TyUpdates.fetchLatest(uri)
-
-            assertEquals(HttpAnswer(200, answer.headers, "{}"), answer)
-            assertEquals(listOf<Pair<String?, String?>>("application/vnd.github+json" to "Thoreau"), requests)
-        } finally {
-            server.stop(0)
-        }
     }
 }
