@@ -303,6 +303,36 @@ class CargoToolchainsTest {
     }
 
     @Test
+    fun `listeners hear a forget and a change of the cargo path, and a closed handle hears nothing`() {
+        val found = toolchains()
+        val heard = AtomicInteger()
+        val handle = found.onForget { heard.incrementAndGet() }
+
+        found.forget()
+        assertEquals(1, heard.get())
+        settings.apply(executable("chosen/cargo").toString())
+        assertEquals(2, heard.get())
+
+        handle.close()
+        found.forget()
+        assertEquals(2, heard.get())
+    }
+
+    @Test
+    fun `a listener hears a forget after the lookup is dropped`() {
+        val inShell = executable("shell/cargo")
+        val found = toolchains()
+        assertNull(found.find())
+        shellAnswer = printed(cargo = inShell)
+        var seen: Path? = null
+        found.onForget { seen = found.find()?.cargo }
+
+        found.forget()
+
+        assertEquals(inShell, seen)
+    }
+
+    @Test
     fun `two callers at once do one lookup and both get its result`() {
         val inShell = executable("shell/cargo")
         val started = CountDownLatch(1)

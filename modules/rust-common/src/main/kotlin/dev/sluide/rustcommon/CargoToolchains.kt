@@ -10,6 +10,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 private val log = System.getLogger("dev.sluide.rustcommon.CargoToolchains")
@@ -71,6 +72,7 @@ class CargoToolchains internal constructor(
     private val generation = AtomicInteger()
 
     @Volatile private var cached: Lookup? = null
+    private val forgetListeners = CopyOnWriteArrayList<() -> Unit>()
     private val subscription = settings.onChange { forget() }
 
     /** Blocking, never on the FX thread; cached after the first lookup until [forget]. null: none found. */
@@ -98,6 +100,13 @@ class CargoToolchains internal constructor(
     /** Drops the cached lookup (Retry, and a change of the cargo path setting); does not wait for a running lookup. */
     fun forget() {
         generation.incrementAndGet()
+        forgetListeners.forEach { it() }
+    }
+
+    /** Calls [listener] after every [forget], on the thread that forgot; close the handle to stop. */
+    fun onForget(listener: () -> Unit): AutoCloseable {
+        forgetListeners.add(listener)
+        return AutoCloseable { forgetListeners.remove(listener) }
     }
 
     override fun destroy() = subscription.close()
