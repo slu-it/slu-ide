@@ -210,7 +210,7 @@ Decision in [ADR 0148](../adr/0148-diagnostics-quick-fixes-semantic-highlighting
   does not fit its text. If a closed file cannot be written
   after the open editors were changed, the message names the files that changed. Creating, renaming or deleting files
   is not supported yet.
-- **Semantic highlighting:** parameters, `self` and `cls`, and builtin constants (`__name__`, `NotImplemented`) get
+- **Semantic highlighting:** parameters, `self` and `cls` (in Rust `self` and `Self`), and builtin constants (`__name__`, `NotImplemented`) get
   subtle colours of their own over the usual highlighting, in the dark and the light theme; they follow about 0.5 s
   after typing. It cannot be turned off yet.
 

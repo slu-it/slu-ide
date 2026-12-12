@@ -91,8 +91,8 @@ files that are not open. Answers arrive while the user types, so each must be ma
   document's tokens after open, 500 ms after the last change (latest wins), on `workspace/semanticTokens/refresh` and
   after a restart; an answer for an older document version is dropped and asked again, and the colours go when the
   server stops running. Tokens are decoded with the legend of the server that answered (relative positions, modifier
-  bits) and mapped: `parameter` → `sem-parameter`, `selfParameter` and
-  `clsParameter` → `sem-self`, `builtinConstant` → `sem-builtin-constant` (the keyword colour), modifier `deprecated`
+  bits) and mapped: `parameter` → `sem-parameter`, `selfParameter`,
+  `clsParameter` and rust-analyzer's `selfKeyword` and `selfTypeKeyword` → `sem-self`, `builtinConstant` → `sem-builtin-constant` (the keyword colour), modifier `deprecated`
   → `sem-deprecated` (strikethrough); everything else keeps the lexical colours. Overlay layer `ci-semantic` with
   `followEdits`; subtle colours with a dark variant in `semantic-tokens.css`. No setting to turn it off yet.
 - **Testability** ([ADR 0084](0084-testability-logic-out-of-controls.md)): the rules are pure functions and plain

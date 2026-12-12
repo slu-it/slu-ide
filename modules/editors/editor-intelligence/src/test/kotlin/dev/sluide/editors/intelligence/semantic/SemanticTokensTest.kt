@@ -44,10 +44,13 @@ class SemanticTokensTest {
     }
 
     @Test
-    fun `parameters, self and cls and builtin constants are coloured, deprecated struck, the rest unstyled`() {
+    fun `parameters, self, Self and cls and builtin constants are coloured, deprecated struck, the rest unstyled`() {
         assertEquals(listOf("sem-parameter"), semanticClasses("parameter", setOf("definition")))
         assertEquals(listOf("sem-self"), semanticClasses("selfParameter", emptySet()))
         assertEquals(listOf("sem-self"), semanticClasses("clsParameter", emptySet()))
+        // rust-analyzer's `self` and `Self` (its legend, rust-editor's recording roots-only-status.jsonl line 2).
+        assertEquals(listOf("sem-self"), semanticClasses("selfKeyword", emptySet()))
+        assertEquals(listOf("sem-self"), semanticClasses("selfTypeKeyword", emptySet()))
         assertEquals(listOf("sem-builtin-constant"), semanticClasses("builtinConstant", emptySet()))
         assertEquals(listOf("sem-deprecated"), semanticClasses("function", setOf("deprecated")))
         assertEquals(emptyList(), semanticClasses("variable", setOf("readonly")))

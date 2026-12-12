@@ -49,8 +49,8 @@ internal fun decodeTokens(
 
 /**
  * The style classes of a token of [type] with [modifiers]: parameters, `self`/`cls` (ty's `selfParameter` and
- * `clsParameter`) and builtin constants (ty's `builtinConstant`) are coloured, deprecated ones struck through; the
- * rest keeps the lexical colours.
+ * `clsParameter`), Rust's `self` and `Self` (rust-analyzer's `selfKeyword` and `selfTypeKeyword`) and builtin constants
+ * (ty's `builtinConstant`) are coloured, deprecated ones struck through; the rest keeps the lexical colours.
  */
 internal fun semanticClasses(
     type: String?,
@@ -59,7 +59,7 @@ internal fun semanticClasses(
     listOfNotNull(
         when (type) {
             "parameter" -> "sem-parameter"
-            "selfParameter", "clsParameter" -> "sem-self"
+            "selfParameter", "clsParameter", "selfKeyword", "selfTypeKeyword" -> "sem-self"
             "builtinConstant" -> "sem-builtin-constant"
             else -> null
         },
