@@ -1,0 +1,31 @@
+{
+  "html_url": "https://github.com/rust-lang/rust-analyzer/releases/tag/2026-12-07",
+  "tag_name": "2026-12-07",
+  "name": "2026-12-07",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-12-07T08:00:21Z",
+  "assets": [
+    {
+      "name": "rust-analyzer-aarch64-apple-darwin.gz",
+      "content_type": "application/octet-stream",
+      "size": 14395982,
+      "digest": "sha256:47d30cff7d3437433e55f182fa60f44a5a71ae7133c177617140a59202adf2ae",
+      "browser_download_url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-07/rust-analyzer-aarch64-apple-darwin.gz"
+    },
+    {
+      "name": "rust-analyzer-aarch64-unknown-linux-gnu.gz",
+      "content_type": "application/octet-stream",
+      "size": 15209513,
+      "digest": "sha256:11f90183ce911c8f9485dd9edfefe56e8cba51fd5e92fef58b06f7c0ddaac174",
+      "browser_download_url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-07/rust-analyzer-aarch64-unknown-linux-gnu.gz"
+    },
+    {
+      "name": "rust-analyzer-x86_64-unknown-linux-gnu.gz",
+      "content_type": "application/octet-stream",
+      "size": 15625087,
+      "digest": "sha256:d31e5f520870877b137d24ea24bc6764d4bc901758b95d84bbd2c5292da8bb9f",
+      "browser_download_url": "https://github.com/rust-lang/rust-analyzer/releases/download/2026-12-07/rust-analyzer-x86_64-unknown-linux-gnu.gz"
+    }
+  ]
+}

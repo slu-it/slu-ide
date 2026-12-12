@@ -1,5 +1,6 @@
 package dev.sluide.servertools
 
+import dev.sluide.localmodels.ArchiveFormat
 import dev.sluide.localmodels.ModelDownloader
 import dev.sluide.localmodels.ModelFile
 import dev.sluide.localmodels.ToolInstaller
@@ -11,8 +12,8 @@ import kotlin.io.path.writeBytes
 
 /**
  * A real [ToolInstaller] for [tool], whose downloads write a tar.gz holding a shell script as the executable (it
- * prints `<versionPrefix>0.0.99`) and whose work runs when the test calls [runQueued]; results come back at once.
- * The fake platform is the tool's own.
+ * prints `<versionPrefix>0.0.99`) or, for an [ArchiveFormat.GZIP] tool, one gzip stream of the script. Its work runs
+ * when the test calls [runQueued]; results come back at once. The fake platform is the tool's own.
  */
 class ServerToolFakes(
     val tool: ServerTool,
@@ -36,7 +37,13 @@ class ServerToolFakes(
                 downloaded += files
                 progress(0.5)
                 val file = files.single()
-                folder.resolve(file.path).writeBytes(archive(tool.executableIn(file.path), tool.versionPrefix))
+                val bytes =
+                    if (tool.format == ArchiveFormat.GZIP) {
+                        gzip(script(tool.versionPrefix))
+                    } else {
+                        archive(tool.executableIn(file.path), tool.versionPrefix)
+                    }
+                folder.resolve(file.path).writeBytes(bytes)
             }
         }
 
@@ -62,12 +69,18 @@ class ServerToolFakes(
             val tar = ByteArrayOutputStream()
             val segments = executable.split('/').dropLast(1)
             for (i in segments.indices) tar.write(header(segments.take(i + 1).joinToString("/") + "/", 0, '5', "755"))
-            val script = "#!/bin/sh\necho '${versionPrefix}0.0.99'\n".toByteArray()
+            val script = script(versionPrefix)
             tar.write(header(executable, script.size, '0', "755"))
             tar.write(script.copyOf((script.size + 511) / 512 * 512))
             tar.write(ByteArray(1024))
+            return gzip(tar.toByteArray())
+        }
+
+        private fun script(versionPrefix: String) = "#!/bin/sh\necho '${versionPrefix}0.0.99'\n".toByteArray()
+
+        private fun gzip(bytes: ByteArray): ByteArray {
             val gzip = ByteArrayOutputStream()
-            GZIPOutputStream(gzip).use { it.write(tar.toByteArray()) }
+            GZIPOutputStream(gzip).use { it.write(bytes) }
             return gzip.toByteArray()
         }
 
