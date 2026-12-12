@@ -51,7 +51,8 @@ Write the plan to the plan file plan mode names:
   or the shown part, source or rendered, local or scene); which actions count as the user's (scroll, navigation, click)
   and which are the app's own, and who is told about each; who owns which keys and the focus when two packages add
   controls to one view (a text field must keep Space and Escape); the lifecycle (who stops background work on dispose,
-  what survives a reload). Add the hooks these need (a user-scroll list, a navigation list, `onDispose`) to the frozen
+  what survives a reload); for a cache or state two packages read (a toolchain lookup, a trust answer), who clears it
+  and how every reader hears of it (the Rust round's Retry reached only one side until the cross-package review). Add the hooks these need (a user-scroll list, a navigation list, `onDispose`) to the frozen
   signatures up front.
 - **Order**: what runs in parallel worktrees, what waits.
 - **Verification**: targeted tests per package, the real-app checks and the final gate as in the `delegate` skill,

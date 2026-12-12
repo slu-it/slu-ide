@@ -144,6 +144,9 @@ The reviewer labels each finding Blocker, Should or Nit (definitions in `.claude
   reviewer a short follow-up when production code changed, a new mutant is accepted or the list is not empty. A
   leftover the reviewer names a test for is one more fix with one more named rerun; the rest goes into the round's
   final report as known gaps. Then the package is merged.
+- The main session invents no rule of its own in a review message (a parsing heuristic, a new guard): name the
+  reviewer's finding and the behavior wanted, and let the implementer design it; a rule added this way in the Rust
+  round caused the next Blocker.
 - A requirement that changes while an implementer works goes into the next review message, unless the package
   cannot be reviewed without it: every extra round costs a verify and a mutation run.
 

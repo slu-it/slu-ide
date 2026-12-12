@@ -73,6 +73,8 @@ Details, examples and the stories behind these rules: `docs/testing.md`, ADR 008
   counts come from a recording under `src/test/resources/`; a case no recording shows gets a recording, not a guess.
 - Code that reads untrusted input gets hostile tests (`.claude/rules/safety.md`, "Untrusted input").
 - Deleting a test: open the test that keeps it covered first. Remove the imports a deletion leaves behind.
+- Find menu and toolbar items by their text or id, never by position: another package's new item moves them
+  (Rust round, a Code menu entry broke a merge).
 - Test classes stay under about 800 lines; split by topic (`docs/testing.md`, "Writing UI tests").
 - CI also runs on macOS and slower x64 runners: tests touching files, processes, timing, recursion or git
   encodings follow `docs/testing.md`, "Portability".
