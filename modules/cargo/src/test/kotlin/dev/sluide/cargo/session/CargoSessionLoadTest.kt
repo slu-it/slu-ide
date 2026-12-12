@@ -242,6 +242,38 @@ internal class CargoSessionLoadTest : CargoSessionFixture() {
     }
 
     @Test
+    fun `a forget from elsewhere resets the roots without a cargo`() {
+        script("cat \"\$FIXTURES/ws.json\"")
+        toolchainFound = false
+        val a = root("a")
+        val session = session()
+        session.load(a)
+        awaitState(session, a) { it == CargoLoad.NoToolchain }
+        val changes = mutableListOf<Unit>()
+        session.onChange { changes += Unit }
+
+        forget()
+
+        assertEquals(CargoLoad.NotLoaded, session.state(a))
+        assertEquals(1, changes.size)
+    }
+
+    @Test
+    fun `a closed session ignores a forget from elsewhere`() {
+        script("cat \"\$FIXTURES/ws.json\"")
+        toolchainFound = false
+        val a = root("a")
+        val session = session()
+        session.load(a)
+        awaitState(session, a) { it == CargoLoad.NoToolchain }
+        session.close()
+
+        forget()
+
+        assertEquals(CargoLoad.NoToolchain, session.state(a))
+    }
+
+    @Test
     fun `forgetting the toolchain tells nobody when no root lacks one`() {
         script("cat \"\$FIXTURES/ws.json\"")
         val session = session()

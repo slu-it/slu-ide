@@ -63,20 +63,33 @@ internal class LoadRule {
     /** A load ran when the trust came to allow cargo; its end decides. */
     private var waiting = false
 
+    /** The state the view saw last: a root that found no cargo and goes back to not loaded is loaded again. */
+    private var last: CargoLoad? = null
+
     /** The view opened: loads a root nobody asked about yet. */
-    fun opened(state: CargoLoad): Boolean = state == CargoLoad.NotLoaded
+    fun opened(state: CargoLoad): Boolean {
+        last = state
+        return state == CargoLoad.NotLoaded
+    }
 
     /**
      * The folder's trust now allows cargo: loads a root that a load refused while it did not (or none asked about).
      * While a load runs, it may have been refused before the trust changed: [changed] checks when it ends.
      */
     fun trusted(state: CargoLoad): Boolean {
+        last = state
         if (state == CargoLoad.Loading) waiting = true
         return state == CargoLoad.Untrusted || state == CargoLoad.NotLoaded
     }
 
-    /** The root's state changed: loads once more if a load that ran when the trust changed was refused. */
+    /**
+     * The root's state changed: loads once more if a load that ran when the trust changed was refused, or if the root
+     * went from no cargo back to not loaded (a Retry or a new cargo path anywhere).
+     */
     fun changed(state: CargoLoad): Boolean {
+        val retried = last == CargoLoad.NoToolchain && state == CargoLoad.NotLoaded
+        last = state
+        if (retried) return true
         if (!waiting || state == CargoLoad.Loading) return false
         waiting = false
         return state == CargoLoad.Untrusted

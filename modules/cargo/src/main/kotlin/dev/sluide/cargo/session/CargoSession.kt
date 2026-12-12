@@ -34,6 +34,8 @@ class CargoSession internal constructor(
     private val folder: () -> Path?,
     private val covers: (root: Path, projectFolder: Path) -> Boolean,
     private val timeout: Duration,
+    /** Subscribes to every forget of the cargo lookup, wherever it comes from (Retry elsewhere, a new cargo path). */
+    onForget: (() -> Unit) -> AutoCloseable = { AutoCloseable {} },
 ) : AutoCloseable {
     @Autowired
     constructor(projectTrust: ProjectTrust, toolchains: CargoToolchains) : this(
@@ -43,6 +45,7 @@ class CargoSession internal constructor(
         projectTrust::folder,
         CargoCoverage::covers,
         60.seconds,
+        toolchains::onForget,
     )
 
     /**
@@ -68,6 +71,8 @@ class CargoSession internal constructor(
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
     private var closed = false
+
+    private val forgetSubscription = onForget { resetNoToolchain() }
 
     /** What [root] shows now; any thread, cheap (one real-path lookup). */
     fun state(root: Path): CargoLoad = synchronized(lock) { states[realPath(root)] ?: CargoLoad.NotLoaded }
@@ -209,9 +214,14 @@ class CargoSession internal constructor(
         if (marked) changed()
     }
 
-    /** Retry: looks for cargo again; the roots that found none are not loaded again until a view asks. */
-    fun forgetToolchain() {
-        forget()
+    /**
+     * Retry: looks for cargo again. The roots that found none go back to not loaded, here and whoever forgot the
+     * lookup ([onForget]); a view shows them as it likes.
+     */
+    fun forgetToolchain() = forget()
+
+    /** The lookup was forgotten, here or elsewhere: the roots that found no cargo are not loaded. */
+    private fun resetNoToolchain() {
         val reset =
             synchronized(lock) {
                 val hit = states.filterValues { it == CargoLoad.NoToolchain }.keys
@@ -223,7 +233,7 @@ class CargoSession internal constructor(
 
     /**
      * Calls [listener] after every change of a root's state, on the thread that made the change (the session's, or the
-     * caller's of [cancel], [fileSaved] and [forgetToolchain]), until the returned handle is closed. Views hop to the
+     * caller's of [cancel], [fileSaved] and a forget of the lookup), until the returned handle is closed. Views hop to the
      * FX thread.
      */
     fun onChange(listener: () -> Unit): AutoCloseable {
@@ -241,6 +251,7 @@ class CargoSession internal constructor(
                 runs.keys.toList()
             }
         running.forEach(::cancel)
+        forgetSubscription.close()
         executor.shutdownNow()
         listeners.clear()
     }

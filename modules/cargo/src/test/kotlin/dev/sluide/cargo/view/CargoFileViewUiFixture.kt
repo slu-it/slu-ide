@@ -144,7 +144,7 @@ abstract class CargoFileViewUiFixture {
     internal val session by lazy {
         CargoSession(
             { if (toolchainFound) CargoToolchain(cargo, mapOf("PATH" to "/usr/bin:/bin")) else null },
-            { forgets.incrementAndGet() },
+            { forget() },
             {
                 allowsCalls.incrementAndGet()
                 trust.allows(CARGO_TRUST_CHECK_ID).also { allowsGate?.await(30, TimeUnit.SECONDS) }
@@ -152,7 +152,19 @@ abstract class CargoFileViewUiFixture {
             { trust.folder },
             { _, _ -> true },
             60.seconds,
+            { listener ->
+                forgetListeners += listener
+                AutoCloseable { forgetListeners -= listener }
+            },
         )
+    }
+
+    private val forgetListeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /** A forget of the cargo lookup, as `CargoToolchains.forget` does it: counted, and every listener hears it. */
+    internal fun forget() {
+        forgets.incrementAndGet()
+        forgetListeners.forEach { it() }
     }
 
     /** The crates the window's crate version checks asked the index for, by URI; the index answers [indexAnswer]. */

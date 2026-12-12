@@ -30,6 +30,14 @@ internal abstract class CargoSessionFixture {
     protected val finds = AtomicInteger()
     protected val forgets = AtomicInteger()
 
+    private val forgetListeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /** A forget of the cargo lookup, as `CargoToolchains.forget` does it: counted, and every listener hears it. */
+    protected fun forget() {
+        forgets.incrementAndGet()
+        forgetListeners.forEach { it() }
+    }
+
     @Volatile protected var allowed = true
 
     @Volatile protected var covered = true
@@ -88,11 +96,15 @@ internal abstract class CargoSessionFixture {
                 finds.incrementAndGet()
                 if (toolchainFound) CargoToolchain(cargo, environment) else null
             },
-            { forgets.incrementAndGet() },
+            { forget() },
             { allowed },
             { windowFolder ?: project },
             if (realCoverage) CargoCoverage::covers else { _, _ -> covered },
             timeout,
+            { listener ->
+                forgetListeners += listener
+                AutoCloseable { forgetListeners -= listener }
+            },
         ).also { sessions += it }
 
     /** A run of the fake cargo itself, as the session starts it but with [arguments] of the test's choosing. */

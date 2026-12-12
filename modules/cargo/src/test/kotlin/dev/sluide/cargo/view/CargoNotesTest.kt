@@ -94,6 +94,43 @@ internal class CargoNotesTest {
         assertFalse(notRunning.changed(CargoLoad.Untrusted), "no load ran when the trust changed")
     }
 
+    @Test
+    fun `a view opened on a root without cargo loads it again when it goes back to not loaded`() {
+        val rule = LoadRule()
+
+        assertFalse(rule.opened(CargoLoad.NoToolchain))
+        assertTrue(rule.changed(CargoLoad.NotLoaded))
+        assertFalse(rule.changed(CargoLoad.NotLoaded), "once")
+    }
+
+    @Test
+    fun `a change that tells no cargo and then not loaded loads the root again`() {
+        val rule = LoadRule()
+
+        assertFalse(rule.changed(CargoLoad.NoToolchain))
+        assertTrue(rule.changed(CargoLoad.NotLoaded))
+    }
+
+    @Test
+    fun `a root that found no cargo and goes to another state than not loaded is not loaded by the change`() {
+        val rule = LoadRule()
+
+        assertFalse(rule.changed(CargoLoad.NoToolchain))
+        assertFalse(rule.changed(CargoLoad.Loading))
+        assertFalse(rule.changed(CargoLoad.NoToolchain))
+        assertFalse(rule.changed(CargoLoad.Untrusted))
+    }
+
+    @Test
+    fun `a change to not loaded that does not follow no cargo loads nothing`() {
+        val rule = LoadRule()
+
+        assertFalse(rule.changed(CargoLoad.Loading))
+        assertFalse(rule.changed(CargoLoad.NotLoaded))
+        assertFalse(rule.changed(CargoLoad.Untrusted))
+        assertFalse(rule.changed(CargoLoad.NotLoaded))
+    }
+
     private fun others(vararg but: CargoLoad): List<CargoLoad> =
         listOf(
             CargoLoad.NotLoaded,

@@ -96,11 +96,8 @@ internal class CargoPackages(
         session.load(root)
     }
 
-    /** Retry: looks for cargo again and loads the root. */
-    fun retry() {
-        session.forgetToolchain()
-        root?.let(session::load)
-    }
+    /** Retry: looks for cargo again; the session's reset of the root loads it ([rootChanged]), here and in every view. */
+    fun retry() = session.forgetToolchain()
 
     /** Unsubscribed on [close]. */
     private fun trustChanged() {

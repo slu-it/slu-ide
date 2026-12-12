@@ -399,4 +399,18 @@ class CargoFileViewLoadingUiTest : CargoFileViewUiFixture() {
         awaitPackages(robot, view)
         assertEquals(1, forgets.get())
     }
+
+    @Test
+    fun `a view showing no cargo loads its packages when the lookup is forgotten from outside`(robot: FxRobot) {
+        workspace()
+        toolchainFound = false
+        val view = open(robot)
+        eventually(robot) { assertEquals("No cargo found.", view.packages.shownNote?.text) }
+
+        // Another place's Retry (the rust-analyzer notice) or a new cargo path: no click in this view.
+        toolchainFound = true
+        forget()
+
+        awaitPackages(robot, view)
+    }
 }
