@@ -7,6 +7,8 @@ its session `RustSession`, `RustAnalyzerTool` with the pin, `RustAnalyzerInstall
 `modules/rust-common`; decisions in [ADR 0215](../adr/0215-rust-via-rust-analyzer.md) and
 [ADR 0159](../adr/0159-shared-server-tool-layer.md)
 
+`Cargo.toml` opens in the Cargo view, with the workspace's packages and their runs: [cargo.md](cargo.md).
+
 Rust code intelligence comes from [rust-analyzer](https://rust-analyzer.github.io/), run through the language-server
 client of [ADR 0142](../adr/0142-language-server-foundation.md) for `.rs` files of Cargo projects inside the project
 folder; the editor features are described in [code-intelligence.md](code-intelligence.md). `self` and `Self` are

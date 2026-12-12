@@ -326,6 +326,15 @@ The dialog that asks which Claude Code session should explain a selection ([ask-
 | Enter in the argument history | Put the entry into the arguments |
 | Escape in the argument history | Back to the arguments |
 
+## Cargo
+[cargo.md](cargo.md)
+
+| Keys | Action |
+|---|---|
+| Enter in the package tree | Run the selected target |
+| Double-click on a target | Run that target |
+| Down in the arguments | Into the argument history (when it shows) |
+
 ## Shell scripts
 [shell-scripts.md](shell-scripts.md)
 
