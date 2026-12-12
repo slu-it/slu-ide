@@ -88,7 +88,12 @@ class ServerFeatures internal constructor() {
             ).takeIf { sync.left != null && sync.left != TextDocumentSyncKind.None }
         }
         val save = sync.right?.save ?: return null
-        return if (save.isLeft) SaveOptions(false).takeIf { save.left == true } else save.right ?: SaveOptions(false)
+        // Options without includeText (rust-analyzer's `{}`) mean without the text.
+        return if (save.isLeft) {
+            SaveOptions(false).takeIf { save.left == true }
+        } else {
+            SaveOptions(save.right?.includeText ?: false)
+        }
     }
 
     /** The options of this registration read as [type]; `null` without options or if unreadable (logged). */

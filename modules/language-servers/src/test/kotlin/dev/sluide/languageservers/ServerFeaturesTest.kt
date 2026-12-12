@@ -314,6 +314,8 @@ class ServerFeaturesTest {
         assertEquals(SaveOptions(true), saveOptions(saves(Either.forRight(SaveOptions(true)))))
         assertEquals(SaveOptions(false), saveOptions(saves(Either.forRight(SaveOptions(false)))))
         assertEquals(SaveOptions(false), saveOptions(saves(Either.forRight(null))))
+        // rust-analyzer's `"save": {}` (rust-editor's load-single.jsonl, L2): no includeText at all.
+        assertEquals(SaveOptions(false), saveOptions(saves(Either.forRight(SaveOptions()))))
     }
 
     @Test
