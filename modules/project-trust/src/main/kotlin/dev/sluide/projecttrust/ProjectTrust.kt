@@ -78,6 +78,10 @@ class ProjectTrust(
 
     @Volatile private var opened: Opened? = null
 
+    /** The folder opened now (absolute, normalized), `null` while none is. */
+    val folder: Path?
+        get() = opened?.folder
+
     /** The checks of the opened folder while they run; cancelled when another folder is opened. */
     private var running: Future<*>? = null
 

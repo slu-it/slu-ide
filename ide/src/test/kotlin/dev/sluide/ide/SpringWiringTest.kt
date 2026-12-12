@@ -3,6 +3,7 @@ package dev.sluide.ide
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
+import dev.sluide.cargo.session.CargoSession
 import dev.sluide.codecs.Codecs
 import dev.sluide.codereview.Reviews
 import dev.sluide.coloring.Coloring
@@ -452,6 +453,7 @@ class SpringWiringTest {
                         CargoToolchains::class.java,
                         // Per window: it looks for cargo with the window's CargoToolchains.
                         RustAnalyzerSpec::class.java,
+                        CargoSession::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,

@@ -21,6 +21,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProjectTrustTest {
@@ -91,6 +92,19 @@ class ProjectTrustTest {
         assertFalse(trust.allows("git"))
         assertTrue(trust.allows("build"))
         assertTrue(trust.allows("tool-without-check"))
+    }
+
+    @Test
+    fun `the opened folder is told, absolute and normalized, and none once closed`() {
+        val trust = ProjectTrust(emptyList(), store(), BackgroundTasks.forTests(), Runnable::run)
+        this.opened += trust
+        assertNull(trust.folder)
+
+        trust.open(folder.resolve("../project/."))
+        assertEquals(folder.toAbsolutePath().normalize(), trust.folder)
+
+        trust.open(null)
+        assertNull(trust.folder)
     }
 
     @Test
