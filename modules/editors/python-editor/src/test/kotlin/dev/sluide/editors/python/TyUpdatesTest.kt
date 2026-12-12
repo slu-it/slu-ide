@@ -6,11 +6,7 @@ import dev.sluide.servertools.HttpAnswer
 import dev.sluide.servertools.ServerToolFakes
 import dev.sluide.servertools.UpdateCheck
 import org.junit.jupiter.api.io.TempDir
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
-import java.io.IOException
 import java.net.URI
-import java.net.http.HttpTimeoutException
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +14,8 @@ import kotlin.test.assertIs
 
 /**
  * The update check against GitHub answers recorded on 2026-11-07 (trimmed to the fields read and three assets); the
- * comparison with the installed version and the pin is tested in server-tools (`ToolUpdatesTest`).
+ * comparison with the installed version and the pin is tested in server-tools (`ToolUpdatesTest`), and so is the reading
+ * of GitHub's answers (`GitHubReleasesTest`); this class pins what is ty's: its repository, name, asset and format.
  */
 class TyUpdatesTest {
     @TempDir
@@ -64,35 +61,15 @@ class TyUpdatesTest {
     }
 
     @Test
-    fun `a prerelease is not offered`() {
-        val answer = ok.copy(body = latest.replace("\"prerelease\": false", "\"prerelease\": true"))
-
-        assertEquals(UpdateCheck.UpToDate("0.0.98"), interpret(answer))
-    }
-
-    @Test
-    fun `a newer release without the pinned asset name has no build`() {
-        val notes = URI("https://github.com/astral-sh/ty/releases/tag/0.0.99")
-        val withoutAsset = ok.copy(body = latest.replace(FAKE_ASSET, "ty-other.tar.gz"))
-
-        assertEquals(UpdateCheck.NoBuild("0.0.99", notes), interpret(withoutAsset))
-    }
-
-    @ParameterizedTest
-    @CsvSource(
-        delimiter = '|',
-        value = [
-            "sha256:1aeb90425e934914f437f30ec7de6f5a55352aa858628903adb08a24a852191e|sha1:abc",
-            "\"size\": 13659057|\"size\": 0",
-            "https://github.com/astral-sh/ty/releases/download/0.0.99/ty-aarch64|https://example.com/ty-aarch64",
-            "https://github.com/astral-sh/ty/releases/download/0.0.99/ty-aarch64|https://github.com/other/ty/releases/download/0.0.99/ty-aarch64",
-        ],
-    )
-    fun `an asset without a usable checksum, size or GitHub URL is refused`(
-        original: String,
-        replacement: String,
-    ) {
-        val answer = ok.copy(body = latest.replace(original, replacement))
+    fun `an asset of another repository is refused, naming ty`() {
+        val answer =
+            ok.copy(
+                body =
+                    latest.replace(
+                        "https://github.com/astral-sh/ty/releases/download/0.0.99/ty-aarch64-unknown-linux-musl.tar.gz",
+                        "https://github.com/other/ty/releases/download/0.0.99/ty-aarch64-unknown-linux-musl.tar.gz",
+                    ),
+            )
 
         assertEquals(
             UpdateCheck.Failed("GitHub lists $FAKE_ASSET of ty 0.0.99 without its size or checksum"),
@@ -101,21 +78,7 @@ class TyUpdatesTest {
     }
 
     @Test
-    fun `GitHub's rate limit is named, other failures give the status`() {
-        val limited = HttpAnswer(403, mapOf("x-ratelimit-remaining" to "0"), resource("releases-rate-limited.json"))
-        val tooMany = HttpAnswer(429, emptyMap(), resource("releases-rate-limited.json"))
-        val limitText = "GitHub's limit of requests without sign-in is used up for now; try again in an hour"
-
-        assertEquals(UpdateCheck.Failed(limitText), interpret(limited))
-        assertEquals(UpdateCheck.Failed(limitText), interpret(tooMany))
-        assertEquals(
-            UpdateCheck.Failed("GitHub answered with HTTP status 403"),
-            interpret(HttpAnswer(403, emptyMap(), "Forbidden")),
-        )
-        assertEquals(
-            UpdateCheck.Failed("GitHub answered with HTTP status 502"),
-            interpret(HttpAnswer(502, emptyMap(), "")),
-        )
+    fun `a missing release names ty`() {
         assertEquals(UpdateCheck.Failed("GitHub has no ty release"), interpret(HttpAnswer(404, emptyMap(), "")))
     }
 
@@ -138,17 +101,7 @@ class TyUpdatesTest {
     }
 
     @Test
-    fun `an upper-case digest is lower-cased`() {
-        val digest = "1aeb90425e934914f437f30ec7de6f5a55352aa858628903adb08a24a852191e"
-        val answer = ok.copy(body = latest.replace(digest, digest.uppercase()))
-
-        val available = assertIs<UpdateCheck.Available>(interpret(answer))
-        assertEquals(Checksum.Sha256(digest), available.release.checksum)
-    }
-
-    @Test
-    fun `an answer that is not a release is refused`() {
-        assertEquals(UpdateCheck.Failed("GitHub's answer is not readable"), interpret(ok.copy(body = "<html>")))
+    fun `a release without a usable version is refused, naming ty`() {
         assertEquals(
             UpdateCheck.Failed("GitHub's latest ty release has no usable version"),
             interpret(ok.copy(body = """{"tag_name": "../x"}""")),
@@ -156,21 +109,6 @@ class TyUpdatesTest {
         assertEquals(
             UpdateCheck.Failed("GitHub's latest ty release has no usable version"),
             interpret(ok.copy(body = "[]")),
-        )
-    }
-
-    @Test
-    fun `a check without GitHub names it`() {
-        val results = mutableListOf<UpdateCheck>()
-        updates { throw IOException("connection refused") }.check("0.0.98", results::add)
-        updates { throw HttpTimeoutException("timed out") }.check("0.0.98", results::add)
-
-        assertEquals(
-            listOf<UpdateCheck>(
-                UpdateCheck.Failed("Cannot reach GitHub: connection refused"),
-                UpdateCheck.Failed("GitHub did not answer within 15 s"),
-            ),
-            results,
         )
     }
 }
