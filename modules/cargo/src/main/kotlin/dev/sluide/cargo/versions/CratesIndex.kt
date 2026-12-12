@@ -11,7 +11,7 @@ import java.util.concurrent.Future
 
 /** Reads crates' versions from crates.io's sparse index (`https://index.crates.io`). */
 class CratesIndex(
-    private val fetch: IndexFetch,
+    private val fetch: IndexFetch = HttpIndexFetch(),
 ) {
     /**
      * The index's answer for each of [crates], blocking: call it off the FX thread. At most 200 crates are asked
