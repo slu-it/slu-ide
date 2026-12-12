@@ -7,6 +7,33 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Rust: rust-analyzer, Cargo view, crate version hints
+
+2026-12-12, [ADR 0215](../adr/0215-rust-via-rust-analyzer.md), [ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.md).
+`.rs` files get code intelligence from rust-analyzer (downloaded on click), `Cargo.toml` opens in a Cargo view with
+packages, targets and runs, and Check Crate Versions marks outdated dependencies
+([rust](../features/rust.md), [cargo](../features/cargo.md)). Checked on Linux aarch64 with rustup's stable cargo and
+the real crates.io index; nothing on macOS.
+
+- [ ] Install Rust with rustup (`curl … | sh`, or the Cargo view's **Install Rust…**), then start Thoreau from the
+  Dock, not a terminal: a Rust project still finds cargo (the GUI's `PATH` lacks `~/.cargo/bin`; Thoreau asks the
+  login shell, then looks in `~/.cargo/bin`). The status line shows `Cargo <name>`, not the "Rust toolchain not
+  found" notice.
+- [ ] With Homebrew instead (`brew install rustup` and `rustup-init`, or `brew install rust`): the same, and the
+  Cargo view's runs start the same cargo the tree loaded with (if not, set Settings → Languages → Rust → cargo path).
+- [ ] Settings → Languages → Rust → Install downloads rust-analyzer (`mac-aarch64` asset): it starts without a
+  Gatekeeper prompt or "cannot be opened" message; hover, go to definition into std and into a crate (read-only
+  banner), and a type error underlined while typing all work.
+- [ ] Rename a function used in two files (Shift+F6): both files change.
+- [ ] Settings → Languages → Rust → check command **clippy**: after a save, clippy's warnings show in the editor;
+  **off** removes the save-time check's marks.
+- [ ] In the Cargo view, double-click a bin target: it runs in the run pane; Stop asks with Cancel focused, and
+  Return keeps the run going.
+- [ ] Without network (Wi-Fi off), **Check Crate Versions** shows "Could not reach index.crates.io." once, owned by
+  the window; with network, `itoa = "0.4"` gets a blue mark and Option+Return offers "Update to …".
+- [ ] Recreate a sandbox from the changed `.sbx-kit/thoreau-dev` kit: `cargo --version` and `rustup component list
+  --installed` (rust-src, clippy, rustfmt) work for `agent` without a manual install.
+
 ## Clickable task boxes in previews
 
 2026-12-11, [ADR 0214](../adr/0214-clickable-task-boxes.md). A click on a task box in the Markdown or AsciiDoc preview
