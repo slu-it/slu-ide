@@ -36,6 +36,8 @@ class CargoSession internal constructor(
     private val timeout: Duration,
     /** Subscribes to every forget of the cargo lookup, wherever it comes from (Retry elsewhere, a new cargo path). */
     onForget: (() -> Unit) -> AutoCloseable = { AutoCloseable {} },
+    /** Runs the trust check again, blocking (session thread only); asked instead of [allows] after a Cargo file was saved. */
+    private val recheck: () -> Boolean = allows,
 ) : AutoCloseable {
     @Autowired
     constructor(projectTrust: ProjectTrust, toolchains: CargoToolchains) : this(
@@ -46,6 +48,7 @@ class CargoSession internal constructor(
         CargoCoverage::covers,
         60.seconds,
         toolchains::onForget,
+        { projectTrust.recheck(CARGO_TRUST_CHECK_ID) },
     )
 
     /**
@@ -69,6 +72,16 @@ class CargoSession internal constructor(
     private val states = mutableMapOf<Path, CargoLoad>()
     private val runs = mutableMapOf<Path, Run>()
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /**
+     * Set by a saved Cargo file inside the window's folder, whatever the roots' states: the next load of any root asks
+     * the trust check again ([ProjectTrust.recheck]) before cargo runs, and the flag is spent by that recheck, whatever
+     * it answers. Guarded by [lock].
+     */
+    private var recheckNeeded = false
+
+    /** Counts the forgets of the cargo lookup, so that a load can tell one happened while it looked for cargo. Guarded by [lock]. */
+    private var forgets = 0
 
     private var closed = false
 
@@ -106,10 +119,10 @@ class CargoSession internal constructor(
                     CargoLoad.Untrusted
                 } else if (!covers(run.root, windowFolder.toAbsolutePath().normalize())) {
                     CargoLoad.OutsideCoverage
-                } else if (!allows()) {
+                } else if (!trusted()) {
                     CargoLoad.Untrusted
                 } else {
-                    val toolchain = find()
+                    val toolchain = findCurrent()
                     if (toolchain == null) CargoLoad.NoToolchain else metadata(key, toolchain, run)
                 }
             } catch (e: RuntimeException) {
@@ -120,6 +133,35 @@ class CargoSession internal constructor(
                 return
             }
         finish(key, run, result)
+    }
+
+    /**
+     * The trust check's answer: a fresh one while a saved Cargo file asks for it, else the settled one. A file saved
+     * while the recheck walks sets the flag again, which asks once more before this load goes on.
+     */
+    private fun trusted(): Boolean {
+        if (!takeRecheck()) return allows()
+        var answer: Boolean
+        do {
+            answer = recheck()
+        } while (takeRecheck())
+        return answer
+    }
+
+    private fun takeRecheck(): Boolean =
+        synchronized(lock) {
+            val needed = recheckNeeded
+            recheckNeeded = false
+            needed
+        }
+
+    /** Looks for cargo again as long as the lookup is forgotten while it runs: its answer may be the old one's. */
+    private fun findCurrent(): CargoToolchain? {
+        while (true) {
+            val seen = synchronized(lock) { forgets }
+            val toolchain = find()
+            if (toolchain != null || synchronized(lock) { forgets == seen }) return toolchain
+        }
     }
 
     /** `cargo metadata` in [key]. */
@@ -193,25 +235,47 @@ class CargoSession internal constructor(
     }
 
     /**
-     * A file was saved: a `Cargo.toml` or `.cargo/config(.toml)` under the root of a loaded workspace makes it stale
-     * until it is loaded again; so is a load running meanwhile, even if cargo read the file just after the save, which is
+     * A file was saved: a `Cargo.toml`, `rust-toolchain(.toml)` or `.cargo/config(.toml)` under the root of a loaded workspace
+     * (a config also in a folder above it, inside the window's folder) makes it stale until it is loaded again, and the
+     * next load asks the trust check again; so is a load running meanwhile, even if cargo read the file just after the save, which is
      * on the safe side. Nothing reloads by itself. Resolves the file's real path: a few stats on the calling
      * thread.
      */
     fun fileSaved(path: Path) {
         if (!isCargoFile(path)) return
         val file = realPath(path)
+        val windowFolder = folder()?.let(::realPath)
         val marked =
             synchronized(lock) {
-                runs.filterKeys { file.startsWith(it) }.values.forEach { it.savedDuring = true }
+                if (windowFolder != null && file.startsWith(windowFolder)) recheckNeeded = true
+                val affected = { key: Path -> affects(file, key, windowFolder) }
+                runs.filterKeys(affected).values.forEach { it.savedDuring = true }
                 val hit =
-                    states.entries.filter { (key, state) ->
-                        state is CargoLoad.Loaded && !state.stale && file.startsWith(key)
-                    }
+                    states.entries.filter { (key, state) -> state is CargoLoad.Loaded && !state.stale && affected(key) }
                 hit.forEach { states[it.key] = (it.value as CargoLoad.Loaded).copy(stale = true) }
                 hit.isNotEmpty()
             }
         if (marked) changed()
+    }
+
+    /**
+     * Whether the saved [file] can change what cargo does in [root]: it lies under it, or it is a `.cargo/config(.toml)`
+     * or `rust-toolchain(.toml)` in a folder above it that is inside the [windowFolder] (cargo reads the configs and
+     * rustup the toolchain files from the working folder upwards).
+     */
+    private fun affects(
+        file: Path,
+        root: Path,
+        windowFolder: Path?,
+    ): Boolean {
+        if (file.startsWith(root)) return true
+        val above =
+            when {
+                isCargoConfig(file) -> file.parent?.parent
+                isToolchainFile(file) -> file.parent
+                else -> null
+            } ?: return false
+        return windowFolder != null && file.startsWith(windowFolder) && root.startsWith(above)
     }
 
     /**
@@ -224,6 +288,7 @@ class CargoSession internal constructor(
     private fun resetNoToolchain() {
         val reset =
             synchronized(lock) {
+                forgets++
                 val hit = states.filterValues { it == CargoLoad.NoToolchain }.keys
                 hit.forEach { states[it] = CargoLoad.NotLoaded }
                 hit.isNotEmpty()
@@ -257,9 +322,14 @@ class CargoSession internal constructor(
     }
 }
 
-/** Whether saving [path] can change what `cargo metadata` lists. */
+/** Whether saving [path] can change what `cargo metadata` lists or the toolchain and config it runs with. */
 internal fun isCargoFile(path: Path): Boolean =
-    path.endsWith("Cargo.toml") || path.endsWith(".cargo/config.toml") || path.endsWith(".cargo/config")
+    path.endsWith("Cargo.toml") || isCargoConfig(path) || isToolchainFile(path)
+
+private fun isCargoConfig(path: Path): Boolean = path.endsWith(".cargo/config.toml") || path.endsWith(".cargo/config")
+
+private fun isToolchainFile(path: Path): Boolean =
+    path.endsWith("rust-toolchain") || path.endsWith("rust-toolchain.toml")
 
 /** [path] with links resolved; absolute and normalized if it does not exist. */
 internal fun realPath(path: Path): Path =

@@ -32,6 +32,12 @@ internal abstract class CargoSessionFixture {
 
     private val forgetListeners = CopyOnWriteArrayList<() -> Unit>()
 
+    /** What `CargoToolchains.onForget` does: the listener hears every [forget] until the handle is closed. */
+    protected fun subscribeForget(listener: () -> Unit): AutoCloseable {
+        forgetListeners += listener
+        return AutoCloseable { forgetListeners -= listener }
+    }
+
     /** A forget of the cargo lookup, as `CargoToolchains.forget` does it: counted, and every listener hears it. */
     protected fun forget() {
         forgets.incrementAndGet()
@@ -39,6 +45,11 @@ internal abstract class CargoSessionFixture {
     }
 
     @Volatile protected var allowed = true
+
+    /** What the trust check's recheck answers, and how often the session asked it and plain [allowed]. */
+    @Volatile protected var recheckAllowed = true
+    protected val rechecks = AtomicInteger()
+    protected val allowsCalls = AtomicInteger()
 
     @Volatile protected var covered = true
 
@@ -97,13 +108,17 @@ internal abstract class CargoSessionFixture {
                 if (toolchainFound) CargoToolchain(cargo, environment) else null
             },
             { forget() },
-            { allowed },
+            {
+                allowsCalls.incrementAndGet()
+                allowed
+            },
             { windowFolder ?: project },
             if (realCoverage) CargoCoverage::covers else { _, _ -> covered },
             timeout,
-            { listener ->
-                forgetListeners += listener
-                AutoCloseable { forgetListeners -= listener }
+            ::subscribeForget,
+            {
+                rechecks.incrementAndGet()
+                recheckAllowed
             },
         ).also { sessions += it }
 

@@ -39,6 +39,8 @@ dependencies {
     testImplementation(project(":modules:test-support"))
     // CrateHintsContributionUiTest builds a window's code intelligence over FakeLanguageServers.
     testImplementation(testFixtures(project(":modules:language-servers")))
+    // toolchainsWithoutCargo: CargoSessionSpringTest's CargoToolchains finds no cargo on any machine.
+    testImplementation(testFixtures(project(":modules:rust-common")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
     // The TOML sample viewer that CargoFileViewerTest compares the Cargo viewer with, from editor-core's test fixtures.
