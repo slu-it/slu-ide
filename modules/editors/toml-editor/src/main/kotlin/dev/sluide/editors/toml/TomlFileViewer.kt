@@ -1,5 +1,6 @@
 package dev.sluide.editors.toml
 
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.code.CodeFileViewer
 import dev.sluide.textediting.CommentSyntax
 import org.springframework.stereotype.Component
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component
 class TomlFileViewer :
     CodeFileViewer(
         setOf("toml"),
-        TomlHighlighter,
+        CoreHighlighters.toml,
         CommentSyntax.HASH,
         names = setOf("uv.lock", "poetry.lock", "pdm.lock", "cargo.lock", "pipfile"),
     )

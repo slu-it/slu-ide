@@ -82,8 +82,9 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
   `syntax.css`; its banners (file changed or deleted on disk, generated file) and find bar by `code-view.css`. Small
   formats without a lexer (ignore files, `.git-blame-ignore-revs`, SSH config, Caddyfiles, Mermaid, PlantUML, cookie jars, PEM)
   are line rules on the plain lexer, which itself is never run (it styles nothing and takes quadratic time on long
-  lines full of backslashes). Larger languages without a lexer (Bicep in `bicep-editor`; TOML, KQL, HCL and GraphQL in `toml-editor`, `kql-editor`,
-  `hcl-editor` and `graphql-editor`; AsciiDoc in `asciidoc-editor`) have their own tokenizers (`BicepHighlighter`,
+  lines full of backslashes). Larger languages without a lexer (Bicep in `bicep-editor`; TOML in `editor-core` as `CoreHighlighters.toml`, since
+  the Cargo view highlights `Cargo.toml` too; KQL, HCL and GraphQL in `kql-editor`, `hcl-editor` and `graphql-editor`;
+  AsciiDoc in `asciidoc-editor`) have their own tokenizers (`BicepHighlighter`,
   `TomlHighlighter`, `KqlHighlighter`, `HclHighlighter`, `GraphQlHighlighter`, `AsciidocHighlighter`;
   [ADR 0031](../adr/0031-own-tokenizers.md)): one linear pass over the whole text, never flagging errors. Line
   rules and lexer spans are combined in near-linear time, and lines with many tokens (minified files) or raw strings

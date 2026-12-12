@@ -57,3 +57,7 @@ Note 2026-12-10 (AsciiDoc): `AsciidocHighlighter` (`asciidoc-editor`, package `d
   (`[source,java]`, `[plantuml]`, `[mermaid]` before a `----` or `....` block, a backtick fence or a paragraph) is
   highlighted by the `SyntaxHighlighters` registry's highlighter for that language, as Markdown's fences are, and a
   table cell with the `a` style is highlighted as AsciiDoc (AsciiDoc inside AsciiDoc to a fixed depth).
+
+Note 2026-12-12 (Cargo view): `TomlHighlighter` moved from `toml-editor` to `editor-core` (package
+  `dev.sluide.editors.core.highlight`) and is public as `CoreHighlighters.toml`: the `cargo` module highlights
+  `Cargo.toml` with it and may not depend on a type module. `toml-editor` keeps the viewer and the fence name `toml`.

@@ -1,7 +1,6 @@
-package dev.sluide.editors.toml
+package dev.sluide.editors.core.highlight
 
 import dev.sluide.editors.core.TokenStyle
-import dev.sluide.editors.core.highlight.Highlighted
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

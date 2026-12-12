@@ -1,7 +1,5 @@
-package dev.sluide.editors.toml
+package dev.sluide.editors.core.highlight
 
-import dev.sluide.editors.core.highlight.assertFast
-import dev.sluide.editors.core.highlight.lines
 import kotlin.test.Test
 
 /**

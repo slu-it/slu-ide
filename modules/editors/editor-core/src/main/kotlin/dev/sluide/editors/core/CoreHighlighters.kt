@@ -5,6 +5,7 @@ import dev.sluide.editors.core.highlight.ConfigLanguages
 import dev.sluide.editors.core.highlight.CoreMarkupLanguages
 import dev.sluide.editors.core.highlight.DynamicLanguages
 import dev.sluide.editors.core.highlight.ScriptLanguages
+import dev.sluide.editors.core.highlight.TomlHighlighter
 import dev.sluide.editors.core.highlight.WebLanguages
 
 /**
@@ -153,6 +154,9 @@ object CoreHighlighters {
 
     /** Sass, the indented syntax. */
     val sass: SyntaxHighlighter = WebLanguages.sass
+
+    /** TOML (`Cargo.toml`, `pyproject.toml`, the TOML lock files), with an own tokenizer (ADR 0031). */
+    val toml: SyntaxHighlighter = TomlHighlighter
 
     /** YAML, also GitHub Actions workflows. */
     val yaml: SyntaxHighlighter = ConfigLanguages.yaml

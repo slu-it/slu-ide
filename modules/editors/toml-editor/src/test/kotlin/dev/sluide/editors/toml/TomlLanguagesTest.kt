@@ -1,5 +1,6 @@
 package dev.sluide.editors.toml
 
+import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.core.syntaxHighlighters
 import kotlin.test.Test
@@ -11,6 +12,6 @@ class TomlLanguagesTest {
 
     @Test
     fun `the fence name toml maps to the TOML highlighter`() {
-        assertSame(TomlHighlighter, registry.forLanguage("toml"))
+        assertSame(CoreHighlighters.toml, registry.forLanguage("toml"))
     }
 }

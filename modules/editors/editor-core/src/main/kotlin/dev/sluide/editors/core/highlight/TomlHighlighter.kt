@@ -1,4 +1,4 @@
-package dev.sluide.editors.toml
+package dev.sluide.editors.core.highlight
 
 import dev.sluide.editors.core.HighlightSpan
 import dev.sluide.editors.core.SyntaxHighlighter
