@@ -29,7 +29,7 @@ its published SHA-256; `.cargo/env` goes into `.zshenv`, `.profile` and `.bashrc
 | espeak-ng | Read Aloud |
 | libsecret-tools, gnome-keyring, dbus | Saved secrets on Linux (`secret-tool`) |
 | nodejs, npm | The real-tsc tests (`SLUIDE_TEST_TSC`) |
-| rustup with stable Rust (cargo, rust-src, clippy, rustfmt), for `agent` in `~/.rustup` and `~/.cargo` | Real-app checks of the Rust support and the opt-in rust-analyzer smoke test (`SLUIDE_RUST_SMOKE`); not needed by the build |
+| rustup with stable Rust (cargo, rust-src, clippy, rustfmt), for `agent` in `~/.rustup` and `~/.cargo` | Real-app checks of the Rust support and the opt-in rust-analyzer smoke test (`SLUIDE_TEST_RUST_ANALYZER`); not needed by the build |
 
 It also builds the JDK's trust store `/etc/ssl/certs/java/cacerts` from the system CAs when `ca-certificates-java`
 left it missing (the default image lacks the links it builds from; without the store Gradle cannot download), adds
