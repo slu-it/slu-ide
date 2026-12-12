@@ -60,6 +60,12 @@ internal class CargoFileView(
 
     val refresh = toolbarButton("Refresh", "Load the packages again") { cargoPackages?.refresh() }
 
+    /** Check Crate Versions of this manifest's text, unsaved edits included (ADR 0216); disabled while a check runs. */
+    val checkVersions: Button =
+        toolbarButton("Check Crate Versions", "Look up newer versions of the dependencies on crates.io") {
+            views?.let { it.crateChecks.start(file, editor.text, root.scene?.window) }
+        }
+
     /** The package actions, on the selected package or target's package, else the opened manifest's. */
     val actions: Map<PackageAction, Button> =
         PackageAction.entries.associateWith { action ->
@@ -68,13 +74,14 @@ internal class CargoFileView(
             }
         }
 
-    /** Soft Wrap (ADR 0130), Refresh, the package actions and the modes. */
+    /** Soft Wrap (ADR 0130), Refresh, Check Crate Versions, the package actions and the modes. */
     val toolbar =
         WrappingToolbar().apply {
             styleClass += "cargo-toolbar"
             leading.setAll(
                 ToolbarGroup(listOf(editor.softWrapButton)),
                 ToolbarGroup(listOf(refresh)),
+                ToolbarGroup(listOf(checkVersions)),
                 ToolbarGroup(actions.values.toList()),
             )
             trailing.setAll(split.modeGroup)
@@ -116,7 +123,7 @@ internal class CargoFileView(
         // Soft Wrap (ADR 0130) shows with the source side only, Refresh and the actions with the Cargo side.
         editor.softWrapButton.visibleProperty().bind(split.mode.map { it != SplitMode.OTHER })
         editor.softWrapButton.managedProperty().bind(editor.softWrapButton.visibleProperty())
-        for (button in listOf(refresh) + actions.values) {
+        for (button in listOf(refresh, checkVersions) + actions.values) {
             button.visibleProperty().bind(split.mode.map { it != SplitMode.SOURCE })
             button.managedProperty().bind(button.visibleProperty())
         }
@@ -126,6 +133,8 @@ internal class CargoFileView(
             cargoPane.style = css
             toolbar.style = css
         }
+        // Nothing to check without the window's services.
+        checkVersions.isDisable = true
         packages.onRun = ::run
         packages.onLink = ::follow
         // subscribe gives the current value at once: the actions start disabled.
@@ -156,6 +165,7 @@ internal class CargoFileView(
 
     private fun attach(views: CargoViews) {
         this.views = views
+        checkVersions.disableProperty().bind(views.crateChecks.running)
         val history = ArgumentHistory(views.runSession.histories, { file }, { host?.projectFolder })
         this.history = history
         val runner =
@@ -248,6 +258,7 @@ internal class CargoFileView(
 
     override fun dispose() {
         disposed = true
+        checkVersions.disableProperty().unbind()
         runner?.dispose()
         cargoPackages?.close()
         editor.dispose()

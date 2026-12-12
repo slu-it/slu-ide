@@ -2,6 +2,9 @@ package dev.sluide.cargo.view
 
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.versions.CrateVersionChecks
+import dev.sluide.cargo.versions.CratesIndex
+import dev.sluide.cargo.versions.IndexResponse
 import dev.sluide.commandruns.ArgumentHistories
 import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.editors.core.CodeEditor
@@ -31,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir
 import org.testfx.api.FxRobot
 import org.testfx.util.WaitForAsyncUtils
+import java.io.ByteArrayInputStream
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
@@ -151,8 +155,30 @@ abstract class CargoFileViewUiFixture {
         )
     }
 
+    /** The crates the window's crate version checks asked the index for, by URI; the index answers [indexAnswer]. */
+    internal val indexRequests = CopyOnWriteArrayList<URI>()
+
+    /** What the index answers a check: by default HTTP 404 (the crate is unknown). Set it before the check starts. */
+    @Volatile internal var indexAnswer: (
+        URI,
+    ) -> IndexResponse = { IndexResponse(404, ByteArrayInputStream(ByteArray(0))) }
+
+    /** The windows the failure alerts of the crate version checks would show in. */
+    internal val alertOwners = CopyOnWriteArrayList<javafx.stage.Window?>()
+
+    internal val crateChecks by lazy {
+        CrateVersionChecks.forTests(
+            backgroundTasks,
+            CratesIndex { uri ->
+                indexRequests += uri
+                indexAnswer(uri)
+            },
+            showFailure = { owner, _ -> alertOwners += owner },
+        )
+    }
+
     internal val views by lazy {
-        CargoViews(session, trust, runSession, settings).apply {
+        CargoViews(session, trust, runSession, settings, crateChecks).apply {
             reviewTrust = { reviews++ }
             runInTerminal = { folder, name, command -> terminalRuns += Triple(folder, name, command) }
         }

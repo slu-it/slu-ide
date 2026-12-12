@@ -1,17 +1,25 @@
 package dev.sluide.ide
 
 import dev.sluide.cargo.session.CargoLoad
+import dev.sluide.cargo.versions.IndexResponse
 import dev.sluide.projecttrust.ProjectTrustState
 import javafx.event.Event
+import javafx.scene.Node
+import javafx.scene.control.Button
+import javafx.scene.control.ListView
 import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.stage.Popup
 import javafx.stage.Stage
+import javafx.stage.Window
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
+import org.testfx.util.WaitForAsyncUtils
+import java.io.ByteArrayInputStream
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
@@ -32,8 +40,11 @@ class MainWindowCargoUiTest : MainWindowUiFixture() {
      * Writes the project's `Cargo.toml` and a fake cargo, chosen in the settings, whose `cargo metadata` lists a
      * workspace without members; opens the project and the manifest in its Cargo view.
      */
-    private fun openManifest(robot: FxRobot): Path {
-        val manifest = project.resolve("Cargo.toml").apply { writeText("[package]\n") }
+    private fun openManifest(
+        robot: FxRobot,
+        text: String = "[package]\n",
+    ): Path {
+        val manifest = project.resolve("Cargo.toml").apply { writeText(text) }
         val cargo =
             home.resolve("bin/cargo").apply {
                 parent.createDirectories()
@@ -47,6 +58,55 @@ class MainWindowCargoUiTest : MainWindowUiFixture() {
             editorArea.open(manifest)
         }
         return manifest
+    }
+
+    private fun marks(robot: FxRobot) = robot.lookup(".diagnostic-information").queryAll<Node>()
+
+    private fun popupItems(): List<String> =
+        WaitForAsyncUtils
+            .asyncFx<List<String>> {
+                Window
+                    .getWindows()
+                    .filterIsInstance<Popup>()
+                    .filter { it.isShowing }
+                    .flatMap { popup -> popup.content.filter { "caret-popup" in it.styleClass } }
+                    .flatMap { root -> (root.lookup(".caret-popup-list") as ListView<*>).items.map { it.toString() } }
+            }.get()
+
+    @Test
+    fun `Check Crate Versions marks an outdated dependency, Alt+Enter updates it and the mark goes`(robot: FxRobot) {
+        // The newest lines of the recorded itoa answer (index.crates.io/it/oa/itoa) around the one the manifest asks for.
+        val index = "{\"vers\":\"0.4.8\",\"yanked\":false}\n{\"vers\":\"1.0.19\",\"yanked\":false}\n"
+        crateIndexAnswer = { IndexResponse(200, ByteArrayInputStream(index.toByteArray())) }
+        val manifest = "[dependencies]\nitoa = \"0.4\"\n"
+        openManifest(robot, manifest)
+        val area = shownArea(robot)
+        WaitForAsyncUtils.waitForFxEvents()
+        assertTrue(marks(robot).isEmpty(), "no mark before the check")
+
+        robot.interact {
+            robot
+                .lookup(".button")
+                .queryAllAs(Button::class.java)
+                .single { it.text == "Check Crate Versions" }
+                .fire()
+        }
+
+        // The mark comes only through the refresh after the check: nothing is edited.
+        eventually(robot) { assertTrue(marks(robot).isNotEmpty(), "the information mark") }
+        assertEquals(1, crateIndexRequests.size)
+        robot.interact {
+            area.requestFocus()
+            area.moveTo(manifest.indexOf("0.4"))
+            Event.fireEvent(area, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, true, false))
+        }
+        eventually(robot) { assertTrue(popupItems().any { "Update to 1.0.19" in it }, popupItems().toString()) }
+        robot.interact {
+            Event.fireEvent(area, KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false))
+        }
+
+        eventually(robot) { assertEquals("[dependencies]\nitoa = \"1.0\"\n", area.text) }
+        eventually(robot) { assertTrue(marks(robot).isEmpty(), "the mark is gone after the re-analysis") }
     }
 
     @Test

@@ -367,6 +367,7 @@ class MainWindow(
                             panels = listOf(explorer.menuItem(), gitLog.gitLogMenuItem(), todos.menuItem()),
                             intelligence = codeIntelligence.intelligence,
                             schemaUpdates = jsonYaml.schemaUpdates,
+                            crateChecks = cargoViews.crateChecks,
                             findInFiles = findInFiles,
                             gitLog = gitLog,
                             tools = tools,

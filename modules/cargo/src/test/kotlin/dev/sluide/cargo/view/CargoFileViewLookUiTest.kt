@@ -1,9 +1,11 @@
 package dev.sluide.cargo.view
 
+import dev.sluide.cargo.versions.IndexResponse
 import dev.sluide.editors.core.CodeEditor
 import dev.sluide.editors.core.CodeEditors
 import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.SplitMode
+import javafx.event.ActionEvent
 import javafx.geometry.Insets
 import javafx.scene.Node
 import javafx.scene.Parent
@@ -12,13 +14,18 @@ import javafx.scene.control.TextField
 import javafx.scene.layout.Region
 import javafx.scene.text.Font
 import javafx.stage.Stage
+import javafx.stage.Window
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -117,7 +124,7 @@ class CargoFileViewLookUiTest : CargoFileViewUiFixture() {
         workspace()
         val view = open(robot, editor = ownEditor)
         val softWrap = editors.single().softWrapButton
-        val cargoButtons = listOf(view.refresh) + view.actions.values
+        val cargoButtons = listOf(view.refresh, view.checkVersions) + view.actions.values
 
         for ((mode, source, cargo) in listOf(
             Triple(SplitMode.SOURCE, true, false),
@@ -133,6 +140,99 @@ class CargoFileViewLookUiTest : CargoFileViewUiFixture() {
                     assertEquals(cargo, button.isManaged, "${button.text} in $mode")
                 }
             }
+        }
+    }
+
+    @Test
+    fun `Check Crate Versions asks the index for the crates of the editor's unsaved text and is not focusable`(
+        robot: FxRobot,
+    ) {
+        workspace()
+        val view = open(robot)
+        robot.interact {
+            assertFalse(view.checkVersions.isFocusTraversable)
+            assertEquals("Check Crate Versions", view.checkVersions.text)
+            assertEquals(emptyList(), indexRequests.toList(), "opening the file fetches nothing")
+            assertTrue(view.replaceText("[dependencies]\nitoa = \"0.4\"\n"), "unsaved: the file holds [package]")
+            view.checkVersions.fire()
+        }
+
+        eventually(
+            robot,
+        ) { assertEquals(listOf("https://index.crates.io/it/oa/itoa"), indexRequests.map { it.toString() }) }
+        assertEquals(1, indexRequests.size)
+    }
+
+    @Test
+    fun `Check Crate Versions is disabled while a check runs, so a click then starts none`(robot: FxRobot) {
+        workspace()
+        val release = CountDownLatch(1)
+        indexAnswer = {
+            release.await(20, TimeUnit.SECONDS)
+            IndexResponse(404, ByteArrayInputStream(ByteArray(0)))
+        }
+        val view = open(robot)
+        robot.interact {
+            view.replaceText("[dependencies]\nitoa = \"0.4\"\n")
+            view.checkVersions.fire()
+        }
+        try {
+            eventually(robot) { assertTrue(view.checkVersions.isDisable, "disabled while the check runs") }
+            robot.interact { view.checkVersions.fire() }
+            assertEquals(1, indexRequests.size, "the click on the disabled button started no second check")
+        } finally {
+            release.countDown()
+        }
+
+        eventually(robot) { assertFalse(view.checkVersions.isDisable, "enabled again after the check") }
+    }
+
+    @Test
+    fun `the alert of a check that reaches no crate shows in the view's window`(robot: FxRobot) {
+        workspace()
+        indexAnswer = { throw IOException("down") }
+        val view = open(robot)
+        robot.interact {
+            view.replaceText("[dependencies]\nitoa = \"0.4\"\n")
+            view.checkVersions.fire()
+        }
+
+        eventually(robot) { assertEquals(listOf<Window?>(view.node.scene.window), alertOwners.toList()) }
+    }
+
+    @Test
+    fun `Check Crate Versions of a view that left its scene still checks, without an owner window`(robot: FxRobot) {
+        workspace()
+        val view = open(robot)
+        robot.interact {
+            view.replaceText("[dependencies]\nitoa = \"0.4\"\n")
+            root.children.clear()
+            assertNull(view.node.scene)
+            view.checkVersions.fire()
+        }
+
+        eventually(
+            robot,
+        ) { assertEquals(listOf("https://index.crates.io/it/oa/itoa"), indexRequests.map { it.toString() }) }
+    }
+
+    @Test
+    fun `a disposed view's button no longer follows the window's checks`(robot: FxRobot) {
+        workspace()
+        val release = CountDownLatch(1)
+        indexAnswer = {
+            release.await(20, TimeUnit.SECONDS)
+            IndexResponse(404, ByteArrayInputStream(ByteArray(0)))
+        }
+        val view = open(robot)
+        robot.interact { view.dispose() }
+
+        robot.interact { crateChecks.start(folder.resolve("app/Cargo.toml"), "[dependencies]\nitoa = \"0.4\"\n") }
+        try {
+            eventually(robot) { assertTrue(crateChecks.running.get()) }
+            robot.interact { assertFalse(view.checkVersions.isDisable, "no longer bound to running") }
+        } finally {
+            release.countDown()
         }
     }
 
@@ -168,8 +268,11 @@ class CargoFileViewLookUiTest : CargoFileViewUiFixture() {
 
         robot.interact {
             assertTrue(view.actions.values.all { it.isDisable }, "no package to act on")
+            assertTrue(view.checkVersions.isDisable, "no window to check in")
             assertFalse(view.packages.stale.isVisible)
             view.refresh.fire()
+            // A disabled button never fires; its action alone must still do nothing without the window's services.
+            view.checkVersions.onAction.handle(ActionEvent())
             assertNull(view.runner)
             assertNull(view.workspaceRoot)
             assertNull(view.closeWarning)

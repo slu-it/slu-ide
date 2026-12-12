@@ -1,5 +1,6 @@
 package dev.sluide.ide
 
+import dev.sluide.cargo.versions.CrateVersionChecks
 import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.editors.jsonyaml.schema.SchemaUpdates
@@ -38,6 +39,7 @@ internal fun mainMenuBar(
     panels: List<MenuItem>,
     intelligence: CodeIntelligence,
     schemaUpdates: SchemaUpdates,
+    crateChecks: CrateVersionChecks,
     findInFiles: FindInFilesEntry,
     gitLog: WindowGitLog,
     tools: WindowTools,
@@ -63,7 +65,7 @@ internal fun mainMenuBar(
             panels = panels,
         ),
         navigateMenu(intelligence, findInFiles, stage),
-        codeMenu(intelligence, schemaUpdates, stage),
+        codeMenu(intelligence, schemaUpdates, crateChecks, stage),
         gitLog.gitMenu(),
         tools.terminalMenu(stage),
         tools.dockerSandboxMenu(stage),

@@ -1,6 +1,9 @@
 package dev.sluide.ide.codeintelligence
 
 import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.cargo.versions.CrateVersionChecks
+import dev.sluide.cargo.versions.CratesIndex
+import dev.sluide.cargo.versions.IndexResponse
 import dev.sluide.editors.core.CodeEditorExtensions
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
@@ -34,9 +37,12 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.io.ByteArrayInputStream
 import java.net.URI
 import java.nio.file.Path
 import java.util.concurrent.Callable
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -102,7 +108,7 @@ internal class CodeMenuUiTest {
         val opened = fx { PythonFileViewer().open(file) }
         view = opened
         robot.interact {
-            root.top = MenuBar(codeMenu(intelligence, updates(), null))
+            root.top = MenuBar(codeMenu(intelligence, updates(), crateChecks, null))
             root.bottom = elsewhere
             root.center = opened.node
             opened.host =
@@ -125,6 +131,19 @@ internal class CodeMenuUiTest {
             BackgroundTasks.forTests(),
         )
 
+    private val indexRequests = CopyOnWriteArrayList<URI>()
+    private val release = CountDownLatch(1)
+
+    private val crateChecks =
+        CrateVersionChecks.forTests(
+            BackgroundTasks.forTests(),
+            CratesIndex { uri ->
+                indexRequests += uri
+                release.await(10, TimeUnit.SECONDS)
+                IndexResponse(404, ByteArrayInputStream(ByteArray(0)))
+            },
+        )
+
     private fun menu(): Menu = fx { (root.top as MenuBar).menus.single() }
 
     private fun showing(robot: FxRobot) = robot.interact { menu().onShowing.handle(null) }
@@ -137,11 +156,89 @@ internal class CodeMenuUiTest {
 
         assertEquals("Code", menu().text)
         assertEquals(
-            listOf("Reformat File", "Minify File", "Sort Keys", null, "Update Downloaded Schemas"),
+            listOf(
+                "Reformat File",
+                "Minify File",
+                "Sort Keys",
+                null,
+                "Update Downloaded Schemas",
+                "Check Crate Versions",
+            ),
             menu().items.map { it.text },
         )
         assertEquals(null, menu().items.last().accelerator, "no key")
+        assertEquals(null, menu().items[4].accelerator, "no key")
+        assertTrue(item(CHECK).isDisable, "disabled until the menu shows")
         assertEquals(REFORMAT_KEYS, menu().items[0].accelerator)
+    }
+
+    private fun checkEnabledFor(
+        robot: FxRobot,
+        name: String,
+    ): Boolean {
+        setUp(robot, name, "[dependencies]\n")
+        showing(robot)
+        return !item(CHECK).isDisable
+    }
+
+    @Test
+    fun `Check Crate Versions is enabled for a focused Cargo toml`(robot: FxRobot) {
+        assertTrue(checkEnabledFor(robot, "Cargo.toml"))
+    }
+
+    @Test
+    fun `Check Crate Versions is disabled for a focused cargo toml in lower case`(robot: FxRobot) {
+        assertFalse(checkEnabledFor(robot, "cargo.toml"))
+    }
+
+    @Test
+    fun `Check Crate Versions is disabled for another toml file`(robot: FxRobot) {
+        assertFalse(checkEnabledFor(robot, "Other.toml"))
+    }
+
+    @Test
+    fun `firing Check Crate Versions starts no check for another file or without a focused editor`(robot: FxRobot) {
+        setUp(robot, "Other.toml", "[dependencies]\nitoa = \"0.4\"\n")
+        robot.interact { item(CHECK).fire() }
+        robot.interact { elsewhere.requestFocus() }
+        robot.interact { item(CHECK).fire() }
+
+        // The fake index would be asked at once; nothing to wait for but its absence.
+        Thread.sleep(300)
+        assertEquals(emptyList<URI>(), indexRequests.toList())
+    }
+
+    @Test
+    fun `Check Crate Versions is disabled without a focused editor and while a check runs`(robot: FxRobot) {
+        val area = setUp(robot, "Cargo.toml", "[dependencies]\n", focus = false)
+        showing(robot)
+        assertTrue(item(CHECK).isDisable, "no focused editor")
+
+        robot.interact { area.requestFocus() }
+        showing(robot)
+        assertFalse(item(CHECK).isDisable, "a focused Cargo.toml")
+
+        robot.interact { crateChecks.start(dir.resolve("Cargo.toml"), "[dependencies]\nitoa = \"0.4\"\n") }
+        try {
+            showing(robot)
+            assertTrue(item(CHECK).isDisable, "a check runs")
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test
+    fun `Check Crate Versions checks the crates of the focused editor's unsaved text`(robot: FxRobot) {
+        val area = setUp(robot, "Cargo.toml", "[dependencies]\n")
+        release.countDown()
+        robot.interact { area.replaceText("[dependencies]\nitoa = \"0.4\"\n") }
+
+        showing(robot)
+        robot.interact { item(CHECK).fire() }
+
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (indexRequests.isEmpty() && System.nanoTime() < deadline) WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(listOf("https://index.crates.io/it/oa/itoa"), indexRequests.map { it.toString() })
     }
 
     private fun setUpAndWait() {
@@ -149,7 +246,7 @@ internal class CodeMenuUiTest {
         servers = FakeLanguageServers(emptyList(), dir, dispatch = Platform::runLater) { FakeServer() }
         val prompts = InstallPrompts(ProjectDataStore(dir.resolve("p"), dir.resolve("shared.json"), emptyList()))
         intelligence = fx { CodeIntelligence(servers.servers, prompts) { false } }
-        fx { root.top = MenuBar(codeMenu(intelligence, updates(), null)) }
+        fx { root.top = MenuBar(codeMenu(intelligence, updates(), crateChecks, null)) }
     }
 
     @Test
@@ -161,7 +258,10 @@ internal class CodeMenuUiTest {
         assertFalse(item("Update Downloaded Schemas").isDisable, "the update needs no editor")
 
         robot.interact { menu().onHidden.handle(null) }
-        assertTrue(menu().items.none { it.isDisable }, "enabled again so that the accelerator runs")
+        assertTrue(
+            menu().items.filter { it.text != CHECK }.none { it.isDisable },
+            "enabled again so that the accelerator runs",
+        )
     }
 
     @Test
@@ -199,5 +299,9 @@ internal class CodeMenuUiTest {
             WaitForAsyncUtils.waitForFxEvents()
         }
         assertEquals("{\n    \"a\": 1\n}", fx { area.text })
+    }
+
+    private companion object {
+        const val CHECK = "Check Crate Versions"
     }
 }

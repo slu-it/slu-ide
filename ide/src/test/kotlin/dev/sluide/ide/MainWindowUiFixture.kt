@@ -4,6 +4,10 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
 import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.versions.CrateHintsContribution
+import dev.sluide.cargo.versions.CrateVersionChecks
+import dev.sluide.cargo.versions.CratesIndex
+import dev.sluide.cargo.versions.IndexResponse
 import dev.sluide.cargo.view.CargoFileViewer
 import dev.sluide.cargo.view.CargoViews
 import dev.sluide.codecs.Codecs
@@ -161,9 +165,12 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.DefaultListableBeanFactory
 import org.testfx.api.FxRobot
 import org.testfx.util.WaitForAsyncUtils
+import java.io.ByteArrayInputStream
+import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createDirectories
 import kotlin.io.path.name
@@ -281,6 +288,7 @@ abstract class MainWindowUiFixture {
         httpSessions.forEach(HttpClientSession::close)
         gradleSessions.forEach(GradleSession::close)
         cargoViews.forEach { it.session.close() }
+        cargoViews.forEach { it.crateChecks.close() }
         commandRunSessions.forEach(CommandRunSession::close)
         backgroundTasks.forEach(BackgroundTasks::close)
         todoPanels.forEach(TodoPanel::close)
@@ -373,6 +381,14 @@ abstract class MainWindowUiFixture {
 
     /** The Cargo view services of the windows a test created, the main window's first; their sessions are closed. */
     internal val cargoViews = mutableListOf<CargoViews>()
+
+    /** The crates the windows' crate version checks asked the index for, by URI. */
+    internal val crateIndexRequests = CopyOnWriteArrayList<URI>()
+
+    /** What the crates.io index answers a check: by default HTTP 404. A test sets it before the check starts. */
+    @Volatile internal var crateIndexAnswer: (
+        URI,
+    ) -> IndexResponse = { IndexResponse(404, ByteArrayInputStream(ByteArray(0))) }
 
     /** The chosen cargo of all windows, as the app's singleton; a test may choose a fake one. */
     internal val cargoSettings by lazy { CargoSettings(SettingsStore(settingsDir.resolve("settings.properties"))) }
@@ -529,6 +545,14 @@ abstract class MainWindowUiFixture {
         val commandRuns = CommandRunSession(terminals, tasks, argumentHistories).also(commandRunSessions::add)
         val dockerSession = DockerSession(dockerSettings).also(dockerSessions::add)
         val jsonYaml = JsonYamlContribution(jsonSchemas, tasks).also(jsonYamls::add)
+        val crateChecks =
+            CrateVersionChecks.forTests(
+                tasks,
+                CratesIndex { uri ->
+                    crateIndexRequests += uri
+                    crateIndexAnswer(uri)
+                },
+            )
         val codeIntelligence =
             CodeIntelligenceWiring(
                 emptyList(),
@@ -544,6 +568,7 @@ abstract class MainWindowUiFixture {
                     JdtlsLogContribution(JdtlsLogExtension()),
                     jsonYaml,
                     HttpCompletionContribution(),
+                    CrateHintsContribution(crateChecks),
                     JShellCompletionContribution(),
                     MarkdownEditingContribution(projectData, tasks),
                 ),
@@ -587,6 +612,7 @@ abstract class MainWindowUiFixture {
                 projectTrust,
                 commandRuns,
                 cargoSettings,
+                crateChecks,
             ).also(cargoViews::add),
             commandRuns,
             projectData,

@@ -73,7 +73,7 @@ class MainWindowJsonYamlSchemaUpdateUiTest : MainWindowUiFixture() {
                     .menus
                     .single { it.text == "Code" }
                     .items
-                    .last()
+                    .single { it.text == "Update Downloaded Schemas" }
             }.get()
 
     @Test

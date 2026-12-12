@@ -1,5 +1,7 @@
 package dev.sluide.ide.codeintelligence
 
+import dev.sluide.cargo.versions.CrateVersionChecks
+import dev.sluide.cargo.versions.isCargoToml
 import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.editors.intelligence.FormatAction
 import dev.sluide.editors.intelligence.REFORMAT_KEYS
@@ -17,11 +19,14 @@ import javafx.stage.Window
  * where no such editor has the focus, and a press acts once. The items are enabled again when the menu hides, so that
  * the accelerator runs where no editor binding took the key (it then does nothing), as Go to JSON/YAML Path… does.
  * After a separator, Update Downloaded Schemas (ADR 0200, no key) starts [schemaUpdates] and is disabled while one runs;
- * its result shows in [owner].
+ * its result shows in [owner]. Check Crate Versions (ADR 0216, no key) follows: when the menu shows it is enabled only
+ * while the focused editor's file is named exactly `Cargo.toml` and no check runs, and starts [crateChecks] with that
+ * editor's text.
  */
 internal fun codeMenu(
     intelligence: CodeIntelligence,
     schemaUpdates: SchemaUpdates,
+    crateChecks: CrateVersionChecks,
     owner: Window?,
 ): Menu {
     val actions =
@@ -39,7 +44,17 @@ internal fun codeMenu(
             disableProperty().bind(schemaUpdates.running)
             setOnAction { schemaUpdates.start(owner) }
         }
-    val items = actions.map { it.second } + SeparatorMenuItem() + updateSchemas
+    val checkCrates =
+        MenuItem("Check Crate Versions").apply {
+            isDisable = true
+            setOnAction {
+                intelligence.focusedEditor()?.let { editor ->
+                    val file = editor.file.value
+                    if (isCargoToml(file)) crateChecks.start(file, editor.text, owner)
+                }
+            }
+        }
+    val items = actions.map { it.second } + SeparatorMenuItem() + updateSchemas + checkCrates
     return Menu("Code", null, *items.toTypedArray()).apply {
         // The focus and the editor's selection are read when the menu opens.
         setOnShowing {
@@ -47,6 +62,8 @@ internal fun codeMenu(
                 item.text = intelligence.formatLabel(action)
                 item.isDisable = intelligence.formatBlocker(action) != null
             }
+            val editor = intelligence.focusedEditor()
+            checkCrates.isDisable = editor == null || !isCargoToml(editor.file.value) || crateChecks.running.get()
         }
         setOnHidden { actions.forEach { it.second.isDisable = false } }
     }

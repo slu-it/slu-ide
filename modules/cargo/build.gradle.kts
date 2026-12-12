@@ -37,6 +37,8 @@ dependencies {
     testImplementation(project(":modules:settings"))
     // LogCapture (ADR 0186).
     testImplementation(project(":modules:test-support"))
+    // CrateHintsContributionUiTest builds a window's code intelligence over FakeLanguageServers.
+    testImplementation(testFixtures(project(":modules:language-servers")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
     // The TOML sample viewer that CargoFileViewerTest compares the Cargo viewer with, from editor-core's test fixtures.

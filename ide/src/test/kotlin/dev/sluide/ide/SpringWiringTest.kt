@@ -4,6 +4,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.barcodes.BarcodeOptionsStore
 import dev.sluide.barcodes.Barcodes
 import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.versions.CrateHintsContribution
 import dev.sluide.cargo.versions.CrateVersionChecks
 import dev.sluide.cargo.view.CargoFileViewer
 import dev.sluide.cargo.view.CargoViews
@@ -364,6 +365,7 @@ class SpringWiringTest {
                         JdtlsLogContribution::class.java,
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
+                        CrateHintsContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                         EditorSettingsPage::class.java,
@@ -487,6 +489,7 @@ class SpringWiringTest {
                         JdtlsLogContribution::class.java,
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
+                        CrateHintsContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                     )

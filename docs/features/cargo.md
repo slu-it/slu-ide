@@ -61,9 +61,28 @@ runs them. Decisions: [ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.
 - The background tasks list a run as "Cargo: <command>"; the process list shows "Cargo" only, since the arguments may
   hold secrets.
 
+## Crate version hints
+**Check Crate Versions** (the Cargo view's toolbar, or Code → Check Crate Versions while a `Cargo.toml` editor has the
+focus) looks up the crates of the manifest's text, unsaved edits included, on crates.io's index. Opening a manifest
+fetches nothing. A background row "Checking crate versions" shows the progress and has a cancel; both entries are
+disabled while a check runs.
+
+- A dependency whose requirement misses the newest version gets a blue mark on the requirement; hover shows "Newer
+  version 2.1.0 available (1.0.215 is the newest that matches "1.0")". Alt+Enter offers "Update to 2.1.0", which
+  rewrites the requirement and keeps its operator and its number of parts (`1.0` becomes `2.1`, `^1` becomes `^2`).
+  Yanked versions and, unless the requirement names one, pre-releases do not count.
+- Entries with `path`, `git`, `registry` or `workspace = true`, and crates the index does not know, get no mark;
+  `package = "..."` names the crate.
+- The answers are kept until the window closes and replaced by the next click, so the marks follow your edits. Every
+  open `Cargo.toml` of the window is analysed again at once; manifests of other windows show the marks at their
+  next analysis.
+- When no crate could be reached (offline), the row ends as failed and an alert shows "Could not reach
+  index.crates.io."; when only some failed, or when you cancel, nothing is said and those crates get no mark.
+- Limits: 200 crates per click, 10 s and 5 MiB per crate. Nothing runs from the project, so no trust is needed.
+
 ## Limits
 - Runs use the cargo of `rust.cargo.path`, else `cargo` of the login shell's `PATH`, while loading the packages also
   finds cargo in `$CARGO_HOME/bin`, `~/.cargo/bin` and Homebrew. Where only those find it, the tree loads but runs say
   "command not found": set `rust.cargo.path` then.
 - Changes to a manifest made outside Thoreau are noticed on Refresh only.
-- No crate version hints yet ([ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.md), "Crate version hints").
+- Crate versions are checked only on the click, per window; answers from earlier clicks stay until the next one.

@@ -41,10 +41,38 @@ per Cargo root in the window bean `CargoSession` (`cargo metadata --no-deps`, tr
   toolbar and its context menu.
 
 ## Crate version hints
-(The crate version hints get their section in a later package of the Rust round.)
+- **Triggers.** Opening a `Cargo.toml` fetches nothing. The user clicks **Check Crate Versions**, in the Cargo view's
+  toolbar or in the Code menu (enabled while the focused editor's file is named exactly `Cargo.toml`, no accelerator).
+  Both are disabled while a check runs; one check runs per window. `CrateVersionChecks` is a window bean.
+- **The fetch.** The crates of the manifest's current editor text, unsaved edits included, are asked of the crates.io
+  sparse index (`https://index.crates.io/<prefix>/<name>`) through `CratesIndex` on a virtual thread: 10 s per request,
+  5 MiB per answer, at most 200 crates, 8 requests at a time, a generic User-Agent. A Background Tasks row "Checking
+  crate versions" has a cancel; a cancelled check keeps the earlier answers. No project code runs, so no trust check:
+  the fetch is the user's click, like Update Downloaded Schemas (ADR 0200).
+- **The cache.** The answers (found or unknown crates; failed ones are not kept) live per window in a
+  `CrateVersionCache`, replace the earlier answers of the same crates on the next click, and are cleared when the
+  window closes (closing also cancels a running check, which ends its row as cancelled, and a closed window's cache is
+  never filled). Closing the Cargo view does not cancel a check. After the answers are in, every open `Cargo.toml` of
+  the window (and the file the check started from) is analysed again through `CodeIntelligence.refreshSources`, as
+  `JsonYamlContribution` does after a schema download: workspace members and a manifest renamed during the fetch show
+  their marks at once. Manifests of other windows show the cached hints at their next analysis.
+- **The marks.** `CrateHintsSource`, a `DiagnosticsSource` named `crates.io` for files named exactly `Cargo.toml`
+  (ADR 0196), reads only the cache, never fetches. Each dependency whose crate has cached versions and whose
+  requirement misses the newest one gets an INFORMATION mark on the requirement text (between the quotes) with
+  `VersionHints`' message. The cache is per crate name, so the marks follow later edits of the text. Crates the index
+  does not know and failed ones get nothing.
+- **The fix.** Alt+Enter offers "Update to <newest>", an edit of the requirement text only (the quotes stay) that
+  keeps its operator and number of parts (`0.4` becomes `1.0`, `^1` becomes `^2`); a requirement that cannot keep its
+  form (`<0.5`) gets the mark without a fix.
+- **Errors.** When no crate was answered (all failed, e.g. offline), the task ends as failed and an alert in the
+  window shows the host only ("Could not reach index.crates.io."); the alert is a seam of `CrateVersionChecks`, as
+  `SchemaUpdates.showResult` is. A partial failure and a cancel show nothing. A throw in the background work ends the
+  task and frees the window all the same.
+- **Module.** `cargo` depends on `editor-intelligence` (`api`), as http-client does: `CrateHintsContribution` is a
+  window `IntelligenceContribution` that registers the source and the refresh and takes both away with its handle.
 
 ## Consequences
 - A Rust project gets Build, Test, Run and friends without a terminal, with the same run pane as Gradle.
 - `cargo` now depends on editor-core and command-runs with `api`, and on JavaFX controls.
-- The toolbar leaves room for one more button for the version hints.
+- Crate versions are looked up only on the user's click; a stale answer stays until the next click.
 - A manifest's change is noticed only when it is saved in Thoreau.

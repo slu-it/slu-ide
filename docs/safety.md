@@ -85,7 +85,9 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   (ADR 0175); a trusted Gradle task-list load may download the wrapper's distribution (ADR 0085); a trusted Java build import downloads
   the build's dependencies, their source jars and the Gradle distribution (ADR 0179); a click on Download (or Update
   Downloaded Schemas) fetches a JSON Schema and its remote `$ref`s over https, bounded to 10 s, 5 MiB and 50 files, with
-  host-only messages (ADR 0200); a trusted Cargo project's load in rust-analyzer downloads the crates of its lock file
+  host-only messages (ADR 0200); a click on Check Crate Versions asks crates.io's sparse index for the crates of
+  one `Cargo.toml`, at most 200 crates, 8 requests at a time, 10 s and 5 MiB each, with a generic User-Agent and
+  host-only messages (ADR 0216); a trusted Cargo project's load in rust-analyzer downloads the crates of its lock file
   and, when missing, rustup's rust-src (ADR 0215). A new exception needs an ADR.
 - Local servers bind `127.0.0.1` with a token in the path and serve only the project folder, or the file's own folder
   when it is outside any project, without hidden files (ADR 0018); the HTML preview's unsaved text is served from memory only for a

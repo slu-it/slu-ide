@@ -2,6 +2,7 @@ package dev.sluide.cargo.view
 
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.cargo.session.CargoSession
+import dev.sluide.cargo.versions.CrateVersionChecks
 import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.rustcommon.CargoRoots
@@ -13,7 +14,7 @@ import java.util.concurrent.Executor
 
 /**
  * What the Cargo views of one IDE window share (a window service, ADR 0070): the window's [session] of loaded
- * workspaces, its trust, its run session and the chosen cargo, and the two ways into the window that `ide` sets:
+ * workspaces, its trust, its run session, the chosen cargo and its [crateChecks], and the two ways into the window that `ide` sets:
  * [reviewTrust] and [runInTerminal].
  */
 @Component
@@ -25,6 +26,8 @@ class CargoViews(
     /** The window's terminals, background tasks and stop thread, which the views' runners use (ADR 0088). */
     internal val runSession: CommandRunSession,
     private val settings: CargoSettings,
+    /** The window's Check Crate Versions (ADR 0216), which the view's button and the Code menu start. */
+    val crateChecks: CrateVersionChecks,
 ) {
     /** Opens the trust dialog of the window (Review…); set by the window. */
     var reviewTrust: () -> Unit = {}
