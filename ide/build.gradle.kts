@@ -109,6 +109,8 @@ dependencies {
     implementation(project(":modules:command-runs"))
     // The Gradle view of build files and its window session (ADR 0085).
     implementation(project(":modules:gradle"))
+    // Crate version hints for Cargo.toml: the scanner, the crates.io index client and the hints (no Spring beans).
+    implementation(project(":modules:cargo"))
     // Needed only for the Spring bean: ShellScriptFileViewer is a FileViewer found by component scan (ADR 0089).
     implementation(project(":modules:shell-scripts"))
     // Find in Files (Shortcut+Shift+F): FindInFilesWiring creates one per window, the Navigate menu opens it (ADR 0177).
