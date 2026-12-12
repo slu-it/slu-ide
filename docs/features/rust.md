@@ -55,6 +55,8 @@ read-only ([library-code.md](library-code.md)).
 ## Limits
 - No inlay hints, no files outside a Cargo package, no Cargo.toml completion, no Run or Test from the gutter
   ([rust-later.md](../ideas/rust-later.md)).
+- rust-analyzer reloads on saved `Cargo.toml`, `Cargo.lock` and `.rs` files (it watches those itself). A changed
+  `.cargo/config.toml` or `rust-toolchain.toml` takes effect after **Restart rust-analyzer Language Server** (context menu).
 - The server's working folder is an empty folder per window folder under `~/.sluide/cache/rust-analyzer`; it stays.
   That folder also holds an empty project (a `rust-project.json` without crates and the crate `sluide-empty`), written
   again before each start, so that rust-analyzer does not load a `rust-project.json`, `.rust-project.json` or

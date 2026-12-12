@@ -30,7 +30,8 @@ runs them. Decisions: [ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.
   - "No cargo found." with **Install Rust…** (rustup's install command in a terminal tab named "Install Rust") and
     **Retry** (looks for cargo again and loads);
   - "This Cargo project is outside what the trust check covers." for a manifest outside the project folder, in a
-    hidden folder, `target` or too deep (as for rust-analyzer, [rust.md](rust.md));
+    hidden folder, `target`, `node_modules`, `build`, `out`, below a symbolic link or more than 8 folders deep (as
+    for rust-analyzer, [rust.md](rust.md));
   - "The packages are not loaded — Refresh to load them." when nothing was loaded.
 - After a Cargo file of a loaded workspace is saved, the tree stays and a note above it says "Manifest changed —
   Refresh to reload." Nothing reloads by itself.
@@ -74,8 +75,8 @@ disabled while a check runs.
 - Entries with `path`, `git`, `registry` or `workspace = true`, and crates the index does not know, get no mark;
   `package = "..."` names the crate.
 - The answers are kept until the window closes and replaced by the next click, so the marks follow your edits. Every
-  open `Cargo.toml` of the window is analysed again at once; manifests of other windows show the marks at their
-  next analysis.
+  open `Cargo.toml` of the window is analysed again at once. Each window keeps its own answers: another window
+  shows no marks until you check there.
 - When no crate could be reached (offline), the row ends as failed and an alert shows "Could not reach
   index.crates.io."; when only some failed, or when you cancel, nothing is said and those crates get no mark.
 - Limits: 200 crates per click, 10 s and 5 MiB per crate. Nothing runs from the project, so no trust is needed.

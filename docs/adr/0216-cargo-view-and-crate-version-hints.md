@@ -55,7 +55,8 @@ per Cargo root in the window bean `CargoSession` (`cargo metadata --no-deps`, tr
   never filled). Closing the Cargo view does not cancel a check. After the answers are in, every open `Cargo.toml` of
   the window (and the file the check started from) is analysed again through `CodeIntelligence.refreshSources`, as
   `JsonYamlContribution` does after a schema download: workspace members and a manifest renamed during the fetch show
-  their marks at once. Manifests of other windows show the cached hints at their next analysis.
+  their marks at once. Each window keeps its own answers: a manifest open in another window gets no marks until a
+  check runs there.
 - **The marks.** `CrateHintsSource`, a `DiagnosticsSource` named `crates.io` for files named exactly `Cargo.toml`
   (ADR 0196), reads only the cache, never fetches. Each dependency whose crate has cached versions and whose
   requirement misses the newest one gets an INFORMATION mark on the requirement text (between the quotes) with
