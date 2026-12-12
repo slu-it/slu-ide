@@ -62,13 +62,14 @@ object CargoRequirements {
     private val operators = listOf(">=", "<=", ">", "<", "=", "^", "~")
     private val wildcards = setOf("*", "x", "X")
 
-    private class Partial(
+    /** A version with fewer than three numbers and/or a wildcard: `1`, `1.2`, `1.*`, `*`. */
+    internal class Partial(
         val numbers: List<Long>,
         val pre: List<String>,
         val wildcard: Boolean,
     )
 
-    private fun parsePartial(text: String): Partial? {
+    internal fun parsePartial(text: String): Partial? {
         if (text in wildcards) return Partial(emptyList(), emptyList(), true)
         // Like Cargo: a wildcard in the minor place may be followed by one in the patch place, never by a number
         var core = text
