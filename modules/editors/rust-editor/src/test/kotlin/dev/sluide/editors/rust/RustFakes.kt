@@ -34,7 +34,8 @@ internal class RustFakes(
         )
     val tool = RustAnalyzerTool.tool(pin, "linux-aarch64", dir.resolve("tools/rust-analyzer"))
     val root: Path get() = tool.root
-    val settings by lazy { RustSettings(SettingsStore(dir.resolve("settings.properties"))) }
+    val store by lazy { SettingsStore(dir.resolve("settings.properties")) }
+    val settings by lazy { RustSettings(store) }
     val server = ServerToolFakes(tool)
 
     fun installer() = RustAnalyzerInstaller(settings, tool, server.tools())
