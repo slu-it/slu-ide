@@ -178,6 +178,7 @@ import dev.sluide.speech.settings.SpeechSettingsPage
 import dev.sluide.terminal.Terminals
 import dev.sluide.terminal.settings.TerminalScrollPage
 import dev.sluide.terminal.settings.TerminalScrollSettings
+import dev.sluide.testruns.TestRuns
 import dev.sluide.texttypes.TextTypes
 import dev.sluide.todos.TodoPanel
 import dev.sluide.todos.Todos
@@ -463,6 +464,7 @@ class SpringWiringTest {
                         CargoSession::class.java,
                         CargoViews::class.java,
                         CrateVersionChecks::class.java,
+                        TestRuns::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,

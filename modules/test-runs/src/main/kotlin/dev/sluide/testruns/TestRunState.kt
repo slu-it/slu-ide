@@ -57,6 +57,12 @@ class TestRunState internal constructor(
     private val clock: () -> Long = System::nanoTime,
     private val maxLogLines: Int = LOG_MAX_LINES,
     private val maxLogChars: Int = LOG_MAX_CHARS,
+    /**
+     * The request this run ran; `null` for the empty state before the first run and after `clear()`. The Tests tab
+     * navigates ([TestRunRequest.navigate]) and resolves links ([TestRunRequest.resolveLink]) through the request of
+     * the state it shows, so they always belong to the run on screen.
+     */
+    val request: TestRunRequest? = null,
 ) {
     private val startedAt = clock()
 

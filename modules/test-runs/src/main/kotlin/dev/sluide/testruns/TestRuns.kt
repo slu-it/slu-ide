@@ -1,0 +1,268 @@
+package dev.sluide.testruns
+
+import dev.sluide.backgroundtasks.BackgroundTask
+import dev.sluide.backgroundtasks.BackgroundTasks
+import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.testruns.process.OutputPipe
+import dev.sluide.testruns.process.TestProcess
+import dev.sluide.testruns.process.startTestProcess
+import javafx.application.Platform
+import javafx.beans.property.ReadOnlyBooleanProperty
+import javafx.beans.property.ReadOnlyBooleanWrapper
+import javafx.beans.property.ReadOnlyObjectProperty
+import javafx.beans.property.ReadOnlyObjectWrapper
+import javafx.stage.Window
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Scope
+import org.springframework.stereotype.Component
+import java.nio.file.Path
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** The answer to the question about unsaved files before a run. */
+enum class UnsavedAnswer { SAVE, USE_SAVED, CANCEL }
+
+/**
+ * The test runs of one window (ADR 0217): one at a time, each a command in the user's login shell whose output a
+ * language's [TestOutputParser] reads into the [state] that the Tests tab shows. Asks about unsaved files and before
+ * stopping a running run, opens the tab ([openTab]), shows a background task row while it runs (✕ stops) and stops
+ * the run when the window closes. JavaFX thread.
+ */
+@Component
+// One instance per IDE window (the "window" scope of the ide module, ADR 0014).
+@Scope("window")
+class TestRuns internal constructor(
+    private val backgroundTasks: BackgroundTasks,
+    /** Thoreau's environment, to which a run adds its request's. */
+    private val environment: Map<String, String>,
+) : AutoCloseable {
+    @Autowired
+    constructor(backgroundTasks: BackgroundTasks) : this(backgroundTasks, System.getenv())
+
+    /** Starts a run's command; tests put a fake in its place. */
+    internal var startProcess: (commandLine: String, folder: Path, environment: Map<String, String>) -> TestProcess =
+        { commandLine, folder, environment -> startTestProcess(commandLine, folder, environment) }
+
+    /** Runs a step on the JavaFX thread; tests run it on theirs. */
+    internal var dispatch: (Runnable) -> Unit = Platform::runLater
+
+    /**
+     * Starts the threads that read a run's output and wait for its end: platform threads, since pty4j reads in a native
+     * call, which would pin a virtual thread's carrier for the whole run.
+     */
+    internal var startThread: (
+        name: String,
+        task: Runnable,
+    ) -> Unit = { name, task ->
+        NamedThreads.single(name).apply {
+            execute(task)
+            shutdown()
+        }
+    }
+
+    /** Gives nanoseconds, for a run's time. */
+    internal var clock: () -> Long = System::nanoTime
+
+    /** How long the output may stay open after the process ended ([OutputPipe]). */
+    internal var drainGrace: Duration = 2.seconds
+
+    /** The unsaved files under a folder; set by the window. Unset: none. */
+    var unsavedUnder: (Path) -> List<Path> = { emptyList() }
+
+    /** Saves the files; `false` if one could not be saved (the window shows why). Set by the window; unset: `false`. */
+    var save: (List<Path>) -> Boolean = { false }
+
+    /**
+     * Opens the Tests tab beside the editor of [fromSide][SourceSide] or selects it where it is, without taking the
+     * focus; set by the window.
+     */
+    var openTab: (fromSide: SourceSide?) -> Unit = {}
+
+    /** Opens a file at a 1-based line and focuses its editor, for the Tests tab's links; set by the window. */
+    var openFile: (file: Path, line: Int) -> Unit = { _, _ -> }
+
+    /** The window that owns the questions; set by the window. */
+    var dialogOwner: () -> Window? = { null }
+
+    /** Asks [question] about [files] unsaved files; [verb] names the run in the answers. Tests replace it. */
+    var askUnsaved: (question: String, verb: String, files: Int) -> UnsavedAnswer = { question, verb, files ->
+        unsavedAnswer(unsavedAlert(question, verb, files, dialogOwner()).showAndWait().orElse(null))
+    }
+
+    /** Asks [question]: whether to stop the running run for the next one. Tests replace it. */
+    var confirmStop: (question: String) -> Boolean = { question ->
+        stopAnswer(stopAlert(question, dialogOwner()).showAndWait().orElse(null))
+    }
+
+    private val stateWrapper = ReadOnlyObjectWrapper(TestRunState(""))
+
+    /** The last run's state, an empty one before the first run and after [clear]. */
+    val state: ReadOnlyObjectProperty<TestRunState> = stateWrapper.readOnlyProperty
+
+    private val runningWrapper = ReadOnlyBooleanWrapper()
+
+    /** Whether a run's process is running. */
+    val running: ReadOnlyBooleanProperty = runningWrapper.readOnlyProperty
+
+    private val rerunEnabledWrapper = ReadOnlyBooleanWrapper()
+
+    /** Whether [rerun] has a run to repeat. */
+    val rerunEnabled: ReadOnlyBooleanProperty = rerunEnabledWrapper.readOnlyProperty
+
+    private val rerunFailedEnabledWrapper = ReadOnlyBooleanWrapper()
+
+    /** Whether [rerunFailed] can run the failed tests of the last run. */
+    val rerunFailedEnabled: ReadOnlyBooleanProperty = rerunFailedEnabledWrapper.readOnlyProperty
+
+    private var last: TestRunRequest? = null
+    private var current: Run? = null
+    private var closed = false
+
+    /**
+     * Runs [request]: asks about its unsaved files, then before stopping a running run, then opens the Tests tab
+     * ([openTab] with [fromSide]) and starts it. Nothing happens if a question is cancelled or saving fails.
+     */
+    fun run(
+        request: TestRunRequest,
+        fromSide: SourceSide?,
+    ) {
+        if (closed) return
+        val unsaved = unsavedUnder(request.unsavedRoot)
+        if (unsaved.isNotEmpty()) {
+            when (askUnsaved(unsavedQuestion(unsaved, request.unsavedRoot), request.verb, unsaved.size)) {
+                UnsavedAnswer.SAVE -> {
+                    if (!save(unsaved)) return
+                }
+
+                UnsavedAnswer.USE_SAVED -> {}
+
+                UnsavedAnswer.CANCEL -> {
+                    return
+                }
+            }
+        }
+        current?.let { running ->
+            if (!confirmStop(stopQuestion(running.request.label, request.label))) return
+            running.stop()
+        }
+        openTab(fromSide)
+        start(request)
+    }
+
+    /** Runs the last run's request again, with a new parser. */
+    fun rerun() {
+        last?.let { run(it, null) }
+    }
+
+    /** Runs only the failed tests of the last run, through its request's `rerunFailed`. */
+    fun rerunFailed() {
+        val failedRequest = last?.rerunFailed ?: return
+        val failed = state.get().failedTests()
+        if (failed.isNotEmpty()) run(failedRequest(failed), null)
+    }
+
+    /** Stops the running run; its status becomes Stopped once the process ended. */
+    fun stop() {
+        current?.stop()
+    }
+
+    /** The Tests tab closed: forgets the results and the last request. A running run goes on; the tab asks first. */
+    fun clear() {
+        last = null
+        show(TestRunState(""))
+    }
+
+    /** Why closing the Tests tab or the window should be confirmed now; `null` while nothing runs. */
+    fun closeWarning(): String? = current?.let { "Tests are still running." }
+
+    /** The window closes: stops a running run; later runs do nothing. */
+    override fun close() {
+        closed = true
+        stop()
+    }
+
+    private fun start(request: TestRunRequest) {
+        last = request
+        val run = Run(request, TestRunState(request.label, clock, request = request).apply { started() })
+        current = run
+        runningWrapper.set(true)
+        show(run.state)
+        val process =
+            try {
+                startProcess(request.commandLine, request.folder, environment + request.environment)
+            } catch (e: Exception) {
+                // Not only an IOException: pty4j's native library may fail to load, and the run would stay running.
+                return run.couldNotStart(e.message ?: e.toString())
+            }
+        run.process = process
+        OutputPipe(process, dispatch, startThread, drainGrace, run::lines, run::ended).start()
+    }
+
+    /** Shows [shown] and keeps Rerun and Rerun Failed enabled as it and the last request allow. */
+    private fun show(shown: TestRunState) {
+        stateWrapper.set(shown)
+        shown.failed.addListener { _ -> updateEnabled() }
+        updateEnabled()
+    }
+
+    private fun updateEnabled() {
+        val request = last
+        rerunEnabledWrapper.set(request != null)
+        rerunFailedEnabledWrapper.set(request?.rerunFailed != null && state.get().failed.get() > 0)
+    }
+
+    /** One run: its [state], its parser and its background task row. */
+    private inner class Run(
+        val request: TestRunRequest,
+        val state: TestRunState,
+    ) {
+        private val parser = request.parser()
+        private val row: BackgroundTask = backgroundTasks.start("Tests: ${request.label}") { stop() }
+        var process: TestProcess? = null
+        private var stopped = false
+
+        fun stop() {
+            stopped = true
+            process?.stop()
+        }
+
+        fun lines(lines: List<String>) = state.update(lines, lines.flatMap(parser::line))
+
+        fun ended(exitCode: Int) {
+            state.update(emptyList(), parser.ended(exitCode))
+            state.ended(exitCode, stopped)
+            row.close()
+            done()
+        }
+
+        fun couldNotStart(message: String) {
+            state.couldNotStart(message)
+            row.failed(message)
+            done()
+        }
+
+        private fun done() {
+            // A run stopped for the next one ends after that one started.
+            if (current !== this) return
+            current = null
+            runningWrapper.set(false)
+        }
+    }
+}
+
+/** Asked before a run while [files] under [root] are unsaved. */
+internal fun unsavedQuestion(
+    files: List<Path>,
+    root: Path,
+): String =
+    if (files.size == 1) {
+        "${files.single().fileName} has unsaved changes."
+    } else {
+        "${files.size} files in ${root.fileName ?: root} have unsaved changes."
+    }
+
+/** Asked before a run while another one runs. */
+internal fun stopQuestion(
+    running: String,
+    next: String,
+): String = "$running is still running. Stop it and run $next?"

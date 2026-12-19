@@ -24,4 +24,8 @@ dependencies {
     implementation(project(":modules:child-processes"))
     // TestRuns is a Spring @Component of the window scope.
     implementation(libs.spring.context)
+
+    // TestRunDialogsUiTest shows the questions and runs the window's defaults.
+    testImplementation(libs.testfx.core)
+    testImplementation(libs.testfx.junit5)
 }
