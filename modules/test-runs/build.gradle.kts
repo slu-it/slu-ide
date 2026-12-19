@@ -18,6 +18,8 @@ dependencies {
     // Deliberate module dependency: test commands run in the user's interactive login shell (loginShellRunning,
     // ADR 0087, ADR 0217).
     implementation(project(":modules:login-shell"))
+    // The test command runs in a pseudo terminal of its own, as login-shell runs its shell (ADR 0087, ADR 0217).
+    implementation(libs.pty4j)
     // Deliberate module dependency: the Resource Monitor names the test run's shell "Tests" (ADR 0202).
     implementation(project(":modules:child-processes"))
     // TestRuns is a Spring @Component of the window scope.
