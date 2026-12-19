@@ -1,0 +1,145 @@
+# 0217. Test runs and Rust tests
+
+- Status: accepted; see [0087](0087-commands-in-an-interactive-login-shell.md),
+  [0088](0088-shared-command-runs.md), [0061](0061-background-tasks.md), [0215](0215-rust-via-rust-analyzer.md),
+  [0216](0216-cargo-view-and-crate-version-hints.md), [0084](0084-testability-logic-out-of-controls.md),
+  [0202](0202-resource-monitor.md)
+- Date: 2026-12-20
+
+## Context
+Rust tests ran only per package or target from the Cargo view ([ADR 0216](0216-cargo-view-and-crate-version-hints.md)),
+as raw cargo output in its run pane. Nothing ran a single test, the tests of a file or of a folder, and Thoreau had no
+test-result UI for any language. The command runs of `command-runs` ([ADR 0088](0088-shared-command-runs.md)) show a
+terminal; results need the output read line by line, which a terminal does not give.
+
+## Decision
+**The Tests tab.** One generic Tests tab per window (label "Tests"), reused by every test run, room for other languages
+later. It opens as an editor tab on the other side of the editor area from the source the run came from (the right side
+when the run came from the explorer or the source is on the left); a Tests tab already open stays where the user put it
+and is selected there. A run never takes the focus. A toolbar (Rerun, Rerun Failed with the exact names of the last
+run's failed tests, Stop, a Hide Passed toggle, a status text) above a results tree (run › suite › modules › tests,
+failed ones expanded) beside the output (the selected test's own output; the whole log for the run or a suite;
+`path:line:col` links). Closing the tab discards the results and asks first while a run goes (Cancel default). No menu
+entry reopens it, nothing is persisted. The view's details are added to this ADR as it is built.
+
+**The engine** (module `test-runs`, editor family, domain; package `dev.sluide.testruns`):
+- `TestRuns`, a window bean: one run at a time. `run(request, fromSide)` asks about unsaved files under the request's
+  `unsavedRoot` ("main.rs has unsaved changes." with "Save and Test", "Test Saved Version", Cancel / "3 files in demo
+  have unsaved changes." with "Save and Test", "Test Saved Versions", Cancel; Cancel the default, the verb from the
+  request; a failed save runs nothing), then, while another run goes, "<running> is still running. Stop it and run
+  <next>?" ("Stop and Run", Cancel the default and focused, as the command runs ask). The unsaved question comes before
+  the stop question, unlike a script's run (ADR 0089), which stops first because the running shell still reads the
+  script a save would change: a test run runs built binaries, so saving while it goes changes nothing it runs, and
+  cancelling the unsaved question leaves the running run alone. Then it calls `openTab(fromSide)` and starts. The
+  questions are function properties tests replace (ADR 0084); their defaults are alerts owned by `dialogOwner()`
+  (`unsavedAlert`, `stopAlert`) whose results pure functions read (`unsavedAnswer`, `stopAnswer`; a dismissed dialog
+  cancels). The window sets `unsavedUnder`, `save`, `openTab`, `openFile` and `dialogOwner`. `rerun()` runs the last
+  request again with a new parser; `rerunFailed()` runs `request.rerunFailed(failedTests)`, enabled only while the shown
+  run has failed tests and the request can. `clear()` (the tab closed) forgets the results and the last request without
+  stopping anything; closing the window stops the run. `closeWarning()` is "Tests are still running." while one goes.
+- A language module builds a `TestRunRequest` (label, folder, command line, extra environment, unsaved root, a parser
+  factory, rerun-failed, navigation, link resolution, verb) and a `TestOutputParser` that turns output lines into
+  `TestEvent`s: `SuiteStarted(suite, label)`, `TestFinished(id, status, detail)`, `TestOutput(id, text)` (before or
+  after the result), `SuiteFinished(suite, crashed)`, `BuildFailed(message)`. `SourceSide` (`LEFT`, `RIGHT`: where a run
+  came from) is test-runs API; the editor area has no such type, and `ide` maps its sides to it.
+- **Process.** The command runs as `$SHELL -l -i -c '<command line>'` (`loginShellRunning`, as every command, [ADR
+  0087](0087-commands-in-an-interactive-login-shell.md)) in a pseudo terminal of its own (pty4j, as `loginShellFinds`
+  runs the shell): the shell leads a new session and never touches the terminal Thoreau was started from. Not a pipe,
+  which the first version used and which was measured: an interactive bash through a pipe opens `/dev/tty` when Thoreau
+  has a controlling terminal (started from a terminal) and takes that terminal's foreground for the run, and it prints
+  two job-control lines first. The terminal has `TERM=xterm-256color` and 1000 columns by 50 rows, wide so that nothing
+  is cut or wrapped; the shell starts in the request's folder (checked first: pty4j starts it elsewhere when the folder
+  is missing) with Thoreau's environment plus the request's (the Rust side adds `CARGO_TERM_COLOR=never`). stderr is the
+  same terminal, in order with stdout. Closing stdin would close the whole terminal, so one end of file (Ctrl-D) is
+  typed instead: the first read of stdin ends, a second one waits until the run is stopped. On macOS a new terminal has
+  ECHO on (the BSD default; pty4j does not change it), so the terminal echoes it as `^D\b\b` before the output (read
+  from the 4.4BSD/XNU tty code, not measured); on Linux nothing is echoed (measured). No job-control lines appear in a
+  terminal (measured with bash 5.2 and zsh 5.9), so none are filtered; a command line that puts something in the
+  background makes the shell print job notices (`[1] <pid>`), which stay in the log.
+- **Lines.** The output is read on a platform thread (pty4j reads in a native call, which would pin a virtual thread's
+  carrier for the whole run), decoded as UTF-8 and cut into lines at `\n`, lines over 64 Ki characters cut. A `\r` is
+  dropped; one that no `\n` follows starts the line over, as in a terminal, so a progress bar keeps its last frame
+  (measured with cargo 1.100: frames padded to the terminal's width, joined by `\r`, then `\r    Finished …`). A
+  backspace moves back one character and what follows overwrites, as in a terminal, so the echoed `^D\b\b` leaves
+  nothing in the first line. Escape sequences are dropped before the log and the parser: control sequences (`ESC [ …
+  final byte`: colours, cursor moves, erasing), operating system commands ended by BEL or ST (`ESC ] …`: titles, links)
+  and character set designations (`ESC ( B`). libtest colours its results in a terminal whatever `CARGO_TERM_COLOR` says
+  (measured: `test x ... \e[31mFAILED\e(B\e[m`, the reset from terminfo), and the engine is generic.
+- **Batches.** Lines reach the JavaFX thread in batches: a line read while a batch is posted joins it, so a run that
+  prints thousands of lines quickly posts few steps. The parser and the state get a batch at once. The parser's
+  `ended(exitCode)` comes after the last batch, once the process ended and its output was read to the end. pty4j ends
+  the read as soon as the shell ended (measured: within milliseconds, also while a process the shell left in the
+  background still holds the terminal; what that process prints later is lost); the end waits for the read at most 2 s
+  all the same.
+- **Stop.** `stop()` lists the shell's descendants first (once the shell is gone they are no longer its descendants;
+  destroying only the shell orphans cargo), sends SIGTERM to the shell and to them, and after 2 s kills them, the
+  shell's descendants of that moment and the shell. Every signal goes through a `ProcessHandle`, which checks the
+  process's start time, never through pty4j's `destroy` by a bare process id, which another process may have once the
+  shell ended; a shell that was not found when the run started had ended and gets none. An interactive shell in a
+  terminal ignores SIGTERM (measured with bash and zsh): it lives on while its children end, so what they print while
+  they end still comes (measured: a child's TERM trap that prints after 0.3 s and after 1 s; through the pipe that line
+  was lost, since the JDK closes the output of an ended process unless a read is blocked in it), and once they ended it
+  goes on with the rest of the command line until the kill. Killing the shell at once was measured too and not taken:
+  the kernel then hangs up the terminal's foreground job, which ends cargo without its TERM handling and loses what it
+  prints. The background task row "Tests: <label>" stops the run too (✕); the Resource Monitor names the shell "Tests"
+  (`ChildProcessLabels`, never the arguments).
+- **Status** is Thoreau's: Stopped when Thoreau stopped the run, whatever the exit code (measured after a stop: 143,
+  141, 0); Build failed after a `BuildFailed` event; Failed when a test failed or a suite crashed, also with exit code
+  0, or with another exit code than 0; Passed otherwise; Could not start with the reason when the shell did not start
+  (for any error: also when pty4j's native library cannot load).
+- **State.** `TestRuns.state` holds a `TestRunState` per run (a fresh one for every run and after `clear()`; an idle one
+  before the first): its `request` (`null` in the idle one; the view navigates and resolves links through the request of
+  the state it shows, so they always belong to the run on screen, also after a stop for the next run), label, status,
+  counts (passed, failed, ignored), the time (`elapsed()`, `total`), the suites as `TestNode`s and the whole log. Suites
+  are keyed by their key and labelled with the parser's label; test names are split at `::` into module nodes (a module
+  and a test may share a name), modules before tests at each level, each in the order reported; a name with a space or
+  an empty part stays whole (doc tests: `demo/src/lib.rs - Foo::bar (line 6)`). A module's status adds up its tests
+  (failed, else passed, else ignored); a suite runs until its `SuiteFinished`, then adds up or shows crashed; a suite
+  still running at the end is stopped when the run was. A test reported twice keeps its node with the last result. A
+  test's output is its `TestOutput` texts joined with line breaks. The log keeps the last 50 000 lines and 2 Mi
+  characters; once it drops lines its first line says so.
+- **Observation.** The view observes in place, on the JavaFX thread: `state` changes per run (rebuild the tree then);
+  within a run, `suites` and every node's `children` are observable lists that only grow, a node's `status`, `detail`
+  and `output` are properties, the counts are properties, and the `log` grows at its end and loses lines at its start. A
+  view adds tree items from list changes and updates cells from the properties, never rebuilding on a line. Outputs and
+  counts change once per batch.
+
+**Rust** (module `rust-tests`; its details are added as it is built):
+- **Plain libtest output.** Results are parsed from libtest's plain output on the stable toolchain, not from `-Z
+  unstable-options --format json` (nightly or `RUSTC_BOOTSTRAP` only). Consequence: no per-test durations, only the
+  run's total. Every test run adds `--no-fail-fast` (else cargo stops after the first failing binary) and, after `--`,
+  `--show-output` (the output of passing tests is kept). rust-analyzer's runnables carry `--nocapture`, which Thoreau
+  replaces with `--show-output`: with `--nocapture` parallel tests' prints interleave with the result lines (measured,
+  `many-parallel-nocapture.txt`). A suite's key carries the package (two packages both print `Running unittests
+  src/lib.rs`), taken from the executable path; its label is cargo's text (`unittests src/lib.rs`, `tests/api.rs`,
+  `Doc-tests demo`), prefixed with the package when the run spans packages. A binary that ends without `test result:`
+  (`process::exit`, abort) is a crashed suite; a compile error before any `Running` line is a failed build.
+- **Runnables.** The gutter ▶ and the editor context menu come from rust-analyzer's `experimental/runnables` for the
+  open document, once rust-analyzer serves the file: "Run Test it_works", "Run Tests in Module tests", "Run Doc Test
+  Foo::bar", "Run Benchmark name", and "Run name" for a `fn main` (in a terminal tab "Run <bin>", no tree). ▶ sits on
+  `targetSelectionRange.start.line`; the menu offers the innermost runnable by `targetRange` lines. The spike's
+  rewrites: `--nocapture` becomes `--show-output`; single tests keep `--exact --include-ignored`; a non-empty module
+  filter gets `::` appended (rust-analyzer's `test-mod a` filters on `a`); whole-file runnables get no ▶ and no menu
+  item ("Run Tests in File" covers them); runnables without a location are skipped.
+- **Path mapping** of files and folders, from `cargo metadata`'s targets (not rust-analyzer), for the explorer's and the
+  menu's "Run Tests": the workspace root → `--workspace`; a package root → `-p pkg`; a folder of member packages → `-p a
+  -p b`; a target's root file → that target (`--lib`, `--bin x`, `--test api`, …); `src/` → `--lib --bins`; `src/bin/` →
+  `--bins`; `tests/` → `--test '*'`; a module file or folder below a target's root folder → that target with the filter
+  `a::b::`. Limits: libtest filters match substrings, so `a::b::` also matches `x::a::b::…`; `#[path]` modules are
+  mapped by their location only. Panic and compile-error paths are relative to the workspace root, where runs start;
+  navigation maps a test back by the longest module path that has a file, then a scan for `fn <name>`.
+
+## Consequences
+- Other languages get a Tests tab by writing a parser and building requests; the engine and the view stay generic.
+- Without JSON output there are no per-test times, and the parser depends on libtest's plain text, which is stable but
+  not a contract; the fixtures of the spike pin it.
+- In a terminal, tools colour and draw progress as for a person; the engine drops the three kinds of escape sequences
+  and keeps a line's last frame, so parsers get clean lines. Other sequences (rare: a lone `ESC` and a letter) stay in
+  the log.
+- The pseudo terminal settles what the pipe showed: the run no longer takes the foreground of the terminal Thoreau was
+  started from. It costs the module a pty4j dependency and two platform threads per run (output and end), and stdin
+  gives one end of file instead of being closed.
+- After a stop, a command line of several commands goes on with the next one for up to 2 s, until the kill; the Rust
+  side runs one command.
+- What a process left behind in the background prints after the shell ended is lost; a test command that ends waits for
+  what it started.
