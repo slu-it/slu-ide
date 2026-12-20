@@ -14,11 +14,12 @@ internal val RETRY_DELAYS: List<Duration> = listOf(1.seconds, 2.seconds, 4.secon
 
 /**
  * When the runnables of one served document are asked (ADR 0217): at once when it becomes [ready] (served by a running
- * server, also after a restart), [CHANGE_DELAY] after the last change of the text, and after an answer from before the
- * workspace loaded or an error answer (`file not found` before the file's `didOpen`) again after each of
- * [RETRY_DELAYS], then every last one of them, while it stays ready (a change or a
- * new start begins them anew). A change drops the request still waiting for its answer: it would be for the text
- * before. What shows stays until the next answer, by line (a ▶ stays on its line while the user types); no longer
+ * server, also after a restart), [CHANGE_DELAY] after the last change of the text, at once when the server becomes
+ * [quiescent] (an answer while it reloads may hold the workspace before the reload, runnables-reload.jsonl L237), and
+ * after an answer from before the workspace loaded or an error answer (`file not found` before the file's `didOpen`)
+ * again after each of [RETRY_DELAYS], then every last one of them, while it stays ready (a change, a quiescent server or
+ * a new start begins them anew). A change or a quiescent server drops the request still waiting for its answer: it
+ * would be for the text or the workspace before. What shows stays until the next answer, by line (a ▶ stays on its line while the user types); no longer
  * ready clears it. A request sent after a change reaches the server after the change: the session sends both in
  * order. FX thread; FX-free, the binding's feature drives it.
  */
@@ -62,6 +63,14 @@ internal class DocumentRunnables(
         retries = 0
         drop()
         wait(CHANGE_DELAY)
+    }
+
+    /** The server became quiescent (loaded, nothing pending): what it answered while it was not may be outdated. */
+    fun quiescent() {
+        if (!ready) return
+        retries = 0
+        stop()
+        send()
     }
 
     override fun close() {

@@ -2,6 +2,7 @@ package dev.sluide.rusttests.editor
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonParser
+import dev.sluide.rustcommon.SERVER_STATUS
 import dev.sluide.rusttests.RustRunnable
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -23,6 +24,62 @@ class RunnablesJsonTest {
     /** Kind, name, ▶ line, lines and whole file of each, in order. */
     private fun shapes(runnables: List<RustRunnable>) =
         runnables.map { "${it.kind} '${it.name}' ${it.nameLine} ${it.lines} ${it.wholeFile}" }
+
+    /**
+     * What a listener made before the statuses of the recording [name] after line [after] counted: per status its line
+     * and the transitions so far.
+     */
+    private fun transitionsHeard(
+        name: String,
+        after: Int,
+    ): List<String> {
+        var transitions = 0
+        val listener = quiescentTransitions { transitions++ }
+        return recording(name).filter { it.dir == "out" && it.method == SERVER_STATUS && it.line > after }.map {
+            listener(it.message.get("params"))
+            "L${it.line} $transitions"
+        }
+    }
+
+    @Test
+    fun `a quiescent status ends a load after one that was not, and as the first one heard`() {
+        // L4 and L15 quiescent, L17 and L34 not, L213 quiescent, L226 not, L387 quiescent.
+        assertEquals(
+            listOf("L4 1", "L15 1", "L17 1", "L34 1", "L213 2", "L226 2", "L387 3"),
+            transitionsHeard("runnables-reload", 0),
+        )
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        // Attached during the start's load (not quiescent since L37): its end is L254.
+        "runnables-opened, 37, L254 1",
+        // Attached during the reload after the Cargo.toml change (not quiescent since L226): its end is L387.
+        "runnables-reload, 226, L387 1",
+    )
+    fun `a listener made while rust-analyzer loads hears the end of that load`(
+        name: String,
+        after: Int,
+        heard: String,
+    ) {
+        assertEquals(listOf(heard), transitionsHeard(name, after))
+    }
+
+    @Test
+    fun `a status without a boolean quiescent changes nothing`() {
+        var transitions = 0
+        val listener = quiescentTransitions { transitions++ }
+
+        listener(JsonParser.parseString("""{"health":"ok","quiescent":false}"""))
+        listOf("""{"health":"ok"}""", """{"quiescent":"true"}""", """{"quiescent":[true]}""", "[]", "null").forEach {
+            listener(JsonParser.parseString(it))
+        }
+        listener(null)
+        assertEquals(0, transitions)
+        listener(JsonParser.parseString("""{"health":"ok","quiescent":true}"""))
+
+        assertEquals(1, transitions)
+    }
 
     @Test
     fun `lib rs gives every located runnable with its kind, name, lines and arguments, and skips the package ones`() {

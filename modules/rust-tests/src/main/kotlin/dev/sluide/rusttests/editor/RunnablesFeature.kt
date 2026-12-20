@@ -5,6 +5,7 @@ import dev.sluide.editors.intelligence.binding.BindingFeature
 import dev.sluide.editors.intelligence.binding.DocumentBinding
 import dev.sluide.languageservers.ServerState
 import dev.sluide.rustcommon.RUST_ANALYZER_ID
+import dev.sluide.rustcommon.SERVER_STATUS
 import javafx.animation.PauseTransition
 import javafx.beans.value.ObservableValue
 import kotlin.time.Duration
@@ -25,6 +26,12 @@ internal interface RunnablesHost {
      * (`LanguageServerSession.onConnected`), until the handle is closed.
      */
     fun onConnected(listener: () -> Unit): AutoCloseable
+
+    /**
+     * Calls [listener] each time the server becomes quiescent: its `experimental/serverStatus` says quiescent after one
+     * that did not or as the first one heard ([quiescentTransitions]), until the handle is closed.
+     */
+    fun onQuiescent(listener: () -> Unit): AutoCloseable
 
     /** Asks the server for the document's runnables, [failed] for an error answer; closing the handle cancels it. */
     fun ask(
@@ -86,11 +93,13 @@ internal fun attachRunnables(
             sync()
         }
     val changes = host.onTextChange(runnables::textChanged)
+    val quiescents = host.onQuiescent(runnables::quiescent)
     return AutoCloseable {
         served.unsubscribe()
         state.unsubscribe()
         connections.close()
         changes.close()
+        quiescents.close()
         runnables.close()
         shown.show(emptyList())
     }
@@ -130,6 +139,9 @@ internal class RunnablesFeature(
                     "rust-analyzer's runnables of ${binding.file} failed, asked again; later errors not logged: $error",
                 )
             }
+
+            override fun onQuiescent(listener: () -> Unit) =
+                binding.session.onNotification(SERVER_STATUS, quiescentTransitions(listener))
 
             override fun onTextChange(listener: () -> Unit) = binding.editor.onTextChange { listener() }
         }

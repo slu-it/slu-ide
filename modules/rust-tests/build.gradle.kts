@@ -20,12 +20,13 @@ dependencies {
     // CargoCommands.commandLine (ADR 0216, 0217).
     api(project(":modules:cargo"))
     // Deliberate module API dependency: the roots and the coverage are CargoRoots and CargoCoverage (the cargo path
-    // comes from CargoViews); rust-analyzer's id and its files are RUST_ANALYZER_ID and isRustSource.
+    // comes from CargoViews); rust-analyzer's id, its files and its status notification are RUST_ANALYZER_ID,
+    // isRustSource and SERVER_STATUS.
     api(project(":modules:rust-common"))
     // Deliberate module API dependency: RustTestsContribution is a public IntelligenceContribution; the runnables are a
     // BindingFeature of rust-analyzer's bindings, added with CodeIntelligence.addBindingFeature (ADR 0145, 0217).
     api(project(":modules:editors:editor-intelligence"))
-    // The runnables are asked through the binding's LanguageServerSession (requestJson, its ServerState).
+    // The runnables are asked through the binding's LanguageServerSession (requestJson, its ServerState, onNotification).
     implementation(project(":modules:language-servers"))
     // The gutter column and the context menu items are added to an ExtensibleCodeEditor by a CodeEditorExtension.
     implementation(project(":modules:editors:editor-core"))

@@ -66,10 +66,10 @@ import kotlin.test.assertTrue
 /**
  * The window's wiring of the Rust editors' test runs (ADR 0217) over a real code intelligence and a real code view,
  * rust-analyzer replaying `runnables-early.jsonl` (an answer from before the load first, then lib.rs complete, then
- * after 3 lines inserted at line 1) or `runnables-startup.jsonl` (a file open as it starts), holding its answers where
- * a test lets them go: the ▶ painted on the name lines,
+ * after 3 lines inserted at line 1), `runnables-startup.jsonl` (a file open as it starts) or `runnables-reload.jsonl` (a
+ * Cargo.toml change renames the binary), holding its answers where a test lets them go: the ▶ painted on the name lines,
  * kept by line after an edit and moved with the next answer, the request in flight cancelled by a change, one request
- * after changes within the pause, a ▶ click, the context menu, and the contribution's handle. A scene is needed: the ▶ are gutter nodes, the
+ * after changes within the pause, asked again once a reload made the server quiescent, a ▶ click, the context menu, and the contribution's handle. A scene is needed: the ▶ are gutter nodes, the
  * click is event routing past the text area, the menu a shown `ContextMenu`.
  */
 @Tag("ui")
@@ -323,6 +323,17 @@ class RustTestsContributionUiTest {
         assertTrue(condition(), what)
     }
 
+    /** The tooltip of the ▶ on [line], null without one. */
+    private fun labelOn(
+        editor: ExtensibleCodeEditor,
+        line: Int,
+    ): String? =
+        fx {
+            icons()
+                .firstOrNull { it.scene != null && lineOf(editor, it) == line }
+                ?.let { (it.properties["javafx.scene.control.Tooltip"] as? Tooltip)?.text }
+        }
+
     /** Inserts three lines at line 1, as recorded (runnables-early.jsonl L231). */
     private fun insertLines(
         robot: FxRobot,
@@ -360,6 +371,20 @@ class RustTestsContributionUiTest {
 
         eventually("the marks of the answer after the didOpen (L240)") { iconLines(editor) == shown(editor, marked) }
         assertEquals(0, replayed.errors.get(), "no request before the didOpen (answered \"file not found\", L21)")
+    }
+
+    @Test
+    fun `once a reload made rust-analyzer quiescent it is asked again, the binary's mark then runs its new name`(
+        robot: FxRobot,
+    ) {
+        contribute(recording = "runnables-reload")
+        val editor = open(robot, "demo/src/main.rs")
+        eventually("the binary under its name before the reload (L223)") { labelOn(editor, 0) == "Run demo" }
+
+        // Not quiescent (L226), then quiescent (L387); while it reloads, it still answers with the old name (L237).
+        replayed.reload()
+
+        eventually("the binary under its name after the reload (L396)") { labelOn(editor, 0) == "Run renamed" }
     }
 
     @Test

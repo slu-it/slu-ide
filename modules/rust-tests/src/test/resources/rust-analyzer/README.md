@@ -11,8 +11,9 @@ empty folder, the workspace `${PROJECT}` (members `demo`, `other`) added by `did
 shutdown and exit, record-lsp exit code 0. `contracts.md` lists per file what went in and out, with line numbers.
 `RunnablesJsonTest` reads the answers (ADR 0217). `ReplayedRunnables` replays them as rust-analyzer's answers to
 `experimental/runnables` (`RustTestsContributionUiTest`), keyed by the `in` messages: a request for a file before or
-after its `didOpen` and after n of its `didChange`s gets the recorded answers (results or errors) to the requests at
-the same point, in order, the last one again; it starts with the capabilities of the recorded `initialize` answer
+after its `didOpen`, after n of its `didChange`s and after m reloads the test let happen (the `experimental/serverStatus`
+notifications after a `workspace/didChangeWatchedFiles` up to the quiescent one) gets the recorded answers (results or
+errors) to the requests at the same point, in order, the last one again; it starts with the capabilities of the recorded `initialize` answer
 (incremental sync).
 
 - `runnables-files.jsonl` (`files`): all 11 files opened, after quiescent `experimental/runnables` without a position
@@ -27,8 +28,8 @@ the same point, in order, the last one again; it starts with the capabilities of
   the request right after `initialized`, before the folder add and the didOpen; then asked again 1 s later.
 - `runnables-opened.jsonl` (`opened`, `OPEN_AFTER=2`, recorded 2026-12-20): main.rs opened 2 s after `initialized`
   with the folder add right before its didOpen, as Thoreau's roots-only mode sends them; asked at once and every 0.5 s
-  until 3 s after the quiescent status. No test replays it: it records what rust-analyzer answers there (the
-  quiescent rule in ADR 0217 cites it). It does not reproduce by itself the real app's 45 s without ▶; that came from
+  until 3 s after the quiescent status. No test replays its answers: it records what rust-analyzer answers there;
+  `RunnablesJsonTest` reads only its statuses (a listener made during the load hears its end). It does not reproduce by itself the real app's 45 s without ▶; that came from
   the retry waits against the load's length, which a fake keyed by counts cannot replay.
 - `runnables-reload.jsonl` (`reload`, `MIDWAY=1 STEP=0.03 SETTLE=15`, recorded 2026-12-20): main.rs opened after the
   load, then demo's Cargo.toml names its binary `renamed` (`didChangeWatchedFiles`); asked every 30 ms until 1 s after

@@ -223,8 +223,14 @@ entry reopens it, nothing is persisted.
   once, 500 ms after the last change, and again when the server (re)starts, from the session's `onConnected`, not on
   seeing `Running`: the session tells its state listeners `Running` before it reopens the documents, and a request
   sent then reaches rust-analyzer before the file's `didOpen` and is answered "file not found"
-  (`runnables-startup.jsonl` L4..L21; the real app showed no ▶ until an edit). A change cancels the pending request,
-  so an answer to an old text never lands. An answer from before the load (entries but none with
+  (`runnables-startup.jsonl` L4..L21; the real app showed no ▶ until an edit). Asked again, at once, each time
+  rust-analyzer's `experimental/serverStatus` says quiescent after one that did not, the first one a binding hears
+  counting as such (`LanguageServerSession`'s `onNotification`), so a file opened while the server loads hears the end
+  of that load (`runnables-opened.jsonl` L37..L254) for one more request at the start. While it reloads, e.g. after a
+  Cargo.toml change, it answers complete but for the workspace before the reload, with nothing that tells such an
+  answer from a current one (`runnables-reload.jsonl` L237 names the binary `demo`, L396 after the quiescent status
+  `renamed`). A change or a quiescent server cancels the pending
+  request, so an answer to an old text or workspace never lands. An answer from before the load (entries but none with
   `args.workspaceRoot`, as recorded in `runnables-early.jsonl` L24) or an error answer is asked again after 1, 2, 4, 8
   and 16 s, then every 16 s while the file is served and the answers stay so, so a long first load does not leave the
   file without ▶ until an edit.

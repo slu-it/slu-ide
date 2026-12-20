@@ -63,8 +63,9 @@ clicked line ("Run Test it_works", "Run Tests in Module tests", "Run Doc Test Fo
 "Run demo"), then **Run Tests in File**, which runs what the table below says for the file. After an edit the ▶ stay on
 their lines until rust-analyzer answers again, half a second after typing stops. While rust-analyzer still loads
 the workspace it is asked again, after 1, 2, 4, 8 and 16 seconds and then every 16 seconds, so the ▶ appear once it
-has loaded. A `fn main` runs in a terminal tab named "Run <bin>", after asking about the unsaved files of its
-workspace as a test run does (Save and Run, Run Saved Version, Cancel is the default), reused per binary: a tab of
+has loaded, and once more each time it has finished loading again (e.g. after a change of `Cargo.toml`). A `fn main`
+runs in a terminal tab named "Run <bin>", after asking about the unsaved files of its workspace as a test run does
+(Save and Run, Run Saved Version, Cancel is the default), reused per binary: a tab of
 that name whose command has ended is replaced by the new run, on its side and selected (at the end of that side, not at the old tab's index);
 one that still runs asks "<name> is still running. Stop it and run again?" first (Stop and Run, Cancel is the
 default). Only tabs this path opened are reused, and only while they are open. Install Rust… of the Cargo view and of

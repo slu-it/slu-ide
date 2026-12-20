@@ -56,6 +56,12 @@ class DocumentRunnablesTest {
 
     private val libNames = namesOf(loaded)
 
+    /** main.rs answered while the server reloaded a changed Cargo.toml, with the binary's old name (runnables-reload L237). */
+    private val reloading = runnablesAnswer("runnables-reload", 236)
+
+    /** main.rs after the reload's quiescent status, with the binary's new name (runnables-reload L396). */
+    private val reloaded = runnablesAnswer("runnables-reload", 395)
+
     private fun namesOf(answer: JsonElement) = assertNotNull(runnablesOf(answer)).map(RustRunnable::name)
 
     /** The timers that are still pending. */
@@ -192,6 +198,52 @@ class DocumentRunnablesTest {
         runnables.textChanged()
 
         assertEquals(CHANGE_DELAY, pending().single().delay)
+    }
+
+    @Test
+    fun `a quiescent server is asked again, its answer replaces the one it gave while reloading`() {
+        runnables.ready(true)
+        requests[0].answer(reloading)
+
+        runnables.quiescent()
+
+        assertEquals(2, requests.size)
+        requests[1].answer(reloaded)
+        assertEquals(listOf(namesOf(reloading), namesOf(reloaded)), shown)
+    }
+
+    @Test
+    fun `quiescent while not served asks nothing`() {
+        runnables.quiescent()
+
+        assertEquals(0, requests.size)
+    }
+
+    @Test
+    fun `quiescent drops the request in flight and asks at once, its old answer shows nothing`() {
+        runnables.ready(true)
+
+        runnables.quiescent()
+
+        assertEquals(listOf(true, false), requests.map { it.cancelled })
+        requests[0].answer(reloading)
+        requests[1].answer(reloaded)
+        assertEquals(listOf(namesOf(reloaded)), shown)
+    }
+
+    @Test
+    fun `quiescent cancels the wait for a retry and starts the waits over`() {
+        runnables.ready(true)
+        requests.last().answer(early)
+        runTimer()
+        requests.last().answer(early)
+
+        runnables.quiescent()
+
+        assertEquals(emptyList(), pending().map { it.delay }, "the 2 s wait")
+        assertEquals(3, requests.size)
+        requests.last().answer(early)
+        assertEquals(1.seconds, pending().single().delay)
     }
 
     @Test

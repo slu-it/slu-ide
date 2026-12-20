@@ -9,7 +9,8 @@ import kotlin.test.assertNotNull
 
 /**
  * A binding's runnables follow whether rust-analyzer serves the document and runs: asked once both hold (also after a
- * restart), cleared when either ends and when the binding ends; a change of the text asks again after the pause.
+ * restart), cleared when either ends and when the binding ends; a change of the text asks again after the pause, a
+ * quiescent server at once.
  */
 class AttachRunnablesTest {
     private val served = SimpleObjectProperty(false)
@@ -18,6 +19,7 @@ class AttachRunnablesTest {
     private val failures = mutableListOf<(Throwable) -> Unit>()
     private val logged = mutableListOf<Throwable>()
     private val connections = mutableListOf<() -> Unit>()
+    private val quiescents = mutableListOf<() -> Unit>()
     private var cancels = 0
     private val textListeners = mutableListOf<() -> Unit>()
     private val timers = mutableListOf<() -> Unit>()
@@ -30,6 +32,11 @@ class AttachRunnablesTest {
             override fun onConnected(listener: () -> Unit): AutoCloseable {
                 connections += listener
                 return AutoCloseable { connections -= listener }
+            }
+
+            override fun onQuiescent(listener: () -> Unit): AutoCloseable {
+                quiescents += listener
+                return AutoCloseable { quiescents -= listener }
             }
 
             override fun ask(
@@ -149,6 +156,18 @@ class AttachRunnablesTest {
     }
 
     @Test
+    fun `a quiescent server is asked again`() {
+        served.set(true)
+        state.set(ServerState.Running)
+        attach()
+        asked.last()(lib)
+
+        quiescents.toList().forEach { it() }
+
+        assertEquals(2, asked.size)
+    }
+
+    @Test
     fun `the binding's end clears the runnables, cancels the request and stops listening`() {
         served.set(true)
         state.set(ServerState.Running)
@@ -163,6 +182,7 @@ class AttachRunnablesTest {
         assertEquals(1, cancels, "the one still waiting; the first was answered")
         assertEquals(emptyList(), textListeners)
         assertEquals(emptyList(), connections)
+        assertEquals(emptyList(), quiescents)
         state.set(ServerState.Restarting(1))
         started()
         assertEquals(2, asked.size, "no longer following the server")
