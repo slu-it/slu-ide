@@ -5,7 +5,10 @@ Decisions: [ADR 0217](../adr/0217-test-runs-and-rust-tests.md); the keys: [keybo
 
 ## Entry points
 - Rust: the ▶ in a Rust editor's gutter, the editor's context menu ("Run Test …", **Run Tests in File**) and the
-  explorer's menu — see [rust.md](rust.md#running-tests).
+  explorer's menu, **Run Tests**, on a `.rs` file in a Cargo package and on a folder that is or lies inside one (shown
+  only there, never disabled) — see [rust.md](rust.md#running-tests). A run from the explorer opens the tab on the
+  right; one from an editor opens it on the other side of that editor's tab; a notice (no cargo, untrusted folder) opens
+  it the same way.
 - There is no menu entry that opens the tab: a run opens it.
 
 ## The tab

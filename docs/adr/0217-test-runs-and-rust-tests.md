@@ -245,8 +245,12 @@ entry reopens it, nothing is persisted.
   side runs one command.
 - What a process left behind in the background prints after the shell ended is lost; a test command that ends waits for
   what it started.
-- A ▶ or "Run" of a binary opens a new terminal tab each time: `CargoViews.runInTerminal` always opens one, it does not
-  reuse a tab of the same name. Retry after a failed load loads the workspace again, so a fixed cause needs no
+- A ▶ or "Run" of a binary reuses the terminal tab of its name: the window sets `CargoViews.runInTerminal` to
+  `WindowTools.runInReusedTerminal` (`ide`'s `ReusedTerminals`). An ended tab is closed and the new one opens at the end
+  of the old one's side (`EditorArea.isOnRight(tab)`, `openOnSide`), selected; the exact index is not kept. A running
+  one asks "<name> is still running. Stop it and run again?" (Stop and Run, Cancel default). `ide`'s `WindowTestRuns`
+  wires `TestRuns` and `RustTests` (Tests tab beside the source, `openFile`, unsaved files, dialog owner) and the
+  explorer's "Run Tests". Retry after a failed load loads the workspace again, so a fixed cause needs no
   detour through the Cargo view; an unfixed one fails again.
 - The ▶ show only once rust-analyzer serves the file and has loaded the workspace; while it indexes, a Rust editor has
   the menu's "Run Tests in File" only.

@@ -102,9 +102,9 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
     fun `starts with an empty explorer and file views get the window's services and callbacks`(robot: FxRobot) {
         assertEquals(appTitle(), stage.title)
         assertEquals(0, robot.lookup(".tree-cell").queryAllAs(TreeCell::class.java).count { it.text != null })
-        assertEquals(listOf("New HTTP Client Setup"), fileExplorer.folderActions.map { it.label })
+        assertEquals(listOf("New HTTP Client Setup", "Run Tests"), fileExplorer.folderActions.map { it.label })
         assertEquals(
-            listOf("Open in Default App", "Run", "Read Aloud", "Translate"),
+            listOf("Open in Default App", "Run", "Run Tests", "Read Aloud", "Translate"),
             fileExplorer.fileActions.map { it.label },
         )
 

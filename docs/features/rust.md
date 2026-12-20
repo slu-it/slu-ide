@@ -63,7 +63,12 @@ clicked line ("Run Test it_works", "Run Tests in Module tests", "Run Doc Test Fo
 "Run demo"), then **Run Tests in File**, which runs what the table below says for the file. After an edit the ▶ stay on
 their lines until rust-analyzer answers again, half a second after typing stops. While rust-analyzer still loads
 the workspace it is asked again, after 1, 2, 4, 8 and 16 seconds and then every 16 seconds, so the ▶ appear once it
-has loaded. A `fn main` runs in a terminal tab.
+has loaded. A `fn main` runs in a terminal tab named "Run <bin>", reused per binary: a tab of that name whose command
+has ended is replaced by the new run, on its side and selected (at the end of that side, not at the old tab's index);
+one that still runs asks "<name> is still running. Stop it and run again?" first (Stop and Run, Cancel is the
+default). Install Rust… reuses its "Install Rust" tab the same way. The explorer's context menu has **Run Tests** on
+a `.rs` file inside a Cargo package (after Run) and on a folder that is or lies inside one (after New HTTP Client
+Setup), with the same mapping as below; the items are absent elsewhere.
 
 Every run is `cargo test --no-fail-fast <what> -- [filter] --show-output`, so a failing test does not stop the other
 test binaries and the output of passing tests is kept. What a file or folder runs follows its place in the package:

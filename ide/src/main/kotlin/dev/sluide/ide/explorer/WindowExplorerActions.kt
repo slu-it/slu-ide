@@ -20,6 +20,7 @@ import dev.sluide.ide.git.showGitStatus
 import dev.sluide.ide.logging.currentLogFolder
 import dev.sluide.ide.scratches.WindowScratches
 import dev.sluide.ide.scripts.WindowScriptRuns
+import dev.sluide.ide.tests.WindowTestRuns
 import dev.sluide.ide.tools.WindowTools
 import dev.sluide.speech.ReadAloud
 import dev.sluide.translation.Translate
@@ -45,6 +46,7 @@ internal class WindowExplorerActions(
     gitFileComparison: GitFileComparison,
     private val scratches: WindowScratches,
     private val tools: WindowTools,
+    private val testRuns: WindowTestRuns,
     projectFolder: () -> Path?,
     private val openWebPage: (URI) -> Unit,
     askUnsavedChoice: (TextToolLabels, Path) -> UnsavedChoice,
@@ -99,12 +101,16 @@ internal class WindowExplorerActions(
                 FolderAction("New HTTP Client Setup") { folder ->
                     HttpClientSetup.create(folder).let { FolderActionResult(it.example, it.note) }
                 },
+                // Rust tests of a folder in a Cargo package or workspace, shown in the Tests tab (ADR 0217).
+                testRuns.folderAction,
             )
         // Paste Text names the type of the text with Converting's data formats too (ADR 0187, ADR 0188).
         fileExplorer.textTypes = clipboardTextTypes.detector
-        // A file's context menu opens it in the default app, runs it where its view can (ADR 0089), reads text aloud.
+        // A file's context menu opens it in the default app, runs it where its view can (ADR 0089), runs a Rust file's
+        // tests (ADR 0217), reads text aloud.
         fileExplorer.fileActions =
-            listOf(textFileActions.defaultApp { openWebPage(it) }, scriptRuns.action) + textFileActions.actions
+            listOf(textFileActions.defaultApp { openWebPage(it) }, scriptRuns.action, testRuns.fileAction) +
+            textFileActions.actions
         // A context menu's Open in Terminal opens a terminal tab in the folder (ADR 0093).
         fileExplorer.openInTerminal = { tools.openTerminal(stage, it) }
         // A context menu's Compare Files shows the two files side by side (ADR 0113).

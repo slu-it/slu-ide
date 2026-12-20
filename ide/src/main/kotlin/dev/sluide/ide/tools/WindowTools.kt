@@ -27,6 +27,7 @@ import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
 import javafx.stage.Stage
+import javafx.stage.Window
 import java.net.URI
 import java.nio.file.Path
 
@@ -196,6 +197,42 @@ internal class WindowTools(
     ) {
         try {
             editorArea.open(terminals.open(folder, name, command))
+        } catch (e: TerminalStartException) {
+            showError(stage, "The terminal cannot be started. ${e.message}")
+        }
+    }
+
+    /**
+     * Asks whether to stop the still running terminal tab of the given name for a new run of it; tests replace it, since a real
+     * dialog blocks.
+     */
+    internal var confirmStop: (Window?, String) -> Boolean = { owner, name -> askToStop(owner, name) }
+
+    private val reusedTerminals =
+        ReusedTerminals(
+            tabs = { editorArea.tabs },
+            isTerminal = { terminals.program(it) != null },
+            hasEnded = terminals::hasEnded,
+            isOnRight = editorArea::isOnRight,
+            close = editorArea::close,
+            open = editorArea::open,
+            openOnSide = editorArea::openOnSide,
+            confirmStop = { name -> confirmStop(editorArea.scene?.window, name) },
+        )
+
+    /**
+     * Runs [command] in a terminal tab named [name] in [folder] like [runInTerminal], reusing the tab of an earlier run
+     * of that name: an ended one is replaced, a running one is replaced after the user agreed to stop it
+     * ([ReusedTerminals]). Shows an error if the shell cannot be started.
+     */
+    internal fun runInReusedTerminal(
+        stage: Stage,
+        folder: Path,
+        name: String,
+        command: String,
+    ) {
+        try {
+            reusedTerminals.run(name) { terminals.open(folder, name, command) }
         } catch (e: TerminalStartException) {
             showError(stage, "The terminal cannot be started. ${e.message}")
         }

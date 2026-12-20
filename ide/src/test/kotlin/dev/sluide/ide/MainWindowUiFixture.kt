@@ -121,6 +121,8 @@ import dev.sluide.projecttrust.TrustedProjects
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchains
+import dev.sluide.rusttests.RustTestLauncher
+import dev.sluide.rusttests.RustTests
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
 import dev.sluide.settings.FontSettings
@@ -139,6 +141,7 @@ import dev.sluide.speech.install.ModelInstaller
 import dev.sluide.speech.install.ModelStore
 import dev.sluide.terminal.Terminals
 import dev.sluide.terminal.settings.TerminalScrollSettings
+import dev.sluide.testruns.TestRuns
 import dev.sluide.todos.TodoPanel
 import dev.sluide.todos.Todos
 import dev.sluide.translation.Translate
@@ -287,6 +290,8 @@ abstract class MainWindowUiFixture {
         watcher.close()
         httpSessions.forEach(HttpClientSession::close)
         gradleSessions.forEach(GradleSession::close)
+        // On the FX thread: a run still going ends its process and its background task row.
+        Platform.runLater { testRunsOfWindows.forEach(TestRuns::close) }
         cargoViews.forEach { it.session.close() }
         cargoViews.forEach { it.crateChecks.close() }
         commandRunSessions.forEach(CommandRunSession::close)
@@ -378,6 +383,12 @@ abstract class MainWindowUiFixture {
 
     /** The Gradle sessions of the windows a test created, the main window's first; closed after it. */
     internal val gradleSessions = mutableListOf<GradleSession>()
+
+    /** The test runs of the windows a test created, the main window's first; closed after it. */
+    internal val testRunsOfWindows = mutableListOf<TestRuns>()
+
+    /** The Rust tests of the windows a test created, the main window's first. */
+    internal val rustTestsOfWindows = mutableListOf<RustTests>()
 
     /** The Cargo view services of the windows a test created, the main window's first; their sessions are closed. */
     internal val cargoViews = mutableListOf<CargoViews>()
@@ -573,6 +584,16 @@ abstract class MainWindowUiFixture {
                     MarkdownEditingContribution(projectData, tasks),
                 ),
             ).also(codeIntelligences::add)
+        val views =
+            CargoViews(
+                CargoSession(projectTrust, CargoToolchains(cargoSettings)),
+                projectTrust,
+                commandRuns,
+                cargoSettings,
+                crateChecks,
+            ).also(cargoViews::add)
+        val testRuns = TestRuns(tasks).also(testRunsOfWindows::add)
+        val rustTests = RustTests(views, cargoSettings, testRuns).also(rustTestsOfWindows::add)
         return MainWindow(
             projectService,
             fileExplorer,
@@ -607,13 +628,7 @@ abstract class MainWindowUiFixture {
             remoteSourceCache,
             GitRemotes(git),
             GradleSession(projectTrust, commandRuns).also(gradleSessions::add),
-            CargoViews(
-                CargoSession(projectTrust, CargoToolchains(cargoSettings)),
-                projectTrust,
-                commandRuns,
-                cargoSettings,
-                crateChecks,
-            ).also(cargoViews::add),
+            views,
             commandRuns,
             projectData,
             TodoPanel(todos).also(todoPanels::add),
@@ -695,6 +710,9 @@ abstract class MainWindowUiFixture {
                 outputIgnoreChecks,
                 gitStatus,
             ),
+            testRuns,
+            rustTests,
+            RustTestLauncher(rustTests, testRuns, views),
         )
     }
 
@@ -796,12 +814,13 @@ abstract class MainWindowUiFixture {
             .sortedBy { it.index }
             .map { it.text }
 
-    /** Repeats [assertion] on the FX thread until it passes or 20 s are over. */
+    /** Repeats [assertion] on the FX thread until it passes or [seconds] are over. */
     internal fun eventually(
         robot: FxRobot,
+        seconds: Long = 20,
         assertion: () -> Unit,
     ) {
-        val deadline = System.nanoTime() + 20_000_000_000L
+        val deadline = System.nanoTime() + seconds * 1_000_000_000L
         while (true) {
             WaitForAsyncUtils.waitForFxEvents()
             var failure: Throwable? = null

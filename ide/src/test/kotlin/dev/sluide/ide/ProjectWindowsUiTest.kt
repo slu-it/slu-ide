@@ -111,6 +111,8 @@ import dev.sluide.projecttrust.TrustedProjects
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchains
+import dev.sluide.rusttests.RustTestLauncher
+import dev.sluide.rusttests.RustTests
 import dev.sluide.scratches.SCRATCH_TYPES
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
@@ -129,6 +131,7 @@ import dev.sluide.speech.install.ModelInstaller
 import dev.sluide.speech.install.ModelStore
 import dev.sluide.terminal.Terminals
 import dev.sluide.terminal.settings.TerminalScrollSettings
+import dev.sluide.testruns.TestRuns
 import dev.sluide.todos.TodoPanel
 import dev.sluide.todos.Todos
 import dev.sluide.translation.Translate
@@ -322,6 +325,9 @@ class ProjectWindowsUiTest {
                     CargoSession::class.java,
                     CargoViews::class.java,
                     CrateVersionChecks::class.java,
+                    TestRuns::class.java,
+                    RustTests::class.java,
+                    RustTestLauncher::class.java,
                     CommandRunSession::class.java,
                     ProjectTrust::class.java,
                     BackgroundTasks::class.java,

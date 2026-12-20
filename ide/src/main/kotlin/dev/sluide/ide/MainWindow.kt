@@ -52,6 +52,7 @@ import dev.sluide.ide.github.RemoteCache
 import dev.sluide.ide.github.WindowWorkflowSources
 import dev.sluide.ide.help.windowHelp
 import dev.sluide.ide.scratches.WindowScratches
+import dev.sluide.ide.tests.WindowTestRuns
 import dev.sluide.ide.todos.WindowTodos
 import dev.sluide.ide.tools.GitLogClaude
 import dev.sluide.ide.tools.WindowTools
@@ -60,6 +61,8 @@ import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.resourcemonitor.ResourceMonitor
+import dev.sluide.rusttests.RustTestLauncher
+import dev.sluide.rusttests.RustTests
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.settings.FontSettings
 import dev.sluide.settings.SettingsDialog
@@ -67,6 +70,7 @@ import dev.sluide.settings.SettingsPages
 import dev.sluide.settings.ThemedWindows
 import dev.sluide.speech.ReadAloud
 import dev.sluide.terminal.Terminals
+import dev.sluide.testruns.TestRuns
 import dev.sluide.todos.TodoPanel
 import dev.sluide.translation.Translate
 import javafx.scene.Scene
@@ -143,6 +147,9 @@ class MainWindow(
     private val jshell: dev.sluide.ide.jshell.JShellWiring,
     reviews: Reviews,
     private val registrations: FolderRegistrations,
+    testRuns: TestRuns,
+    rustTests: RustTests,
+    rustTestLauncher: RustTestLauncher,
 ) {
     /** Shows a web page in the system browser; tests replace it. */
     internal var openWebPage: (URI) -> Unit = systemBrowser::open
@@ -287,6 +294,9 @@ class MainWindow(
     internal val help =
         windowHelp(diagnostics, resourceMonitor, backgroundTasks, editorArea) { s, m -> showError(s, m) }
 
+    /** The test runs' window callbacks and the explorer's Run Tests (ADR 0217). */
+    private val windowTestRuns = WindowTestRuns(editorArea, testRuns, rustTests, rustTestLauncher) { folder }
+
     /** The explorer's context-menu actions: Run, Read Aloud, Compare Files, Convert to and the git status markers. */
     private val explorerActions =
         WindowExplorerActions(
@@ -301,6 +311,7 @@ class MainWindow(
             gitFileComparison,
             scratches,
             tools,
+            windowTestRuns,
             projectFolder = { folder },
             openWebPage = { openWebPage(it) },
             askUnsavedChoice = { labels, file -> askUnsavedChoice(shownStage, labels, file) },
@@ -447,7 +458,8 @@ class MainWindow(
         editorArea.windowServices.register(LivePreview::class.java, livePreview)
         gradleSession.reviewTrust = { trust.review(stage) }
         cargoViews.reviewTrust = { trust.review(stage) }
-        cargoViews.runInTerminal = { folder, name, command -> tools.runInTerminal(stage, folder, name, command) }
+        cargoViews.runInTerminal = { folder, name, command -> tools.runInReusedTerminal(stage, folder, name, command) }
+        windowTestRuns.wire(stage)
         // It warns about private environment files that git would commit.
         httpSession.wouldCommit = { gitStatus.snapshot.get().wouldCommit(it) }
         lifecycle.wire(stage, split)
