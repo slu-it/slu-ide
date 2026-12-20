@@ -116,6 +116,61 @@ class EditorAreaSplitUiTest : EditorAreaUiFixture() {
         eventually(robot) { assertTrue(focusIn(editorOf(c)), "the moved tab, not the left neighbour") }
     }
 
+    @Test
+    fun `a tab opened on a side opens it, selected there, without the focus or the current side`(robot: FxRobot) {
+        open(robot, textFile("a.txt"))
+        val a = tabOf("a.txt")
+        eventually(robot) { assertTrue(focusIn(editorOf(a))) }
+        // Asks for the focus, so a call that focused it as opening and choosing a tab do would fail the test.
+        val tests = FieldTab("Tests", focusOnShow = true)
+
+        robot.interact { editor.openOnSide(tests, right = true) }
+
+        assertTrue(isSplit())
+        assertSame(tests, editor.editorTabs.selectedOf(Side.RIGHT).get())
+        assertTrue(shownIn(tests, Side.RIGHT))
+        assertEquals(Side.LEFT, current())
+        assertSame(a, editor.selectedTab)
+        assertTrue(focusIn(editorOf(a)))
+        assertEquals(false, onFx { editor.isOnRight(dir.resolve("a.txt")) })
+
+        val left = FieldTab("Left", focusOnShow = true)
+        robot.interact { editor.openOnSide(left, right = false) }
+        assertEquals(listOf(a, left), onFx { editor.editorTabs.tabsOf(Side.LEFT).toList() })
+        assertSame(left, editor.editorTabs.selectedOf(Side.LEFT).get())
+    }
+
+    @Test
+    fun `a tab that is open already is selected where it is, without the focus or the current side`(robot: FxRobot) {
+        open(robot, textFile("a.txt"), textFile("b.txt"))
+        val tests = FieldTab("Tests", focusOnShow = true)
+        val other = FieldTab("Other", focusOnShow = false)
+        robot.interact {
+            editor.openOnSide(tests, right = true)
+            editor.openOnSide(other, right = true)
+        }
+        val b = tabOf("b.txt")
+        eventually(robot) { assertTrue(focusIn(editorOf(b))) }
+
+        robot.interact { editor.openOnSide(tests, right = false) }
+
+        assertEquals(listOf(tests, other), editor.editorTabs.tabsOf(Side.RIGHT).toList())
+        assertSame(tests, editor.editorTabs.selectedOf(Side.RIGHT).get())
+        assertEquals(Side.LEFT, current())
+        assertTrue(focusIn(editorOf(b)))
+    }
+
+    @Test
+    fun `whether a file's tab is on the right side, none for a file without a tab`(robot: FxRobot) {
+        val (_, b, _) = openThreeAndMoveLast(robot)
+
+        assertEquals(true, onFx { editor.isOnRight(dir.resolve("c.txt")) })
+        assertEquals(false, onFx { editor.isOnRight(dir.resolve("sub/../a.txt")) })
+        assertEquals(null, onFx { editor.isOnRight(dir.resolve("none.txt")) })
+        moveVia(robot, b, "Move to Right Side")
+        assertEquals(true, onFx { editor.isOnRight(dir.resolve("b.txt")) })
+    }
+
     @ParameterizedTest
     @EnumSource(Side::class)
     internal fun `the divider stays in the middle when a side's content is wider than half the area`(

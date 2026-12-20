@@ -282,6 +282,27 @@ class EditorArea(
         focusIfOnShow(tab)
     }
 
+    /**
+     * Opens [tab] at the end of the right side if [right], else of the left one, and selects it there; when it is open
+     * already, selects it where it is. Neither moves the focus nor changes the side the keyboard acts on: for a tab the
+     * app shows beside the user's work (the Tests tab). The right side opens if it was closed, as when a tab is dropped
+     * on the right half; without tabs on the left, the tab opens there, on the only side.
+     */
+    fun openOnSide(
+        tab: EditorTab,
+        right: Boolean,
+    ) {
+        if (tab in editorTabs.tabs) {
+            editorTabs.show(tab)
+        } else {
+            editorTabs.openOn(tab, if (right) Side.RIGHT else Side.LEFT)
+        }
+    }
+
+    /** Whether the tab of [file] is on the right side; `null` when [file] has no tab. */
+    fun isOnRight(file: Path): Boolean? =
+        editorTabs.find(file.toAbsolutePath().normalize())?.let { editorTabs.sideOf(it) == Side.RIGHT }
+
     /** Selects [tab], one of the open [tabs]; a tab with [EditorTab.focusOnShow] gets the focus. */
     fun select(tab: EditorTab) {
         editorTabs.select(tab)

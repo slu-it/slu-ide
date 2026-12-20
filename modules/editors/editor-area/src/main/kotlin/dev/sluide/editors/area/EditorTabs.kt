@@ -211,6 +211,30 @@ internal class EditorTabs {
         closeRequests.watch(tab)
     }
 
+    /**
+     * Adds [tab] at the end of [side] and selects it there, without changing the current side: a tab the app opens
+     * beside the user's work (the Tests tab). Opening it on the right side opens that side; on the right side while the
+     * left one has no tabs, it opens on the left, the only side.
+     */
+    fun openOn(
+        tab: EditorTab,
+        side: Side,
+    ) {
+        require(tab !in _tabs) { "Already open: ${tab.title.value}" }
+        val list = sides.getValue(side)
+        _tabs.add(if (side == Side.LEFT) list.size else _tabs.size, tab)
+        list += tab
+        chosen[side] = tab
+        publish()
+        closeRequests.watch(tab)
+    }
+
+    /** Selects [tab] on its side without making that side current. */
+    fun show(tab: EditorTab) {
+        chosen[sideOf(tab)] = tab
+        publish()
+    }
+
     /** Selects [tab] on its side and makes that side current. */
     fun select(tab: EditorTab) {
         val side = sideOf(tab)
