@@ -1,0 +1,100 @@
+/*
+ * The Tests tab (TestsView): toolbar, notice, results tree and output. Looked-up colours, except the passed and failed
+ * icons, whose colours of their own have dark rules in the block below with single-class selectors (ADR 0009).
+ */
+
+.tests-toolbar {
+    -fx-padding: 2 6 2 6;
+    -fx-background-color: derive(-fx-background, 4%);
+    -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
+}
+
+.tests-notice {
+    -fx-padding: 8;
+    -fx-spacing: 6;
+    -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
+}
+
+.tests-notice-actions {
+    -fx-spacing: 6;
+}
+
+.tests-split {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+}
+
+.tests-row {
+    -fx-spacing: 6;
+}
+
+.tests-detail {
+    -fx-opacity: 0.65;
+}
+
+.tests-empty,
+.tests-no-output {
+    -fx-opacity: 0.7;
+}
+
+/* The output is text from tools: monospace, in the text colour for the area's background, as a text area's. */
+.tests-output {
+    -fx-font-family: "Monospaced";
+    -fx-background-color: -fx-control-inner-background;
+}
+
+.tests-output .text {
+    -fx-fill: -fx-text-inner-color;
+}
+
+.tests-link {
+    -rtfx-underline-color: -fx-text-inner-color;
+    -rtfx-underline-width: 1;
+}
+
+.tests-passed {
+    -fx-icon-color: #2e7d32;
+}
+
+.tests-failed {
+    -fx-icon-color: #c62828;
+}
+
+.tests-crashed {
+    -fx-icon-color: #c62828;
+}
+
+.tests-ignored,
+.tests-stopped {
+    -fx-opacity: 0.6;
+}
+
+/*
+ * A selected row: the icons without a colour of their own in the selection's text colour, the green and red ones on a
+ * thin outline in the background colour (as git-log.css's ref icons), so that they stand out against the selection bar.
+ */
+.tree-cell:filled:selected .tests-running,
+.tree-cell:filled:selected .tests-ignored,
+.tree-cell:filled:selected .tests-stopped {
+    -fx-icon-color: -fx-text-background-color;
+}
+
+.tree-cell:filled:selected .tests-passed,
+.tree-cell:filled:selected .tests-failed,
+.tree-cell:filled:selected .tests-crashed {
+    -fx-effect: dropshadow(one-pass-box, -fx-control-inner-background, 2, 1, 0, 0);
+}
+
+@media (prefers-color-scheme: dark) {
+    .tests-passed {
+        -fx-icon-color: #81c784;
+    }
+
+    .tests-failed {
+        -fx-icon-color: #ef6b6b;
+    }
+
+    .tests-crashed {
+        -fx-icon-color: #ef6b6b;
+    }
+}

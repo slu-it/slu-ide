@@ -3,9 +3,12 @@ package dev.sluide.testruns
 import dev.sluide.backgroundtasks.BackgroundTask
 import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.testruns.process.OutputPipe
 import dev.sluide.testruns.process.TestProcess
 import dev.sluide.testruns.process.startTestProcess
+import dev.sluide.testruns.ui.TestsTab
+import dev.sluide.testruns.ui.TestsView
 import javafx.application.Platform
 import javafx.beans.property.ReadOnlyBooleanProperty
 import javafx.beans.property.ReadOnlyBooleanWrapper
@@ -131,6 +134,9 @@ class TestRuns internal constructor(
     /** The notice the Tests tab shows above the results, `null` for none. */
     internal val notice: ReadOnlyObjectProperty<TestRunNotice?> = noticeWrapper.readOnlyProperty
 
+    /** The open Tests tab, if any. */
+    private var tab: EditorTab? = null
+
     private var last: TestRunRequest? = null
     private var current: Run? = null
     private var closed = false
@@ -165,6 +171,12 @@ class TestRuns internal constructor(
         openTab(fromSide)
         start(request)
     }
+
+    /**
+     * The window's Tests tab: the open one, or a new one if none is open. The window opens or selects it from
+     * [openTab]; closing it stops a running run (after asking) and forgets the results.
+     */
+    fun createTab(): EditorTab = tab ?: TestsTab(TestsView(this), this) { tab = null }.also { tab = it }
 
     /**
      * Opens the Tests tab ([openTab] with [fromSide]) with [text] and a link per action above the results, e.g. why

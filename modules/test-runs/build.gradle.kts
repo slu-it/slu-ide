@@ -24,8 +24,20 @@ dependencies {
     implementation(project(":modules:child-processes"))
     // TestRuns is a Spring @Component of the window scope.
     implementation(libs.spring.context)
+    // Deliberate module API dependency: TestRuns.createTab returns the Tests tab as an EditorTab, which the window opens
+    // in its editor area (ADR 0217).
+    api(project(":modules:editors:editor-area"))
+    // Deliberate module dependency: the Tests tab's toolbar is a WrappingToolbar of groups with a status of fixed width
+    // (ADR 0135, ADR 0207).
+    implementation(project(":modules:editors:editor-core"))
+    // The Tests tab's output is a read-only RichTextFX area: virtualized, selectable, with styled links (ADR 0217).
+    implementation(libs.richtextfx)
+    implementation(libs.ikonli.javafx)
+    implementation(libs.ikonli.materialdesign2)
 
-    // TestRunDialogsUiTest shows the questions and runs the window's defaults.
+    // TestRunDialogsUiTest shows the questions and runs the window's defaults; the Tests tab's UI tests.
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    // The toolbar probes (groupNodes, drawnText) of the Tests tab's UI tests.
+    testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }
