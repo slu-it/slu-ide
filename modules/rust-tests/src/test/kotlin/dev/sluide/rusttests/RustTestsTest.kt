@@ -411,7 +411,7 @@ internal class RustTestsTest {
     }
 
     @Test
-    fun `an untrusted folder, no cargo and a project outside the trust check are problems with their actions`() {
+    fun `no cargo and a project outside the trust check are problems with their actions`() {
         fun problem(load: CargoLoad): RustTestLaunch {
             states.current = load
             val results = launch(project.resolve("demo/src/a.rs"))
@@ -420,16 +420,36 @@ internal class RustTestsTest {
         }
 
         assertEquals(
-            RustTestLaunch.Problem("Cargo is off until the folder is trusted.", listOf(ProblemAction.REVIEW_TRUST)),
-            problem(CargoLoad.Untrusted),
-        )
-        assertEquals(
             RustTestLaunch.Problem("No cargo found.", listOf(ProblemAction.INSTALL_RUST, ProblemAction.RETRY)),
             problem(CargoLoad.NoToolchain),
         )
         assertEquals(
             RustTestLaunch.Problem("This Cargo project is outside what the trust check covers.", emptyList()),
             problem(CargoLoad.OutsideCoverage),
+        )
+    }
+
+    @Test
+    fun `a root an earlier load found untrusted is loaded again, as the folder may be trusted by now`() {
+        states.current = CargoLoad.Untrusted
+        val trusted = launch(project.resolve("demo/src/a.rs"))
+        pump()
+
+        assertEquals(listOf(project), states.loads)
+        assertEquals(emptyList(), trusted, "waiting for the load")
+        states.change(CargoLoad.Loaded(workspace(), stale = false))
+        pump()
+        assertIs<RustTestLaunch.Tests>(trusted.single())
+
+        // The session keeps a refused root Untrusted; a load that is refused again is the problem.
+        states.current = CargoLoad.Untrusted
+        val refused = launch(project.resolve("demo/src/a.rs"))
+        pump()
+        states.change(CargoLoad.Untrusted)
+        pump()
+        assertEquals(
+            RustTestLaunch.Problem("Cargo is off until the folder is trusted.", listOf(ProblemAction.REVIEW_TRUST)),
+            refused.single(),
         )
     }
 
