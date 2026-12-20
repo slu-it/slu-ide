@@ -163,6 +163,9 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   terminal) and `CommandRunner`, one job per view (ADR 0086, 0088, 0091). Commands run in `$SHELL -l -i -c`
   (ADR 0087). An interactive shell opens as a terminal tab (`Terminals.open`).
 - A running view marks its tab (`FileView.activity`) and asks before closing (`closeWarning`).
+- Test runs show in the window's one Tests tab (`TestRuns`, ADR 0217), not in a terminal: it opens on the other side of
+  the editor area from the source the run came from (`EditorArea.openOnSide`), or is selected where the user put it,
+  and never takes the focus.
 - Window-wide services (`CommandRunSession`, `DockerSession`, `BackgroundTasks`) are registered as window services
   and read with `FileViewHost.windowService(Type)` (ADR 0070); without one, the action is disabled with a reason.
 

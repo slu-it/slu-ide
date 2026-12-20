@@ -98,7 +98,9 @@
   of pushing the divider; the divider leaves each side at least 120 px), and moves the tab there, selected and focused like a chosen tab. Move to Left Side puts a right
   tab at the end of the left row. The entry is disabled while there is no split and the left side has only this tab.
   The right side disappears when its last tab is closed or moved left; if the left side loses its last tab, the right
-  tabs become the single area. Without a split the area looks as it always did. New tabs open on the left. The current
+  tabs become the single area. Without a split the area looks as it always did. New tabs open on the left, except the
+  Tests tab ([tests.md](tests.md)), which a run opens on the other side from its source (`openOnSide`, opening the right
+  side if needed) or selects where it is, without the focus and without changing the current side. The current
   side is the one last pressed with the mouse or given the focus (the explorer taking the focus changes nothing); Save,
   Close Tab, Show Changes and Select Opened File act on its selected tab. While split, the selected header of the other
   side is drawn muted. Close Others, Close Tabs to the Left/Right and Close All act on the clicked tab's side. A moved

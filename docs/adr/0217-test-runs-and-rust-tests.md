@@ -20,7 +20,47 @@ and is selected there. A run never takes the focus. A toolbar (Rerun, Rerun Fail
 run's failed tests, Stop, a Hide Passed toggle, a status text) above a results tree (run › suite › modules › tests,
 failed ones expanded) beside the output (the selected test's own output; the whole log for the run or a suite;
 `path:line:col` links). Closing the tab discards the results and asks first while a run goes (Cancel default). No menu
-entry reopens it, nothing is persisted. The view's details are added to this ADR as it is built.
+entry reopens it, nothing is persisted.
+
+**The view** (package `dev.sluide.testruns.ui`; feature page [tests.md](../features/tests.md)):
+- `TestRuns.createTab()` gives the window's Tests tab: the open one, or a new one once it was closed. The window opens it
+  from `openTab` with `EditorArea.openOnSide(tab, right)`, new public API of `editor-area`: a tab not yet open goes to
+  the end of that side (opening the right side as a drop on its half does; the only side without left tabs), an open
+  one is selected where it is. Neither moves the focus or changes the current side (`EditorTabs.openOn` and `show`
+  leave `current` alone); the tab has no `focusOnShow`. `EditorArea.isOnRight(path)` tells the window which side a
+  file's tab is on, so it can map it to `SourceSide`. When the Tests tab sits on the side whose editor has the focus,
+  selecting it there takes that editor out of the scene, and with it the focus.
+- `TestRuns.showNotice(text, actions, fromSide)` opens the tab and shows a bar above the results with the text and a
+  button per `TestRunAction`; the next run that starts, the next notice and `clear()` replace it, a running run goes on.
+- **Observation.** The view follows `TestRuns.state` and builds a new tree for each state; within a run it adds tree
+  items from the list changes of `suites` and every node's `children` (additions only, at their index: modules are
+  inserted before tests) and updates cells from the nodes' `status` and `detail`, never rebuilding. Every subscription
+  to a state is dropped when the next state is shown and when the tab closes, so a stopped run that ends after the next
+  one started changes nothing on screen. The selected test's `output` property is shown as a whole on each change; the
+  run row, a suite or a module shows the `log`, whose changes (lines added at the end, dropped at the start) become
+  edits of the shown text (`lineInsertion`, `lineRemoval`). Links are resolved through the shown state's
+  `request.resolveLink`, once per path and run; navigation through its `request.navigate`.
+- **Output control: a read-only RichTextFX `StyleClassedTextArea`**, as editor-core and the JShell transcript use, one
+  paragraph per line. It is virtualized (the log keeps up to 50 000 lines), selects across lines, copies with Shortcut+C
+  as every RichTextFX area does, and styles link spans (`tests-link`, underlined) whose hits it can map to a line and
+  column. Rejected: a `ListView` of lines, which selects whole lines only and needs its own copy; a `TextArea`, which is
+  not virtualized and cannot style a range. The log follows its end while it is scrolled there; a scroll up by the user
+  (wheel, Up, Page Up, Home) or a press on the scroll bar stops that at once, so that lines coming before the scroll is
+  laid out do not take the view back, and any scroll, key or mouse release starts it again if it shows the end once
+  laid out (a drag selection's auto-scroll reaches the end without a scroll event). Lines go into the area's content, not through the area's edits, which move the caret to the edit and
+  drop the selection (a key's follow-the-caret then scrolled to the end). The log shown already is not inserted again
+  when the run row or a suite is selected. A link's line is 1-based as printed and goes to
+  `openFile` as is (its contract is 1-based); the column is not used.
+- **Rules out of the controls** (ADR 0084), unit-tested: the status text (`statusText`), Hide Passed
+  (`shownWhilePassedHidden`: a test unless it passed, a suite or module while a child shows or it failed or crashed
+  itself, so a crashed suite whose tests passed still shows), expansion (`expandsOn`: a node that fails or crashes opens
+  with the rows above it; `suiteExpanded`: the only suite, one of several only when it holds a failure, as a suite shows
+  running until it ends), link detection (`outputLinks`: a path whose file name has an extension starting with a letter,
+  not after a colon or inside a longer path, then `:line[:column]`; times like `12:30` and URLs are no links) and the
+  icons and styles of the statuses.
+- **Closing.** The tab's `closeWarning` is `TestRuns.closeWarning()`, so the editor area asks as for an editor tab
+  (Cancel keeps the tab and the run). Its `dispose` stops the run first and then clears: the stopped run ends into the
+  state it forgets, and the cleared, idle state is what a new tab would show.
 
 **The engine** (module `test-runs`, editor family, domain; package `dev.sluide.testruns`):
 - `TestRuns`, a window bean: one run at a time. `run(request, fromSide)` asks about unsaved files under the request's

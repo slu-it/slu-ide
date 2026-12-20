@@ -335,6 +335,16 @@ The dialog that asks which Claude Code session should explain a selection ([ask-
 | Double-click on a target | Run that target |
 | Down in the arguments | Into the argument history (when it shows) |
 
+## Tests tab
+[tests.md](tests.md)
+
+| Keys | Action |
+|---|---|
+| Up / Down / Left / Right in the results tree | Move through the results, collapse / expand (the tree keeps them while it has the focus) |
+| Enter on a test in the results tree | Open the test's source (nothing on the run, a suite or a module) |
+| Double-click on a test | Open the test's source |
+| Shortcut+C in the output | Copy the selected text |
+
 ## Shell scripts
 [shell-scripts.md](shell-scripts.md)
 

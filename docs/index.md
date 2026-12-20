@@ -326,6 +326,7 @@ updated when the summary or keywords no longer fit.
 ### Tools
 | Feature | Summary | Keywords |
 |---|---|---|
+| [tests.md](features/tests.md) | The Tests tab: results tree, output with links, Rerun, Rerun Failed, Stop, Hide Passed, notices | Tests tab, test results, Rerun Failed, Hide Passed, test output, links, `TestRuns`, `openOnSide`, notice |
 | [terminal.md](features/terminal.md) | Shell terminals as editor tabs; one-command terminals in other views | New Terminal, Ctrl+Shift+T, shell, scrollback, embedded terminal, TerminalProgram, window title, bracketed paste |
 | [ask-claude.md](features/ask-claude.md) | Ask Claude ▸ Explain Selection / File, Commit, Changes: a prompt pasted into a Claude Code sandbox session | Ask Claude, Explain Selection, Explain File, Claude Code, `sbx`, session chooser, prompt, context menu, plain text, Markdown |
 | [docker-sandbox.md](features/docker-sandbox.md) | Claude Code or an environment in a Docker sandbox terminal | `sbx`, Claude Code, `sbxenv.yaml`, Docker Sandbox menu, Management Console, SBX |
