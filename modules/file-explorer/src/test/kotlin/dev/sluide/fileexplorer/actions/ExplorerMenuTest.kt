@@ -1,6 +1,8 @@
 package dev.sluide.fileexplorer.actions
 
 import dev.sluide.fileexplorer.FileAction
+import dev.sluide.fileexplorer.FolderAction
+import dev.sluide.fileexplorer.FolderActionResult
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyCombination
@@ -276,5 +278,59 @@ class ExplorerMenuTest {
         assertEquals(emptyList(), actionsFor(script, notes))
         assertEquals(emptyList(), actionsFor(src))
         assertEquals(emptyList(), actionsFor())
+    }
+
+    private val project = Path.of("/project")
+    private val asked = mutableListOf<Path>()
+    private val always = FolderAction("Always") { FolderActionResult(null) }
+    private val onSrc =
+        FolderAction("Only src", {
+            asked.add(it)
+            it == src
+        }) { FolderActionResult(null) }
+
+    private fun folderItems(
+        vararg targets: Path,
+        projectFolder: Path? = project,
+    ) = folderActionsFor(
+        targets.map { FolderTarget(it, isDirectory = it != notes && it != script) },
+        projectFolder,
+        listOf(always, onSrc),
+    ).map { it.action.label to it.enabled }
+
+    @Test
+    fun `an action without appliesTo is listed always, enabled for a folder and the empty area only`() {
+        assertEquals(listOf("Always" to true), folderItems(src).filter { it.first == "Always" })
+        assertEquals(listOf("Always" to true), folderItems().filter { it.first == "Always" })
+        assertEquals(listOf("Always" to false), folderItems(notes).filter { it.first == "Always" })
+        assertEquals(listOf("Always" to false), folderItems(src, notes).filter { it.first == "Always" })
+        assertEquals(
+            listOf("Always" to false),
+            folderItems(projectFolder = null).filter { it.first == "Always" },
+            "no project, no folder",
+        )
+    }
+
+    @Test
+    fun `an action with appliesTo is listed enabled only for the single folder it says yes to`() {
+        assertEquals(listOf("Always" to true, "Only src" to true), folderItems(src))
+        assertEquals(listOf("Always" to true), folderItems(project.resolve("lib")))
+        assertEquals(listOf("Always" to true), folderItems(), "the project folder is not src")
+    }
+
+    @Test
+    fun `the empty area asks appliesTo about the project folder`() {
+        asked.clear()
+        folderItems()
+        assertEquals(listOf(project), asked)
+    }
+
+    @Test
+    fun `appliesTo is not asked for a file, several targets or without a project`() {
+        asked.clear()
+        assertEquals(listOf("Always" to false), folderItems(notes))
+        assertEquals(listOf("Always" to false), folderItems(src, project.resolve("lib")))
+        assertEquals(listOf("Always" to false), folderItems(projectFolder = null))
+        assertEquals(emptyList(), asked)
     }
 }

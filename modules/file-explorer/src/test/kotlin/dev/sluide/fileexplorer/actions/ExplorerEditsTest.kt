@@ -4,6 +4,8 @@ import dev.sluide.fileexplorer.FolderAction
 import dev.sluide.fileexplorer.FolderActionResult
 import dev.sluide.fileexplorer.tree.FileTreeItem
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.IOException
 import java.io.UncheckedIOException
 import java.nio.file.Path
@@ -368,7 +370,7 @@ class ExplorerEditsTest {
 
     // Folder actions
 
-    private fun action(perform: (Path) -> FolderActionResult) = FolderAction("Do it", perform)
+    private fun action(perform: (Path) -> FolderActionResult) = FolderAction("Do it", perform = perform)
 
     @Test
     fun `the returned file is selected and opened, and the note is shown`() {
@@ -408,6 +410,57 @@ class ExplorerEditsTest {
         assertEquals(setOf("inner.txt", "made.txt"), sub.children.map { it.value.name }.toSet())
         assertEquals(emptyList(), fake.opened)
         assertEquals(emptyList(), fake.infos)
+    }
+
+    @ParameterizedTest(name = "appliesTo = {0}")
+    @ValueSource(booleans = [false, true])
+    fun `the NONE result leaves the folder collapsed and unread, any other result without a file reads it`(
+        withAppliesTo: Boolean,
+    ) {
+        project.resolve("sub/inner.txt").createParentDirectories().createFile()
+        val fake = open()
+        val sub = fake.item("sub")
+        val appliesTo: ((Path) -> Boolean)? = if (withAppliesTo) ({ true }) else null
+
+        fun run(
+            result: FolderActionResult,
+            sub: FileTreeItem,
+        ) {
+            assertEquals(listOf("inner.txt"), sub.children.map { it.value.name }, "read once before the action")
+            fake.edits.runFolderAction(
+                FolderAction("Run", appliesTo) {
+                    it.resolve("made.txt").createFile()
+                    result
+                },
+                sub,
+            )
+        }
+
+        run(FolderActionResult.NONE, sub)
+        assertFalse(sub.isExpanded)
+        assertFalse(sub.children.any { it.value.name == "made.txt" }, "not read again")
+        assertEquals(emptyList(), fake.opened)
+        assertEquals(emptyList(), fake.infos)
+
+        project.resolve("sub/made.txt").deleteExisting()
+        run(FolderActionResult(null), sub)
+        assertTrue(sub.isExpanded)
+        assertTrue(sub.children.any { it.value.name == "made.txt" }, "read again")
+    }
+
+    @Test
+    fun `a result that changes nothing still shows its note`() {
+        project.resolve("sub/inner.txt").createParentDirectories().createFile()
+        val fake = open()
+        val sub = fake.item("sub")
+
+        fake.edits.runFolderAction(
+            FolderAction("Run") { FolderActionResult.none("Nothing to do") },
+            sub,
+        )
+
+        assertEquals(listOf("Nothing to do"), fake.infos)
+        assertFalse(sub.isExpanded)
     }
 
     @Test

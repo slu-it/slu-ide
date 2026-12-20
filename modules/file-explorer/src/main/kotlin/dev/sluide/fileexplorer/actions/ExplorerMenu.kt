@@ -114,6 +114,39 @@ internal fun fileActionsFor(
     return actions.filter { it.appliesTo(file) }
 }
 
+/** A target of the menu for folder actions: its path, and whether its row is a folder (as the row was built). */
+internal data class FolderTarget(
+    val path: Path,
+    val isDirectory: Boolean,
+)
+
+/** A folder action the menu lists, and whether its item is enabled. */
+internal data class FolderActionItem(
+    val action: FolderAction,
+    val enabled: Boolean,
+)
+
+/**
+ * The [actions] the menu lists for [targets] (none: the empty area, standing for [projectFolder]). The folder is the
+ * single target if its row is a folder, else none (as `ExplorerEdits.targetFolder` decides). An action without
+ * `appliesTo` is listed always, enabled with a folder; one with it only if it says yes to the folder, and then enabled.
+ */
+internal fun folderActionsFor(
+    targets: List<FolderTarget>,
+    projectFolder: Path?,
+    actions: List<FolderAction>,
+): List<FolderActionItem> {
+    val folder = if (targets.isEmpty()) projectFolder else targets.singleOrNull()?.takeIf { it.isDirectory }?.path
+    return actions.mapNotNull { action ->
+        val appliesTo = action.appliesTo
+        when {
+            appliesTo == null -> FolderActionItem(action, enabled = folder != null)
+            folder != null && appliesTo(folder) -> FolderActionItem(action, enabled = true)
+            else -> null
+        }
+    }
+}
+
 /**
  * The format names the "Convert to" submenu lists for [targets]: what [offer] says for the target if it is exactly one
  * regular file ([isRegularFile]); none without [offer] or for anything else.
@@ -132,6 +165,8 @@ internal class ExplorerMenuHost(
     /** The entries the menu was opened for, in row order; empty for the empty area. */
     val targets: () -> List<FileTreeItem>,
     val projectOpen: () -> Boolean,
+    /** The project folder the empty area stands for; null without a project. */
+    val projectFolder: () -> Path?,
     val canChange: (FileTreeItem) -> Boolean,
     val folderActions: () -> List<FolderAction>,
     val fileActions: () -> List<FileAction>,
@@ -265,10 +300,14 @@ internal fun buildExplorerMenu(host: ExplorerMenuHost): ContextMenu {
             items.addAll(items.indexOf(open) + 1, fileActionItems)
             items.removeAll(actionItems)
             actionItems.clear()
-            host.folderActions().mapTo(actionItems) { action ->
-                MenuItem(action.label).apply {
-                    isDisable = !state.create
-                    setOnAction { host.runFolderAction(action, host.targets().singleOrNull()) }
+            folderActionsFor(
+                targets.map { FolderTarget(it.value, it.isDirectory) },
+                host.projectFolder(),
+                host.folderActions(),
+            ).mapTo(actionItems) { entry ->
+                MenuItem(entry.action.label).apply {
+                    isDisable = !entry.enabled
+                    setOnAction { host.runFolderAction(entry.action, host.targets().singleOrNull()) }
                 }
             }
             items.addAll(items.indexOf(newFolder) + 1, actionItems)

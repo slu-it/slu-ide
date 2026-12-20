@@ -163,7 +163,9 @@
   - Folder actions (`FolderAction`, set by the window as `folderActions`) follow New Folder…, e.g. "New HTTP Client
     Setup" ([http-client.md](http-client.md)). They run on the same folder and are enabled like New File…; the file an
     action returns is selected (if it is in that folder) and opened, the folder is expanded and read again, a note it
-    returns is shown, and an IOException is shown as an error.
+    returns is shown, and an IOException is shown as an error. A folder action may apply to some folders only
+    (`appliesTo`): it is then hidden, not disabled, on every other target; for the empty area it is asked about the
+    project folder. A result of `FolderActionResult.NONE` leaves the tree as it is (no expand, no re-read).
   - Rename… (F2) works on exactly one entry that can be changed and renames within the same folder; the dialog starts
     with the name, its base name (before the last dot, not a leading one) selected. A folder keeps its content and
     stays expanded. Changing only the case of a name works on case-insensitive file systems. On a compacted row the

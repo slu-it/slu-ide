@@ -102,6 +102,7 @@ internal class ExplorerEdits(
     /**
      * Runs [action] on the folder for [target] (as for [create]). A returned file is selected, if it is in that folder,
      * and opened; the folder is expanded and read again so that new entries show at once. A note is shown after it.
+     * A [FolderActionResult.NONE] leaves the tree alone (its note, if any, is still shown).
      */
     fun runFolderAction(
         action: FolderAction,
@@ -121,6 +122,10 @@ internal class ExplorerEdits(
                 return
             }
         val open = result.open
+        if (!result.changesTree) {
+            result.note?.let(host.showInfo)
+            return
+        }
         if (open != null && open.parent == folder.value) {
             host.select(folder, open)
         } else {

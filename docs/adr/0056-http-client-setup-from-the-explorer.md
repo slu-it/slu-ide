@@ -34,3 +34,10 @@ some of the files, e.g. a `.gitignore` with other entries.
 - A `.gitignore` whose ignore rule is written differently (`*.private.env.json`, a parent folder's file) gets a
   redundant line; the view's git check still tells whether the private file would be committed.
 - Added to [../index.md](../index.md).
+
+## Amendment 2026-12-20
+- `FolderAction(label, appliesTo = null, perform)`: with `appliesTo` the item is shown only for a single folder (the
+  project folder for the empty area) it says yes to, and is absent elsewhere, never disabled. It is asked each time
+  the menu opens. Without it nothing changes.
+- A result says whether the tree changed: `FolderActionResult.NONE` (`changesTree = false`) leaves the tree alone (no
+  expand, no re-read); any other result, `FolderActionResult(null)` too, expands and re-reads the folder as before.

@@ -132,8 +132,10 @@ Safety of file operations, runs, secrets and network: `safety.md`.
 - Menu bar, in this order: File, View, Navigate (Back, Forward | Go to Definition, Find Usages, File Structure, Go to Symbol…, Go to JSON/YAML Path… | Next Problem, Previous Problem | Find in Files…; ADR 0146, ADR 0149, ADR 0177, ADR 0196, ADR 0197), Code (Reformat File, Minify File, Sort Keys | Update Downloaded Schemas, Check Crate Versions; ADR 0198, ADR 0200, ADR 0216), Git,
   Terminal, Docker Sandbox, Tools, Services, Games, Help (the tool and service menus: see Tool and service tabs).
 - Explorer: `FileAction(label, icon, appliesTo, perform)` items appear only for a single file they apply to, after
-  Open, and are never shown disabled (Run, ADR 0089). Folder actions use `FolderAction` (ADR 0056). Convert to ▸ is
-  its own submenu hook (ADR 0115), shown the same way: only for a file it applies to.
+  Open, and are never shown disabled (Run, ADR 0089). Folder actions use `FolderAction` (ADR 0056); one with
+  `appliesTo` is shown only for the single folder (or the empty area's project folder) it applies to and absent
+  elsewhere, never disabled. Convert to ▸ is its own submenu hook (ADR 0115), shown the same way: only for a file it
+  applies to.
 - Editor: extensions add items after a separator through `CodeEditorExtension` (ADR 0108). For new items (Converting:
   "Open Selection in X" with a selection and "Open in X" without; Read Aloud: "Read Selection Aloud" and "Read Aloud"; Translate: "Translate Selection" and "Translate"; Ask Claude: the submenu "Ask Claude ▸ Explain Selection" and "Explain File", ADR 0204),
   when an item cannot act, disable it with the reason in the label ("(larger than 1 MiB)").

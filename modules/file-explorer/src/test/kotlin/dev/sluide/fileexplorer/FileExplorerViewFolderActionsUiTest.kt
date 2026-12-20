@@ -21,6 +21,7 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.name
@@ -118,6 +119,7 @@ class FileExplorerViewFolderActionsUiTest : FileExplorerViewUiFixture() {
 
         fireAction(robot, cellNamed(robot, "sub"))
         assertTrue(actionItem(robot, cellNamed(robot, "inner.txt"), "Do it").isDisable)
+        assertFalse(actionItem(robot, view, "Do it").isDisable, "enabled for the empty area")
         fireAction(robot, view)
 
         assertEquals(listOf(project.resolve("sub"), project), ranOn)
@@ -133,6 +135,90 @@ class FileExplorerViewFolderActionsUiTest : FileExplorerViewUiFixture() {
             )
         }
         assertTrue(actionItem(robot, view, "Do it", keyboard = true).isDisable)
+    }
+
+    @Test
+    fun `an action with appliesTo is listed only on the folder it applies to and runs on it`(robot: FxRobot) {
+        project.resolve("other").createDirectories()
+        openProject(robot)
+        robot.interact {
+            view.projectNode.children.forEach { it.isExpanded = true }
+        }
+        view.folderActions =
+            listOf(
+                FolderAction("Only sub", appliesTo = { it.name == "sub" }) {
+                    ranOn.add(it)
+                    FolderActionResult(null)
+                },
+            )
+
+        assertFalse("Only sub" in menuTexts(robot, cellNamed(robot, "other")))
+        assertFalse("Only sub" in menuTexts(robot, cellNamed(robot, "inner.txt")))
+        assertFalse("Only sub" in menuTexts(robot, view), "the project folder does not apply")
+        val item = actionItem(robot, cellNamed(robot, "sub"), "Only sub")
+        assertFalse(item.isDisable)
+        robot.interact { item.fire() }
+        assertEquals(listOf(project.resolve("sub")), ranOn)
+    }
+
+    @Test
+    fun `the empty area lists an appliesTo action for the project folder, enabled`(robot: FxRobot) {
+        openProject(robot)
+        view.folderActions =
+            listOf(
+                FolderAction("Only project", appliesTo = { it == project }) {
+                    ranOn.add(it)
+                    FolderActionResult.NONE
+                },
+                FolderAction("Other", appliesTo = { it != project }) { FolderActionResult.NONE },
+            )
+
+        val texts = menuTexts(robot, view)
+        assertTrue("Only project" in texts)
+        assertFalse("Other" in texts)
+        val item = actionItem(robot, view, "Only project")
+        assertFalse(item.isDisable)
+        robot.interact { item.fire() }
+        assertEquals(listOf(project), ranOn)
+    }
+
+    @Test
+    fun `without a project the empty area lists no appliesTo action and disables the others`(robot: FxRobot) {
+        view.folderActions =
+            listOf(
+                FolderAction("Everywhere") { FolderActionResult.NONE },
+                FolderAction("Somewhere", appliesTo = { true }) { FolderActionResult.NONE },
+            )
+
+        assertFalse("Somewhere" in menuTexts(robot, view))
+        assertTrue(actionItem(robot, view, "Everywhere").isDisable)
+    }
+
+    @Test
+    fun `an appliesTo action follows the row's folder flag, as New Folder does, not the disk`(robot: FxRobot) {
+        openProject(robot)
+        view.folderActions =
+            listOf(FolderAction("Only sub", appliesTo = { it.name == "sub" }) { FolderActionResult.NONE })
+        val cell = cellNamed(robot, "sub")
+        var texts = emptyList<String?>()
+        var newFolderDisabled = true
+        robot.interact {
+            // In one FX turn: the watcher's refresh of the removed folder runs after it, so the row is still a folder.
+            project.resolve("sub").toFile().deleteRecursively()
+            Event.fireEvent(
+                cell,
+                ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, 1.0, 1.0, 1.0, 1.0, false, null),
+            )
+            texts = view.contextMenu.items.map { it.text }
+            newFolderDisabled =
+                view.contextMenu.items
+                    .single { it.text == "New Folder…" }
+                    .isDisable
+            view.contextMenu.hide()
+        }
+
+        assertFalse(newFolderDisabled)
+        assertTrue("Only sub" in texts)
     }
 
     @Test

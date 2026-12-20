@@ -96,6 +96,7 @@ internal fun FileExplorerView.buildMenuHost(
 ) = ExplorerMenuHost(
     targets = targets,
     projectOpen = { projectItem != null },
+    projectFolder = { projectItem?.value },
     canChange = canChange,
     folderActions = { folderActions },
     fileActions = { fileActions },
