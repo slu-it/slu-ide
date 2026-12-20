@@ -1,5 +1,6 @@
 package dev.sluide.languageservers
 
+import com.google.gson.JsonObject
 import dev.sluide.languageservers.connection.Scheduler
 import dev.sluide.languageservers.process.ServerProcess
 import dev.sluide.languageservers.process.ServerStarter
@@ -20,7 +21,12 @@ import org.eclipse.lsp4j.LocationLink
 import org.eclipse.lsp4j.ServerCapabilities
 import org.eclipse.lsp4j.jsonrpc.Endpoint
 import org.eclipse.lsp4j.jsonrpc.Launcher
+import org.eclipse.lsp4j.jsonrpc.MessageConsumer
+import org.eclipse.lsp4j.jsonrpc.messages.CancelParams
 import org.eclipse.lsp4j.jsonrpc.messages.Either
+import org.eclipse.lsp4j.jsonrpc.messages.Message
+import org.eclipse.lsp4j.jsonrpc.messages.NotificationMessage
+import org.eclipse.lsp4j.jsonrpc.messages.RequestMessage
 import org.eclipse.lsp4j.services.LanguageClient
 import org.eclipse.lsp4j.services.LanguageClientAware
 import org.eclipse.lsp4j.services.LanguageServer
@@ -61,6 +67,30 @@ open class FakeServer :
 
     /** The requests and notifications of methods lsp4j does not know, in order: method and parameters as received. */
     val customMessages = CopyOnWriteArrayList<Pair<String, Any?>>()
+
+    /** The requests received, in order: method and id, also of methods lsp4j does not know. */
+    val requestIds = CopyOnWriteArrayList<Pair<String, String>>()
+
+    /**
+     * The ids the client's `$/cancelRequest` notifications named, in order. lsp4j cancels the future a known method
+     * returned; one of [customAnswer] it wraps (`CompletableFuture.anyOf`), so a test sees its cancel only here.
+     */
+    val cancelledIds = CopyOnWriteArrayList<String>()
+
+    /** Records [message] as it arrives, before lsp4j handles it. */
+    internal fun received(message: Message) {
+        when {
+            message is RequestMessage -> {
+                requestIds += message.method to message.id
+            }
+
+            message is NotificationMessage && message.method == "\$/cancelRequest" -> {
+                val params = message.params
+                val id = (params as? CancelParams)?.id ?: (params as? JsonObject)?.get("id")?.asString
+                if (id != null) cancelledIds += id
+            }
+        }
+    }
 
     /** What a request of a method lsp4j does not know answers. */
     @Volatile
@@ -271,7 +301,12 @@ internal class FakeProcess(
                 .setInput(toServer.input)
                 .setOutput(toClient.output)
                 .setExecutorService(serverReader)
-                .create()
+                .wrapMessages { consumer ->
+                    MessageConsumer { message ->
+                        server.received(message)
+                        consumer.consume(message)
+                    }
+                }.create()
         server.connect(launcher.remoteProxy)
         server.clientEndpoint = launcher.remoteEndpoint
         server.onExit = { end(0) }

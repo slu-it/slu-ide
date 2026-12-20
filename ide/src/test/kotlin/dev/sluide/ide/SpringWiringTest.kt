@@ -155,7 +155,9 @@ import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.rustcommon.CargoTrustCheck
+import dev.sluide.rusttests.RustTestLauncher
 import dev.sluide.rusttests.RustTests
+import dev.sluide.rusttests.RustTestsContribution
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
 import dev.sluide.secrets.settings.SecretsSettingsPage
@@ -368,6 +370,7 @@ class SpringWiringTest {
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
                         CrateHintsContribution::class.java,
+                        RustTestsContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                         EditorSettingsPage::class.java,
@@ -467,6 +470,7 @@ class SpringWiringTest {
                         CrateVersionChecks::class.java,
                         TestRuns::class.java,
                         RustTests::class.java,
+                        RustTestLauncher::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,
@@ -494,6 +498,7 @@ class SpringWiringTest {
                         HttpCompletionContribution::class.java,
                         JShellCompletionContribution::class.java,
                         CrateHintsContribution::class.java,
+                        RustTestsContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                     )

@@ -36,4 +36,9 @@ dependencies {
     implementation(project(":modules:background-tasks"))
     // RustTests is a Spring @Component of the window scope.
     implementation(libs.spring.context)
+
+    // RustTestsContributionUiTest binds Rust editors to a fake rust-analyzer that replays the recorded runnables.
+    testImplementation(testFixtures(project(":modules:language-servers")))
+    testImplementation(libs.testfx.core)
+    testImplementation(libs.testfx.junit5)
 }
