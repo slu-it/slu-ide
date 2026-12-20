@@ -67,7 +67,8 @@ entry reopens it, nothing is persisted.
   `unsavedRoot` ("main.rs has unsaved changes." with "Save and Test", "Test Saved Version", Cancel / "3 files in demo
   have unsaved changes." with "Save and Test", "Test Saved Versions", Cancel; Cancel the default, the verb from the
   request; a failed save runs nothing), then, while another run goes, "<running> is still running. Stop it and run
-  <next>?" ("Stop and Run", Cancel the default and focused, as the command runs ask). The unsaved question comes before
+  <next>?" ("Stop and Run", Cancel the default and focused, as the command runs ask); a run being stopped already (Stop,
+  the closed Tests tab) is not asked about, the next starts while it ends. The unsaved question comes before
   the stop question, unlike a script's run (ADR 0089), which stops first because the running shell still reads the
   script a save would change: a test run runs built binaries, so saving while it goes changes nothing it runs, and
   cancelling the unsaved question leaves the running run alone. Then it calls `openTab(fromSide)` and starts. The

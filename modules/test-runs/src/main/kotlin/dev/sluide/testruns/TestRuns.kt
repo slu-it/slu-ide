@@ -142,8 +142,9 @@ class TestRuns internal constructor(
     private var closed = false
 
     /**
-     * Runs [request]: asks about its unsaved files, then before stopping a running run, then opens the Tests tab
-     * ([openTab] with [fromSide]) and starts it. Nothing happens if a question is cancelled or saving fails.
+     * Runs [request]: asks about its unsaved files, then before stopping a running run (not one being stopped), then
+     * opens the Tests tab ([openTab] with [fromSide]) and starts it. Nothing happens if a question is cancelled or
+     * saving fails.
      */
     fun run(
         request: TestRunRequest,
@@ -164,7 +165,8 @@ class TestRuns internal constructor(
                 }
             }
         }
-        current?.let { running ->
+        // A run being stopped already (Stop, the closed tab) ends on its own, after this one started.
+        current?.takeUnless { it.stopped }?.let { running ->
             if (!confirmStop(stopQuestion(running.request.label, request.label))) return
             running.stop()
         }
@@ -264,7 +266,8 @@ class TestRuns internal constructor(
         private val parser = request.parser()
         private val row: BackgroundTask = backgroundTasks.start("Tests: ${request.label}") { stop() }
         var process: TestProcess? = null
-        private var stopped = false
+        var stopped = false
+            private set
 
         fun stop() {
             stopped = true

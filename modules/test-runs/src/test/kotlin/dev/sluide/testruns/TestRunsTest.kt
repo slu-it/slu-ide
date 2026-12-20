@@ -393,6 +393,21 @@ internal class TestRunsTest {
     }
 
     @Test
+    fun `a run while the last one is being stopped asks nothing and starts, and stays running as that one ends`() {
+        runs.run(request("cargo test a"), null)
+        val first = runs.state.get()
+        runs.stop()
+
+        runs.run(request("cargo test b"), null)
+
+        assertEquals(listOf("open null", "open null"), calls)
+        assertEquals(1, processes.first().stops)
+        assertEquals("cargo test b", runs.state.get().label)
+        runFxUntil { first.status.get() == TestRunStatus.Stopped }
+        assertTrue(runs.running.get())
+    }
+
+    @Test
     fun `a run after the last one ended asks no stop question`() {
         runs.run(request("cargo test a"), null)
         finish()
