@@ -25,6 +25,14 @@ the same point, in order, the last one again; it starts with the capabilities of
   behind it, a didChange inserting a test with the request right behind it.
 - `runnables-startup.jsonl` (`startup`, recorded 2026-12-20): Thoreau's order for a file open as the server starts,
   the request right after `initialized`, before the folder add and the didOpen; then asked again 1 s later.
+- `runnables-opened.jsonl` (`opened`, `OPEN_AFTER=2`, recorded 2026-12-20): main.rs opened 2 s after `initialized`
+  with the folder add right before its didOpen, as Thoreau's roots-only mode sends them; asked at once and every 0.5 s
+  until 3 s after the quiescent status. No test replays it: it records what rust-analyzer answers there (the
+  quiescent rule in ADR 0217 cites it). It does not reproduce by itself the real app's 45 s without ▶; that came from
+  the retry waits against the load's length, which a fake keyed by counts cannot replay.
+- `runnables-reload.jsonl` (`reload`, `MIDWAY=1 STEP=0.03 SETTLE=15`, recorded 2026-12-20): main.rs opened after the
+  load, then demo's Cargo.toml names its binary `renamed` (`didChangeWatchedFiles`); asked every 30 ms until 1 s after
+  the reload's quiescent status.
 - `runnables-cold-burst.jsonl` (`burst`): `target/rust-analyzer` deleted first; a request every 100 ms from the folder
   add to quiescent without waiting for answers.
 - `runnables-capability.jsonl` (`capability`): runnables, `experimental/discoverTest` and `textDocument/codeLens` with

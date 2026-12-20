@@ -771,3 +771,232 @@ Responses to the server's own requests (workDoneProgress/create, registerCapabil
 - Ended with shutdown (L246) and exit (L248), record-lsp exit 0.
 
 ---
+
+
+# contract: runnables-opened  (276 lines; last line L276: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L12 response to server request id=0
+- L13 response to server request id=1
+- L14 response to server request id=2
+- L15 response to server request id=3
+- L16 workspace/didChangeWorkspaceFolders
+- L17 textDocument/didOpen demo/src/main.rs v1
+- L18 experimental/runnables#2 demo/src/main.rs
+- L23 response to server request id=4
+- L32 response to server request id=5
+- L35 response to server request id=6
+- L41 response to server request id=7
+- L52 response to server request id=8
+- L105 response to server request id=9
+- L113 response to server request id=10
+- L114 response to server request id=11
+- L119 response to server request id=12
+- L124 response to server request id=13
+- L150 experimental/runnables#3 demo/src/main.rs
+- L154 response to server request id=14
+- L163 response to server request id=15
+- L166 response to server request id=16
+- L169 response to server request id=17
+- L170 response to server request id=18
+- L174 response to server request id=19
+- L179 response to server request id=20
+- L185 response to server request id=21
+- L186 response to server request id=22
+- L187 response to server request id=23
+- L190 response to server request id=24
+- L195 experimental/runnables#4 demo/src/main.rs
+- L257 response to server request id=25
+- L261 response to server request id=26
+- L262 experimental/runnables#5 demo/src/main.rs
+- L264 experimental/runnables#6 demo/src/main.rs
+- L266 experimental/runnables#7 demo/src/main.rs
+- L268 experimental/runnables#8 demo/src/main.rs
+- L270 experimental/runnables#9 demo/src/main.rs
+- L272 experimental/runnables#10 demo/src/main.rs
+- L274 shutdown#11
+- L276 exit
+
+## out: notifications and server requests (count, first..last line)
+- experimental/serverStatus: x5 L4..L254
+- window/workDoneProgress/create: x15 L5..L255
+- workspace/semanticTokens/refresh: x3 L8..L182
+- workspace/inlayHint/refresh: x3 L9..L183
+- workspace/diagnostic/refresh: x4 L10..L260
+- client/registerCapability: x2 L31..L110
+- textDocument/publishDiagnostics: x1 L258..L258
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L6', 'L21', 'L44', 'L152'], ends ['L7', 'L30', 'L102', 'L160'], 18 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L34', 'L112', 'L162'], ends ['L36', 'L115', 'L164'], 0 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L39', 'L117'], ends ['L100', 'L149'], 76 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L104'], ends ['L109'], 3 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L122', 'L172'], ends ['L125', 'L175'], 2 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L178', 'L189'], ends ['L181', 'L253'], 61 reports
+- rust-analyzer/flycheck/0 'cargo check': begins ['L256'], ends ['L259'], 0 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L24 response to L18 experimental/runnables: 1 runnables (0 with location) ['cargo check --workspace']
+- L176 response to L150 experimental/runnables ERROR {"code": -32801, "message": "content modified"}
+- L248 response to L195 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L263 response to L262 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L265 response to L264 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L267 response to L266 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L269 response to L268 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L271 response to L270 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L273 response to L272 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L275 response to L274 shutdown
+
+## notable messages
+- L4 serverStatus {'health': 'warning', 'quiescent': True, 'message': 'Failed to discover workspace.\nConsider adding the `Cargo.toml` of the workspace to the [`linkedProjects`](https://rust-analyzer.github.io/book/configuration.html#linkedProjects) setting.'}
+- L11 serverStatus {'health': 'error', 'quiescent': True, 'message': 'Failed to discover workspace.\nConsider adding the `Cargo.toml` of the workspace to the [`linkedProjects`](https://rust-analyzer.github.io/book/configuration.html#linkedProjects) setting.\n\nFailed to load workspaces.'}
+- L19 serverStatus {'health': 'error', 'quiescent': False, 'message': 'Failed to load workspaces.'}
+- L37 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L254 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+## failure/absence notes (checked against the lines above)
+- A file opened 2 s after `initialized`, the folder added with it (L16, L17), as Thoreau's roots-only mode sends them
+  for the first file of a root (rust-editor's roots-only-status L16, L17), the workspace warm. The request right behind
+  the didOpen (L18) is answered before the load (L24): one `cargo check --workspace` with no `workspaceRoot`, as in
+  runnables-early L24. The next one (L150), sent while the crate graph is built, gets an error (L176, code -32801,
+  "content modified"). The one after (L195) is complete (L248), before the quiescent status (L254); so are those after
+  it (L263..L273). No empty answer (`[]`) came at any point.
+- Ended with shutdown (L274) and exit (L276), record-lsp exit 0.
+
+---
+
+
+# contract: runnables-reload  (425 lines; last line L425: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L11 response to server request id=0
+- L12 response to server request id=1
+- L13 response to server request id=2
+- L14 response to server request id=3
+- L16 workspace/didChangeWorkspaceFolders
+- L21 response to server request id=4
+- L29 response to server request id=5
+- L32 response to server request id=6
+- L40 response to server request id=7
+- L41 response to server request id=8
+- L78 response to server request id=9
+- L81 response to server request id=10
+- L86 response to server request id=11
+- L91 response to server request id=12
+- L96 response to server request id=13
+- L105 response to server request id=14
+- L111 response to server request id=15
+- L112 response to server request id=16
+- L113 response to server request id=17
+- L115 response to server request id=18
+- L119 response to server request id=19
+- L125 response to server request id=20
+- L126 response to server request id=21
+- L127 response to server request id=22
+- L130 response to server request id=23
+- L216 response to server request id=24
+- L220 response to server request id=25
+- L221 textDocument/didOpen demo/src/main.rs v1
+- L222 experimental/runnables#2 demo/src/main.rs
+- L224 workspace/didChangeWatchedFiles
+- L225 experimental/runnables#3 demo/src/main.rs
+- L231 response to server request id=26
+- L236 experimental/runnables#4 demo/src/main.rs
+- L244 response to server request id=27
+- L246 response to server request id=28
+- L247 response to server request id=29
+- L251 response to server request id=30
+- L252 response to server request id=31
+- L287 response to server request id=32
+- L289 response to server request id=33
+- L294 response to server request id=34
+- L299 response to server request id=35
+- L305 response to server request id=36
+- L306 response to server request id=37
+- L338 response to server request id=38
+- L339 response to server request id=39
+- L340 response to server request id=40
+- L343 response to server request id=41
+- L390 response to server request id=42
+- L394 response to server request id=43
+- L395 experimental/runnables#5 demo/src/main.rs
+- L397 experimental/runnables#6 demo/src/main.rs
+- L399 experimental/runnables#7 demo/src/main.rs
+- L401 experimental/runnables#8 demo/src/main.rs
+- L403 experimental/runnables#9 demo/src/main.rs
+- L405 experimental/runnables#10 demo/src/main.rs
+- L407 experimental/runnables#11 demo/src/main.rs
+- L409 experimental/runnables#12 demo/src/main.rs
+- L411 experimental/runnables#13 demo/src/main.rs
+- L413 experimental/runnables#14 demo/src/main.rs
+- L415 experimental/runnables#15 demo/src/main.rs
+- L417 experimental/runnables#16 demo/src/main.rs
+- L419 experimental/runnables#17 demo/src/main.rs
+- L421 experimental/runnables#18 demo/src/main.rs
+- L423 shutdown#19
+- L425 exit
+
+## out: notifications and server requests (count, first..last line)
+- experimental/serverStatus: x7 L4..L387
+- window/workDoneProgress/create: x23 L5..L388
+- workspace/semanticTokens/refresh: x5 L8..L335
+- workspace/inlayHint/refresh: x5 L9..L336
+- workspace/diagnostic/refresh: x8 L10..L393
+- client/registerCapability: x3 L28..L285
+- textDocument/publishDiagnostics: x3 L217..L391
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L6', 'L19', 'L94', 'L229'], ends ['L7', 'L27', 'L102', 'L239'], 18 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L31', 'L80', 'L104', 'L288'], ends ['L33', 'L82', 'L106', 'L290'], 0 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L36', 'L248'], ends ['L52', 'L284'], 6 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L38', 'L84', 'L292'], ends ['L76', 'L87', 'L334'], 61 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L89', 'L114', 'L297'], ends ['L92', 'L120', 'L300'], 3 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L118', 'L129', 'L250', 'L342'], ends ['L121', 'L212', 'L280', 'L386'], 150 reports
+- rust-analyzer/flycheck/0 'cargo check': begins ['L215', 'L302', 'L389'], ends ['L218', 'L303', 'L392'], 0 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L223 response to L222 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L227 response to L225 experimental/runnables ERROR {"code": -32801, "message": "content modified"}
+- L237 response to L236 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run demo', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L396 response to L395 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L398 response to L397 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L400 response to L399 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L402 response to L401 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L404 response to L403 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L406 response to L405 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L408 response to L407 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L410 response to L409 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L412 response to L411 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L414 response to L413 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L416 response to L415 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L418 response to L417 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L420 response to L419 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L422 response to L421 experimental/runnables: 6 runnables (3 with location) ['test-mod ', 'run renamed', 'test main_test', 'cargo check -p demo --all-targets', 'cargo run -p demo', 'cargo test -p demo --all-targets']
+- L424 response to L423 shutdown
+
+## notable messages
+- L4 serverStatus {'health': 'warning', 'quiescent': True, 'message': 'Failed to discover workspace.\nConsider adding the `Cargo.toml` of the workspace to the [`linkedProjects`](https://rust-analyzer.github.io/book/configuration.html#linkedProjects) setting.'}
+- L15 serverStatus {'health': 'error', 'quiescent': True, 'message': 'Failed to discover workspace.\nConsider adding the `Cargo.toml` of the workspace to the [`linkedProjects`](https://rust-analyzer.github.io/book/configuration.html#linkedProjects) setting.\n\nFailed to load workspaces.'}
+- L17 serverStatus {'health': 'error', 'quiescent': False, 'message': 'Failed to load workspaces.'}
+- L34 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L213 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+- L226 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L387 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+## failure/absence notes (checked against the lines above)
+- main.rs opened after the load and its flycheck ended (L213 quiescent; 15 s later L221), answered complete (L223,
+  `run demo`). Then demo's Cargo.toml was rewritten on disk to name the binary of `src/main.rs` `renamed` and
+  `workspace/didChangeWatchedFiles` sent for it (L224); runnables asked every 30 ms until 1 s after the reload's
+  quiescent status. The request right behind the change (L225) gets "content modified" (L227, -32801). While reloading
+  (L226 not quiescent, the Fetching at L229..L239), L236 is answered complete but for the old Cargo.toml (L237,
+  `run demo`, with `workspaceRoot`): nothing in it tells it from a current answer. After the quiescent status (L387)
+  every answer has the new name (L396..L422, `run renamed`).
+- In other tries of the same scenario the answer while reloading already had the new name; which one comes depends on
+  when the request reaches the reload. Cargo.toml was restored after the session.
+- Ended with shutdown (L423) and exit (L425), record-lsp exit 0.
+
+---
