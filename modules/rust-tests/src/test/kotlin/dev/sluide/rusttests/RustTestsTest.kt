@@ -128,6 +128,15 @@ internal class RustTestsTest {
     }
 
     @Test
+    fun `a rust file applies whatever the case of its extension, another file does not`() {
+        val upper = write("demo/src/UPPER.RS")
+        val text = write("demo/src/notes.txt")
+
+        assertTrue(tests().appliesTo(upper))
+        assertFalse(tests().appliesTo(text))
+    }
+
+    @Test
     fun `a folder with no manifest in it or above it up to the project does not apply`() {
         write("plain/x.rs")
         Files.delete(project.resolve("Cargo.toml"))

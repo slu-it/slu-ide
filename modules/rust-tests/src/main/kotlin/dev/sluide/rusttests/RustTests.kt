@@ -8,6 +8,7 @@ import dev.sluide.cargo.view.CargoViews
 import dev.sluide.rustcommon.CARGO_TOML
 import dev.sluide.rustcommon.CargoCoverage
 import dev.sluide.rustcommon.CargoRoots
+import dev.sluide.rustcommon.isRustSource
 import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestId
 import dev.sluide.testruns.TestRuns
@@ -86,7 +87,7 @@ class RustTests internal constructor(
         val p = path.toAbsolutePath().normalize()
         val directory = Files.isDirectory(p)
         if (!directory &&
-            !(Files.isRegularFile(p) && p.fileName.toString().endsWith(".rs", ignoreCase = true))
+            !(Files.isRegularFile(p) && isRustSource(p))
         ) {
             return false
         }
