@@ -4,12 +4,10 @@ import com.google.gson.JsonElement
 import dev.sluide.editors.intelligence.binding.BindingFeature
 import dev.sluide.editors.intelligence.binding.DocumentBinding
 import dev.sluide.languageservers.ServerState
+import dev.sluide.rustcommon.RUST_ANALYZER_ID
 import javafx.animation.PauseTransition
 import javafx.beans.value.ObservableValue
 import kotlin.time.Duration
-
-/** rust-analyzer's spec id (rust-editor's `RustAnalyzerSpec.id`; rust-tests does not depend on the type module). */
-internal const val RUST_ANALYZER_ID = "rust-analyzer"
 
 /** rust-analyzer's request for the runnables of a document (ADR 0217). */
 internal const val RUNNABLES_METHOD = "experimental/runnables"

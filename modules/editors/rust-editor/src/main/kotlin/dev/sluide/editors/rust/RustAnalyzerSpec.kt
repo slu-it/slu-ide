@@ -17,7 +17,9 @@ import dev.sluide.rustcommon.CargoToolchain
 import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.rustcommon.INSTALL_RUST_TAB
 import dev.sluide.rustcommon.RUSTUP_INSTALL_COMMAND
+import dev.sluide.rustcommon.RUST_ANALYZER_ID
 import dev.sluide.rustcommon.isCargoToml
+import dev.sluide.rustcommon.isRustSource
 import javafx.application.Platform
 import org.eclipse.lsp4j.ClientCapabilities
 import org.eclipse.lsp4j.ConfigurationItem
@@ -64,15 +66,11 @@ class RustAnalyzerSpec internal constructor(
         Platform::runLater,
     )
 
-    override val id = "rust-analyzer"
+    override val id = RUST_ANALYZER_ID
 
     override val name = "rust-analyzer"
 
-    override fun matches(file: Path): Boolean =
-        file.fileName
-            ?.toString()
-            .orEmpty()
-            .endsWith(".rs", ignoreCase = true)
+    override fun matches(file: Path): Boolean = isRustSource(file)
 
     override fun languageId(file: Path) = "rust"
 

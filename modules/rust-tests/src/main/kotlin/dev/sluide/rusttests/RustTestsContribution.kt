@@ -2,7 +2,7 @@ package dev.sluide.rusttests
 
 import dev.sluide.editors.intelligence.IntelligenceContribution
 import dev.sluide.editors.intelligence.IntelligenceWindow
-import dev.sluide.rusttests.editor.RUST_ANALYZER_ID
+import dev.sluide.rustcommon.RUST_ANALYZER_ID
 import dev.sluide.rusttests.editor.RunnablesFeature
 import dev.sluide.rusttests.editor.RustEditors
 import dev.sluide.rusttests.editor.RustTestsExtension

@@ -3,6 +3,7 @@ package dev.sluide.rusttests.editor
 import dev.sluide.editors.core.CodeEditorExtension
 import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.rustcommon.isRustSource
 import dev.sluide.rusttests.RustRunnable
 import javafx.scene.control.MenuItem
 import java.nio.file.Path
@@ -11,13 +12,6 @@ import java.nio.file.Path
 private val CSS: String =
     checkNotNull(RustTestsExtension::class.java.getResource("rust-tests.css")) { "rust-tests.css is missing" }
         .toExternalForm()
-
-/** Whether [file] is a Rust source, as rust-analyzer's spec takes them. */
-internal fun isRustSource(file: Path): Boolean =
-    file.fileName
-        ?.toString()
-        .orEmpty()
-        .endsWith(".rs", ignoreCase = true)
 
 /**
  * What a Rust editor gets for its tests (ADR 0217): the ▶ column ([RunnablesGutter]) and the context menu's items, the
