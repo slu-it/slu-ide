@@ -521,6 +521,48 @@ internal class TestRunsTest {
     }
 
     @Test
+    fun `a notice opens the tab from its side with its text and actions, and the next notice replaces it`() {
+        val review = TestRunAction("Review…") { calls += "review" }
+
+        runs.showNotice("Cargo is off until the folder is trusted.", listOf(review), SourceSide.RIGHT)
+
+        assertEquals(listOf("open RIGHT"), calls)
+        val shown = runs.notice.get()
+        assertEquals("Cargo is off until the folder is trusted.", shown?.text)
+        assertEquals(listOf(review), shown?.actions)
+
+        runs.showNotice("No cargo found.", emptyList(), null)
+
+        assertEquals("No cargo found.", runs.notice.get()?.text)
+        assertEquals(listOf("open RIGHT", "open null"), calls)
+    }
+
+    @Test
+    fun `a run that starts removes the notice, one cancelled keeps it, and a running run goes on under a notice`() {
+        runs.showNotice("No cargo found.", emptyList(), null)
+        runs.unsavedUnder = { listOf(folder.resolve("src/lib.rs")) }
+        runs.run(request(), null)
+        assertEquals("No cargo found.", runs.notice.get()?.text)
+
+        runs.unsavedUnder = { emptyList() }
+        runs.run(request(), null)
+        assertNull(runs.notice.get())
+
+        runs.showNotice("Cargo is off until the folder is trusted.", emptyList(), null)
+        assertEquals(0, processes.single().stops)
+        assertTrue(runs.running.get())
+    }
+
+    @Test
+    fun `clear removes the notice`() {
+        runs.showNotice("No cargo found.", emptyList(), null)
+
+        runs.clear()
+
+        assertNull(runs.notice.get())
+    }
+
+    @Test
     fun `closing the window stops the running run, and later runs do nothing`() {
         runs.run(request(), null)
 

@@ -19,6 +19,18 @@ import java.nio.file.Path
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+/** A link of a notice in the Tests tab ([TestRuns.showNotice]): its [label] and what a click does. */
+class TestRunAction(
+    val label: String,
+    val perform: () -> Unit,
+)
+
+/** What [TestRuns.showNotice] shows above the results: a [text] and its [actions]. */
+internal class TestRunNotice(
+    val text: String,
+    val actions: List<TestRunAction>,
+)
+
 /** The answer to the question about unsaved files before a run. */
 enum class UnsavedAnswer { SAVE, USE_SAVED, CANCEL }
 
@@ -114,6 +126,11 @@ class TestRuns internal constructor(
     /** Whether [rerunFailed] can run the failed tests of the last run. */
     val rerunFailedEnabled: ReadOnlyBooleanProperty = rerunFailedEnabledWrapper.readOnlyProperty
 
+    private val noticeWrapper = ReadOnlyObjectWrapper<TestRunNotice?>(null)
+
+    /** The notice the Tests tab shows above the results, `null` for none. */
+    internal val notice: ReadOnlyObjectProperty<TestRunNotice?> = noticeWrapper.readOnlyProperty
+
     private var last: TestRunRequest? = null
     private var current: Run? = null
     private var closed = false
@@ -149,6 +166,20 @@ class TestRuns internal constructor(
         start(request)
     }
 
+    /**
+     * Opens the Tests tab ([openTab] with [fromSide]) with [text] and a link per action above the results, e.g. why
+     * nothing could run ("Cargo is off until the folder is trusted." with Review…). The next run that starts, the next
+     * notice and [clear] replace it; a running run goes on.
+     */
+    fun showNotice(
+        text: String,
+        actions: List<TestRunAction>,
+        fromSide: SourceSide?,
+    ) {
+        noticeWrapper.set(TestRunNotice(text, actions))
+        openTab(fromSide)
+    }
+
     /** Runs the last run's request again, with a new parser. */
     fun rerun() {
         last?.let { run(it, null) }
@@ -169,6 +200,7 @@ class TestRuns internal constructor(
     /** The Tests tab closed: forgets the results and the last request. A running run goes on; the tab asks first. */
     fun clear() {
         last = null
+        noticeWrapper.set(null)
         show(TestRunState(""))
     }
 
@@ -182,6 +214,7 @@ class TestRuns internal constructor(
     }
 
     private fun start(request: TestRunRequest) {
+        noticeWrapper.set(null)
         last = request
         val run = Run(request, TestRunState(request.label, clock, request = request).apply { started() })
         current = run
