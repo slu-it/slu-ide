@@ -246,11 +246,14 @@ entry reopens it, nothing is persisted.
 - What a process left behind in the background prints after the shell ended is lost; a test command that ends waits for
   what it started.
 - A ▶ or "Run" of a binary reuses the terminal tab of its name: the window sets `CargoViews.runInTerminal` to
-  `WindowTools.runInReusedTerminal` (`ide`'s `ReusedTerminals`). An ended tab is closed and the new one opens at the end
-  of the old one's side (`EditorArea.isOnRight(tab)`, `openOnSide`), selected; the exact index is not kept. A running
-  one asks "<name> is still running. Stop it and run again?" (Stop and Run, Cancel default). `ide`'s `WindowTestRuns`
-  wires `TestRuns` and `RustTests` (Tests tab beside the source, `openFile`, unsaved files, dialog owner) and the
-  explorer's "Run Tests". Retry after a failed load loads the workspace again, so a fixed cause needs no
-  detour through the Cargo view; an unfixed one fails again.
+  `WindowTools.runInReusedTerminal` (`ide`'s `ReusedTerminals`), which keeps name → tab for the tabs it opened itself
+  (no match by title) and counts one only while it is open. An ended tab (`Terminals.hasEnded`) is replaced once the
+  new one has started, so a failed start keeps it; the new tab opens at the end of the old one's side
+  (`EditorArea.isOnRight(tab)`, `openOnSide`), selected; the exact index is not kept. A running one asks "<name> is
+  still running. Stop it and run again?" (Stop and Run, Cancel default, owned by the window) and is closed before the
+  new one starts, as the new run may need its port or cargo's lock: a failed start then leaves no tab.
+  `ide`'s `WindowTestRuns` wires `TestRuns` and `RustTests` (Tests tab beside the source, `openFile`, unsaved
+  files, dialog owner) and the explorer's "Run Tests". Retry after a failed load loads the workspace again, so a
+  fixed cause needs no detour through the Cargo view; an unfixed one fails again.
 - The ▶ show only once rust-analyzer serves the file and has loaded the workspace; while it indexes, a Rust editor has
   the menu's "Run Tests in File" only.

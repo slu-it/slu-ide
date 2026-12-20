@@ -218,15 +218,17 @@ class MainWindowToolsUiTest : MainWindowUiFixture() {
             sandboxItems(robot)[0].fire()
             sandboxItems(robot)[1].fire()
             codeIntelligences.single().intelligence.runInTerminal(folder, "uv sync (project)", "uv sync")
+            cargoViews.single().runInTerminal(folder, "Run demo", "x")
         }
 
-        assertEquals(4, errors.size, errors.toString())
+        assertEquals(5, errors.size, errors.toString())
         assertTrue(errors[0].startsWith("The terminal cannot be started. $shell could not be started in $folder ("))
         assertTrue(errors[1].startsWith("Claude Code cannot be started. $shell could not be started in $folder ("))
         assertTrue(
             errors[2].startsWith("The Management Console cannot be started. $shell could not be started in $home ("),
         )
         assertTrue(errors[3].startsWith("The terminal cannot be started. $shell could not be started in $folder ("))
+        assertTrue(errors[4].startsWith("The terminal cannot be started. $shell could not be started in $folder ("))
         assertEquals(emptyList(), tabTitles(robot))
         assertEquals(0, terminals.openCount)
     }

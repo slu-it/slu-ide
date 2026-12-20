@@ -1,7 +1,6 @@
 package dev.sluide.ide.tools
 
 import dev.sluide.editors.area.EditorTab
-import javafx.application.Platform
 import javafx.scene.control.Alert
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBar
@@ -9,49 +8,67 @@ import javafx.scene.control.ButtonType
 import javafx.stage.Window
 
 /**
- * Runs a command in a terminal tab named [name], reusing the tab of an earlier run (ADR 0217's "Run <bin>"): one that
- * has ended is replaced by the new run, one that still runs asks first ([confirmStop]) and is stopped on yes, and
- * without such a tab a new one opens. The new tab goes to the end of the side the old one was on, selected there. The
- * window's tabs and terminals come in as functions, so this has no JavaFX of its own; FX thread.
+ * Runs a command in a terminal tab named [name], reusing the tab of this class's earlier run of that name (ADR 0217's
+ * "Run <bin>"): one that has ended is replaced by the new run, one that still runs asks first and is stopped on yes,
+ * and without such a tab a new one opens. Only tabs this class opened count, and only while they are open. The new tab
+ * goes to the end of the side the old one was on, selected there. The window's tabs and terminals come in as
+ * functions, so this has no JavaFX of its own; FX thread.
  */
 internal class ReusedTerminals(
-    private val tabs: () -> List<EditorTab>,
-    private val isTerminal: (EditorTab) -> Boolean,
+    private val isOpen: (EditorTab) -> Boolean,
     private val hasEnded: (EditorTab) -> Boolean,
     private val isOnRight: (EditorTab) -> Boolean?,
     private val close: (EditorTab) -> Unit,
     private val open: (EditorTab) -> Unit,
     private val openOnSide: (EditorTab, right: Boolean) -> Unit,
-    private val confirmStop: (name: String) -> Boolean,
 ) {
+    private val opened = mutableMapOf<String, EditorTab>()
+
+    /** The names whose tab is held for reuse; tests read it. */
+    internal val held: Set<String> get() = opened.keys
+
     /**
-     * Runs [name] with [start], which opens the terminal and returns its tab (it may throw; the old tab is gone by
-     * then, as the user chose to replace it).
+     * Runs [name] with [start], which opens the terminal and returns its tab (it may throw). A tab that still runs is
+     * replaced only if [stopRunning] says yes, and closed before [start], as the new run may need what the old one
+     * holds (a port, cargo's lock): a failed start then leaves no tab. An ended tab stays until [start] has succeeded.
      */
     fun run(
         name: String,
+        stopRunning: () -> Boolean,
         start: () -> EditorTab,
     ) {
-        val existing = tabs().firstOrNull { isTerminal(it) && isTitled(it.title.value, name) }
+        // A closed tab is let go, so that its scrollback is not held until its name runs again.
+        opened.values.removeAll { !isOpen(it) }
+        val existing = opened[name]
         if (existing == null) {
-            open(start())
+            show(name, start(), null)
             return
         }
-        if (!hasEnded(existing) && !confirmStop(name)) return
         val right = isOnRight(existing)
+        if (hasEnded(existing)) {
+            val tab = start()
+            close(existing)
+            show(name, tab, right)
+            return
+        }
+        if (!stopRunning()) return
         close(existing)
-        val tab = start()
+        // Let go of it before the start, which may fail.
+        opened.remove(name)
+        show(name, start(), right)
+    }
+
+    private fun show(
+        name: String,
+        tab: EditorTab,
+        right: Boolean?,
+    ) {
+        opened[name] = tab
         if (right == null) open(tab) else openOnSide(tab, right)
     }
 }
 
-/** Whether a terminal tab's [title] is [name]'s: the name itself, or with "(exited)" or "(exited N)" after it. */
-internal fun isTitled(
-    title: String,
-    name: String,
-): Boolean = title == name || title == "$name (exited)" || (title.startsWith("$name (exited ") && title.endsWith(")"))
-
-private val STOP_BUTTON = ButtonType("Stop and Run", ButtonBar.ButtonData.OK_DONE)
+internal val STOP_AND_RUN = ButtonType("Stop and Run", ButtonBar.ButtonData.OK_DONE)
 
 /** The question of [askToStop]: Cancel is the default button and has the focus, as the run would end the command. */
 internal fun stopAndRunAlert(
@@ -61,21 +78,22 @@ internal fun stopAndRunAlert(
     Alert(
         Alert.AlertType.CONFIRMATION,
         "$name is still running. Stop it and run again?",
-        STOP_BUTTON,
+        STOP_AND_RUN,
         ButtonType.CANCEL,
     ).apply {
         owner?.let(::initOwner)
         title = "Run"
         headerText = null
         val cancel = dialogPane.lookupButton(ButtonType.CANCEL) as Button
-        (dialogPane.lookupButton(STOP_BUTTON) as Button).isDefaultButton = false
+        (dialogPane.lookupButton(STOP_AND_RUN) as Button).isDefaultButton = false
         cancel.isDefaultButton = true
-        // Later, since the dialog focuses a button of its own once shown.
-        setOnShown { Platform.runLater(cancel::requestFocus) }
     }
 
 /** Asks whether to stop the running [name] for a new run; a dismissed dialog says no. */
 internal fun askToStop(
     owner: Window?,
     name: String,
-): Boolean = stopAndRunAlert(name, owner).showAndWait().orElse(null) == STOP_BUTTON
+): Boolean = stopAnswer(stopAndRunAlert(name, owner).showAndWait().orElse(null))
+
+/** Whether the [result] of a [stopAndRunAlert] stops the run; Cancel and a dismissed dialog (`null`) do not. */
+internal fun stopAnswer(result: ButtonType?): Boolean = result == STOP_AND_RUN

@@ -8,15 +8,15 @@ import dev.sluide.testruns.TestNodeKind
 import dev.sluide.testruns.UnsavedAnswer
 import javafx.scene.control.Label
 import javafx.stage.Stage
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
-import java.nio.file.Files
-import java.nio.file.Path
+import org.testfx.util.WaitForAsyncUtils
+import java.util.concurrent.Callable
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -29,8 +29,8 @@ import kotlin.test.assertTrue
 
 /**
  * UI tests of the main window's test runs (ADR 0217): the explorer's Run Tests, the Tests tab beside the source, the
- * unsaved question and the links into sources. They run the real cargo of `~/.cargo/bin` on a scratch package, as
- * the process of a run cannot be faked from this module. Needs a display, see the `uiTest` task.
+ * unsaved question and the links into sources. The process of a run cannot be faked from this module, so a stand-in
+ * `cargo` shell script answers, chosen as the cargo path of the settings. Needs a display, see the `uiTest` task.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -38,21 +38,48 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     @Start
     fun start(stage: Stage) = startView(stage)
 
+    /** Reads [read] on the FX thread, where the controls may be read; not from inside `eventually`. */
+    private fun <T> onFx(read: () -> T): T = WaitForAsyncUtils.asyncFx(Callable { read() }).get()
+
     private val source =
         "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[test]\nfn it_adds() {\n    assert_eq!(add(1, 1), 2);\n}\n"
 
     private val lib get() = project.resolve("src/lib.rs")
 
-    /** A package `demo` with one passing test, `it_adds` on line 6 of its `src/lib.rs`, and the real cargo chosen. */
+    /**
+     * A package `demo` with one passing test, `it_adds` on line 6 of its `src/lib.rs`, and a stand-in cargo for it.
+     * The stand-in prints what cargo 1.100.1 printed for this package when the answers were recorded (2026-12-20):
+     * `cargo metadata --no-deps --format-version 1`, trimmed to the fields `CargoMetadata` reads, and
+     * `cargo test --no-fail-fast -p demo --lib -- --show-output`, as in `modules/rust-tests/.../libtest/`.
+     */
     private fun scratchPackage() {
-        val cargo = Path.of(System.getProperty("user.home"), ".cargo/bin/cargo")
-        assumeTrue(Files.isExecutable(cargo), "no cargo in ~/.cargo/bin")
-        cargoSettings.apply(cargo.toString())
         project.resolve("Cargo.toml").writeText("[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n")
         lib.apply {
             parent.createDirectories()
             writeText(source)
         }
+        val id = "path+file://$project#0.1.0"
+        val target =
+            """{"kind":["lib"],"crate_types":["lib"],"name":"demo","src_path":"$lib","edition":"2021","doc":true,""" +
+                """"doctest":true,"test":true}"""
+        val metadata =
+            """{"packages":[{"name":"demo","version":"0.1.0","id":"$id","dependencies":[],"targets":[$target],""" +
+                """"features":{},"manifest_path":"${project.resolve("Cargo.toml")}","edition":"2021"}],""" +
+                """"workspace_members":["$id"],"workspace_default_members":["$id"],"resolve":null,""" +
+                """"target_directory":"$project/target","version":1,"workspace_root":"$project","metadata":null}"""
+        val testOutput =
+            "   Compiling demo v0.1.0 ($project)\n" +
+                "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s\n" +
+                "     Running unittests src/lib.rs " +
+                "(target/debug/build/demo/426bc9917dc3c975/out/demo-426bc9917dc3c975)\n\n" +
+                "running 1 test\ntest it_adds ... ok\n\nsuccesses:\n\nsuccesses:\n    it_adds\n\n" +
+                "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+        standInCargo(
+            "case \"\$1\" in\n" +
+                "metadata) cat <<'EOF'\n$metadata\nEOF\n;;\n" +
+                "test) cat <<'EOF'\n$testOutput\nEOF\n;;\n" +
+                "esac",
+        )
     }
 
     private fun runTestsOfFile() =
@@ -60,6 +87,7 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
             .single { it.label == "Run Tests" }
             .perform(lib)
 
+    /** The Tests tab; on the FX thread. */
     private fun testsTab(): EditorTab? = editorArea.tabs.firstOrNull { it.title.value == "Tests" }
 
     private fun tests(node: TestNode): List<TestNode> =
@@ -84,9 +112,8 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
             val tab = assertNotNull(testsTab())
             assertEquals(true, editorArea.isOnRight(tab))
         }
-        assertTrue(area.isFocused, "a run does not take the focus")
-        // Real cargo builds the package first.
-        eventually(robot, seconds = 120) {
+        assertTrue(onFx { area.isFocused }, "a run does not take the focus")
+        eventually(robot) {
             assertEquals(
                 1,
                 run.state
@@ -95,10 +122,10 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
                     .get(),
             )
         }
-        val state = run.state.get()
+        val state = onFx { run.state.get() }
         assertTrue(state.label.startsWith("cargo test"), state.label)
-        val test = state.suites.flatMap(::tests).single()
-        assertEquals(0, area.currentParagraph)
+        val test = onFx { state.suites.flatMap(::tests).single() }
+        assertEquals(0, onFx { area.currentParagraph })
 
         robot.interact { assertNotNull(state.request?.navigate)(assertNotNull(test.id)) }
 
@@ -138,8 +165,30 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
         }
         assertEquals(listOf(Triple("lib.rs has unsaved changes.", "Test", 1)), asked)
         assertEquals(source + "// edited\n", lib.readText())
-        // Not to wait for the whole run.
-        robot.interact { run.stop() }
+    }
+
+    @Test
+    fun `Save and Test starts no run when a file cannot be saved, and the error is shown`(robot: FxRobot) {
+        scratchPackage()
+        robot.interact {
+            projectService.open(project)
+            editorArea.open(lib)
+        }
+        robot.interact { shownArea(robot).appendText("// edited\n") }
+        val errors = mutableListOf<String>()
+        mainWindow.showError = { _, message -> errors += message }
+        val run = testRunsOfWindows.single()
+        run.askUnsaved = { _, _, _ -> UnsavedAnswer.SAVE }
+        // The folder of the file becomes a plain file, so that writing it fails.
+        lib.deleteExisting()
+        val src = project.resolve("src").also { it.deleteExisting() }
+        src.writeText("not a folder")
+
+        robot.interact { runTestsOfFile() }
+
+        eventually(robot) { assertTrue(errors.single().startsWith("lib.rs could not be saved."), "the save error") }
+        assertEquals("", onFx { run.state.get().label })
+        assertNull(onFx { testsTab() })
     }
 
     @Test
@@ -160,25 +209,21 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
         robot.interact { runTestsOfFile() }
 
         eventually(robot) { assertEquals(listOf("lib.rs has unsaved changes."), asked) }
-        assertEquals("", run.state.get().label)
+        assertEquals("", onFx { run.state.get().label })
         assertEquals(source, lib.readText())
-        assertNull(testsTab())
+        assertNull(onFx { testsTab() })
     }
 
     @Test
     fun `a folder's Run Tests leaves the tree alone, and a problem shows as a notice in the Tests tab on the right`(
         robot: FxRobot,
     ) {
-        // A cargo that cannot list the packages: the launch ends in a notice instead of a run. The real "No cargo
-        // found." needs a machine without cargo, which the window cannot be given here.
+        // A cargo that cannot list the packages: the launch ends in a notice instead of a run. Real cargo does the same
+        // for an invalid manifest (`[package]` with a name only, checked with cargo 1.100.1): `cargo metadata` prints
+        // `error: failed to parse manifest at …` on stderr and exits with 101. The real "No cargo found." needs a
+        // machine without cargo, which the window cannot be given here.
         project.resolve("Cargo.toml").writeText("[package]\nname = \"demo\"\n")
-        val cargo =
-            home.resolve("bin/cargo").apply {
-                parent.createDirectories()
-                writeText("#!/bin/sh\necho boom >&2\nexit 1\n")
-                toFile().setExecutable(true)
-            }
-        cargoSettings.apply(cargo.toString())
+        standInCargo("echo \"error: failed to parse manifest at $project/Cargo.toml\" >&2\nexit 101")
         // Without an open file the Tests tab would be the only one, on the left.
         val notes = project.resolve("notes.txt").apply { writeText("x") }
         robot.interact {
@@ -201,18 +246,32 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     }
 
     @Test
-    fun `Run Tests shows only for a Rust file and folder in a Cargo package`(robot: FxRobot) {
-        scratchPackage()
-        project.resolve("notes.txt").writeText("x")
-        project.resolve("docs").createDirectories()
+    fun `Run Tests shows for a Rust file and folder in a Cargo package, and not for anything outside one`(
+        robot: FxRobot,
+    ) {
+        val package1 =
+            project
+                .resolve("pkg")
+                .resolve("src")
+                .createDirectories()
+                .parent
+        package1.resolve("Cargo.toml").writeText("[package]\nname = \"pkg\"\n")
+        package1.resolve("src/lib.rs").writeText("")
+        val docs = project.resolve("docs").createDirectories()
+        docs.resolve("example.rs").writeText("")
+        docs.resolve("notes.txt").writeText("x")
+        package1.resolve("src/notes.txt").writeText("x")
         robot.interact { projectService.open(project) }
         val file = fileExplorer.fileActions.single { it.label == "Run Tests" }
-        val folder = fileExplorer.folderActions.single { it.label == "Run Tests" }
+        val folder = assertNotNull(fileExplorer.folderActions.single { it.label == "Run Tests" }.appliesTo)
 
-        assertTrue(file.appliesTo(lib))
-        assertFalse(file.appliesTo(project.resolve("notes.txt")))
-        assertTrue(assertNotNull(folder.appliesTo)(project.resolve("src")))
-        assertTrue(assertNotNull(folder.appliesTo)(project))
+        assertTrue(file.appliesTo(package1.resolve("src/lib.rs")))
+        assertFalse(file.appliesTo(package1.resolve("src/notes.txt")), "not a Rust file")
+        assertFalse(file.appliesTo(docs.resolve("example.rs")), "a Rust file outside any package")
+        assertTrue(folder(package1))
+        assertTrue(folder(package1.resolve("src")))
+        assertFalse(folder(docs), "a folder outside any package")
+        assertFalse(folder(project), "the project folder holds no Cargo.toml itself")
     }
 
     @Test
@@ -222,36 +281,10 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
         robot.interact { projectService.open(project) }
         val tests = rustTestsOfWindows.single()
 
-        assertEquals(project, tests.projectFolder())
-        assertNull(tests.sideOf(lib))
+        assertEquals(project, onFx { tests.projectFolder() })
+        assertNull(onFx { tests.sideOf(lib) })
         robot.interact { editorArea.open(lib) }
-        assertEquals(SourceSide.LEFT, tests.sideOf(lib))
-        assertSame(stage, run.dialogOwner())
-    }
-
-    @Test
-    fun `a Cargo view's terminal run is reused by name, asked while it runs and then replaced`(robot: FxRobot) {
-        val runInTerminal = cargoViews.single().runInTerminal
-        val questions = mutableListOf<String>()
-        var stop = false
-        mainWindow.tools.confirmStop = { _, name ->
-            questions += name
-            stop
-        }
-        robot.interact { projectService.open(project) }
-
-        robot.interact { runInTerminal(project, "Run demo", "sleep 60") }
-        val first = editorArea.tabs.single { it.title.value == "Run demo" }
-        robot.interact { runInTerminal(project, "Run demo", "sleep 60") }
-
-        assertEquals(listOf("Run demo"), questions)
-        assertSame(first, editorArea.tabs.single { it.title.value == "Run demo" }, "no stop on Cancel")
-        stop = true
-        robot.interact { runInTerminal(project, "Run demo", "sleep 60") }
-
-        assertEquals(listOf("Run demo", "Run demo"), questions)
-        val second = editorArea.tabs.single { it.title.value == "Run demo" }
-        assertFalse(first === second)
-        assertEquals(1, terminals.openCount)
+        assertEquals(SourceSide.LEFT, onFx { tests.sideOf(lib) })
+        assertSame(stage, onFx { run.dialogOwner() })
     }
 }

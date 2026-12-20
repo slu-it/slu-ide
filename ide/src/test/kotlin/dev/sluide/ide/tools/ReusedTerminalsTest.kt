@@ -4,19 +4,21 @@ import dev.sluide.editors.area.EditorTab
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
 import javafx.scene.Node
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
+import javafx.scene.control.ButtonType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class ReusedTerminalsTest {
     private class FakeTab(
         name: String,
-        val terminal: Boolean = true,
     ) : EditorTab {
-        override val title: ObservableValue<String> = SimpleStringProperty(name)
+        /** Like a terminal tab's, it changes once the command ended. */
+        val name = SimpleStringProperty(name)
+        override val title: ObservableValue<String> = this.name
         override val tooltip = name
         override val content: Node get() = error("not shown")
     }
@@ -30,8 +32,7 @@ class ReusedTerminalsTest {
 
     private val reused =
         ReusedTerminals(
-            tabs = { tabs.toList() },
-            isTerminal = { (it as FakeTab).terminal },
+            isOpen = { it in tabs },
             hasEnded = { it in ended },
             isOnRight = { rightSide[it] },
             close = {
@@ -46,113 +47,168 @@ class ReusedTerminalsTest {
                 tabs += tab
                 events += "open ${tab.title.value} ${if (right) "right" else "left"}"
             },
-            confirmStop = {
-                questions += it
-                answer
-            },
         )
 
-    private fun start(name: String): () -> EditorTab =
-        {
-            FakeTab(name).also { events += "start $name" }
+    private fun run(name: String = "Run demo") =
+        reused.run(
+            name,
+            {
+                questions += name
+                answer
+            },
+        ) { FakeTab(name).also { events += "start $name" } }
+
+    /** The tab [run] opened last, as the user sees it after its command ended with [note]. */
+    private fun end(
+        note: String,
+        right: Boolean? = null,
+    ): EditorTab =
+        tabs.last().also {
+            (it as FakeTab).name.value = "Run demo $note"
+            ended += it
+            right?.let { side -> rightSide[it] = side }
         }
 
     @Test
-    fun `without a tab of that name a new one opens, whatever other tabs are open`() {
+    fun `without an earlier run a new tab opens, whatever other tabs are open`() {
         tabs += FakeTab("Run other")
-        tabs += FakeTab("Run demo", terminal = false)
 
-        reused.run("Run demo", start("Run demo"))
+        run()
 
         assertEquals(listOf("start Run demo", "open Run demo"), events)
-        assertEquals(3, tabs.size)
+        assertEquals(2, tabs.size)
         assertEquals(emptyList(), questions)
     }
 
     @Test
-    fun `an ended tab is closed and replaced on its side without asking`() {
-        val old =
-            FakeTab("Run demo (exited 101)").also {
-                tabs += it
-                ended += it
-                rightSide[it] = true
-            }
+    fun `a tab that has the name's title but was not opened by it is left alone`() {
+        tabs += FakeTab("Run demo")
 
-        reused.run("Run demo", start("Run demo"))
+        run()
 
-        assertEquals(listOf("close Run demo (exited 101)", "start Run demo", "open Run demo right"), events)
-        assertEquals(listOf("Run demo"), tabs.map { it.title.value })
+        assertEquals(emptyList(), questions)
+        assertEquals(listOf("start Run demo", "open Run demo"), events)
+        assertEquals(2, tabs.size)
+    }
+
+    @Test
+    fun `an ended tab, whatever its title says now, is replaced on its side without asking`() {
+        run()
+        val old = end("(exited 101)", right = true)
+        events.clear()
+
+        run()
+
+        assertEquals(listOf("start Run demo", "close Run demo (exited 101)", "open Run demo right"), events)
         assertFalse(old in tabs)
+        assertEquals(1, tabs.size)
         assertEquals(emptyList(), questions)
     }
 
     @Test
     fun `an ended tab on the left is replaced on the left`() {
-        FakeTab("Run demo (exited)").also {
-            tabs += it
-            ended += it
-            rightSide[it] = false
-        }
+        run()
+        end("(exited)", right = false)
 
-        reused.run("Run demo", start("Run demo"))
+        run()
 
         assertEquals("open Run demo left", events.last())
     }
 
     @Test
     fun `a tab that is not on a side is replaced by a plain open`() {
-        FakeTab("Run demo (exited)").also {
-            tabs += it
-            ended += it
-        }
+        run()
+        end("(exited)")
 
-        reused.run("Run demo", start("Run demo"))
+        run()
 
         assertEquals("open Run demo", events.last())
     }
 
     @Test
-    fun `a running tab asks and is replaced on yes`() {
-        FakeTab("Run demo").also {
-            tabs += it
-            rightSide[it] = true
-        }
-        answer = true
+    fun `an ended tab stays when the new run cannot be started`() {
+        run()
+        val old = end("(exited 1)")
+        events.clear()
 
-        reused.run("Run demo", start("Run demo"))
+        assertFailsWith<IllegalStateException> { reused.run("Run demo", { false }) { error("no shell") } }
+
+        assertSame(old, tabs.single())
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `a running tab asks and is closed before the new one starts, on yes`() {
+        run()
+        rightSide[tabs.single()] = true
+        answer = true
+        events.clear()
+
+        run()
 
         assertEquals(listOf("Run demo"), questions)
         assertEquals(listOf("close Run demo", "start Run demo", "open Run demo right"), events)
     }
 
     @Test
-    fun `a running tab stays and nothing starts on no`() {
-        val running = FakeTab("Run demo").also { tabs += it }
-        answer = false
+    fun `a running tab closed for a new run that cannot be started is not held on to`() {
+        run()
+        answer = true
 
-        reused.run("Run demo", start("Run demo"))
+        assertFailsWith<IllegalStateException> { reused.run("Run demo", { answer }) { error("no shell") } }
+
+        assertEquals(emptyList(), tabs)
+        assertEquals(emptySet(), reused.held)
+    }
+
+    @Test
+    fun `a running tab stays and nothing starts on no`() {
+        run()
+        val running = tabs.single()
+        events.clear()
+
+        run()
 
         assertEquals(listOf("Run demo"), questions)
         assertEquals(emptyList(), events)
         assertSame(running, tabs.single())
     }
 
-    @ParameterizedTest
-    @CsvSource(
-        "Run demo,Run demo,true",
-        "Run demo (exited),Run demo,true",
-        "Run demo (exited 101),Run demo,true",
-        "Run demo (exited),Run,false",
-        "Run demo 2,Run demo,false",
-        "Run demo (exiting),Run demo,false",
-        "Run demo (exited 1) x,Run demo,false",
-        "Run other,Run demo,false",
-    )
-    fun `a title is a tab's name with or without its exit note`(
-        title: String,
-        name: String,
-        expected: Boolean,
-    ) {
-        assertEquals(expected, isTitled(title, name), "$title / $name")
+    @Test
+    fun `a closed tab is not reused`() {
+        run()
+        tabs.clear()
+        events.clear()
+
+        run()
+
+        assertEquals(emptyList(), questions)
+        assertEquals(listOf("start Run demo", "open Run demo"), events)
+    }
+
+    @Test
+    fun `a closed tab is not held on to, whichever name runs next`() {
+        run("Run a")
+        run("Run b")
+        tabs.removeAll { (it as FakeTab).name.value == "Run a" }
+
+        run("Run b")
+        assertEquals(setOf("Run b"), reused.held)
+    }
+
+    @Test
+    fun `each name has its own tab`() {
+        run("Run a")
+        run("Run b")
+
+        assertEquals(2, tabs.size)
+        assertEquals(emptyList(), questions)
+    }
+
+    @Test
+    fun `only Stop and Run stops the run`() {
+        assertTrue(stopAnswer(STOP_AND_RUN))
+        assertFalse(stopAnswer(ButtonType.CANCEL))
+        assertFalse(stopAnswer(null))
     }
 }

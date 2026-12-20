@@ -27,7 +27,9 @@ runs them. Decisions: [ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.
   - "Could not load the packages — Refresh to try again.", with cargo's output below it (up to its last 20 lines,
     warnings included, monospaced in a box that scrolls and can be selected), or Thoreau's own sentence when cargo did
     not start or its output was unusable ("cargo did not start: …", "cargo metadata took longer than 60 s");
-  - "No cargo found." with **Install Rust…** (rustup's install command in a terminal tab named "Install Rust") and
+  - "No cargo found." with **Install Rust…** (rustup's install command in a terminal tab named "Install Rust", reused
+    by the next click: an ended tab is replaced, a running one asks "Install Rust is still running. Stop it and run
+    again?" first) and
     **Retry** (looks for cargo again and loads; a Retry of the Rust notice or a new cargo path loads it as well, without a
     click);
   - "This Cargo project is outside what the trust check covers." for a manifest outside the project folder, in a

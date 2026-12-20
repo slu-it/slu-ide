@@ -69,9 +69,11 @@ import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.ProjectPicker
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
+import dev.sluide.projecttrust.ProjectTrustCheck
 import dev.sluide.projecttrust.TrustedProjects
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rustcommon.CargoSettings
+import dev.sluide.rusttests.RustTestLauncher
 import dev.sluide.rusttests.RustTests
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
@@ -207,10 +209,13 @@ abstract class MainWindowUiFixture {
     /** Git's trust check, a singleton bean in the application: the trust runs it, the status reads its inputs. */
     private val gitTrustCheck by lazy { GitTrustCheck(git) }
 
+    /** More trust checks than git's, for a test of what a check turns off; none by default. */
+    protected open val extraTrustChecks: List<ProjectTrustCheck> get() = emptyList()
+
     /** The folder's trust, running git's check; decisions are kept in the test's settings folder. */
     internal val projectTrust by lazy {
         ProjectTrust(
-            listOf(gitTrustCheck),
+            listOf(gitTrustCheck) + extraTrustChecks,
             TrustedProjects(projectData),
             BackgroundTasks.forTests(),
         )
@@ -327,6 +332,9 @@ abstract class MainWindowUiFixture {
 
     /** The test runs of the windows a test created, the main window's first; closed after it. */
     internal val testRunsOfWindows = mutableListOf<TestRuns>()
+
+    /** The Rust test launchers of the windows a test created, the main window's first. */
+    internal val launchersOfWindows = mutableListOf<RustTestLauncher>()
 
     /** The Rust tests of the windows a test created, the main window's first. */
     internal val rustTestsOfWindows = mutableListOf<RustTests>()
@@ -483,6 +491,19 @@ abstract class MainWindowUiFixture {
             )
         all
     }
+
+    /**
+     * Writes an executable `cargo` into the test's home and chooses it in the settings, as `cargo.path`; its [script]
+     * is the shell code run for every call (arguments in `$1`...). Returns the file; rewriting it changes what the
+     * next call does.
+     */
+    internal fun standInCargo(script: String): Path =
+        home.resolve("bin/cargo").also { cargo ->
+            cargo.parent.createDirectories()
+            cargo.writeText("#!/bin/sh\n$script\n")
+            cargo.toFile().setExecutable(true)
+            cargoSettings.apply(cargo.toString())
+        }
 
     internal fun editorArea(): EditorArea = EditorArea(fileViewers, watcher, fontSettings)
 

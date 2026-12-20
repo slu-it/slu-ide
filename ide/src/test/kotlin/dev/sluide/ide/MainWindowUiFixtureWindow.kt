@@ -265,6 +265,6 @@ internal fun MainWindowUiFixture.mainWindow(
         ),
         testRuns,
         rustTests,
-        RustTestLauncher(rustTests, testRuns, views),
+        RustTestLauncher(rustTests, testRuns, views).also(launchersOfWindows::add),
     )
 }

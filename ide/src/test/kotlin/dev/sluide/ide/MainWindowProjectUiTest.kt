@@ -102,11 +102,11 @@ class MainWindowProjectUiTest : MainWindowUiFixture() {
     fun `starts with an empty explorer and file views get the window's services and callbacks`(robot: FxRobot) {
         assertEquals(appTitle(), stage.title)
         assertEquals(0, robot.lookup(".tree-cell").queryAllAs(TreeCell::class.java).count { it.text != null })
-        assertEquals(listOf("New HTTP Client Setup", "Run Tests"), fileExplorer.folderActions.map { it.label })
-        assertEquals(
-            listOf("Open in Default App", "Run", "Run Tests", "Read Aloud", "Translate"),
-            fileExplorer.fileActions.map { it.label },
-        )
+        // Where "Run Tests" sits, not the whole list: another package's action must not break this test.
+        val folderLabels = fileExplorer.folderActions.map { it.label }
+        assertEquals("Run Tests", folderLabels[folderLabels.indexOf("New HTTP Client Setup") + 1])
+        val fileLabels = fileExplorer.fileActions.map { it.label }
+        assertEquals("Run Tests", fileLabels[fileLabels.indexOf("Run") + 1])
 
         assertSame(httpSessions.single(), editorArea.windowServices.get(HttpClientSession::class.java))
         assertSame(gradleSessions.single(), editorArea.windowServices.get(GradleSession::class.java))
