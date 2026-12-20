@@ -62,7 +62,8 @@ import kotlin.test.assertTrue
 /**
  * The window's wiring of the Rust editors' test runs (ADR 0217) over a real code intelligence and a real code view,
  * rust-analyzer replaying `runnables-early.jsonl` (an answer from before the load first, then lib.rs complete, then
- * after 3 lines inserted at line 1), holding its answers where a test lets them go: the ▶ painted on the name lines,
+ * after 3 lines inserted at line 1) or `runnables-startup.jsonl` (a file open as it starts), holding its answers where
+ * a test lets them go: the ▶ painted on the name lines,
  * kept by line after an edit and moved with the next answer, the request in flight cancelled by a change, one request
  * after changes within the pause, a ▶ click, the context menu, and the contribution's handle. A scene is needed: the ▶ are gutter nodes, the
  * click is event routing past the text area, the menu a shown `ContextMenu`.
@@ -76,6 +77,9 @@ class RustTestsContributionUiTest {
     private val root = StackPane()
     private lateinit var servers: FakeLanguageServers
     private lateinit var replayed: ReplayedRunnables
+
+    /** The recording rust-analyzer replays. */
+    private var replaying = "runnables-early"
     private lateinit var intelligence: CodeIntelligence
     private var codeEditor: CodeEditor? = null
 
@@ -206,10 +210,14 @@ class RustTestsContributionUiTest {
     private val contributed = mutableListOf<CodeEditorExtension>()
 
     /** Builds the window's code intelligence and contributes; the contribution's handle. */
-    private fun contribute(holding: Boolean = false): AutoCloseable {
+    private fun contribute(
+        holding: Boolean = false,
+        recording: String = "runnables-early",
+    ): AutoCloseable {
+        replaying = recording
         servers =
             FakeLanguageServers(listOf(RustAnalyzer), dir, dispatch = Platform::runLater) {
-                ReplayedRunnables("runnables-early", dir).also {
+                ReplayedRunnables(recording, dir).also {
                     it.holding = holding
                     replayed = it
                 }
@@ -224,8 +232,8 @@ class RustTestsContributionUiTest {
     }
 
     /**
-     * [name] below the folder in a code view extended as the window does, the recording's lib.rs of the package `demo`
-     * unless [text] is given; its extensible editor.
+     * [name] below the folder in a code view extended as the window does, as the replayed recording opened it unless
+     * [text] is given; its extensible editor.
      */
     private fun open(
         robot: FxRobot,
@@ -234,7 +242,7 @@ class RustTestsContributionUiTest {
     ): ExtensibleCodeEditor {
         dir.resolve("demo/src").createDirectories()
         dir.resolve("demo/Cargo.toml").writeText("[package]\nname = \"demo\"\n")
-        val file = dir.resolve(name).apply { writeText(text ?: openedText("runnables-early", name)) }
+        val file = dir.resolve(name).apply { writeText(text ?: openedText(replaying, name)) }
         var extended: ExtensibleCodeEditor? = null
         val capture =
             CodeEditorExtension {
@@ -331,6 +339,18 @@ class RustTestsContributionUiTest {
 
         replayed.release() // after the change (L239)
         eventually("the marks of the answer after the edit") { iconLines(editor) == shown(editor, markedAfterInsert) }
+    }
+
+    @Test
+    fun `a file open as rust-analyzer starts gets its marks, asked once its didOpen reached the server`(
+        robot: FxRobot,
+    ) {
+        contribute(recording = "runnables-startup")
+        // The server starts for this editor: Running reaches the feature before the session opens the file on it.
+        val editor = open(robot)
+
+        eventually("the marks of the answer after the didOpen (L240)") { iconLines(editor) == shown(editor, marked) }
+        assertEquals(0, replayed.errors.get(), "no request before the didOpen (answered \"file not found\", L21)")
     }
 
     @Test

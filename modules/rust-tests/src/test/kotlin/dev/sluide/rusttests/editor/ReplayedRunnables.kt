@@ -5,8 +5,11 @@ import com.google.gson.JsonObject
 import dev.sluide.languageservers.FakeServer
 import dev.sluide.languageservers.LspUris
 import org.eclipse.lsp4j.DidChangeTextDocumentParams
+import org.eclipse.lsp4j.DidOpenTextDocumentParams
 import org.eclipse.lsp4j.ServerCapabilities
+import org.eclipse.lsp4j.jsonrpc.ResponseErrorException
 import org.eclipse.lsp4j.jsonrpc.json.MessageJsonHandler
+import org.eclipse.lsp4j.jsonrpc.messages.ResponseError
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
@@ -17,15 +20,19 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * rust-analyzer's answers to `experimental/runnables` as the recording [name] shows them (`src/test/resources/
  * rust-analyzer`, contracts in `contracts.md`), keyed by the `in` messages: a request for a document is answered with
- * the recording's answers to the requests for that document (by its path below the project) sent after as many
- * `didChange`s of it as this server received, the k-th request at that text with the k-th of them, the last one again
- * past them. A document or a text the recording never asked about fails the request (no recording shows its answer).
- * `${PROJECT}` is [project]. It starts with the capabilities the recording's `initialize` was answered with. Only the
- * runnables' answers are replayed: the spike showed that runnables need no `didOpen` and no
- * client capability (runnables-capability.jsonl; runnables-early.jsonl L227 asks about a file never opened), and a
- * request right after a `didChange` sees the new text (runnables-early.jsonl L231..L239).
+ * the recording's answers to the requests for that document (by its path below the project) sent at the same point,
+ * before or after its `didOpen` and after as many `didChange`s of it as this server received; the k-th request there
+ * with the k-th of them, the last one again past them. An error answer fails the request with the recorded error. A
+ * point the recording never asked at fails the request too (no recording shows its answer). `${PROJECT}` is
+ * [project]. It starts with the capabilities the recording's `initialize` was answered with. Only the runnables'
+ * answers are replayed: the spike showed that runnables need no client capability (runnables-capability.jsonl), a
+ * file never opened is answered after the load (runnables-early.jsonl L227) but not before (runnables-startup.jsonl
+ * L4..L21, "file not found"), and a request right after a `didChange` sees the new text (runnables-early.jsonl
+ * L231..L239).
  * In runnables-early.jsonl lib.rs is answered as opened from before the load (L24), then complete (L214); after the
  * first change (3 lines inserted at line 1, L231) at L239 and L241; after the second (a test inserted, L242) at L250.
+ * In runnables-startup.jsonl lib.rs is answered before its didOpen with "file not found" (L21), after it complete
+ * (L240).
  * While [holding], answers wait in [held] until the test [release]s them; a held one knows whether it was cancelled.
  */
 internal class ReplayedRunnables(
@@ -42,14 +49,24 @@ internal class ReplayedRunnables(
         val cancelled: Boolean get() = id in cancelledIds
     }
 
-    /** The recorded answers by document and by how many changes of it came before, in the order they were asked. */
-    private val answers: Map<Pair<String, Int>, List<JsonElement?>>
+    /** Where a request came: the document below the project, whether it was opened, how many changes came. */
+    private data class Point(
+        val document: String,
+        val opened: Boolean,
+        val changes: Int,
+    )
 
-    /** How many runnables requests came for each document and number of changes. */
-    private val asked = ConcurrentHashMap<Pair<String, Int>, Int>()
+    /** The recorded responses (`result` or `error`) by the point they were asked at, in the order they were asked. */
+    private val answers: Map<Point, List<JsonObject>>
+
+    /** How many runnables requests came at each point. */
+    private val asked = ConcurrentHashMap<Point, Int>()
 
     /** The runnables requests received. */
     val requests = AtomicInteger()
+
+    /** The runnables requests answered with a recorded error. */
+    val errors = AtomicInteger()
 
     /** Whether answers wait for [release]. */
     @Volatile
@@ -73,16 +90,17 @@ internal class ReplayedRunnables(
                 .filter { it.dir == "in" && it.method == RUNNABLES_METHOD }
                 .groupBy({ request ->
                     val document = documentOf(request.message.get("params"))
-                    val changes =
+
+                    fun before(method: String) =
                         lines.count {
                             it.line < request.line &&
                                 it.dir == "in" &&
-                                it.method == "textDocument/didChange" &&
+                                it.method == method &&
                                 documentOf(it.message.get("params")) == document
                         }
-                    document to changes
+                    Point(document, before("textDocument/didOpen") > 0, before("textDocument/didChange"))
                 }) { request ->
-                    lines.first { it.dir == "out" && it.method == null && it.id == request.id }.message.get("result")
+                    lines.first { it.dir == "out" && it.method == null && it.id == request.id }.message
                 }
         customAnswer = { method, params ->
             if (method == RUNNABLES_METHOD) answer(params) else CompletableFuture.completedFuture(null)
@@ -99,14 +117,29 @@ internal class ReplayedRunnables(
     private fun answer(params: Any?): CompletableFuture<JsonElement?> {
         requests.incrementAndGet()
         val document = documentOf(params as? JsonElement)
-        val changes =
-            documentNotifications.count { it is DidChangeTextDocumentParams && pathOf(it.textDocument.uri) == document }
-        val key = document to changes
+        val key =
+            Point(
+                document,
+                documentNotifications.any {
+                    it is DidOpenTextDocumentParams && pathOf(
+                        it.textDocument.uri,
+                    ) == document
+                },
+                documentNotifications.count {
+                    it is DidChangeTextDocumentParams && pathOf(it.textDocument.uri) == document
+                },
+            )
         val recorded =
             answers[key]
-                ?: return CompletableFuture.failedFuture(IllegalStateException("no recorded runnables of $key"))
+                ?: return CompletableFuture.failedFuture(IllegalStateException("no recorded runnables at $key"))
         val count = asked.merge(key, 1, Int::plus) ?: 1
-        val answer = recorded[minOf(count, recorded.size) - 1]
+        val response = recorded[minOf(count, recorded.size) - 1]
+        response.getAsJsonObject("error")?.let { error ->
+            errors.incrementAndGet()
+            val recordedError = ResponseError(error.get("code").asInt, error.get("message").asString, null)
+            return CompletableFuture.failedFuture(ResponseErrorException(recordedError))
+        }
+        val answer = response.get("result")
         if (!holding) return CompletableFuture.completedFuture(answer)
         // Recorded as it arrived, before lsp4j called this: the last runnables request is this one.
         val id = requestIds.last { it.first == RUNNABLES_METHOD }.second

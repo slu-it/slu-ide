@@ -10,9 +10,10 @@ empty folder, the workspace `${PROJECT}` (members `demo`, `other`) added by `did
 `CARGO_HOME` a scratch folder, `~/.cargo/bin` first on `PATH`, `RUSTUP_AUTO_INSTALL=0`. Every session ended with
 shutdown and exit, record-lsp exit code 0. `contracts.md` lists per file what went in and out, with line numbers.
 `RunnablesJsonTest` reads the answers (ADR 0217). `ReplayedRunnables` replays them as rust-analyzer's answers to
-`experimental/runnables` (`RustTestsContributionUiTest`), keyed by the `in` messages: a request for a file after n of
-its `didChange`s gets the recorded answers to the requests after n `didChange`s, in order, the last one again; it
-starts with the capabilities of the recorded `initialize` answer (incremental sync).
+`experimental/runnables` (`RustTestsContributionUiTest`), keyed by the `in` messages: a request for a file before or
+after its `didOpen` and after n of its `didChange`s gets the recorded answers (results or errors) to the requests at
+the same point, in order, the last one again; it starts with the capabilities of the recorded `initialize` answer
+(incremental sync).
 
 - `runnables-files.jsonl` (`files`): all 11 files opened, after quiescent `experimental/runnables` without a position
   for each: lib.rs (inline `mod tests`, doc tests on a fn and a method, tokio, should_panic, ignore), `src/a.rs`,
@@ -22,6 +23,8 @@ starts with the capabilities of the recorded `initialize` answer (incremental sy
 - `runnables-early.jsonl` (`early`): a request together with the folder add and didOpen, one during indexing, an
   unopened file (`src/a/b.rs`) with and without a position, a didChange inserting 3 lines with the request right
   behind it, a didChange inserting a test with the request right behind it.
+- `runnables-startup.jsonl` (`startup`, recorded 2026-12-20): Thoreau's order for a file open as the server starts,
+  the request right after `initialized`, before the folder add and the didOpen; then asked again 1 s later.
 - `runnables-cold-burst.jsonl` (`burst`): `target/rust-analyzer` deleted first; a request every 100 ms from the folder
   add to quiescent without waiting for answers.
 - `runnables-capability.jsonl` (`capability`): runnables, `experimental/discoverTest` and `textDocument/codeLens` with

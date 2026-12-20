@@ -15,15 +15,19 @@ internal val RETRY_DELAYS: List<Duration> = listOf(1.seconds, 2.seconds, 4.secon
 /**
  * When the runnables of one served document are asked (ADR 0217): at once when it becomes [ready] (served by a running
  * server, also after a restart), [CHANGE_DELAY] after the last change of the text, and after an answer from before the
- * workspace loaded again after each of [RETRY_DELAYS], then every last one of them, while it stays ready (a change or a
+ * workspace loaded or an error answer (`file not found` before the file's `didOpen`) again after each of
+ * [RETRY_DELAYS], then every last one of them, while it stays ready (a change or a
  * new start begins them anew). A change drops the request still waiting for its answer: it would be for the text
  * before. What shows stays until the next answer, by line (a ▶ stays on its line while the user types); no longer
  * ready clears it. A request sent after a change reaches the server after the change: the session sends both in
  * order. FX thread; FX-free, the binding's feature drives it.
  */
 internal class DocumentRunnables(
-    /** Sends `experimental/runnables` for the document; closing the handle cancels it and drops its answer. */
-    private val ask: (answer: (JsonElement?) -> Unit) -> AutoCloseable,
+    /**
+     * Sends `experimental/runnables` for the document, calling `answer` with the result or `failed` for an error
+     * answer; closing the handle cancels it and drops its answer.
+     */
+    private val ask: (answer: (JsonElement?) -> Unit, failed: () -> Unit) -> AutoCloseable,
     /** Runs an action after a delay unless the handle is closed first. */
     private val schedule: (Duration, () -> Unit) -> AutoCloseable,
     /** The runnables to show now; empty for none. */
@@ -70,12 +74,17 @@ internal class DocumentRunnables(
         // which a change (dropping the request) or an answer started.
         val asked = Any()
         asking = asked
+
+        // A dropped request's answer may still come (a race with the cancel): it is for older text.
+        fun current(): Boolean {
+            if (asking !== asked) return false
+            asking = null
+            request = null
+            return true
+        }
         request =
-            ask { answer ->
-                // A dropped request's answer may still come (a race with the cancel): it is for older text.
-                if (asking !== asked) return@ask
-                asking = null
-                request = null
+            ask({ answer ->
+                if (!current()) return@ask
                 val runnables = runnablesOf(answer)
                 if (runnables == null) {
                     retry()
@@ -83,7 +92,7 @@ internal class DocumentRunnables(
                     retries = 0
                     show(runnables)
                 }
-            }
+            }, { if (current()) retry() })
     }
 
     /** Cancels the request waiting for its answer; its answer is ignored. */

@@ -15,6 +15,9 @@ class AttachRunnablesTest {
     private val served = SimpleObjectProperty(false)
     private val state = SimpleObjectProperty<ServerState>(ServerState.Starting)
     private val asked = mutableListOf<(JsonElement?) -> Unit>()
+    private val failures = mutableListOf<(Throwable) -> Unit>()
+    private val logged = mutableListOf<Throwable>()
+    private val connections = mutableListOf<() -> Unit>()
     private var cancels = 0
     private val textListeners = mutableListOf<() -> Unit>()
     private val timers = mutableListOf<() -> Unit>()
@@ -24,9 +27,22 @@ class AttachRunnablesTest {
             override val served = this@AttachRunnablesTest.served
             override val state = this@AttachRunnablesTest.state
 
-            override fun ask(answer: (JsonElement?) -> Unit): AutoCloseable {
+            override fun onConnected(listener: () -> Unit): AutoCloseable {
+                connections += listener
+                return AutoCloseable { connections -= listener }
+            }
+
+            override fun ask(
+                answer: (JsonElement?) -> Unit,
+                failed: (Throwable) -> Unit,
+            ): AutoCloseable {
                 asked += answer
+                failures += failed
                 return AutoCloseable { cancels++ }
+            }
+
+            override fun logError(error: Throwable) {
+                logged += error
             }
 
             override fun onTextChange(listener: () -> Unit): AutoCloseable {
@@ -39,6 +55,12 @@ class AttachRunnablesTest {
     private val lib = runnablesAnswer("runnables-files", 254)
     private val libRunnables = assertNotNull(runnablesOf(lib))
 
+    /** The server runs, as the session tells it: the state first, then the connection, once its documents opened. */
+    private fun started() {
+        state.set(ServerState.Running)
+        connections.toList().forEach { it() }
+    }
+
     private fun attach() =
         attachRunnables(host, shown) { _, action ->
             timers += action
@@ -46,12 +68,14 @@ class AttachRunnablesTest {
         }
 
     @Test
-    fun `asks once the document is served and the server runs, and shows the answer`() {
+    fun `asks once the document is served and the server runs with the documents open, and shows the answer`() {
         attach()
         served.set(true)
         assertEquals(0, asked.size, "the server still starts")
 
         state.set(ServerState.Running)
+        assertEquals(0, asked.size, "running, the document not yet open on it again")
+        connections.toList().forEach { it() }
         assertEquals(1, asked.size)
         asked.last()(lib)
 
@@ -69,7 +93,7 @@ class AttachRunnablesTest {
     }
 
     @Test
-    fun `a restart clears the runnables and asks again once the server runs`() {
+    fun `a restart clears the runnables and asks again once the new server runs with the document open`() {
         served.set(true)
         state.set(ServerState.Running)
         attach()
@@ -78,8 +102,25 @@ class AttachRunnablesTest {
         state.set(ServerState.Restarting(1))
         assertEquals(emptyList(), shown.runnables)
         state.set(ServerState.Running)
+        assertEquals(1, asked.size, "the new server runs, the document not yet open on it")
+        connections.toList().forEach { it() }
 
         assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun `an error answer asks again, and only the binding's first one is logged`() {
+        served.set(true)
+        state.set(ServerState.Running)
+        attach()
+        val first = IllegalStateException("file not found")
+
+        failures.last()(first)
+        timers.single()()
+        failures.last()(IllegalStateException("file not found again"))
+
+        assertEquals(2, asked.size)
+        assertEquals(listOf<Throwable>(first), logged)
     }
 
     @Test
@@ -121,8 +162,9 @@ class AttachRunnablesTest {
         assertEquals(emptyList(), shown.runnables)
         assertEquals(1, cancels, "the one still waiting; the first was answered")
         assertEquals(emptyList(), textListeners)
+        assertEquals(emptyList(), connections)
         state.set(ServerState.Restarting(1))
-        state.set(ServerState.Running)
+        started()
         assertEquals(2, asked.size, "no longer following the server")
         served.set(false)
         served.set(true)

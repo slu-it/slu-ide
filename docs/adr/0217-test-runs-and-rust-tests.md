@@ -208,11 +208,15 @@ entry reopens it, nothing is persisted.
   `IntelligenceContribution`, adds a `BindingFeature` to rust-analyzer's bindings with
   `CodeIntelligence.addBindingFeature` (ADR 0145, amendment of 2026-12-20) and a `CodeEditorExtension` for `.rs`
   editors; the two meet in a per-editor list of runnables kept weakly by editor. Requests: `experimental/runnables`
-  with the document only, while the binding is served and the session `Running`: at once, 500 ms after the last
-  change, and again when the server (re)starts; a change cancels the pending request, so an answer to an old text
-  never lands. An answer from before the load (entries but none with `args.workspaceRoot`, as recorded in
-  `runnables-early.jsonl` L24) is asked again after 1, 2, 4, 8 and 16 s, then every 16 s while the file is served and
-  the answers stay early, so a long first load does not leave the file without ▶ until an edit.
+  with the document only, while the binding is served and the session `Running` with its documents open again: at
+  once, 500 ms after the last change, and again when the server (re)starts, from the session's `onConnected`, not on
+  seeing `Running`: the session tells its state listeners `Running` before it reopens the documents, and a request
+  sent then reaches rust-analyzer before the file's `didOpen` and is answered "file not found"
+  (`runnables-startup.jsonl` L4..L21; the real app showed no ▶ until an edit). A change cancels the pending request,
+  so an answer to an old text never lands. An answer from before the load (entries but none with
+  `args.workspaceRoot`, as recorded in `runnables-early.jsonl` L24) or an error answer is asked again after 1, 2, 4, 8
+  and 16 s, then every 16 s while the file is served and the answers stay so, so a long first load does not leave the
+  file without ▶ until an edit.
   Between an edit and the next answer the last answer's ▶ stay on their lines; detaching or a stopped server clears
   them. The editor gets one gutter column for its life (columns cannot be removed); the shown rows are created again
   (`refreshGutter`) only when the mark of a shown line changed, so typing inside a test rebuilds nothing. A ▶ (MD2

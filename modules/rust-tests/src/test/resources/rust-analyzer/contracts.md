@@ -695,3 +695,79 @@ Responses to the server's own requests (workDoneProgress/create, registerCapabil
 
 ---
 
+
+# contract: runnables-startup  (248 lines; last line L248: dir=in exit)
+
+## in (client to server), in order
+- L1 initialize#1
+- L3 initialized
+- L4 experimental/runnables#2 demo/src/lib.rs
+- L5 workspace/didChangeWorkspaceFolders
+- L6 textDocument/didOpen demo/src/lib.rs v1
+- L15 response to server request id=0
+- L16 response to server request id=1
+- L17 response to server request id=2
+- L18 response to server request id=3
+- L25 response to server request id=4
+- L34 response to server request id=5
+- L37 response to server request id=6
+- L44 response to server request id=7
+- L46 response to server request id=8
+- L95 response to server request id=9
+- L98 response to server request id=10
+- L103 response to server request id=11
+- L108 response to server request id=12
+- L127 response to server request id=13
+- L136 response to server request id=14
+- L142 response to server request id=15
+- L143 response to server request id=16
+- L144 response to server request id=17
+- L145 response to server request id=18
+- L150 response to server request id=19
+- L156 response to server request id=20
+- L157 response to server request id=21
+- L158 response to server request id=22
+- L161 response to server request id=23
+- L206 experimental/runnables#3 demo/src/lib.rs
+- L246 shutdown#4
+- L248 exit
+
+## out: notifications and server requests (count, first..last line)
+- experimental/serverStatus: x6 L7..L245
+- window/workDoneProgress/create: x13 L9..L159
+- workspace/semanticTokens/refresh: x3 L12..L153
+- workspace/inlayHint/refresh: x3 L13..L154
+- workspace/diagnostic/refresh: x3 L14..L155
+- client/registerCapability: x2 L33..L94
+
+## out: progress tokens (title, begin line, end line, reports)
+- rustAnalyzer/Fetching 'Fetching': begins ['L10', 'L23', 'L125'], ends ['L11', 'L32', 'L133'], 13 reports
+- rustAnalyzer/Building CrateGraph 'Building CrateGraph': begins ['L36', 'L97', 'L135'], ends ['L38', 'L99', 'L137'], 0 reports
+- rustAnalyzer/Building compile-time-deps 'Building compile-time-deps': begins ['L41'], ends ['L83'], 3 reports
+- rustAnalyzer/Roots Scanned 'Roots Scanned': begins ['L43', 'L101'], ends ['L93', 'L123'], 58 reports
+- rustAnalyzer/Loading proc-macros 'Loading proc-macros': begins ['L106', 'L146'], ends ['L113', 'L151'], 2 reports
+- rustAnalyzer/cachePriming 'Indexing': begins ['L149', 'L160'], ends ['L152', 'L244'], 80 reports
+
+## out: responses
+- L2 response to L1 initialize
+- L21 response to L4 experimental/runnables ERROR {"code": -32603, "message": "file not found: ${PROJECT}/demo/src/lib.rs"}
+- L240 response to L206 experimental/runnables: 17 runnables (15 with location) ['test-mod ', 'test-mod a', 'doctest add_one', 'doctest Thing::double', 'test-mod tests', 'test tests::it_works', 'test tests::fails', 'test tests::ignored_slow', 'test tests::ignored_plain', 'test tests::panics', 'test tests::panics_wrong', 'test tests::prints', 'test tests::prints_and_fails', 'test tests::thread_panics', 'test tests::async_works', 'cargo check -p demo --all-targets', 'cargo test -p demo --all-targets']
+- L247 response to L246 shutdown
+
+## notable messages
+- L7 serverStatus {'health': 'warning', 'quiescent': True, 'message': 'Failed to discover workspace.\nConsider adding the `Cargo.toml` of the workspace to the [`linkedProjects`](https://rust-analyzer.github.io/book/configuration.html#linkedProjects) setting.'}
+- L8 serverStatus {'health': 'warning', 'quiescent': False, 'message': 'Failed to discover workspace.\nConsider adding the `Cargo.toml` of the workspace to the [`linkedProjects`](https://rust-analyzer.github.io/book/configuration.html#linkedProjects) setting.'}
+- L19 serverStatus {'health': 'error', 'quiescent': True, 'message': 'Failed to discover workspace.\nConsider adding the `Cargo.toml` of the workspace to the [`linkedProjects`](https://rust-analyzer.github.io/book/configuration.html#linkedProjects) setting.\n\nFailed to load workspaces.'}
+- L20 serverStatus {'health': 'error', 'quiescent': False, 'message': 'Failed to load workspaces.'}
+- L39 serverStatus {'health': 'ok', 'quiescent': False, 'message': None}
+- L245 serverStatus {'health': 'ok', 'quiescent': True, 'message': None}
+## failure/absence notes (checked against the lines above)
+- Thoreau's order when a file is open as the server starts: the runnables request (L4) goes out before the folder add
+  (L5) and the file's didOpen (L6), as the session tells its state listeners Running before it opens the documents on
+  the new server again. rust-analyzer answers it with an error (L21, code -32603, "file not found"): unlike an unopened
+  file after the load (runnables-early L228), a file it neither loaded nor was sent is unknown to it.
+- Asked again 1 s later (L206, after the didOpen, the workspace warm from earlier sessions): complete, 17 runnables
+  (L240), 0.2 s after the request.
+- Ended with shutdown (L246) and exit (L248), record-lsp exit 0.
+
+---

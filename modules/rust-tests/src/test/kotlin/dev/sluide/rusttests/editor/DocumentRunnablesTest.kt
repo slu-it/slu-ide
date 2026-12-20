@@ -13,9 +13,10 @@ import kotlin.time.Duration.Companion.seconds
  * workspace loaded (`runnables-early.jsonl` L24) with a growing wait, and what shows meanwhile.
  */
 class DocumentRunnablesTest {
-    /** One request: its answer callback, and whether it was cancelled. */
+    /** One request: its answer and error callbacks, and whether it was cancelled. */
     private class Request(
         val answer: (JsonElement?) -> Unit,
+        val fail: () -> Unit,
     ) {
         var cancelled = false
     }
@@ -34,8 +35,8 @@ class DocumentRunnablesTest {
 
     private val runnables =
         DocumentRunnables(
-            { answer ->
-                val request = Request(answer)
+            { answer, failed ->
+                val request = Request(answer, failed)
                 requests += request
                 AutoCloseable { request.cancelled = true }
             },
@@ -124,6 +125,31 @@ class DocumentRunnablesTest {
         runTimer()
         requests.last().answer(early)
         assertEquals(1.seconds, pending().single().delay, "a change starts the waits over")
+    }
+
+    @Test
+    fun `an error answer is asked again after the same waits as one from before the load`() {
+        // rust-analyzer answers "file not found" to a request before the file's didOpen (runnables-startup.jsonl L21).
+        runnables.ready(true)
+        val waits = mutableListOf<Duration>()
+        repeat(6) {
+            requests.last().fail()
+            waits += runTimer()
+        }
+        requests.last().answer(loaded)
+
+        assertEquals(listOf(1, 2, 4, 8, 16, 16).map { it.seconds }, waits)
+        assertEquals(listOf(libNames), shown)
+    }
+
+    @Test
+    fun `the error answer of a request a change dropped keeps the pause`() {
+        runnables.ready(true)
+        runnables.textChanged()
+
+        requests[0].fail()
+
+        assertEquals(CHANGE_DELAY, pending().single().delay)
     }
 
     @Test
