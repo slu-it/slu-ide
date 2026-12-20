@@ -111,9 +111,9 @@ dependencies {
     implementation(project(":modules:gradle"))
     // Crate version hints for Cargo.toml: the scanner, the crates.io index client and the hints (no Spring beans).
     implementation(project(":modules:cargo"))
-    // For the Spring bean only, until the window wires it: TestRuns is a window bean found by component scan (ADR 0217).
+    // The Tests tab: TestRuns is a window bean that WindowTestRuns wires (side, links, unsaved files) (ADR 0217).
     implementation(project(":modules:test-runs"))
-    // For the Spring bean only, until the window wires it: RustTests is a window bean found by component scan (ADR 0217).
+    // Rust test runs: RustTests and RustTestLauncher are window beans for the explorer's Run Tests (ADR 0217).
     implementation(project(":modules:rust-tests"))
     // Needed only for the Spring bean: ShellScriptFileViewer is a FileViewer found by component scan (ADR 0089).
     implementation(project(":modules:shell-scripts"))
