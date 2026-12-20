@@ -21,7 +21,10 @@ per Cargo root in the window bean `CargoSession` (`cargo metadata --no-deps`, tr
   that `cargo` does not depend on a type module of the editors family.
 - **Loading.** A view loads when it opens and the session has nothing for its root, again on Refresh, and when the
   folder's trust turns to allow cargo. Views of one root share the session's state, so a second view loads nothing.
-  A load that was running when trust came is repeated once if it ended refused. The workspace root is looked up off the
+  A load that was running when trust came is repeated once if it ended refused. The session itself follows the project
+  trust: when the trust changes to allow cargo, the roots it holds as untrusted go back to not loaded, so that every
+  reader (a view that opens later, Run Tests) loads them again, as a forget of the lookup resets the roots without
+  cargo. The workspace root is looked up off the
   FX thread (it reads the manifests on the way up), on a thread of its own: the session's thread runs `cargo metadata`
   for up to a minute. A saved Cargo file marks the loaded
   workspace stale ("Manifest changed — Refresh to reload."); nothing reloads by itself. `rust-toolchain(.toml)` counts

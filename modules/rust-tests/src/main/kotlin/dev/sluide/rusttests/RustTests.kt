@@ -254,38 +254,13 @@ class RustTests internal constructor(
         fun evaluate() {
             if (finished) return
             when (val state = states.state(root)) {
-                is CargoLoad.Loaded -> {
-                    if (state.stale && !requested) request() else ready(state.workspace)
-                }
-
-                CargoLoad.NotLoaded -> {
-                    if (requested) stopped() else request()
-                }
-
-                CargoLoad.Loading -> {
-                    Unit
-                }
-
-                // The session keeps a refused root Untrusted after the folder is trusted; its load checks again.
-                CargoLoad.Untrusted -> {
-                    if (requested) {
-                        problem("Cargo is off until the folder is trusted.", ProblemAction.REVIEW_TRUST)
-                    } else {
-                        request()
-                    }
-                }
-
-                CargoLoad.NoToolchain -> {
-                    problem("No cargo found.", ProblemAction.INSTALL_RUST, ProblemAction.RETRY)
-                }
-
-                is CargoLoad.Failed -> {
-                    problem("Could not load the packages: ${state.message}", ProblemAction.RELOAD)
-                }
-
-                CargoLoad.OutsideCoverage -> {
-                    problem("This Cargo project is outside what the trust check covers.")
-                }
+                is CargoLoad.Loaded -> if (state.stale && !requested) request() else ready(state.workspace)
+                CargoLoad.NotLoaded -> if (requested) stopped() else request()
+                CargoLoad.Loading -> Unit
+                CargoLoad.Untrusted -> problem("Cargo is off until the folder is trusted.", ProblemAction.REVIEW_TRUST)
+                CargoLoad.NoToolchain -> problem("No cargo found.", ProblemAction.INSTALL_RUST, ProblemAction.RETRY)
+                is CargoLoad.Failed -> problem("Could not load the packages: ${state.message}", ProblemAction.RELOAD)
+                CargoLoad.OutsideCoverage -> problem("This Cargo project is outside what the trust check covers.")
             }
         }
 

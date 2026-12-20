@@ -198,7 +198,9 @@ entry reopens it, nothing is persisted.
   as `--features`.
 - **Launch.** `RustTests` finds the workspace root with `CargoRoots` on its own executor, asks `CargoSession` for its
   state, loads when it is not loaded or stale (once) and waits on the session's notifications, subscribing only for the
-  wait. The answer is a launch: the run, a terminal command (`cargo run`, for a binary, without waiting for the load),
+  wait. A root that an earlier load found untrusted is not loaded again here: the session resets it to not loaded when
+  the project trust turns to allow cargo (ADR 0216), so a launch after trusting loads it, and a refusal of that load is
+  the problem. The answer is a launch: the run, a terminal command (`cargo run`, for a binary, without waiting for the load),
   or a problem whose text and actions are the session's states (untrusted: Review…; no cargo: Install Rust…, Retry;
   failed: Retry, which loads again; the load was stopped: Retry, which loads again; outside the trust check's coverage: none). `appliesTo` is the explorer's check: file stats only, a
   `.rs` file or a folder inside the project, a `Cargo.toml` in it or above it, and the nearest Cargo root inside

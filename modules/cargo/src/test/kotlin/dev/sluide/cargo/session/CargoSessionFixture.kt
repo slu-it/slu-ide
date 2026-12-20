@@ -39,6 +39,17 @@ internal abstract class CargoSessionFixture {
         return AutoCloseable { forgetListeners -= listener }
     }
 
+    private val trustListeners = CopyOnWriteArrayList<() -> Unit>()
+
+    /** What the session's subscription to the project trust's state does: the listener hears every [trustChanged]. */
+    protected fun subscribeTrust(listener: () -> Unit): AutoCloseable {
+        trustListeners += listener
+        return AutoCloseable { trustListeners -= listener }
+    }
+
+    /** The project trust's state changed (the test sets [allowed] first). */
+    protected fun trustChanged() = trustListeners.forEach { it() }
+
     /** A forget of the cargo lookup, as `CargoToolchains.forget` does it: counted, and every listener hears it. */
     protected fun forget() {
         forgets.incrementAndGet()
@@ -131,6 +142,7 @@ internal abstract class CargoSessionFixture {
                 rechecks.incrementAndGet()
                 recheckAllowed
             },
+            ::subscribeTrust,
         ).also { sessions += it }
 
     /** A run of the fake cargo itself, as the session starts it but with [arguments] of the test's choosing. */

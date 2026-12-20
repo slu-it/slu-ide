@@ -169,4 +169,29 @@ class CargoSessionSpringTest {
 
         assertEquals(CargoLoad.NotLoaded, session.state(root))
     }
+
+    @Test
+    fun `trusting the folder through the real trust resets a root that was found untrusted`() {
+        val (session, _, trust) = built(CountingCheck(finding = true))
+        val root = project.resolve("a")
+        session.load(root)
+        await { session.state(root) == CargoLoad.Untrusted }
+
+        assertTrue(trust.decide(trust.state.get(), trusted = true, remember = false))
+
+        assertEquals(CargoLoad.NotLoaded, session.state(root))
+    }
+
+    @Test
+    fun `a closed session no longer follows the real trust`() {
+        val (session, _, trust) = built(CountingCheck(finding = true))
+        val root = project.resolve("a")
+        session.load(root)
+        await { session.state(root) == CargoLoad.Untrusted }
+        session.close()
+
+        assertTrue(trust.decide(trust.state.get(), trusted = true, remember = false))
+
+        assertEquals(CargoLoad.Untrusted, session.state(root))
+    }
 }

@@ -4,6 +4,7 @@ import dev.sluide.cargo.model.CargoMetadata
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -158,6 +159,57 @@ internal class CargoSessionLoadTest : CargoSessionFixture() {
         awaitState(session, root) { it == CargoLoad.Untrusted }
         assertEquals(0, finds.get())
         assertEquals(0, calls())
+    }
+
+    @Test
+    fun `a root found untrusted loads again when the trust changes to allowing cargo`() {
+        script("cat \"\$FIXTURES/ws.json\"")
+        allowed = false
+        val root = root("a")
+        val session = session()
+        session.load(root)
+        awaitState(session, root) { it == CargoLoad.Untrusted }
+        val changes = AtomicInteger()
+        session.onChange { changes.incrementAndGet() }
+
+        allowed = true
+        trustChanged()
+
+        assertEquals(CargoLoad.NotLoaded, session.state(root))
+        assertEquals(1, changes.get())
+    }
+
+    @Test
+    fun `a root found untrusted stays so while the trust change does not allow cargo`() {
+        script("cat \"\$FIXTURES/ws.json\"")
+        allowed = false
+        val root = root("a")
+        val session = session()
+        session.load(root)
+        awaitState(session, root) { it == CargoLoad.Untrusted }
+        val changes = AtomicInteger()
+        session.onChange { changes.incrementAndGet() }
+
+        trustChanged()
+
+        assertEquals(CargoLoad.Untrusted, session.state(root))
+        assertEquals(0, changes.get())
+    }
+
+    @Test
+    fun `a trust change leaves the other states of the roots alone`() {
+        script("cat \"\$FIXTURES/ws.json\"")
+        val root = root("a")
+        val session = session()
+        session.load(root)
+        val loaded = awaitLoaded(session, root)
+        val changes = AtomicInteger()
+        session.onChange { changes.incrementAndGet() }
+
+        trustChanged()
+
+        assertEquals(loaded, session.state(root))
+        assertEquals(0, changes.get(), "nothing was reset, so nobody is told")
     }
 
     @Test

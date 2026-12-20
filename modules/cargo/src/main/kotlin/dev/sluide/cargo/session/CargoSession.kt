@@ -40,6 +40,8 @@ class CargoSession internal constructor(
     onForget: (() -> Unit) -> AutoCloseable = { AutoCloseable {} },
     /** Runs the trust check again, blocking (session thread only); asked instead of [allows] after a Cargo file was saved. */
     private val recheck: () -> Boolean = allows,
+    /** Subscribes to every change of the project trust's state (on the FX thread). */
+    onTrust: (() -> Unit) -> AutoCloseable = { AutoCloseable {} },
 ) : AutoCloseable {
     @Autowired
     constructor(projectTrust: ProjectTrust, toolchains: CargoToolchains) : this(
@@ -51,6 +53,7 @@ class CargoSession internal constructor(
         60.seconds,
         toolchains::onForget,
         { projectTrust.recheck(CARGO_TRUST_CHECK_ID) },
+        { listener -> projectTrust.state.subscribe { _, _ -> listener() }.let { AutoCloseable { it.unsubscribe() } } },
     )
 
     /**
@@ -88,6 +91,8 @@ class CargoSession internal constructor(
     private var closed = false
 
     private val forgetSubscription = onForget { resetNoToolchain() }
+
+    private val trustSubscription = onTrust { resetUntrusted() }
 
     /** What [root] shows now; any thread, cheap (a real-path lookup: a few stats). */
     fun state(root: Path): CargoLoad = synchronized(lock) { states[realPath(root)] ?: CargoLoad.NotLoaded }
@@ -299,6 +304,21 @@ class CargoSession internal constructor(
     }
 
     /**
+     * The project trust changed: when it allows cargo now, the roots a load refused as untrusted are not loaded, so that
+     * whoever asks next (a view, Run Tests) loads them again instead of showing the old refusal.
+     */
+    private fun resetUntrusted() {
+        if (!allows()) return
+        val reset =
+            synchronized(lock) {
+                val hit = states.filterValues { it == CargoLoad.Untrusted }.keys
+                hit.forEach { states[it] = CargoLoad.NotLoaded }
+                hit.isNotEmpty()
+            }
+        if (reset) changed()
+    }
+
+    /**
      * Calls [listener] after every change of a root's state, on the thread that made the change (the session's, or the
      * caller's of [cancel], [fileSaved] and a forget of the lookup), until the returned handle is closed. Views hop to the
      * FX thread.
@@ -319,6 +339,7 @@ class CargoSession internal constructor(
             }
         running.forEach(::cancel)
         forgetSubscription.close()
+        trustSubscription.close()
         executor.shutdownNow()
         listeners.clear()
     }
