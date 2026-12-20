@@ -151,20 +151,7 @@ class TestRuns internal constructor(
         fromSide: SourceSide?,
     ) {
         if (closed) return
-        val unsaved = unsavedUnder(request.unsavedRoot)
-        if (unsaved.isNotEmpty()) {
-            when (askUnsaved(unsavedQuestion(unsaved, request.unsavedRoot), request.verb, unsaved.size)) {
-                UnsavedAnswer.SAVE -> {
-                    if (!save(unsaved)) return
-                }
-
-                UnsavedAnswer.USE_SAVED -> {}
-
-                UnsavedAnswer.CANCEL -> {
-                    return
-                }
-            }
-        }
+        if (!askToSaveUnder(request.unsavedRoot, request.verb)) return
         // A run being stopped already (Stop, the closed tab) ends on its own, after this one started.
         current?.takeUnless { it.stopped }?.let { running ->
             if (!confirmStop(stopQuestion(running.request.label, request.label))) return
@@ -172,6 +159,24 @@ class TestRuns internal constructor(
         }
         openTab(fromSide)
         start(request)
+    }
+
+    /**
+     * Asks about the unsaved files under [root] before something of the window runs there, as a run does: [verb] names
+     * it in the answers ("Save and Run", "Run Saved Version", Cancel). `true` to go on: nothing unsaved, saved, or the
+     * saved versions; `false` if cancelled or saving failed. FX thread.
+     */
+    fun askToSaveUnder(
+        root: Path,
+        verb: String,
+    ): Boolean {
+        val unsaved = unsavedUnder(root)
+        if (unsaved.isEmpty()) return true
+        return when (askUnsaved(unsavedQuestion(unsaved, root), verb, unsaved.size)) {
+            UnsavedAnswer.SAVE -> save(unsaved)
+            UnsavedAnswer.USE_SAVED -> true
+            UnsavedAnswer.CANCEL -> false
+        }
     }
 
     /**

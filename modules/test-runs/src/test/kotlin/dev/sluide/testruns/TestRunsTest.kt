@@ -331,6 +331,45 @@ internal class TestRunsTest {
         assertEquals(started, "open RIGHT" in calls)
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "SAVE, true, true, true",
+        "SAVE, false, true, false",
+        "USE_SAVED, true, false, true",
+        "CANCEL, true, false, false",
+    )
+    fun `asking to save under a folder saves or not as answered, and goes on unless cancelled or not saved`(
+        answer: UnsavedAnswer,
+        saveSucceeds: Boolean,
+        saved: Boolean,
+        goesOn: Boolean,
+    ) {
+        val main = folder.resolve("src/main.rs")
+        val savedFiles = mutableListOf<List<Path>>()
+        runs.unsavedUnder = { root -> if (root == folder) listOf(main) else emptyList() }
+        runs.askUnsaved = { question, verb, count ->
+            calls += "unsaved: $question ($verb, $count files)"
+            answer
+        }
+        runs.save = {
+            savedFiles.add(it)
+            saveSucceeds
+        }
+
+        assertEquals(goesOn, runs.askToSaveUnder(folder, "Run"))
+        assertEquals(listOf("unsaved: main.rs has unsaved changes. (Run, 1 files)"), calls)
+        assertEquals(if (saved) listOf(listOf(main)) else emptyList(), savedFiles)
+        assertEquals(0, starts.size, "nothing runs")
+    }
+
+    @Test
+    fun `asking to save under a folder without unsaved files goes on without a question`() {
+        runs.unsavedUnder = { emptyList() }
+
+        assertTrue(runs.askToSaveUnder(folder, "Run"))
+        assertEquals(emptyList(), calls)
+    }
+
     @Test
     fun `the unsaved question names one file, or the count and the folder`() {
         assertEquals("main.rs has unsaved changes.", unsavedQuestion(listOf(folder.resolve("src/main.rs")), folder))

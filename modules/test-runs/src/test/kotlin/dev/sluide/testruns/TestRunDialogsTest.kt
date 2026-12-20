@@ -16,6 +16,12 @@ internal class TestRunDialogsTest {
     }
 
     @Test
+    fun `the unsaved question is titled Run Tests before tests and by its verb before anything else`() {
+        assertEquals("Run Tests", unsavedTitle("Test"))
+        assertEquals("Run", unsavedTitle("Run"))
+    }
+
+    @Test
     fun `the unsaved question's buttons answer save, use the saved versions, or cancel, as a dismissed dialog does`() {
         assertEquals(UnsavedAnswer.SAVE, unsavedAnswer(ButtonType("Save and Test", ButtonBar.ButtonData.OK_DONE)))
         assertEquals(

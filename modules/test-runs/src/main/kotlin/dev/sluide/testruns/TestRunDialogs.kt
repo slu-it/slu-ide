@@ -15,6 +15,9 @@ internal fun useSavedAnswer(
     files: Int,
 ): String = if (files == 1) "$verb Saved Version" else "$verb Saved Versions"
 
+/** The title of the unsaved question before a run of [verb]: "Run Tests" before tests, the verb otherwise ("Run"). */
+internal fun unsavedTitle(verb: String): String = if (verb == "Test") "Run Tests" else verb
+
 /**
  * The question about [files] unsaved files before a run, owned by [owner] (`docs/ui-conventions.md`, "Dialogs and
  * questions"): [saveAnswer], [useSavedAnswer] or Cancel, the default; [unsavedAnswer] reads its result.
@@ -28,6 +31,7 @@ internal fun unsavedAlert(
     question(
         question,
         owner,
+        unsavedTitle(verb),
         ButtonType(saveAnswer(verb), ButtonBar.ButtonData.OK_DONE),
         ButtonType(useSavedAnswer(verb, files), ButtonBar.ButtonData.OTHER),
     )
@@ -48,7 +52,7 @@ internal fun unsavedAnswer(result: ButtonType?): UnsavedAnswer =
 internal fun stopAlert(
     question: String,
     owner: Window?,
-): Alert = question(question, owner, ButtonType("Stop and Run", ButtonBar.ButtonData.OK_DONE))
+): Alert = question(question, owner, "Run Tests", ButtonType("Stop and Run", ButtonBar.ButtonData.OK_DONE))
 
 /** Whether the [result] of a [stopAlert] stops the running run; a dismissed dialog (`null`) does not. */
 internal fun stopAnswer(result: ButtonType?): Boolean = result?.buttonData == ButtonBar.ButtonData.OK_DONE
@@ -56,11 +60,12 @@ internal fun stopAnswer(result: ButtonType?): Boolean = result?.buttonData == Bu
 private fun question(
     text: String,
     owner: Window?,
+    dialogTitle: String,
     vararg answers: ButtonType,
 ): Alert =
     Alert(Alert.AlertType.CONFIRMATION, text, *answers, ButtonType.CANCEL).apply {
         initOwner(owner)
-        title = "Run Tests"
+        title = dialogTitle
         headerText = null
         for (answer in answers) (dialogPane.lookupButton(answer) as Button).isDefaultButton = false
         // The dialog focuses its default button once shown.

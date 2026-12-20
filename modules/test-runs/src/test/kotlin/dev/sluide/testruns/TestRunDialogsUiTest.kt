@@ -85,6 +85,16 @@ internal class TestRunDialogsUiTest {
     }
 
     @Test
+    fun `the unsaved question before a run of another verb is titled by it`(robot: FxRobot) {
+        val alert = enterOn(robot) { unsavedAlert("main.rs has unsaved changes.", "Run", 1, stage) }
+
+        robot.interact {
+            assertEquals("Run", alert.title)
+            assertEquals(listOf("Save and Run", "Run Saved Version", "Cancel"), alert.buttonTexts())
+        }
+    }
+
+    @Test
     fun `the stop question's answer is Stop and Run, Cancel is the default and Enter keeps the run`(robot: FxRobot) {
         val question = "cargo test a is still running. Stop it and run cargo test b?"
         val alert = enterOn(robot) { stopAlert(question, stage) }
