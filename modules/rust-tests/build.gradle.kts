@@ -5,10 +5,10 @@ plugins {
 }
 
 javafx {
-    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars. Only
-    // javafx.graphics: RustTests hops to the FX thread with Platform.runLater and has no controls (ADR 0217).
+    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars. The gutter's ▶ has a
+    // tooltip and the editor's context menu gets MenuItems (ADR 0217).
     version = libs.versions.javafx.get()
-    modules("javafx.graphics")
+    modules("javafx.controls")
 }
 
 dependencies {
@@ -22,6 +22,16 @@ dependencies {
     // Deliberate module API dependency: RustTests' public constructor takes CargoSettings (the cargo path); the roots
     // and the coverage are CargoRoots and CargoCoverage.
     api(project(":modules:rust-common"))
+    // Deliberate module API dependency: RustTestsContribution is a public IntelligenceContribution; the runnables are a
+    // BindingFeature of rust-analyzer's bindings, added with CodeIntelligence.addBindingFeature (ADR 0145, 0217).
+    api(project(":modules:editors:editor-intelligence"))
+    // The runnables are asked through the binding's LanguageServerSession (requestJson, its ServerState).
+    implementation(project(":modules:language-servers"))
+    // The gutter column and the context menu items are added to an ExtensibleCodeEditor by a CodeEditorExtension.
+    implementation(project(":modules:editors:editor-core"))
+    // The gutter's ▶ is a Material Design 2 icon (ADR 0012).
+    implementation(libs.ikonli.javafx)
+    implementation(libs.ikonli.materialdesign2)
     // The lookups run on a NamedThreads executor.
     implementation(project(":modules:background-tasks"))
     // RustTests is a Spring @Component of the window scope.
