@@ -63,6 +63,9 @@ internal class RustTestsExtension(
                 RunChoice.File -> {
                     MenuItem(RUN_TESTS_IN_FILE).apply { setOnAction { runFile(file) } }
                 }
+            }.apply {
+                // Names hold underscores (ignored_plain), which JavaFX would take for a mnemonic and hide.
+                isMnemonicParsing = false
             }
         }
     }

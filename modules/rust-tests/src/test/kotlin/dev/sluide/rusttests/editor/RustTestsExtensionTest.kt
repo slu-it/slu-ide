@@ -88,6 +88,18 @@ class RustTestsExtensionTest {
     }
 
     @Test
+    fun `the items show the underscores of their names, parsed as no mnemonics`() {
+        val editor = FakeRustEditor(file)
+        extension.extend(editor)
+        editors.of(editor).show(lib)
+
+        val items = editor.menuAt(46)
+
+        assertEquals(listOf("Run Test ignored_plain", RUN_TESTS_IN_FILE), items.map { it.text })
+        assertEquals(listOf(false, false), items.map { it.isMnemonicParsing }, "JavaFX hides an underscore it parses")
+    }
+
+    @Test
     fun `a file rust-analyzer does not serve offers Run Tests in File only where it lies in a package`() {
         val editor = FakeRustEditor(file)
         extension.extend(editor)
