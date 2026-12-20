@@ -72,8 +72,9 @@ the Tests tab's notice reuses its "Install Rust" tab the same way; the editor ba
 context menu has **Run Tests** on a `.rs` file inside a Cargo package (after Run) and on a folder that is or lies
 inside one (after New HTTP Client Setup), with the same mapping as below; the items are absent elsewhere.
 
-Every run is `cargo test --no-fail-fast <what> -- [filter] --show-output`, so a failing test does not stop the other
-test binaries and the output of passing tests is kept. What a file or folder runs follows its place in the package:
+A run is `cargo test --no-fail-fast <what> -- [filter] --show-output`, so a failing test does not stop the other
+test binaries and the output of passing tests is kept; a single test (▶ on it) adds `--exact --include-ignored` to
+the filter, and a benchmark runs `cargo bench` instead. What a file or folder runs follows its place in the package:
 
 | Path | Runs |
 |---|---|
@@ -87,9 +88,10 @@ test binaries and the output of passing tests is kept. What a file or folder run
 | a module file or folder (`src/a/b.rs`, `src/a/b/mod.rs`, `src/a/b/`) | the library (or the binary whose folder holds it) with the filter `a::b::` |
 | anything else (`target/`, `build.rs`, `docs/`) | nothing: "No tests here." |
 
-Before a run waits for Cargo, the workspace is loaded as in the Cargo view: an untrusted folder says "Cargo is off until
-the folder is trusted." with Review…, no cargo says "No cargo found." with Install Rust… and Retry, and a failed load
-shows its message with Retry, which loads the workspace again and then runs.
+A run starts once the workspace is loaded, by the same session as the Cargo view (a load is started when there is none
+or it is stale). When it cannot be loaded, the run says why instead: an untrusted folder says "Cargo is off until
+the folder is trusted." with Review… (a folder trusted since then loads again), no cargo says "No cargo found." with
+Install Rust… and Retry, and a failed load shows its message with Retry, which loads the workspace again and then runs.
 
 Limits: libtest filters match substrings, so the filter `a::b::` also runs `x::a::b::…` of another module or package;
 `#[path]` modules are mapped by where their file is; a library at the package root owns no module files; a folder that
