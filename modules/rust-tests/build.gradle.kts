@@ -6,9 +6,9 @@ plugins {
 
 javafx {
     // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars. Only
-    // javafx.base: RustTests hops to the FX thread with Platform.runLater and has no controls (ADR 0217).
+    // javafx.graphics: RustTests hops to the FX thread with Platform.runLater and has no controls (ADR 0217).
     version = libs.versions.javafx.get()
-    modules("javafx.base")
+    modules("javafx.graphics")
 }
 
 dependencies {

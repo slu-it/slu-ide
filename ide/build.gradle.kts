@@ -113,6 +113,8 @@ dependencies {
     implementation(project(":modules:cargo"))
     // For the Spring bean only, until the window wires it: TestRuns is a window bean found by component scan (ADR 0217).
     implementation(project(":modules:test-runs"))
+    // For the Spring bean only, until the window wires it: RustTests is a window bean found by component scan (ADR 0217).
+    implementation(project(":modules:rust-tests"))
     // Needed only for the Spring bean: ShellScriptFileViewer is a FileViewer found by component scan (ADR 0089).
     implementation(project(":modules:shell-scripts"))
     // Find in Files (Shortcut+Shift+F): FindInFilesWiring creates one per window, the Navigate menu opens it (ADR 0177).

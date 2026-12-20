@@ -155,6 +155,7 @@ import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.rustcommon.CargoTrustCheck
+import dev.sluide.rusttests.RustTests
 import dev.sluide.scratches.ScratchFiles
 import dev.sluide.secrets.Secrets
 import dev.sluide.secrets.settings.SecretsSettingsPage
@@ -465,6 +466,7 @@ class SpringWiringTest {
                         CargoViews::class.java,
                         CrateVersionChecks::class.java,
                         TestRuns::class.java,
+                        RustTests::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,
