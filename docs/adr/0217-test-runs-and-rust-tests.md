@@ -104,7 +104,7 @@ entry reopens it, nothing is persisted. The view's details are added to this ADR
   view adds tree items from list changes and updates cells from the properties, never rebuilding on a line. Outputs and
   counts change once per batch.
 
-**Rust** (module `rust-tests`; its details are added as it is built):
+**Rust** (module `rust-tests`):
 - **Plain libtest output.** Results are parsed from libtest's plain output on the stable toolchain, not from `-Z
   unstable-options --format json` (nightly or `RUSTC_BOOTSTRAP` only). Consequence: no per-test durations, only the
   run's total. Every test run adds `--no-fail-fast` (else cargo stops after the first failing binary) and, after `--`,
@@ -128,6 +128,45 @@ entry reopens it, nothing is persisted. The view's details are added to this ADR
   `a::b::`. Limits: libtest filters match substrings, so `a::b::` also matches `x::a::b::…`; `#[path]` modules are
   mapped by their location only. Panic and compile-error paths are relative to the workspace root, where runs start;
   navigation maps a test back by the longest module path that has a file, then a scan for `fn <name>`.
+- **Parser rules** (`LibtestParser`, fixtures of the spike in `modules/rust-tests/src/test/resources/libtest/`). A suite's
+  key is `<package>/<cargo's text>` (`demo/unittests src/lib.rs`); the package is read from the executable path
+  (`build/<package>/<hash>/out/` with cargo 1.100, `deps/<crate>-<hash>` before it, the crate mapped to its package
+  through the workspace's target names) and `Doc-tests <crate>` takes the package of its crate name. A test line is
+  split at its last ` ... ` and ends in `ok`, `FAILED`, `ignored[, reason]` or `bench: …`; ` - should panic` is dropped
+  from the name. The `---- name stdout ----` blocks under `successes:` and `failures:` are the tests' output (blank lines
+  around a block are dropped); inside a block nothing is a result line, and the name lists after a bare `successes:` or
+  `failures:` give no events. Names are trimmed at the end (libtest pads benchmark names) and lose ` - compile`, ` - compile fail` and ` - should
+  panic`. Suite starts (`Running …`, `Doc-tests …`) need cargo's status column (three or more leading spaces) and are
+  not looked for while a block is open (libtest prints the blocks after the last test, so a captured `Running x (y)`
+  is output); a block ends at the next header, at a `successes:` or `failures:` line after a blank line, or at
+  `test result: ok|FAILED. N passed;`, and keeps at most 2 Mi characters (a marker line says it was cut). A suite with no
+  `test result:` when the next suite starts or the output ends is crashed.
+  Before any suite, `error: could not compile …` is the build failure (cargo's own line, once); any other first `error`
+  line is one only if the process then exits non-zero with no suite started.
+- **Requests.** The label is the command as typed without `--no-fail-fast` and `--show-output` (`cargo test -p demo
+  --lib -- a::`); the process runs in the workspace root. An empty module filter (the crate root's) is dropped. Rerun
+  failed runs the same selection with the failed names, `--exact` and, if the original had it, `--include-ignored`
+  (a test started with ▶ that was ignored); the failed names are as libtest printed them. Links in the output resolve
+  against the workspace root, then the package roots, and only to existing files inside the workspace.
+- **Path mapping details** (`RustTestScopes`). `src/` runs the lib and the bins that exist, `tests/` runs `--test '*'`
+  when the package has integration tests, `examples/` and `benches/` run `--examples` and `--benches`; a folder that
+  is the root folder of a target (`tests/sub/`, `src/bin/multi/`) runs that target. A module below a root folder takes
+  the deepest root folder, the library before a binary; the files of `tests/`, `examples/`, `benches/` and `src/bin/`
+  own no modules (cargo makes each a target), and a library at the package root owns none. Paths that no target holds
+  (`target/`, `build.rs`, `README.md`) run nothing: "No tests here." Required features of a single target come along
+  as `--features`.
+- **Launch.** `RustTests` finds the workspace root with `CargoRoots` on its own executor, asks `CargoSession` for its
+  state, loads when it is not loaded or stale (once) and waits on the session's notifications, subscribing only for the
+  wait. The answer is a launch: the run, a terminal command (`cargo run`, for a binary, without waiting for the load),
+  or a problem whose text and actions are the session's states (untrusted: Review…; no cargo: Install Rust…, Retry;
+  failed: Retry; the load was stopped: Retry; outside the trust check's coverage: none). `appliesTo` is the explorer's check: file stats only, a
+  `.rs` file or a folder inside the project, a `Cargo.toml` in it or above it, and the nearest Cargo root inside
+  `CargoCoverage` (hidden, `target`, `node_modules`, `build` and `out` folders count only on the way down to that root:
+  `src/build/` of a package applies, and a path in `target/` is answered "No tests here." by the mapping).
+- **Navigation details.** The module path of a test names the longest prefix that has a file below the target root
+  file's folder (`a/b.rs`, `a/b/mod.rs`); the rest are inline `mod` blocks found by a line scan (comments skipped, whole
+  words), then `fn <name>`; not found: the file's first line. A doc test opens the file and the line of its name
+  (`(line 6)`, the opening fence). Lines are 1-based, as `TestRuns.openFile` takes them.
 
 ## Consequences
 - Other languages get a Tests tab by writing a parser and building requests; the engine and the view stay generic.

@@ -53,6 +53,31 @@ read-only ([library-code.md](library-code.md)).
 - A `rust-toolchain.toml` naming a toolchain that is not installed installs nothing (`RUSTUP_AUTO_INSTALL=0`): the
   load fails with rustup's message in the status.
 
+## Running tests
+Tests run in the [Tests tab](tests.md), through the user's cargo, in the Cargo workspace root, one run at a time.
+Every run is `cargo test --no-fail-fast <what> -- [filter] --show-output`, so a failing test does not stop the other
+test binaries and the output of passing tests is kept. What a file or folder runs follows its place in the package:
+
+| Path | Runs |
+|---|---|
+| the workspace root | `--workspace` |
+| a package root | `-p pkg` |
+| a folder of member packages (`crates/`) | `-p a -p b` (the members below it) |
+| a target's root file (`src/lib.rs`, `src/main.rs`, `src/bin/x.rs`, `tests/api.rs`, `tests/sub/main.rs`, `examples/x.rs`, `benches/x.rs`) | that target: `--lib`, `--bin x`, `--test api`, `--example x`, `--bench x` (with its required `--features`) |
+| `src/` | the library and the binaries |
+| `src/bin/`, `tests/`, `examples/`, `benches/` | `--bins`, every integration test, `--examples`, `--benches` |
+| `tests/sub/` (a target's own folder) | that target |
+| a module file or folder (`src/a/b.rs`, `src/a/b/mod.rs`, `src/a/b/`) | the library (or the binary whose folder holds it) with the filter `a::b::` |
+| anything else (`target/`, `build.rs`, `docs/`) | nothing: "No tests here." |
+
+Before a run waits for Cargo, the workspace is loaded as in the Cargo view: an untrusted folder says "Cargo is off until
+the folder is trusted." with Review…, no cargo says "No cargo found." with Install Rust… and Retry, and a failed load
+shows its message with Retry.
+
+Limits: libtest filters match substrings, so the filter `a::b::` also runs `x::a::b::…` of another module or package;
+`#[path]` modules are mapped by where their file is; a library at the package root owns no module files; a folder that
+holds several separate workspaces is not run.
+
 ## Limits
 - No inlay hints, no files outside a Cargo package, no Cargo.toml completion, no Run or Test from the gutter
   ([rust-later.md](../ideas/rust-later.md)).
