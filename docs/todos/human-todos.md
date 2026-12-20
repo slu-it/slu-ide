@@ -7,6 +7,31 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Rust: running tests (Tests tab, gutter ▶, Run Tests)
+
+2026-12-20, [ADR 0217](../adr/0217-test-runs-and-rust-tests.md). Tests run from the gutter ▶ and the editor menu of a
+`.rs` file (from rust-analyzer's runnables) and from the explorer's **Run Tests** on a Rust file or a folder of a Cargo
+package or workspace; results show in a Tests tab on the other side, and a binary's ▶ runs `cargo run` in a reused
+terminal tab ([tests](../features/tests.md), [rust](../features/rust.md)). Checked on Linux aarch64 with bash and zsh,
+rustup's stable cargo and rust-analyzer 0.3.3146; nothing on macOS.
+
+- [ ] With zsh as your login shell and a `.zshrc` that prints something (a greeting, `nvm` output): Run Tests on a
+  package shows only cargo's output in the Tests tab's log, and the results tree is filled as usual (runs go through
+  the login shell in a pty).
+- [ ] With cargo from Homebrew instead of rustup: Run Tests and the ▶ use the same cargo as the Cargo view (if not,
+  set Settings → Languages → Rust → cargo path).
+- [ ] A project under `/tmp` or another folder behind a link (on macOS `/tmp` is `/private/tmp`): the ▶ marks
+  show, a failed test's `src/lib.rs:12:5` link opens the file, double-click on a test opens it at its `fn`, and
+  Save and Test saves the editor's file (cargo prints real paths, Thoreau maps them back to the window's).
+- [ ] Open a `.rs` file right after starting Thoreau: its ▶ marks appear once rust-analyzer has loaded, without
+  typing anything.
+- [ ] A test that reads stdin (`std::io::stdin().read_line(&mut s)`) does not hang the run: Thoreau types one Ctrl+D
+  into the run's terminal. macOS may echo it as `^D` at the start of the run's log (ADR 0217, read from the BSD tty
+  code, not measured): note whether it shows.
+- [ ] ▶ on a `fn main` runs it in a "Run <name>" terminal tab; a second ▶ while it runs asks "Run <name> is still
+  running. Stop it and run again?", and Stop and Run restarts it in the same tab.
+- [ ] Stop in the Tests tab during a long test ends it: Activity Monitor shows no test binary left.
+
 ## Rust: rust-analyzer, Cargo view, crate version hints
 
 2026-12-12, [ADR 0215](../adr/0215-rust-via-rust-analyzer.md), [ADR 0216](../adr/0216-cargo-view-and-crate-version-hints.md).
