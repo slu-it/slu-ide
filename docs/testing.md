@@ -215,7 +215,10 @@ server really sent:
   it sits between) and sends the `initialize` Thoreau sends, since a server answers other clients differently. The
   script passes the traffic through unchanged and logs each message with its direction (`in` to the server, `out` from
   it) and time, in a fresh file per run; exit 3 means a cut recording. Record the cases the tests rely on: import a
-  project, change a build file, remove and re-add a folder, a failing request.
+  project, change a build file, remove and re-add a folder, a failing request. Send the requests in the order the
+  window sends them (open a file before the server has loaded, as the first `.rs` file starts rust-analyzer), and
+  record error answers too: a fake that answers every request found nothing while the real start answered "file
+  not found" and the editor showed no ▶ (Rust tests round).
 - The log is scrubbed for committing: `--placeholder /tmp/demo=PROJECT` (one per path: the project, a JDK, the spike's
   scratch folder, whose path holds the user's name) turns a path and its file URI into `${PROJECT}`, the home folder
   always becomes `${HOME}`, and `processId` becomes null. The fake puts its own paths in, so the recording replays on

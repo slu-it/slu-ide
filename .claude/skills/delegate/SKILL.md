@@ -157,6 +157,8 @@ A test an audit or brief suggests can be vacuous; ask for it to be shown failing
 
 After the last wave, before the final gate, one reviewer reads the round's whole diff for what no package review
 could see: problems across packages (one package undoing another's effect, fixtures of two packages that disagree).
+Its brief includes the plan's "Interactions" section, each line to be found in the code: the Rust tests round planned
+a re-ask of rust-analyzer at quiescent status, no package built it, and only the last real-app check found it.
 
 ## Merge (per package, after its review)
 `.claude/scripts/merge-package.sh <worktree, branch or agent id> --expect <the package's paths>`, one call per
@@ -200,6 +202,8 @@ package that changes what the user sees and once more at the end:
 - Drive the feature end to end with real data where the sandbox allows it (a real model linked into the throwaway
   home, the null ALSA device: `docs/testing.md`, "Portability", Media playback, and "Running and screenshotting the
   real app"), plus one real-world input beyond the generated fixtures when the feature reads files from outside.
+- Drive the cold start too: open the feature's first file right after the app starts, while its servers still load
+  (the Rust tests round's ▶ marks were missing only then, and every check that opened a file later passed).
 - Keep long outputs (logs, xdotool searches) in scratchpad files and read only what matters.
 - The report says what was checked and what was not (macOS-only behavior, Podman, ...).
 

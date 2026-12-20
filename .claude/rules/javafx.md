@@ -20,3 +20,6 @@ paths:
 - A focused `ListView` consumes Escape (its behavior maps it), so a dialog's Cancel button never sees it: fire Cancel
   from a `KEY_PRESSED` filter on the list (`FxAskClaudeDialogs`). Size a list in a dialog to its rows from a laid-out
   cell's height, not a fixed row height (ADR 0204's chooser showed 2.5 of 3 rows).
+- A `MenuItem` or `Button` whose text comes from the user or the project (a test name, a file name) sets
+  `isMnemonicParsing = false`: both parse mnemonics by default (a `Label` does not) and drop the first `_` ("Run Test
+  ignoredplain" for `ignored_plain`, Rust tests round).
