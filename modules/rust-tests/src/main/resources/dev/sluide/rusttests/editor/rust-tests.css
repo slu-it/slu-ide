@@ -1,0 +1,12 @@
+/* The ▶ of the Rust editors' gutter (ADR 0217); its own green, with a dark counterpart. */
+
+.rust-run-icon {
+    -fx-icon-color: #2e8b57;
+    -fx-icon-size: 12;
+}
+
+@media (prefers-color-scheme: dark) {
+    .rust-run-icon {
+        -fx-icon-color: #5cc08a;
+    }
+}
