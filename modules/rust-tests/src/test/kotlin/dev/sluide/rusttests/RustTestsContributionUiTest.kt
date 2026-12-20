@@ -29,6 +29,7 @@ import javafx.application.Platform
 import javafx.event.Event
 import javafx.scene.Cursor
 import javafx.scene.Node
+import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Tooltip
@@ -37,6 +38,8 @@ import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.PickResult
 import javafx.scene.layout.StackPane
+import javafx.scene.paint.Color
+import javafx.scene.shape.Polygon
 import javafx.stage.Stage
 import javafx.stage.Window
 import javafx.util.Duration
@@ -57,6 +60,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -385,6 +389,23 @@ class RustTestsContributionUiTest {
         Thread.sleep(CHANGE_DELAY.inWholeMilliseconds + 200)
 
         assertEquals(before + 1, replayed.requests.get())
+    }
+
+    @Test
+    fun `a play mark is drawn as the Compose file's run mark, a green triangle of 7 by 9 px in a 14 px box`(
+        robot: FxRobot,
+    ) {
+        contribute()
+        val editor = open(robot)
+        eventually("the marks") { iconLines(editor).isNotEmpty() }
+
+        val icon = fx { icons().first() }
+        val triangle = fx { (icon as? Parent)?.childrenUnmodifiable?.singleOrNull() as? Polygon }
+
+        assertNotNull(triangle, "a triangle drawn, not a glyph: ${icon.javaClass.simpleName}")
+        assertEquals(listOf(14.0, 14.0), fx { listOf(icon.layoutBounds.width, icon.layoutBounds.height) })
+        assertEquals(listOf(7.0, 9.0), fx { listOf(triangle.layoutBounds.width, triangle.layoutBounds.height) })
+        assertEquals(Color.web("#2e8b57"), fx { triangle.fill })
     }
 
     @Test

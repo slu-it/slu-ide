@@ -7,16 +7,20 @@ import javafx.scene.Node
 import javafx.scene.control.Tooltip
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
+import javafx.scene.layout.StackPane
+import javafx.scene.shape.Polygon
 import javafx.util.Duration
-import org.kordamp.ikonli.javafx.FontIcon
 import java.lang.ref.WeakReference
 import java.nio.file.Path
 
-/** The width of the ▶ column. */
-private const val COLUMN_WIDTH = 14.0
+/** The width of the ▶ column, as the Compose file's run column. */
+private const val COLUMN_WIDTH = 16.0
 
-/** The style class of a ▶, coloured by `rust-tests.css`. */
+/** The style class of a ▶'s box, sized by `rust-tests.css`. */
 internal const val PLAY_STYLE_CLASS = "rust-run-icon"
+
+/** The style class of a ▶'s triangle, coloured by `rust-tests.css`. */
+private const val TRIANGLE_STYLE_CLASS = "rust-run-triangle"
 
 /**
  * The ▶ column of one Rust editor (ADR 0217): a ▶ on each line [runnables] marks, its tooltip the menu's label; a
@@ -51,7 +55,8 @@ internal class RunnablesGutter(
     }
 
     private fun playIcon(runnable: RustRunnable): Node =
-        FontIcon("mdi2p-play").apply {
+        // The Compose file's run mark (ComposeView.runIcon): a 7 by 9 px triangle in a 14 px box.
+        StackPane(Polygon(0.0, 0.0, 7.0, 4.5, 0.0, 9.0).apply { styleClass += TRIANGLE_STYLE_CLASS }).apply {
             styleClass += PLAY_STYLE_CLASS
             cursor = Cursor.HAND
             Tooltip.install(this, Tooltip(runLabel(runnable)).apply { showDelay = Duration.millis(300.0) })

@@ -1,12 +1,18 @@
-/* The ▶ of the Rust editors' gutter (ADR 0217); its own green, with a dark counterpart. */
+/* The ▶ of the Rust editors' gutter (ADR 0217): the Compose file's run mark, its own green with a dark counterpart. */
 
 .rust-run-icon {
-    -fx-icon-color: #2e8b57;
-    -fx-icon-size: 12;
+    -fx-min-width: 14;
+    -fx-min-height: 14;
+    -fx-max-width: 14;
+    -fx-max-height: 14;
+}
+
+.rust-run-triangle {
+    -fx-fill: #2e8b57;
 }
 
 @media (prefers-color-scheme: dark) {
-    .rust-run-icon {
-        -fx-icon-color: #5cc08a;
+    .rust-run-triangle {
+        -fx-fill: #5cc08a;
     }
 }

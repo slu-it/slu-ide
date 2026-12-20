@@ -219,8 +219,9 @@ entry reopens it, nothing is persisted.
   file without ▶ until an edit.
   Between an edit and the next answer the last answer's ▶ stay on their lines; detaching or a stopped server clears
   them. The editor gets one gutter column for its life (columns cannot be removed); the shown rows are created again
-  (`refreshGutter`) only when the mark of a shown line changed, so typing inside a test rebuilds nothing. A ▶ (MD2
-  `play`, theme colour in `rust-tests.css`) per name line, the narrowest runnable when several share it; its tooltip
+  (`refreshGutter`) only when the mark of a shown line changed, so typing inside a test rebuilds nothing. A ▶ (the
+  Compose file's run mark: a 7 by 9 px triangle in a 14 px box, theme colour in `rust-tests.css`; an MD2 `play` at
+  12 px drew a 6 px triangle) per name line, the narrowest runnable when several share it; its tooltip
   is the menu label, a primary click runs it, and the gutter cell takes the press, so the caret stays. The context
   menu offers the innermost runnable holding the clicked line, then "Run Tests in File" when `RustTests.appliesTo`
   accepts the file: one menu provider makes both items, so their order and the single "Run Tests in File" do not

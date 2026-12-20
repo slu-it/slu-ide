@@ -30,9 +30,6 @@ dependencies {
     implementation(project(":modules:language-servers"))
     // The gutter column and the context menu items are added to an ExtensibleCodeEditor by a CodeEditorExtension.
     implementation(project(":modules:editors:editor-core"))
-    // The gutter's ▶ is a Material Design 2 icon (ADR 0012).
-    implementation(libs.ikonli.javafx)
-    implementation(libs.ikonli.materialdesign2)
     // The lookups run on a NamedThreads executor.
     implementation(project(":modules:background-tasks"))
     // RustTests is a Spring @Component of the window scope.
