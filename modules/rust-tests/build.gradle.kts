@@ -19,9 +19,8 @@ dependencies {
     // are CargoSession's CargoLoad, the path mapping reads the CargoWorkspace, and the command line is
     // CargoCommands.commandLine (ADR 0216, 0217).
     api(project(":modules:cargo"))
-    // Deliberate module API dependency: RustTests' public constructor takes CargoSettings (the cargo path); the roots
-    // and the coverage are CargoRoots and CargoCoverage; rust-analyzer's id and its files are RUST_ANALYZER_ID and
-    // isRustSource.
+    // Deliberate module API dependency: the roots and the coverage are CargoRoots and CargoCoverage (the cargo path
+    // comes from CargoViews); rust-analyzer's id and its files are RUST_ANALYZER_ID and isRustSource.
     api(project(":modules:rust-common"))
     // Deliberate module API dependency: RustTestsContribution is a public IntelligenceContribution; the runnables are a
     // BindingFeature of rust-analyzer's bindings, added with CodeIntelligence.addBindingFeature (ADR 0145, 0217).

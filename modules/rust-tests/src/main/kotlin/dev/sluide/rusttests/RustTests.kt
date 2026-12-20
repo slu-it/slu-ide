@@ -8,8 +8,6 @@ import dev.sluide.cargo.view.CargoViews
 import dev.sluide.rustcommon.CARGO_TOML
 import dev.sluide.rustcommon.CargoCoverage
 import dev.sluide.rustcommon.CargoRoots
-import dev.sluide.rustcommon.CargoSettings
-import dev.sluide.rustcommon.usableCargo
 import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestId
 import dev.sluide.testruns.TestRuns
@@ -17,7 +15,6 @@ import javafx.application.Platform
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
-import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Executor
@@ -30,9 +27,6 @@ internal interface CargoStates {
 
     fun onChange(listener: () -> Unit): AutoCloseable
 }
-
-/** The cargo [path] names if it can be run, as the Cargo view's runs take it; null: `cargo` of the login shell. */
-internal fun programOf(path: String?): String? = usableCargo(path)?.toString()
 
 /**
  * Running Rust tests (ADR 0217): what a file, a folder or one of rust-analyzer's runnables runs, as a [RustTestLaunch]
@@ -53,7 +47,7 @@ class RustTests internal constructor(
     private val openFile: (file: Path, line: Int) -> Unit,
 ) {
     @Autowired
-    constructor(views: CargoViews, settings: CargoSettings, testRuns: TestRuns) : this(
+    constructor(views: CargoViews, testRuns: TestRuns) : this(
         object : CargoStates {
             override fun state(root: Path) = views.session.state(root)
 
@@ -61,7 +55,7 @@ class RustTests internal constructor(
 
             override fun onChange(listener: () -> Unit) = views.session.onChange(listener)
         },
-        { programOf(settings.path) },
+        { views.cargoPath },
         { file, line -> testRuns.openFile(file, line) },
     )
 
@@ -91,7 +85,11 @@ class RustTests internal constructor(
         val project = (projectFolder() ?: return false).toAbsolutePath().normalize()
         val p = path.toAbsolutePath().normalize()
         val directory = Files.isDirectory(p)
-        if (!directory && !(Files.isRegularFile(p) && p.fileName.toString().endsWith(".rs"))) return false
+        if (!directory &&
+            !(Files.isRegularFile(p) && p.fileName.toString().endsWith(".rs", ignoreCase = true))
+        ) {
+            return false
+        }
         // A file has no Cargo.toml in it, so the walk up may start at the path itself.
         val root =
             generateSequence(p) { it.parent }
@@ -135,9 +133,9 @@ class RustTests internal constructor(
 
     /**
      * Runs [runnable] of the editor's [file]: tests and benchmarks for the Tests tab, a binary in a terminal. The
-     * runnable names its workspace root, which the window's rust-analyzer found. [done] as above.
+     * runnable names its workspace root, which the window's rust-analyzer found, perhaps as a real path: the window's form
+     * of it is found through the editor's [file] ([WindowForm.forRunnable]), on the lookup executor. [done] as above.
      */
-    @Suppress("UNUSED_PARAMETER")
     fun launchFor(
         file: Path,
         runnable: RustRunnable,
@@ -145,33 +143,45 @@ class RustTests internal constructor(
         done: (RustTestLaunch) -> Unit,
     ) {
         val command = RustTestCommand.forRunnable(runnable)
-        if (command == null) {
-            val arguments =
-                runnable.cargoArgs +
-                    if (runnable.executableArgs.isEmpty()) emptyList() else listOf("--") + runnable.executableArgs
-            val terminal =
-                RustTestLaunch.Terminal(
-                    runnable.workspaceRoot,
-                    "Run ${runnable.name}",
-                    CargoCommands.commandLine(cargoPath(), arguments),
-                )
-            dispatch { done(terminal) }
-            return
-        }
-        dispatch {
-            whenLoaded(runnable.workspaceRoot, reload) { outcome ->
-                done(
-                    when (outcome) {
-                        is Outcome.Problem -> outcome.problem
-                        is Outcome.Ready -> RustTestLaunch.Tests(requests(outcome.workspace).request(command))
-                    },
-                )
+        lookups.execute {
+            // rust-analyzer may name the root by its real path; the window knows it as the editor's file does.
+            val form = WindowForm.forRunnable(runnable.workspaceRoot, file)
+            val root = form.window
+            dispatch {
+                if (command == null) {
+                    done(terminalOf(runnable, root))
+                } else {
+                    whenLoaded(root, reload) { outcome ->
+                        done(
+                            when (outcome) {
+                                is Outcome.Problem -> {
+                                    outcome.problem
+                                }
+
+                                is Outcome.Ready -> {
+                                    RustTestLaunch.Tests(requests(outcome.workspace, root).request(command))
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
     }
 
+    private fun terminalOf(
+        runnable: RustRunnable,
+        root: Path,
+    ): RustTestLaunch.Terminal {
+        val arguments =
+            runnable.cargoArgs +
+                if (runnable.executableArgs.isEmpty()) emptyList() else listOf("--") + runnable.executableArgs
+        return RustTestLaunch.Terminal(root, "Run ${runnable.name}", CargoCommands.commandLine(cargoPath(), arguments))
+    }
+
     /** Where a path is: its workspace root as the session knows roots, its real path and whether it is a folder. */
     private class Place(
+        /** The workspace root as the window names it. */
         val root: Path,
         val real: Path,
         val directory: Boolean,
@@ -185,12 +195,7 @@ class RustTests internal constructor(
         val directory = Files.isDirectory(given)
         // packageRoot starts at the folder of what it is given: a folder's own manifest counts, a file has none inside.
         val packageRoot = CargoRoots.packageRoot(given.resolve(CARGO_TOML), project) ?: return null
-        val real =
-            try {
-                given.toRealPath()
-            } catch (_: IOException) {
-                given
-            }
+        val real = WindowForm.realOf(given)
         return Place(CargoRoots.workspaceRoot(packageRoot, project), real, directory)
     }
 
@@ -199,24 +204,30 @@ class RustTests internal constructor(
         place: Place,
     ): RustTestLaunch {
         val scope = RustTestScopes.scopeFor(workspace, place.real, place.directory) ?: return noTests()
-        return RustTestLaunch.Tests(requests(workspace).request(RustTestCommand.forScope(scope)))
+        return RustTestLaunch.Tests(requests(workspace, place.root).request(RustTestCommand.forScope(scope)))
     }
 
     private fun noTests() = RustTestLaunch.Problem("No tests here.", emptyList())
 
-    private fun requests(workspace: CargoWorkspace): RustTestRequests {
+    /** [root] is the workspace's root as the window names it: the workspace itself has the real paths cargo printed. */
+    private fun requests(
+        workspace: CargoWorkspace,
+        root: Path,
+    ): RustTestRequests {
+        val form = WindowForm(root, workspace.root.normalize())
         val navigator = RustTestNavigator(workspace)
-        return RustTestRequests(workspace, cargoPath()) { id -> open(navigator, id) }
+        return RustTestRequests(workspace, form, cargoPath()) { id -> open(navigator, form, id) }
     }
 
     /** Reads the source off the FX thread, then opens it on it. */
     private fun open(
         navigator: RustTestNavigator,
+        form: WindowForm,
         id: TestId,
     ) {
         lookups.execute {
             val location = navigator.locate(id) ?: return@execute
-            dispatch { openFile(location.file, location.line) }
+            dispatch { openFile(form.of(location.file), location.line) }
         }
     }
 

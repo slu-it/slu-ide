@@ -146,7 +146,7 @@ internal fun MainWindowUiFixture.mainWindow(
             crateChecks,
         ).also(cargoViews::add)
     val testRuns = TestRuns(tasks).also(testRunsOfWindows::add)
-    val rustTests = RustTests(views, cargoSettings, testRuns).also(rustTestsOfWindows::add)
+    val rustTests = RustTests(views, testRuns).also(rustTestsOfWindows::add)
     return MainWindow(
         projectService,
         fileExplorer,

@@ -1,5 +1,6 @@
 package dev.sluide.ide
 
+import dev.sluide.commandruns.ShellWords
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.fileexplorer.FolderActionResult
 import dev.sluide.testruns.SourceSide
@@ -14,6 +15,8 @@ import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.concurrent.Callable
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
@@ -44,37 +47,44 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     private val source =
         "pub fn add(a: i32, b: i32) -> i32 {\n    a + b\n}\n\n#[test]\nfn it_adds() {\n    assert_eq!(add(1, 1), 2);\n}\n"
 
-    private val lib get() = project.resolve("src/lib.rs")
+    /**
+     * The project as the window opens it: through a link, as a project under `/tmp` on macOS is. Cargo prints real
+     * paths, so every test here also checks that the window gets its own form back (ADR 0217).
+     */
+    private val window: Path by lazy { Files.createSymbolicLink(otherProject.resolve("linked"), project) }
+
+    private val lib get() = window.resolve("src/lib.rs")
 
     /**
      * A package `demo` with one passing test, `it_adds` on line 6 of its `src/lib.rs`, and a stand-in cargo for it.
-     * The stand-in prints what cargo 1.100.1 printed for this package when the answers were recorded (2026-12-20):
+     * The stand-in prints, with real paths as cargo does, what cargo 1.100.1 printed for this package when the answers were recorded (2026-12-20):
      * `cargo metadata --no-deps --format-version 1`, trimmed to the fields `CargoMetadata` reads, and
      * `cargo test --no-fail-fast -p demo --lib -- --show-output`, as in `modules/rust-tests/.../libtest/`.
      */
-    private fun scratchPackage() {
+    private fun scratchPackage(): Path {
+        val real = project.toRealPath()
         project.resolve("Cargo.toml").writeText("[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2021\"\n")
         lib.apply {
             parent.createDirectories()
             writeText(source)
         }
-        val id = "path+file://$project#0.1.0"
+        val id = "path+file://$real#0.1.0"
         val target =
-            """{"kind":["lib"],"crate_types":["lib"],"name":"demo","src_path":"$lib","edition":"2021","doc":true,""" +
-                """"doctest":true,"test":true}"""
+            """{"kind":["lib"],"crate_types":["lib"],"name":"demo","src_path":"$real/src/lib.rs",""" +
+                """"edition":"2021","doc":true,"doctest":true,"test":true}"""
         val metadata =
             """{"packages":[{"name":"demo","version":"0.1.0","id":"$id","dependencies":[],"targets":[$target],""" +
-                """"features":{},"manifest_path":"${project.resolve("Cargo.toml")}","edition":"2021"}],""" +
+                """"features":{},"manifest_path":"$real/Cargo.toml","edition":"2021"}],""" +
                 """"workspace_members":["$id"],"workspace_default_members":["$id"],"resolve":null,""" +
-                """"target_directory":"$project/target","version":1,"workspace_root":"$project","metadata":null}"""
+                """"target_directory":"$real/target","version":1,"workspace_root":"$real","metadata":null}"""
         val testOutput =
-            "   Compiling demo v0.1.0 ($project)\n" +
+            "   Compiling demo v0.1.0 ($real)\n" +
                 "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s\n" +
                 "     Running unittests src/lib.rs " +
                 "(target/debug/build/demo/426bc9917dc3c975/out/demo-426bc9917dc3c975)\n\n" +
                 "running 1 test\ntest it_adds ... ok\n\nsuccesses:\n\nsuccesses:\n    it_adds\n\n" +
                 "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
-        standInCargo(
+        return standInCargo(
             "case \"\$1\" in\n" +
                 "metadata) cat <<'EOF'\n$metadata\nEOF\n;;\n" +
                 "test) cat <<'EOF'\n$testOutput\nEOF\n;;\n" +
@@ -97,9 +107,9 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     fun `Run Tests of a Rust file runs its package in a Tests tab on the right, and a result opens its source`(
         robot: FxRobot,
     ) {
-        scratchPackage()
+        val cargo = scratchPackage()
         robot.interact {
-            projectService.open(project)
+            projectService.open(window)
             editorArea.open(lib)
         }
         val area = shownArea(robot)
@@ -124,6 +134,8 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
         }
         val state = onFx { run.state.get() }
         assertTrue(state.label.startsWith("cargo test"), state.label)
+        // The settings' cargo runs, not the login shell's (which this machine may have, too).
+        assertTrue(assertNotNull(state.request).commandLine.startsWith("${ShellWords.quote(cargo.toString())} test"))
         val test = onFx { state.suites.flatMap(::tests).single() }
         assertEquals(0, onFx { area.currentParagraph })
 
@@ -141,7 +153,7 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     ) {
         scratchPackage()
         robot.interact {
-            projectService.open(project)
+            projectService.open(window)
             editorArea.open(lib)
         }
         val area = shownArea(robot)
@@ -171,7 +183,7 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     fun `Save and Test starts no run when a file cannot be saved, and the error is shown`(robot: FxRobot) {
         scratchPackage()
         robot.interact {
-            projectService.open(project)
+            projectService.open(window)
             editorArea.open(lib)
         }
         robot.interact { shownArea(robot).appendText("// edited\n") }
@@ -195,7 +207,7 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     fun `Cancel on the unsaved question starts no run and leaves the file unsaved`(robot: FxRobot) {
         scratchPackage()
         robot.interact {
-            projectService.open(project)
+            projectService.open(window)
             editorArea.open(lib)
         }
         robot.interact { shownArea(robot).appendText("// edited\n") }

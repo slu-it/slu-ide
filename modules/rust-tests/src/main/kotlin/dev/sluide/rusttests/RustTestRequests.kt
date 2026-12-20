@@ -17,6 +17,8 @@ import java.nio.file.Path
  */
 internal class RustTestRequests(
     private val workspace: CargoWorkspace,
+    /** The workspace's paths as the window names them; the request hands the window nothing else. */
+    private val form: WindowForm,
     private val cargoPath: String?,
     private val navigate: (TestId) -> Unit,
 ) {
@@ -41,10 +43,10 @@ internal class RustTestRequests(
     fun request(command: RustTestCommand): TestRunRequest =
         TestRunRequest(
             label = command.label,
-            folder = workspace.root,
+            folder = form.of(workspace.root),
             commandLine = CargoCommands.commandLine(cargoPath, command.arguments),
             environment = mapOf("CARGO_TERM_COLOR" to "never"),
-            unsavedRoot = workspace.root,
+            unsavedRoot = form.of(workspace.root),
             parser = { LibtestParser(command.spansPackages(workspace), crateToPackage, docCrateToPackage) },
             rerunFailed = { failed -> request(command.rerunFailed(failed.map { it.name })) },
             navigate = navigate,
@@ -66,6 +68,7 @@ internal class RustTestRequests(
             candidates
                 .map { it.normalize() }
                 .firstOrNull { it.startsWith(workspace.root.normalize()) && Files.isRegularFile(it) }
+                ?.let(form::of)
         } catch (_: InvalidPathException) {
             null
         } catch (_: IOException) {

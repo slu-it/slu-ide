@@ -51,5 +51,5 @@ class CargoViews(
      * The cargo the runs start: the one chosen in the settings if it is usable ([usableCargo], as the lookup takes it),
      * else `null` for `cargo` of the login shell's `PATH`.
      */
-    internal val cargoPath: String? get() = usableCargo(settings.path)?.toString()
+    val cargoPath: String? get() = usableCargo(settings.path)?.toString()
 }

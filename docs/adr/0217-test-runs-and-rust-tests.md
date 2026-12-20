@@ -206,6 +206,15 @@ entry reopens it, nothing is persisted.
   `.rs` file or a folder inside the project, a `Cargo.toml` in it or above it, and the nearest Cargo root inside
   `CargoCoverage` (hidden, `target`, `node_modules`, `build` and `out` folders count only on the way down to that root:
   `src/build/` of a package applies, and a path in `target/` is answered "No tests here." by the mapping).
+  **Paths.** `cargo metadata` runs on the real path of the root, so the workspace holds real paths, while the editor
+  tabs and the explorer use the form the project was opened under (a link on the way: `/tmp` on macOS). The window
+  compares paths in its own form, so everything a request hands to it comes back in that form (`WindowForm`: the
+  workspace root's real path is replaced by the root as the window names it): the folder and the unsaved root, the
+  files links resolve to, the files navigation opens, and a terminal launch's folder. The mapping matches on the real
+  path of the given path (resolved as far as it exists, so an unsaved, deleted file still maps). For a runnable the
+  root rust-analyzer gives may be real: the window's root is the nearest folder above the editor's file, as the window
+  names it, whose real path equals the real path of the given root; there is none: the given root. This is read on the
+  lookup executor, as the other mapping is.
 - **Gutter ▶ and editor menu** (`rust-tests`, package `editor`). `RustTestsContribution`, a window
   `IntelligenceContribution`, adds a `BindingFeature` to rust-analyzer's bindings with
   `CodeIntelligence.addBindingFeature` (ADR 0145, amendment of 2026-12-20) and a `CodeEditorExtension` for `.rs`

@@ -310,7 +310,7 @@ internal class RustTestCommandsTest {
         cargo: String? = null,
         navigate: (TestId) -> Unit = {},
         workspace: CargoWorkspace = this.workspace,
-    ) = RustTestRequests(workspace, cargo, navigate)
+    ) = RustTestRequests(workspace, WindowForm(workspace.root, workspace.root), cargo, navigate)
 
     private fun scope(
         vararg selection: String,
