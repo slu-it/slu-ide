@@ -100,7 +100,8 @@
   The right side disappears when its last tab is closed or moved left; if the left side loses its last tab, the right
   tabs become the single area. Without a split the area looks as it always did. New tabs open on the left, except the
   Tests tab ([tests.md](tests.md)), which a run opens on the other side from its source (`openOnSide`, opening the right
-  side if needed) or selects where it is, without the focus and without changing the current side. The current
+  side if needed) or selects where it is, without the focus and without changing the current side (`isOnRight(file)` and
+  `isOnRight(tab)` tell a window which side a file's or tab's tab is on). The current
   side is the one last pressed with the mouse or given the focus (the explorer taking the focus changes nothing); Save,
   Close Tab, Show Changes and Select Opened File act on its selected tab. While split, the selected header of the other
   side is drawn muted. Close Others, Close Tabs to the Left/Right and Close All act on the clicked tab's side. A moved

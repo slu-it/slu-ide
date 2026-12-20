@@ -303,6 +303,12 @@ class EditorArea(
     fun isOnRight(file: Path): Boolean? =
         editorTabs.find(file.toAbsolutePath().normalize())?.let { editorTabs.sideOf(it) == Side.RIGHT }
 
+    /**
+     * Whether the open [tab] is on the right side; `null` when it is not open. With [openOnSide] it lets a window
+     * replace a tab by a new one on the same side.
+     */
+    fun isOnRight(tab: EditorTab): Boolean? = if (tab in editorTabs.tabs) editorTabs.sideOf(tab) == Side.RIGHT else null
+
     /** Selects [tab], one of the open [tabs]; a tab with [EditorTab.focusOnShow] gets the focus. */
     fun select(tab: EditorTab) {
         editorTabs.select(tab)

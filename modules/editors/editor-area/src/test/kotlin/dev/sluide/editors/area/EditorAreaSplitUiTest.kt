@@ -171,6 +171,19 @@ class EditorAreaSplitUiTest : EditorAreaUiFixture() {
         assertEquals(true, onFx { editor.isOnRight(dir.resolve("b.txt")) })
     }
 
+    @Test
+    fun `whether an open tab is on the right side, none for a tab that is not open`(robot: FxRobot) {
+        open(robot, textFile("a.txt"))
+        val a = tabOf("a.txt")
+        val tests = FieldTab("Tests", focusOnShow = false)
+        val notOpen = FieldTab("Not open", focusOnShow = false)
+        robot.interact { editor.openOnSide(tests, right = true) }
+
+        assertEquals(true, onFx { editor.isOnRight(tests) })
+        assertEquals(false, onFx { editor.isOnRight(a) })
+        assertEquals(null, onFx { editor.isOnRight(notOpen) })
+    }
+
     @ParameterizedTest
     @EnumSource(Side::class)
     internal fun `the divider stays in the middle when a side's content is wider than half the area`(
