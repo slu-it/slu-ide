@@ -26,6 +26,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.logging.Logger
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -158,6 +159,43 @@ class LanguageServerNotificationsTest {
     }
 
     @Test
+    fun `a notification listener hears its method after the extension, one no extension takes still reaches lsp4j`() {
+        val extension = RecordingExtension(setOf("language/status"))
+        val server = extendedSession(extension)
+        val session = servers!!.session(spec)
+        val warnings = LogRecords(Logger.getLogger(GenericEndpoint::class.java.name)).also { logs += it }
+        session.onNotification("language/status") { extension.events += "listener $it" }
+        val closed = session.onNotification("language/status") { extension.events += "closed listener $it" }
+        session.onNotification("language/other") { extension.events += "other listener $it" }
+        closed.close()
+
+        server.clientEndpoint.notify("language/status", mapOf("type" to "Started"))
+        server.clientEndpoint.notify("language/other", null)
+        server.barrier()
+
+        assertEquals(
+            listOf(
+                "connected",
+                "notification language/status {\"type\":\"Started\"}",
+                "listener {\"type\":\"Started\"}",
+                "other listener null",
+            ),
+            extension.events,
+        )
+        assertEquals(listOf("Unsupported notification method: language/other"), warnings.messages())
+    }
+
+    @Test
+    fun `a listener for a method lsp4j handles is refused, cancellation included`() {
+        val session = session()
+
+        for (method in listOf("window/logMessage", "textDocument/publishDiagnostics", "\$/cancelRequest")) {
+            val refused = assertFailsWith<IllegalArgumentException>(method) { session.onNotification(method) {} }
+            assertEquals("lsp4j handles $method itself: no listener hears it", refused.message)
+        }
+    }
+
+    @Test
     fun `a method lsp4j handles stays with the session even when the extension names it`() {
         val extension = RecordingExtension(setOf("textDocument/publishDiagnostics", "\$/progress", "\$/cancelRequest"))
         val server = extendedSession(extension)
@@ -221,11 +259,12 @@ class LanguageServerNotificationsTest {
     }
 
     @Test
-    fun `notifications and progress an old server sends after a restart do not reach the extension`() {
+    fun `notifications and progress an old server sends after a restart reach neither the extension nor a listener`() {
         val extension = RecordingExtension(setOf("language/status"))
         val old = extendedSession(extension)
         old.answerShutdown = false
         val session = servers!!.session(spec)
+        session.onNotification("language/status") { extension.events += "listener $it" }
 
         session.restart()
         awaitTrue("shutdown sent to the old server") { "shutdown" in old.calls }
@@ -235,7 +274,10 @@ class LanguageServerNotificationsTest {
 
         assertEquals(
             emptyList(),
-            extension.events.filter { it.startsWith("notification") || it.startsWith("progress") },
+            extension.events.filter {
+                it.startsWith("notification") || it.startsWith("progress") ||
+                    it.startsWith("listener")
+            },
         )
     }
 

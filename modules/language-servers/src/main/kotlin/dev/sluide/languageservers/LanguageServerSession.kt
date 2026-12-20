@@ -74,6 +74,7 @@ class LanguageServerSession internal constructor(
     private val refreshListeners = ConcurrentHashMap<RefreshKind, CopyOnWriteArrayList<() -> Unit>>()
     private val featureListeners = CopyOnWriteArrayList<() -> Unit>()
     private val connectedListeners = CopyOnWriteArrayList<() -> Unit>()
+    private val notificationListeners = ConcurrentHashMap<String, CopyOnWriteArrayList<(JsonElement?) -> Unit>>()
 
     /** The connection the FX thread last heard of ([onConnected]); notifications are sent to it only. */
     @Volatile
@@ -419,6 +420,20 @@ class LanguageServerSession internal constructor(
         listener: () -> Unit,
     ): AutoCloseable = refreshListeners.subscribe(kind, listener)
 
+    /**
+     * Calls [listener] on the FX thread with the params of every [method] notification of the current server, one lsp4j's
+     * `LanguageClient` does not declare (rust-analyzer's `experimental/serverStatus`), after the spec's
+     * [SessionExtension] got it; `null` params as `null`. Listening does not take the notification from lsp4j. A method
+     * lsp4j handles (`window/logMessage`, `$/cancelRequest`) is refused with an [IllegalArgumentException].
+     */
+    fun onNotification(
+        method: String,
+        listener: (JsonElement?) -> Unit,
+    ): AutoCloseable {
+        require(method !in lsp4jHandles) { "lsp4j handles $method itself: no listener hears it" }
+        return notificationListeners.subscribe(method, listener)
+    }
+
     /** Calls [listener] on the FX thread when [features] changed: a server initialized, a (un)registration. */
     fun onFeaturesChanged(listener: () -> Unit): AutoCloseable = featureListeners.subscribe(listener)
 
@@ -461,7 +476,13 @@ class LanguageServerSession internal constructor(
             override fun notification(
                 method: String,
                 params: Any?,
-            ): Boolean = extensions.notification(method, params, current)
+            ): Boolean {
+                val taken = extensions.notification(method, params, current)
+                val listeners = notificationListeners[method] ?: return taken
+                val json = params as? JsonElement
+                fx { if (current()) listeners.callEach("notification") { it(json) } }
+                return taken
+            }
 
             override val wantsProgress: Boolean get() = extensions.active
 

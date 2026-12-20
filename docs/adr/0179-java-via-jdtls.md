@@ -227,3 +227,12 @@ separating Maven builds that link by coordinates, eager import, Windows and Inte
   or jdtls's automatic update, with no new verdict, and output folders come only from `getAll` at a root's verdict: it
   gets the offer after the next import of its build (Retry Import, a JDK change, or reopening the window).
 - Listed in [../index.md](../index.md).
+
+## Amendment 2026-12-20: any module can hear an undeclared notification
+`LanguageServerSession.onNotification(method, listener)` is a second route for a server notification lsp4j's
+`LanguageClient` does not declare, open to any module, not only to the spec's `SessionExtension`: rust-tests asks a
+file's runnables again when rust-analyzer's `experimental/serverStatus` turns quiescent (ADR 0217), while rust-editor's
+`RustSession` takes the same notification for the status line. A listener hears its method on the FX thread after the
+extension got it, only from the current server (an old one's after a restart are dropped), and does not take the
+notification: one no extension takes still reaches lsp4j. A method lsp4j handles itself (`window/logMessage`,
+`$/cancelRequest`) is refused when subscribing, as `SessionExtensions` leaves such methods with the session.

@@ -259,6 +259,9 @@ internal class SessionExtensions(
     }
 }
 
-/** The notifications lsp4j's client side handles itself, cancellation included: an extension cannot take them. */
-private val lsp4jHandles: Set<String> =
+/**
+ * The notifications lsp4j's client side handles itself, cancellation included: an extension cannot take them, a
+ * session's notification listener cannot hear them.
+ */
+internal val lsp4jHandles: Set<String> =
     ServiceEndpoints.getSupportedMethods(LanguageClient::class.java).keys + MessageJsonHandler.CANCEL_METHOD.methodName
