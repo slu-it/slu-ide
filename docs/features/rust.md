@@ -55,6 +55,16 @@ read-only ([library-code.md](library-code.md)).
 
 ## Running tests
 Tests run in the [Tests tab](tests.md), through the user's cargo, in the Cargo workspace root, one run at a time.
+
+In a Rust editor, once rust-analyzer serves the file and has loaded the workspace, a green ▶ in the gutter marks each
+test, test module, doc test, benchmark and `fn main` on the line of its name; its tooltip says what it runs, a click
+runs it without moving the caret. The editor's context menu offers the same for the innermost of them that holds the
+clicked line ("Run Test it_works", "Run Tests in Module tests", "Run Doc Test Foo::bar", "Run Benchmark name",
+"Run demo"), then **Run Tests in File**, which runs what the table below says for the file. After an edit the ▶ stay on
+their lines until rust-analyzer answers again, half a second after typing stops. While rust-analyzer still loads
+the workspace it is asked again, after 1, 2, 4, 8 and 16 seconds and then every 16 seconds, so the ▶ appear once it
+has loaded. A `fn main` runs in a terminal tab.
+
 Every run is `cargo test --no-fail-fast <what> -- [filter] --show-output`, so a failing test does not stop the other
 test binaries and the output of passing tests is kept. What a file or folder runs follows its place in the package:
 
@@ -72,15 +82,14 @@ test binaries and the output of passing tests is kept. What a file or folder run
 
 Before a run waits for Cargo, the workspace is loaded as in the Cargo view: an untrusted folder says "Cargo is off until
 the folder is trusted." with Review…, no cargo says "No cargo found." with Install Rust… and Retry, and a failed load
-shows its message with Retry.
+shows its message with Retry, which loads the workspace again and then runs.
 
 Limits: libtest filters match substrings, so the filter `a::b::` also runs `x::a::b::…` of another module or package;
 `#[path]` modules are mapped by where their file is; a library at the package root owns no module files; a folder that
 holds several separate workspaces is not run.
 
 ## Limits
-- No inlay hints, no files outside a Cargo package, no Cargo.toml completion, no Run or Test from the gutter
-  ([rust-later.md](../ideas/rust-later.md)).
+- No inlay hints, no files outside a Cargo package, no Cargo.toml completion ([rust-later.md](../ideas/rust-later.md)).
 - rust-analyzer reloads on saved `Cargo.toml`, `Cargo.lock` and `.rs` files (it watches those itself). A changed
   `.cargo/config.toml` or `rust-toolchain.toml` takes effect after **Restart rust-analyzer Language Server** (context menu).
 - The server's working folder is an empty folder per window folder under `~/.sluide/cache/rust-analyzer`; it stays.

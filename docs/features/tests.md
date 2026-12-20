@@ -4,7 +4,8 @@ Test runs show their results in the **Tests** tab: one per window, reused by eve
 Decisions: [ADR 0217](../adr/0217-test-runs-and-rust-tests.md); the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
 
 ## Entry points
-- Rust: gutter, editor and explorer menus — see [rust.md](rust.md).
+- Rust: the ▶ in a Rust editor's gutter, the editor's context menu ("Run Test …", **Run Tests in File**) and the
+  explorer's menu — see [rust.md](rust.md#running-tests).
 - There is no menu entry that opens the tab: a run opens it.
 
 ## The tab

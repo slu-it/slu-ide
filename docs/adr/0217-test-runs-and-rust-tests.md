@@ -200,10 +200,32 @@ entry reopens it, nothing is persisted.
   state, loads when it is not loaded or stale (once) and waits on the session's notifications, subscribing only for the
   wait. The answer is a launch: the run, a terminal command (`cargo run`, for a binary, without waiting for the load),
   or a problem whose text and actions are the session's states (untrusted: Review…; no cargo: Install Rust…, Retry;
-  failed: Retry; the load was stopped: Retry; outside the trust check's coverage: none). `appliesTo` is the explorer's check: file stats only, a
+  failed: Retry, which loads again; the load was stopped: Retry, which loads again; outside the trust check's coverage: none). `appliesTo` is the explorer's check: file stats only, a
   `.rs` file or a folder inside the project, a `Cargo.toml` in it or above it, and the nearest Cargo root inside
   `CargoCoverage` (hidden, `target`, `node_modules`, `build` and `out` folders count only on the way down to that root:
   `src/build/` of a package applies, and a path in `target/` is answered "No tests here." by the mapping).
+- **Gutter ▶ and editor menu** (`rust-tests`, package `editor`). `RustTestsContribution`, a window
+  `IntelligenceContribution`, adds a `BindingFeature` to rust-analyzer's bindings with
+  `CodeIntelligence.addBindingFeature` (ADR 0145, amendment of 2026-12-20) and a `CodeEditorExtension` for `.rs`
+  editors; the two meet in a per-editor list of runnables kept weakly by editor. Requests: `experimental/runnables`
+  with the document only, while the binding is served and the session `Running`: at once, 500 ms after the last
+  change, and again when the server (re)starts; a change cancels the pending request, so an answer to an old text
+  never lands. An answer from before the load (entries but none with `args.workspaceRoot`, as recorded in
+  `runnables-early.jsonl` L24) is asked again after 1, 2, 4, 8 and 16 s, then every 16 s while the file is served and
+  the answers stay early, so a long first load does not leave the file without ▶ until an edit.
+  Between an edit and the next answer the last answer's ▶ stay on their lines; detaching or a stopped server clears
+  them. The editor gets one gutter column for its life (columns cannot be removed); the shown rows are created again
+  (`refreshGutter`) only when the mark of a shown line changed, so typing inside a test rebuilds nothing. A ▶ (MD2
+  `play`, theme colour in `rust-tests.css`) per name line, the narrowest runnable when several share it; its tooltip
+  is the menu label, a primary click runs it, and the gutter cell takes the press, so the caret stays. The context
+  menu offers the innermost runnable holding the clicked line, then "Run Tests in File" when `RustTests.appliesTo`
+  accepts the file: one menu provider makes both items, so their order and the single "Run Tests in File" do not
+  depend on the order the extensions run in. `RustTestLauncher` maps a `RustTestLaunch`: tests to `TestRuns.run` from
+  the editor's side (`RustTests.sideOf`, wired by `ide`), a terminal command to `CargoViews.runInTerminal`, a problem
+  to `TestRuns.showNotice` with Review… (`reviewTrust`), Install Rust… (rustup's command in the Install Rust terminal
+  of the project, or of the home folder once the project closed before the answer) and Retry: for no cargo it forgets
+  the missing toolchain, then launches again; for a failed or stopped load it loads the root again
+  (`CargoSession.load`), then launches once that load ends.
 - **Navigation details.** The module path of a test names the longest prefix that has a file below the target root
   file's folder (`a/b.rs`, `a/b/mod.rs`); the rest are inline `mod` blocks found by a line scan (comments skipped, whole
   words), then `fn <name>`; not found: the file's first line. A doc test opens the file and the line of its name
@@ -223,3 +245,8 @@ entry reopens it, nothing is persisted.
   side runs one command.
 - What a process left behind in the background prints after the shell ended is lost; a test command that ends waits for
   what it started.
+- A ▶ or "Run" of a binary opens a new terminal tab each time: `CargoViews.runInTerminal` always opens one, it does not
+  reuse a tab of the same name. Retry after a failed load loads the workspace again, so a fixed cause needs no
+  detour through the Cargo view; an unfixed one fails again.
+- The ▶ show only once rust-analyzer serves the file and has loaded the workspace; while it indexes, a Rust editor has
+  the menu's "Run Tests in File" only.
