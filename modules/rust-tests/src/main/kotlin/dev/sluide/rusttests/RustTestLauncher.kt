@@ -31,6 +31,9 @@ internal interface Launches {
     )
 }
 
+/** The verb of a binary's run in the unsaved files' question. */
+private const val RUN_VERB = "Run"
+
 /** Where a launch goes in the window: the Tests tab, a terminal, the Cargo trust and toolchain. Tests fake it. */
 internal interface LaunchTargets {
     fun run(
@@ -49,6 +52,12 @@ internal interface LaunchTargets {
         name: String,
         command: String,
     )
+
+    /** Asks about the unsaved files under [root] before [verb] runs there; `true` to go on (`TestRuns.askToSaveUnder`). */
+    fun askToSaveUnder(
+        root: Path,
+        verb: String,
+    ): Boolean
 
     fun reviewTrust()
 
@@ -104,6 +113,11 @@ class RustTestLauncher internal constructor(
                 command: String,
             ) = views.runInTerminal(folder, name, command)
 
+            override fun askToSaveUnder(
+                root: Path,
+                verb: String,
+            ) = testRuns.askToSaveUnder(root, verb)
+
             override fun reviewTrust() = views.reviewTrust()
 
             override fun forgetToolchain() = views.session.forgetToolchain()
@@ -143,10 +157,11 @@ class RustTestLauncher internal constructor(
         }
 
     /**
-     * Shows [launch]: a run in the Tests tab, a command in a terminal, or a problem as the Tests tab's notice, whose
-     * Install Rust… opens its terminal in [folder] (the project's or the runnable's workspace; [home] once the project
-     * closed before the answer, as the Cargo view's always runs) and whose Retry launches [again], after a new look for
-     * cargo ([ProblemAction.RETRY]) or loading the workspace again first ([ProblemAction.RELOAD]).
+     * Shows [launch]: a run in the Tests tab, a command in a terminal after asking about the unsaved files, or a
+     * problem as the Tests tab's notice, whose Install Rust… opens its terminal in [folder] (the project's or the
+     * runnable's workspace; [home] once the project closed before the answer, as the Cargo view's always runs) and
+     * whose Retry launches [again], after a new look for cargo ([ProblemAction.RETRY]) or loading the workspace again
+     * first ([ProblemAction.RELOAD]).
      */
     private fun show(
         launch: RustTestLaunch,
@@ -160,7 +175,10 @@ class RustTestLauncher internal constructor(
             }
 
             is RustTestLaunch.Terminal -> {
-                targets.runInTerminal(launch.folder, launch.name, launch.commandLine)
+                // cargo builds the saved files: asked as a test run asks ("Save and Run", "Run Saved Version", Cancel).
+                if (targets.askToSaveUnder(launch.folder, RUN_VERB)) {
+                    targets.runInTerminal(launch.folder, launch.name, launch.commandLine)
+                }
             }
 
             is RustTestLaunch.Problem -> {

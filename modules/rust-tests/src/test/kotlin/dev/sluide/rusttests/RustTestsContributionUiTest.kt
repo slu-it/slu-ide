@@ -188,6 +188,11 @@ class RustTestsContributionUiTest {
                     command: String,
                 ) {}
 
+                override fun askToSaveUnder(
+                    root: Path,
+                    verb: String,
+                ) = true
+
                 override fun reviewTrust() {}
 
                 override fun forgetToolchain() {}

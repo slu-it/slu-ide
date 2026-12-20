@@ -8,6 +8,7 @@ import dev.sluide.testruns.TestRunRequest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -55,6 +56,9 @@ class RustTestLauncherTest {
     /** Whether each launch loads the workspace again first. */
     private val reloads = mutableListOf<Boolean>()
     private val calls = mutableListOf<String>()
+
+    /** What the unsaved question answers: go on or not. */
+    private var goOn = true
     private val notices = mutableListOf<Pair<String, List<TestRunAction>>>()
     private var runs = mutableListOf<Pair<TestRunRequest, SourceSide?>>()
 
@@ -111,6 +115,14 @@ class RustTestLauncherTest {
                     calls += "terminal $folder '$name' $command"
                 }
 
+                override fun askToSaveUnder(
+                    root: Path,
+                    verb: String,
+                ): Boolean {
+                    calls += "unsaved under $root, $verb"
+                    return goOn
+                }
+
                 override fun reviewTrust() {
                     calls += "review"
                 }
@@ -135,13 +147,21 @@ class RustTestLauncherTest {
         assertEquals(listOf("$file tests::it_works", "${project.resolve("demo/src")}"), launched)
     }
 
-    @Test
-    fun `a binary runs in a terminal tab of its name`() {
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `a binary asks about the unsaved files under its folder, then runs in a terminal tab of its name unless not`(
+        goesOn: Boolean,
+    ) {
+        goOn = goesOn
         answers += RustTestLaunch.Terminal(project, "Run demo", "cargo run --package demo --bin demo")
 
         launcher.launch(file, runnable, SourceSide.RIGHT)
 
-        assertEquals(listOf("terminal $project 'Run demo' cargo run --package demo --bin demo"), calls)
+        assertEquals(
+            listOf("unsaved under $project, Run") +
+                if (goesOn) listOf("terminal $project 'Run demo' cargo run --package demo --bin demo") else emptyList(),
+            calls,
+        )
         assertEquals(emptyList(), runs)
     }
 

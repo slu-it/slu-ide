@@ -226,11 +226,12 @@ entry reopens it, nothing is persisted.
   menu offers the innermost runnable holding the clicked line, then "Run Tests in File" when `RustTests.appliesTo`
   accepts the file: one menu provider makes both items, so their order and the single "Run Tests in File" do not
   depend on the order the extensions run in. `RustTestLauncher` maps a `RustTestLaunch`: tests to `TestRuns.run` from
-  the editor's side (`RustTests.sideOf`, wired by `ide`), a terminal command to `CargoViews.runInTerminal`, a problem
-  to `TestRuns.showNotice` with Review… (`reviewTrust`), Install Rust… (rustup's command in the Install Rust terminal
-  of the project, or of the home folder once the project closed before the answer) and Retry: for no cargo it forgets
-  the missing toolchain, then launches again; for a failed or stopped load it loads the root again
-  (`CargoSession.load`), then launches once that load ends.
+  the editor's side (`RustTests.sideOf`, wired by `ide`), a terminal command to `CargoViews.runInTerminal` after the
+  unsaved question of a test run under its folder (`TestRuns.askToSaveUnder`, verb Run: titled Run, Save and Run, Run
+  Saved Version(s), Cancel the default), a problem to `TestRuns.showNotice` with Review… (`reviewTrust`), Install
+  Rust… (rustup's command in the Install Rust terminal of the project, or of the home folder once the project closed
+  before the answer) and Retry: for no cargo it forgets the missing toolchain, then launches again; for a failed or
+  stopped load it loads the root again (`CargoSession.load`), then launches once that load ends.
 - **Navigation details.** The module path of a test names the longest prefix that has a file below the target root
   file's folder (`a/b.rs`, `a/b/mod.rs`); the rest are inline `mod` blocks found by a line scan (comments skipped, whole
   words), then `fn <name>`; not found: the file's first line. A doc test opens the file and the line of its name

@@ -27,10 +27,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * UI tests of the terminal tabs a binary's Run reuses by name (ADR 0217), started as the editor's ▶ does: through the
- * window's Rust test launcher, whose terminal launches go to `CargoViews.runInTerminal`. A stand-in `cargo` script
+ * window's Rust test launcher, whose terminal launches ask the Tests tab's unsaved question
+ * (`TestRuns.askToSaveUnder`), then go to `CargoViews.runInTerminal`. A stand-in `cargo` script
  * is the command; rewriting it changes what the next run does. Needs a display, see the `uiTest` task.
  */
 @Tag("ui")
@@ -184,10 +186,21 @@ class MainWindowReusedTerminalsUiTest : MainWindowUiFixture() {
         robot: FxRobot,
         label: String,
     ) {
+        val pane = question()
+        robot.interact {
+            pane.buttonTypes
+                .map { pane.lookupButton(it) as Button }
+                .single { it.text == label }
+                .fire()
+        }
+    }
+
+    /** The question the window shows, waited for up to 20 s. */
+    private fun question(): DialogPane {
         val deadline = System.nanoTime() + 20_000_000_000L
         var pane: DialogPane? = null
         while (pane == null) {
-            check(System.nanoTime() < deadline) { "no question" }
+            if (System.nanoTime() > deadline) fail("no question")
             WaitForAsyncUtils.waitForFxEvents()
             pane =
                 onFx {
@@ -198,12 +211,31 @@ class MainWindowReusedTerminalsUiTest : MainWindowUiFixture() {
                         }.firstOrNull { it.scene.window.isShowing }
                 }
         }
+        return pane
+    }
+
+    @Test
+    fun `a binary's run asks about its unsaved files first, and Cancel runs nothing`(robot: FxRobot) {
+        val file = main
+        standInCargo("exit 0")
         robot.interact {
-            pane.buttonTypes
-                .map { pane.lookupButton(it) as Button }
-                .single { it.text == label }
-                .fire()
+            projectService.open(project)
+            editorArea.open(file)
         }
+        robot.interact { shownArea(robot).appendText("// edited\n") }
+
+        robot.interact { launchersOfWindows.single().launch(file, binaryRunnable(file), SourceSide.LEFT) }
+        val pane = question()
+
+        assertEquals("main.rs has unsaved changes.", onFx { pane.contentText })
+        assertEquals(
+            listOf("Save and Run", "Run Saved Version", "Cancel"),
+            onFx { pane.buttonTypes.map { (pane.lookupButton(it) as Button).text } },
+        )
+        answer(robot, "Cancel")
+        WaitForAsyncUtils.waitForFxEvents()
+        assertEquals(emptyList(), onFx { runTabs() }, "nothing runs")
+        assertEquals(0, onFx { terminals.openCount })
     }
 
     @Test
