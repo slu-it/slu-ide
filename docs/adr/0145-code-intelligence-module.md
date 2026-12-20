@@ -245,3 +245,10 @@ sources, the schema copies and `JdtlsLogExtension` are contributed from `ide` (A
 contributions is `@Order`: the jdtls log first, then JSON and YAML.
 
 Note (2026-12-01, [ADR 0203](0203-editor-modules-per-file-type.md)): the module `code-intelligence` is `modules/editors/editor-intelligence`, package `dev.sluide.editors.intelligence`.
+
+## Amendment 2026-12-20: binding features of other modules
+
+`CodeIntelligence.addBindingFeature(specId, feature)` gives the bindings of one server (by `LanguageServerSpec.id`) a
+feature of another module, bound now and later, after the built-in features and for the binding's whole life (served
+or not; the feature follows `served` itself); its handle detaches it from every binding (`binding/AddedFeatures`). The
+first user is rust-tests' runnables of rust-analyzer ([ADR 0217](0217-test-runs-and-rust-tests.md)).

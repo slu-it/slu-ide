@@ -6,6 +6,7 @@ import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.PreviewTexts
 import dev.sluide.editors.core.SyntaxHighlighter
+import dev.sluide.editors.intelligence.binding.AddedFeatures
 import dev.sluide.editors.intelligence.binding.BindingFeature
 import dev.sluide.editors.intelligence.binding.DocumentBinding
 import dev.sluide.editors.intelligence.binding.EditorAttachment
@@ -162,7 +163,9 @@ class CodeIntelligence internal constructor(
         bindings().map { binding -> BoundText(binding.file) { binding.editor.text } } +
             sourceSymbols.navigations.editors.map { editor -> BoundText(editor.file.value) { editor.text } }
 
-    private val features = featuresOf(notNow)
+    /** The features other modules added ([addBindingFeature]), one feature after the built-in ones. */
+    private val added = AddedFeatures()
+    private val features = featuresOf(notNow) + added
     private val subscriptions = mutableListOf<AutoCloseable>()
     private var closed = false
 
@@ -323,6 +326,17 @@ class CodeIntelligence internal constructor(
      * asks again. FX thread.
      */
     fun refreshSources(file: Path) = attachments.toList().forEach { it.refresh(file) }
+
+    /**
+     * Gives the bindings of [specId]'s server ([LanguageServerSpec.id]) [feature] as well, those bound now and later,
+     * after the built-in features (ADR 0145 amendment): for a feature of another module, such as rust-tests' runnables
+     * of rust-analyzer. It attaches for the binding's whole life, served or not; closing the handle detaches it from
+     * every binding. FX thread.
+     */
+    fun addBindingFeature(
+        specId: String,
+        feature: BindingFeature,
+    ): AutoCloseable = added.add(specId, feature)
 
     /** The source of the editors of [file], the first registered that applies to it. */
     private fun sourceFor(file: Path): CompletionSource? = sources.firstOrNull { it.appliesTo(file) }?.source
