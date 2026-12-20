@@ -358,7 +358,7 @@ internal class RustTestsTest {
     }
 
     @Test
-    fun `a load that ended with a problem is that problem`() {
+    fun `a load that ended with a problem is that problem, whose Retry loads again`() {
         val results = launch(project.resolve("demo/src/a.rs"))
         pump()
 
@@ -366,14 +366,14 @@ internal class RustTestsTest {
         pump()
 
         assertEquals(
-            RustTestLaunch.Problem("Could not load the packages: bad manifest", listOf(ProblemAction.RETRY)),
+            RustTestLaunch.Problem("Could not load the packages: bad manifest", listOf(ProblemAction.RELOAD)),
             results.single(),
         )
         assertEquals(0, states.subscriptions)
     }
 
     @Test
-    fun `a load that was cancelled is a problem with Retry`() {
+    fun `a load that was cancelled is a problem whose Retry loads again`() {
         val results = launch(project.resolve("demo/src/a.rs"))
         pump()
 
@@ -381,9 +381,33 @@ internal class RustTestsTest {
         pump()
 
         assertEquals(
-            RustTestLaunch.Problem("Could not load the packages: the load was stopped", listOf(ProblemAction.RETRY)),
+            RustTestLaunch.Problem("Could not load the packages: the load was stopped", listOf(ProblemAction.RELOAD)),
             results.single(),
         )
+    }
+
+    @Test
+    fun `a launch that reloads loads a failed workspace again and runs once it loaded, a file's or a runnable's`() {
+        states.current = CargoLoad.Failed("bad manifest")
+        val results = mutableListOf<RustTestLaunch>()
+        val test =
+            runnable(
+                RunnableKind.TEST,
+                "tests::it_works",
+                listOf("test", "--package", "demo", "--lib"),
+                listOf("tests::it_works"),
+            )
+
+        tests().launchFor(project.resolve("demo/src/a.rs"), reload = true) { results += it }
+        pump()
+        tests().launchFor(project.resolve("demo/src/lib.rs"), test, reload = true) { results += it }
+        pump()
+        assertEquals(listOf(project, project), states.loads)
+        assertEquals(emptyList(), results, "waiting for the loads")
+
+        states.change(CargoLoad.Loaded(workspace(), stale = false))
+        pump()
+        assertEquals(2, results.filterIsInstance<RustTestLaunch.Tests>().size, "$results")
     }
 
     @Test

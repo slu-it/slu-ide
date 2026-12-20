@@ -45,5 +45,8 @@ sealed interface RustTestLaunch {
     ) : RustTestLaunch
 }
 
-/** A way on from a [RustTestLaunch.Problem]. */
-enum class ProblemAction { REVIEW_TRUST, INSTALL_RUST, RETRY }
+/**
+ * A way on from a [RustTestLaunch.Problem]: review the trust, install Rust, look for cargo again and launch again
+ * ([RETRY], no cargo found), or load the workspace again and launch again ([RELOAD], a failed or stopped load).
+ */
+enum class ProblemAction { REVIEW_TRUST, INSTALL_RUST, RETRY, RELOAD }

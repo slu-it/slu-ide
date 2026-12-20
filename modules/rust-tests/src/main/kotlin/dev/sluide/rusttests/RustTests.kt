@@ -10,6 +10,7 @@ import dev.sluide.rustcommon.CargoCoverage
 import dev.sluide.rustcommon.CargoRoots
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.usableCargo
+import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestId
 import dev.sluide.testruns.TestRuns
 import javafx.application.Platform
@@ -69,6 +70,12 @@ class RustTests internal constructor(
      */
     var projectFolder: () -> Path? = { null }
 
+    /**
+     * The side of the editor area whose tab shows a file, for runs started from an editor (the gutter's ▶, its context
+     * menu): the Tests tab opens on the other side. Set by the window; null (the right side) when unknown.
+     */
+    var sideOf: (Path) -> SourceSide? = { null }
+
     /** Where roots are looked up and sources read; tests run it at once. */
     internal var lookups: Executor = NamedThreads.single("Rust tests")
 
@@ -99,6 +106,7 @@ class RustTests internal constructor(
      */
     fun launchFor(
         path: Path,
+        reload: Boolean = false,
         done: (RustTestLaunch) -> Unit,
     ) {
         val project = projectFolder()
@@ -112,7 +120,7 @@ class RustTests internal constructor(
                 if (place == null) {
                     done(noTests())
                 } else {
-                    whenLoaded(place.root) { outcome ->
+                    whenLoaded(place.root, reload) { outcome ->
                         done(
                             when (outcome) {
                                 is Outcome.Problem -> outcome.problem
@@ -133,6 +141,7 @@ class RustTests internal constructor(
     fun launchFor(
         file: Path,
         runnable: RustRunnable,
+        reload: Boolean = false,
         done: (RustTestLaunch) -> Unit,
     ) {
         val command = RustTestCommand.forRunnable(runnable)
@@ -150,7 +159,7 @@ class RustTests internal constructor(
             return
         }
         dispatch {
-            whenLoaded(runnable.workspaceRoot) { outcome ->
+            whenLoaded(runnable.workspaceRoot, reload) { outcome ->
                 done(
                     when (outcome) {
                         is Outcome.Problem -> outcome.problem
@@ -228,9 +237,10 @@ class RustTests internal constructor(
      */
     private fun whenLoaded(
         root: Path,
+        reload: Boolean,
         then: (Outcome) -> Unit,
     ) {
-        LoadWait(root, then).evaluate()
+        LoadWait(root, then).apply { if (reload) request() }.evaluate()
     }
 
     private inner class LoadWait(
@@ -249,17 +259,17 @@ class RustTests internal constructor(
                 CargoLoad.Loading -> Unit
                 CargoLoad.Untrusted -> problem("Cargo is off until the folder is trusted.", ProblemAction.REVIEW_TRUST)
                 CargoLoad.NoToolchain -> problem("No cargo found.", ProblemAction.INSTALL_RUST, ProblemAction.RETRY)
-                is CargoLoad.Failed -> problem("Could not load the packages: ${state.message}", ProblemAction.RETRY)
+                is CargoLoad.Failed -> problem("Could not load the packages: ${state.message}", ProblemAction.RELOAD)
                 CargoLoad.OutsideCoverage -> problem("This Cargo project is outside what the trust check covers.")
             }
         }
 
-        private fun request() {
+        fun request() {
             requested = true
             states.load(root)
         }
 
-        private fun stopped() = problem("Could not load the packages: the load was stopped", ProblemAction.RETRY)
+        private fun stopped() = problem("Could not load the packages: the load was stopped", ProblemAction.RELOAD)
 
         private fun ready(workspace: CargoWorkspace) = finish(Outcome.Ready(workspace))
 
