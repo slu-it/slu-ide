@@ -1,0 +1,36 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/build/demo/c690dfa57eeedadf/out/demo-c690dfa57eeedadf)
+
+running 3 tests
+test tests::it_works ... ok
+test tests::prints ... ok
+test tests::fails ... FAILED
+
+successes:
+
+---- tests::prints stdout ----
+to stdout
+to stderr
+
+
+successes:
+    tests::it_works
+    tests::prints
+
+failures:
+
+---- tests::fails stdout ----
+
+thread 'tests::fails' (10415) panicked at demo/src/lib.rs:38:9:
+assertion `left == right` failed: one plus one should be 3
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::fails
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p demo --lib`

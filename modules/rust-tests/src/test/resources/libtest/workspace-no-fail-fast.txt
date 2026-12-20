@@ -1,0 +1,171 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/build/demo/c690dfa57eeedadf/out/demo-c690dfa57eeedadf)
+
+running 13 tests
+test tests::ignored_plain ... ignored
+test tests::ignored_slow ... ignored, slow
+test a::tests::a_inner ... ok
+test tests::fails ... FAILED
+test a::b::tests::it_works ... ok
+test tests::it_works ... ok
+test tests::async_works ... ok
+test tests::panics - should panic ... ok
+test tests::panics_wrong - should panic ... FAILED
+test a::a_direct ... ok
+test tests::prints ... ok
+test tests::prints_and_fails ... FAILED
+test tests::thread_panics ... FAILED
+
+successes:
+
+---- tests::panics stdout ----
+
+thread 'tests::panics' (10477) panicked at demo/src/lib.rs:52:9:
+boom
+
+---- tests::prints stdout ----
+to stdout
+to stderr
+
+
+successes:
+    a::a_direct
+    a::b::tests::it_works
+    a::tests::a_inner
+    tests::async_works
+    tests::it_works
+    tests::panics
+    tests::prints
+
+failures:
+
+---- tests::fails stdout ----
+
+thread 'tests::fails' (10475) panicked at demo/src/lib.rs:38:9:
+assertion `left == right` failed: one plus one should be 3
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::panics_wrong stdout ----
+
+thread 'tests::panics_wrong' (10478) panicked at demo/src/lib.rs:58:9:
+bang
+note: panic did not contain expected string
+      panic message: "bang"
+ expected substring: "boom"
+---- tests::prints_and_fails stdout ----
+out before fail
+err before fail
+
+thread 'tests::prints_and_fails' (10480) panicked at demo/src/lib.rs:71:9:
+assertion failed: false
+
+---- tests::thread_panics stdout ----
+
+thread '<unnamed>' (10482) panicked at demo/src/lib.rs:76:39:
+in thread
+
+thread 'tests::thread_panics' (10481) panicked at demo/src/lib.rs:77:18:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+
+
+failures:
+    tests::fails
+    tests::panics_wrong
+    tests::prints_and_fails
+    tests::thread_panics
+
+test result: FAILED. 7 passed; 4 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p demo --lib`
+     Running unittests src/main.rs (target/debug/build/demo/566122be7c7f5fde/out/demo-566122be7c7f5fde)
+
+running 1 test
+test main_test ... ok
+
+successes:
+
+successes:
+    main_test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/tool.rs (target/debug/build/demo/8d742be75e58350e/out/tool-8d742be75e58350e)
+
+running 1 test
+test tool_test ... ok
+
+successes:
+
+successes:
+    tool_test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/api.rs (target/debug/build/demo/81d505420109133d/out/api-81d505420109133d)
+
+running 2 tests
+test api_works ... ok
+test nested::api_nested ... ok
+
+successes:
+
+successes:
+    api_works
+    nested::api_nested
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sub/main.rs (target/debug/build/demo/d9bdd94be87a0677/out/sub-d9bdd94be87a0677)
+
+running 2 tests
+test helper::helper_test ... ok
+test sub_works ... ok
+
+successes:
+
+successes:
+    helper::helper_test
+    sub_works
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/other/14b433e33f67f9ed/out/other-14b433e33f67f9ed)
+
+running 1 test
+test x::a::b::tests::it_works ... ok
+
+successes:
+
+successes:
+    x::a::b::tests::it_works
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests demo
+
+running 2 tests
+test demo/src/lib.rs - add_one (line 6) ... ok
+test demo/src/lib.rs - Thing::double (line 18) ... ok
+
+successes:
+
+successes:
+    demo/src/lib.rs - Thing::double (line 18)
+    demo/src/lib.rs - add_one (line 6)
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests other
+
+running 0 tests
+
+successes:
+
+successes:
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p demo --lib`

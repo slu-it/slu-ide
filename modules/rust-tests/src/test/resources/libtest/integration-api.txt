@@ -1,0 +1,16 @@
+   Compiling demo v0.1.0 (${PROJECT}/demo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/api.rs (target/debug/build/demo/81d505420109133d/out/api-81d505420109133d)
+
+running 2 tests
+test nested::api_nested ... ok
+test api_works ... ok
+
+successes:
+
+successes:
+    api_works
+    nested::api_nested
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

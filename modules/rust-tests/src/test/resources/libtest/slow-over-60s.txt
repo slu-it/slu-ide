@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/build/slow/c4cc981a8b4fa6e4/out/slow-c4cc981a8b4fa6e4)
+
+running 2 tests
+test quick ... ok
+test sleeps_long has been running for over 60 seconds
+test sleeps_long ... ok
+
+successes:
+
+---- sleeps_long stdout ----
+sleeping 65
+
+
+successes:
+    quick
+    sleeps_long
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.00s
+
+   Doc-tests slow
+
+running 0 tests
+
+successes:
+
+successes:
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

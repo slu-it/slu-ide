@@ -1,0 +1,16 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pin-project-lite v0.2.19
+   Compiling syn v3.0.10
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.54.2
+   Compiling demo v0.1.0 (${PROJECT}/demo)
+    Finished `bench` profile [optimized] target(s) in 1.20s
+     Running benches/bb.rs (target/release/build/demo/c8879e4b3bd6cbbb/out/bb-c8879e4b3bd6cbbb)
+
+running 1 test
+test bench_add ... bench:           0.42 ns/iter (+/- 0.10)
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 1 measured; 0 filtered out; finished in 1.52s
+

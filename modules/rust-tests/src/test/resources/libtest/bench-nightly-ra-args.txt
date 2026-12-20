@@ -1,0 +1,12 @@
+    Finished `bench` profile [optimized] target(s) in 0.00s
+     Running benches/bb.rs (${PROJECT}/target/release/build/demo/c8879e4b3bd6cbbb/out/bb-c8879e4b3bd6cbbb)
+
+running 1 test
+test bench_add ... bench:           0.42 ns/iter (+/- 0.11)
+
+successes:
+
+successes:
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 1 measured; 0 filtered out; finished in 1.48s
+

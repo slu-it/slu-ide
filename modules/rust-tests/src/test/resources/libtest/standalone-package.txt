@@ -1,0 +1,49 @@
+   Compiling single-pkg v0.1.0 (${SCRATCH}/single)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/lib.rs (target/debug/build/single-pkg/ec0c2fa50f025117/out/single_pkg-ec0c2fa50f025117)
+
+running 2 tests
+test a::c::tests::in_mod_rs ... FAILED
+test fails_here ... FAILED
+
+successes:
+
+successes:
+
+failures:
+
+---- a::c::tests::in_mod_rs stdout ----
+
+thread 'a::c::tests::in_mod_rs' (13553) panicked at src/a/c/mod.rs:5:9:
+from mod.rs
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fails_here stdout ----
+
+thread 'fails_here' (13554) panicked at src/lib.rs:12:5:
+assertion `left == right` failed
+  left: 1
+ right: 2
+
+
+failures:
+    a::c::tests::in_mod_rs
+    fails_here
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
+   Doc-tests single_pkg
+
+running 1 test
+test src/lib.rs - one (line 3) ... ok
+
+successes:
+
+successes:
+    src/lib.rs - one (line 3)
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: 1 target failed:
+    `--lib`

@@ -1,0 +1,60 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/build/demo/c690dfa57eeedadf/out/demo-c690dfa57eeedadf)
+
+running 13 tests
+test a::a_direct ... ok
+test a::b::tests::it_works ... ok
+test tests::ignored_plain ... ignored
+test tests::ignored_slow ... ignored, slow
+test tests::it_works ... ok
+test tests::async_works ... ok
+test a::tests::a_inner ... ok
+test tests::fails ... FAILED
+test tests::panics - should panic ... ok
+test tests::panics_wrong - should panic ... FAILED
+test tests::prints_and_fails ... FAILED
+test tests::prints ... ok
+test tests::thread_panics ... FAILED
+
+failures:
+
+---- tests::fails stdout ----
+
+thread 'tests::fails' (10084) panicked at demo/src/lib.rs:38:9:
+assertion `left == right` failed: one plus one should be 3
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::panics_wrong stdout ----
+
+thread 'tests::panics_wrong' (10087) panicked at demo/src/lib.rs:58:9:
+bang
+note: panic did not contain expected string
+      panic message: "bang"
+ expected substring: "boom"
+---- tests::prints_and_fails stdout ----
+out before fail
+err before fail
+
+thread 'tests::prints_and_fails' (10089) panicked at demo/src/lib.rs:71:9:
+assertion failed: false
+
+---- tests::thread_panics stdout ----
+
+thread '<unnamed>' (10091) panicked at demo/src/lib.rs:76:39:
+in thread
+
+thread 'tests::thread_panics' (10090) panicked at demo/src/lib.rs:77:18:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+
+
+failures:
+    tests::fails
+    tests::panics_wrong
+    tests::prints_and_fails
+    tests::thread_panics
+
+test result: FAILED. 7 passed; 4 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p demo --lib`

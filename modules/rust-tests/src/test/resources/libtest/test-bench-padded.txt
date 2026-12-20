@@ -1,0 +1,16 @@
+   Compiling pad v0.1.0 (${SCRATCH}/pad)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 0.09s
+     Running benches/bb.rs (target/debug/build/pad/ce236ba7a417c7f2/out/bb-ce236ba7a417c7f2)
+
+running 2 tests
+test b_much_longer_name ... ok
+test b_a ... ok
+
+successes:
+
+successes:
+    b_a
+    b_much_longer_name
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

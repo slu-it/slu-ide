@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/build/crash/a63d235a9145b9cd/out/crash-a63d235a9145b9cd)
+
+running 1 test
+error: test failed, to rerun pass `-p crash --lib`
+
+Caused by:
+  process didn't exit successfully: `${PROJECT}/target/debug/build/crash/a63d235a9145b9cd/out/crash-a63d235a9145b9cd 'tests::exits' --exact --show-output` (exit status: 3)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.

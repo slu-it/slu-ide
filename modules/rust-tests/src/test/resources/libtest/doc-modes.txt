@@ -1,0 +1,31 @@
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 0.00s
+   Doc-tests pad
+
+running 3 tests
+test src/lib.rs - a (line 3) - compile ... ok
+test src/lib.rs - b (line 10) - compile fail ... ok
+test src/lib.rs - c (line 17) ... ok
+
+successes:
+
+---- src/lib.rs - b (line 10) stdout ----
+error[E0308]: mismatched types
+  --> src/lib.rs:11:14
+   |
+11 | let x: i32 = "s";
+   |        ---   ^^^ expected `i32`, found `&str`
+   |        |
+   |        expected due to this
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.
+
+
+successes:
+    src/lib.rs - a (line 3)
+    src/lib.rs - b (line 10)
+    src/lib.rs - c (line 17)
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

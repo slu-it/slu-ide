@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (${PROJECT}/target/debug/build/demo/c690dfa57eeedadf/out/demo-c690dfa57eeedadf)
+
+running 1 test
+test tests::ignored_slow ... ok
+
+successes:
+
+successes:
+    tests::ignored_slow
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+

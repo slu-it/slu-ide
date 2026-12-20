@@ -1,0 +1,17 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling pin-project-lite v0.2.19
+   Compiling syn v3.0.10
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.54.2
+   Compiling demo v0.1.0 (${PROJECT}/demo)
+error[E0554]: `#![feature]` may not be used on the stable release channel
+ --> demo/benches/bb.rs:1:1
+  |
+1 | #![feature(test)]
+  | ^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0554`.
+error: could not compile `demo` (bench "bb") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

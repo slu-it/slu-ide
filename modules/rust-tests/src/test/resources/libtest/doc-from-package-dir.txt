@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+   Doc-tests demo
+
+running 2 tests
+test demo/src/lib.rs - add_one (line 6) ... ok
+test demo/src/lib.rs - Thing::double (line 18) ... ok
+
+successes:
+
+successes:
+    demo/src/lib.rs - Thing::double (line 18)
+    demo/src/lib.rs - add_one (line 6)
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
