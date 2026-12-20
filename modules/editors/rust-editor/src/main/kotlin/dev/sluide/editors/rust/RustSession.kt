@@ -5,11 +5,9 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import dev.sluide.languageservers.SessionAccess
 import dev.sluide.languageservers.SessionExtension
+import dev.sluide.rustcommon.SERVER_STATUS
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
-
-/** rust-analyzer's own notification of its state (an LSP extension, sent once the client declares it). */
-internal const val SERVER_STATUS = "experimental/serverStatus"
 
 /** How rust-analyzer says it is: [OK], or a [WARNING] or [ERROR] with a message (no cargo, a failed load). */
 internal enum class RustHealth {

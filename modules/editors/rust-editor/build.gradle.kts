@@ -29,8 +29,8 @@ dependencies {
     // (ADR 0008, ADR 0067).
     implementation(project(":modules:settings"))
     // Deliberate module dependency: the settings page shows CargoSettings, the cargo path shared with the Rust trust
-    // check (a foundation module; docs/architecture.md, "Module rules"); the spec's id and files are RUST_ANALYZER_ID and
-    // isRustSource, shared with rust-tests.
+    // check (a foundation module; docs/architecture.md, "Module rules"); the spec's id, files and status notification are
+    // RUST_ANALYZER_ID, isRustSource and SERVER_STATUS, shared with rust-tests.
     implementation(project(":modules:rust-common"))
     implementation(libs.spring.context)
 

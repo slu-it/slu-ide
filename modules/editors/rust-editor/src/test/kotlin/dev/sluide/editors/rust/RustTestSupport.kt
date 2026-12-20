@@ -4,6 +4,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.sluide.languageservers.SessionAccess
+import dev.sluide.rustcommon.SERVER_STATUS
 import org.eclipse.lsp4j.Diagnostic
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture

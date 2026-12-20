@@ -4,6 +4,7 @@ import dev.sluide.languageservers.DocumentGate
 import dev.sluide.languageservers.EnvironmentProblem
 import dev.sluide.languageservers.ProblemAction
 import dev.sluide.languageservers.WorkspaceStatus
+import dev.sluide.rustcommon.SERVER_STATUS
 import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir

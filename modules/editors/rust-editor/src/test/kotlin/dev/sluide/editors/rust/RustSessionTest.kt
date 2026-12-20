@@ -7,6 +7,7 @@ import dev.sluide.editors.rust.RustHealth.OK
 import dev.sluide.editors.rust.RustHealth.WARNING
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchains
+import dev.sluide.rustcommon.SERVER_STATUS
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
