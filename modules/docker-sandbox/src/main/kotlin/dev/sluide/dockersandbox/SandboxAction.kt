@@ -18,8 +18,8 @@ enum class SandboxAction(
     ;
 
     companion object {
-        /** The name of every session tab, followed by the window's session number: "Claude Code 1". */
-        const val TAB_NAME = "Claude Code"
+        /** The name of every session tab, followed by the window's session number: "Docker Sandbox 1". */
+        const val TAB_NAME = "Docker Sandbox"
 
         /** The action the menu offers for [folder]: [ENVIRONMENT] if it has a regular `sbxenv.yaml`, else [CLAUDE_CODE]. */
         fun forFolder(folder: Path?): SandboxAction =

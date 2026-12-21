@@ -68,7 +68,7 @@ internal class PromptDeliveryTest {
             override val content = Group()
         }
 
-    private val tab = tab("Claude Code 2")
+    private val tab = tab("Docker Sandbox 2")
 
     /** The programs of the open tabs; a closed tab has none. */
     private val programs = mutableMapOf<EditorTab, FakeTerminalProgram>()
@@ -140,7 +140,7 @@ internal class PromptDeliveryTest {
         deliver(program)
 
         val row = only(rows)
-        assertEquals("Waiting for Claude Code 2", row.name)
+        assertEquals("Waiting for Docker Sandbox 2", row.name)
         assertFalse(row.closed)
         program.show(READY)
         quietPasses()
@@ -309,7 +309,7 @@ internal class PromptDeliveryTest {
 
     @Test
     fun `prompts for different tabs wait each for their own session`() {
-        val other = tab("Claude Code 3")
+        val other = tab("Docker Sandbox 3")
         val programOfOther = showing(STARTING)
         val program = showing(READY)
         deliver(programOfOther, prompt = "other", to = other)
@@ -353,7 +353,7 @@ internal class PromptDeliveryTest {
     }
 
     private fun pastedIntoNewTab(): WeakReference<EditorTab> {
-        val closing = tab("Claude Code 4")
+        val closing = tab("Docker Sandbox 4")
         deliver(showing(READY), to = closing)
         quietPasses()
         programs.remove(closing)
@@ -362,7 +362,7 @@ internal class PromptDeliveryTest {
 
     @Test
     fun `closing drops every pending prompt and leaves nothing subscribed`() {
-        val other = tab("Claude Code 3")
+        val other = tab("Docker Sandbox 3")
         val programOfOther = showing(STARTING)
         val program = showing(READY)
         deliver(programOfOther, to = other)
@@ -386,12 +386,16 @@ internal class PromptDeliveryTest {
         promptDelivery(tasks).deliver(tab, { program }, PROMPT)
 
         val task = only(tasks.shown)
-        assertEquals("Waiting for Claude Code 2", task.name.value)
+        assertEquals("Waiting for Docker Sandbox 2", task.name.value)
         task.cancel()
         assertEquals(emptyList(), tasks.shown, "the task ended")
         assertEquals(emptyList(), program.screenActions, "dropped")
         assertEquals(
-            listOf("started: Waiting for Claude Code 2", "cancelled", "cancelled after: Waiting for Claude Code 2"),
+            listOf(
+                "started: Waiting for Docker Sandbox 2",
+                "cancelled",
+                "cancelled after: Waiting for Docker Sandbox 2",
+            ),
             // Without the task number and the duration, which differ from run to run.
             log.map { it.replace(Regex("""^task#\d+ """), "").replace(Regex(""" after [\d.]+ s:"""), " after:") },
             "logged as cancelled, not as finished",

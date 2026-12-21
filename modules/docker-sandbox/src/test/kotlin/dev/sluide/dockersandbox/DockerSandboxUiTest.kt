@@ -111,7 +111,7 @@ class DockerSandboxUiTest {
     fun `Claude Code runs sbx run claude in the project folder`(robot: FxRobot) {
         val tab = run(robot, SandboxAction.CLAUDE_CODE)
 
-        assertEquals("Claude Code 1 (exited)", tab.title.value)
+        assertEquals("Docker Sandbox 1 (exited)", tab.title.value)
         assertTrue(tab.closeRequested.value, "the stub sbx exits with 0, so the tab asks to be closed")
         assertEquals(listOf("${project.toRealPath()}: run claude ."), calls.readLines())
     }
@@ -122,7 +122,7 @@ class DockerSandboxUiTest {
 
         val tab = run(robot, SandboxAction.ENVIRONMENT)
 
-        assertEquals("Claude Code 1 (exited)", tab.title.value)
+        assertEquals("Docker Sandbox 1 (exited)", tab.title.value)
         assertTrue(tab.closeRequested.value, "the stub sbx exits with 0, so the tab asks to be closed")
         assertEquals(listOf("${project.toRealPath()}: env run"), calls.readLines())
     }
@@ -136,7 +136,10 @@ class DockerSandboxUiTest {
             listOf(SandboxAction.CLAUDE_CODE, SandboxAction.CLAUDE_CODE, SandboxAction.ENVIRONMENT)
                 .map { run(robot, it, sandbox).title.value }
 
-        assertEquals(listOf("Claude Code 1 (exited)", "Claude Code 2 (exited)", "Claude Code 3 (exited)"), titles)
+        assertEquals(
+            listOf("Docker Sandbox 1 (exited)", "Docker Sandbox 2 (exited)", "Docker Sandbox 3 (exited)"),
+            titles,
+        )
     }
 
     @Test
@@ -170,7 +173,7 @@ class DockerSandboxUiTest {
         robot.interact { assertEquals(sandbox.sessions, DockerSandboxSessions(sandbox).running, "Ask Claude's view") }
 
         robot.interact { assertNotNull(terminals.program(second)).paste("\n") }
-        eventually { assertEquals("Claude Code 2 (exited 1)", second.title.value) }
+        eventually { assertEquals("Docker Sandbox 2 (exited 1)", second.title.value) }
         robot.interact { assertEquals(listOf(first, third), sandbox.sessions, "an ended session") }
 
         robot.interact { first.dispose() }
@@ -199,7 +202,7 @@ class DockerSandboxUiTest {
         robot.interact { askClaude.ask("PROMPT", project) }
 
         val tab = opened.single()
-        assertEquals("Claude Code 1", tab.title.value.substringBefore(" ("))
+        assertEquals("Docker Sandbox 1", tab.title.value.substringBefore(" ("))
         robot.interact {
             assertEquals(listOf("Waiting for ${tab.title.value}"), tasks.shown.map { it.name.value })
             assertNotNull(terminals.program(tab), "the delivery looks the program up through the window's terminals")
@@ -233,6 +236,6 @@ class DockerSandboxUiTest {
         assertEquals(0, terminals.openCount)
 
         environment["SHELL"] = "/bin/sh"
-        assertEquals("Claude Code 1 (exited)", run(robot, SandboxAction.CLAUDE_CODE, sandbox).title.value)
+        assertEquals("Docker Sandbox 1 (exited)", run(robot, SandboxAction.CLAUDE_CODE, sandbox).title.value)
     }
 }

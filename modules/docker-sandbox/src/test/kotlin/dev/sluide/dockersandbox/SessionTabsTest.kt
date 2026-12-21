@@ -26,15 +26,15 @@ class SessionTabsTest {
 
     @Test
     fun `running sessions are listed oldest first`() {
-        val tabs = listOf(started("Claude Code 1"), started("Claude Code 2"), started("Claude Code 3"))
+        val tabs = listOf(started("Docker Sandbox 1"), started("Docker Sandbox 2"), started("Docker Sandbox 3"))
 
         assertEquals(tabs, sessions.running)
     }
 
     @Test
     fun `a session whose program ended is left out`() {
-        val first = started("Claude Code 1")
-        val second = started("Claude Code 2")
+        val first = started("Docker Sandbox 1")
+        val second = started("Docker Sandbox 2")
 
         programs.getValue(first).ended.set(true)
 
@@ -61,7 +61,7 @@ class SessionTabsTest {
     }
 
     private fun endedSession(program: FakeTerminalProgram): WeakReference<EditorTab> {
-        val ended = tab("Claude Code 1")
+        val ended = tab("Docker Sandbox 1")
         programs[ended] = program
         sessions.add(ended)
         program.ended.set(true)
@@ -79,8 +79,8 @@ class SessionTabsTest {
 
     @Test
     fun `a closed session tab is left out`() {
-        val first = started("Claude Code 1")
-        val second = started("Claude Code 2")
+        val first = started("Docker Sandbox 1")
+        val second = started("Docker Sandbox 2")
 
         programs.remove(first)
 

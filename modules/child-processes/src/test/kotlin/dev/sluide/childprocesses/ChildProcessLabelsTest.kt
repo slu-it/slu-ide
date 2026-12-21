@@ -92,11 +92,11 @@ class ChildProcessLabelsTest {
     fun `registering a process again replaces its label, closing the older handle keeps the newer one`() {
         val process = running()
         val older = register(process, "Terminal 1")
-        val newer = register(process, "Claude Code 1", "other")
+        val newer = register(process, "Docker Sandbox 1", "other")
 
-        assertEquals(ChildProcessLabel("Claude Code 1", "other"), ChildProcessLabels.labelOf(process.pid(), null))
+        assertEquals(ChildProcessLabel("Docker Sandbox 1", "other"), ChildProcessLabels.labelOf(process.pid(), null))
         older.close()
-        assertEquals(ChildProcessLabel("Claude Code 1", "other"), ChildProcessLabels.labelOf(process.pid(), null))
+        assertEquals(ChildProcessLabel("Docker Sandbox 1", "other"), ChildProcessLabels.labelOf(process.pid(), null))
 
         newer.close()
         assertNull(ChildProcessLabels.labelOf(process.pid(), null))

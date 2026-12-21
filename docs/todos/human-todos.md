@@ -343,7 +343,7 @@ ADR [0181](../adr/0181-new-branch-from-origin-default.md), 2026-11-16. Feature p
 ADR [0180](../adr/0180-terminal-tabs-close-on-success.md), 2026-11-16. Feature page [terminal](../features/terminal.md).
 Needs `sbx`.
 
-- [ ] `/exit` in Claude Code closes the "Claude Code N" tab.
+- [ ] `/exit` in Claude Code closes the "Docker Sandbox N" tab.
 - [ ] A failed start (Docker Desktop stopped) keeps the tab with "(exited N)". If `sbx` exits 0 on a failed start the
   rule needs revisiting: tell Claude.
 - [ ] `q` in the sbx console closes its tab.

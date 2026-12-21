@@ -41,8 +41,8 @@ class PromptDeliveryUiTest {
         var startedAt = 0L
         robot.interact {
             startedAt = System.nanoTime()
-            promptDelivery(tasks).apply { deliver(tab("Claude Code 1"), { dropped }, "dropped") }.close()
-            promptDelivery(tasks).deliver(tab("Claude Code 2"), { program }, "prompt")
+            promptDelivery(tasks).apply { deliver(tab("Docker Sandbox 1"), { dropped }, "dropped") }.close()
+            promptDelivery(tasks).deliver(tab("Docker Sandbox 2"), { program }, "prompt")
         }
 
         // Polled on the FX thread, where the program is read, with a deadline.

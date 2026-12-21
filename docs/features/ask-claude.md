@@ -23,7 +23,7 @@ Ask Claude puts a prompt about the code in an editor into a Claude Code session 
 - No key binding.
 
 ## Which session
-- Sessions are this window's running Docker sandbox tabs ("Claude Code N", Claude Code and Environment alike); ended
+- Sessions are this window's running Docker sandbox tabs ("Docker Sandbox N", Claude Code and Environment alike); ended
   and closed ones don't count, nor sessions started outside Thoreau or in another window.
 - **No session:** a new one starts exactly like Docker Sandbox → New Session, with the same errors.
 - **One or more:** a dialog "Ask Claude" asks "Which session should explain this?" and lists the sessions, then
@@ -35,7 +35,7 @@ Ask Claude puts a prompt about the code in an editor into a Claude Code session 
 ## Sending
 - At the click, the chosen tab is selected and its terminal gets the focus. If Claude Code sits at its input box, the
   prompt is pasted after a short quiet moment (0.3 s).
-- Otherwise (starting, working, or showing a dialog) the prompt waits: a background task "Waiting for Claude Code N"
+- Otherwise (starting, working, or showing a dialog) the prompt waits: a background task "Waiting for Docker Sandbox N"
   shows (with ✕ to cancel), and the prompt is pasted as soon as the input box is back. The paste never selects the tab
   or moves the focus. The prompt is dropped when the session ends or its tab is closed; asking again
   for the same session replaces the waiting prompt.

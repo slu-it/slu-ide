@@ -83,8 +83,8 @@ internal class AskClaudeTest {
 
     @Test
     fun `with running sessions the chooser gets their titles in order, the new session and the newest preselected`() {
-        f.sessions.addSession(f.ready(), "Claude Code 1")
-        f.sessions.addSession(f.ready(), "Claude Code 3")
+        f.sessions.addSession(f.ready(), "Docker Sandbox 1")
+        f.sessions.addSession(f.ready(), "Docker Sandbox 3")
         f.sessions.problem = "No folder is open."
 
         f.askClaude.ask("P", folder)
@@ -92,7 +92,7 @@ internal class AskClaudeTest {
         assertEquals(
             listOf(
                 FakeAskClaudeDialogs.Asked(
-                    listOf("Claude Code 1", "Claude Code 3"),
+                    listOf("Docker Sandbox 1", "Docker Sandbox 3"),
                     "New Session (Claude Code)",
                     "No folder is open.",
                     1,
@@ -284,7 +284,7 @@ internal class AskClaudeTest {
         f.sessions.started = { f.ready() }
         f.dialogs.answer = SessionChoice.NewSession
         f.askClaude.ask("P", folder)
-        f.sessions.addSession(f.ready(), "Claude Code 9")
+        f.sessions.addSession(f.ready(), "Docker Sandbox 9")
         f.dialogs.answer = null
 
         f.askClaude.ask("P", folder)

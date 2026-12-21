@@ -93,7 +93,7 @@ class MainWindowSandboxUiTest : MainWindowUiFixture() {
         robot.interact { sessionItem(robot).fire() }
 
         // The fake shell may already have exited, which appends " (exited)" to the title.
-        assertTrue(tabTitles(robot).single().startsWith("Claude Code 1"), tabTitles(robot).toString())
+        assertTrue(tabTitles(robot).single().startsWith("Docker Sandbox 1"), tabTitles(robot).toString())
     }
 
     @Test
@@ -299,7 +299,7 @@ class MainWindowSandboxUiTest : MainWindowUiFixture() {
         assertEquals(1, terminals.openCount)
         assertEquals(emptyList(), picks, "nothing to choose from")
         val selected = onFx { editorArea.selectedTab!!.title.value }
-        assertTrue(selected.startsWith("Claude Code 1"), selected)
+        assertTrue(selected.startsWith("Docker Sandbox 1"), selected)
     }
 
     @Test
@@ -327,12 +327,12 @@ class MainWindowSandboxUiTest : MainWindowUiFixture() {
         // The stub sbx never shows Claude Code's input box, so the prompt waits, in a row of the window's tasks.
         eventually(robot) {
             assertEquals(
-                listOf("Waiting for Claude Code 1"),
+                listOf("Waiting for Docker Sandbox 1"),
                 onFx { backgroundTasks.first().shown.map { it.name.value } },
             )
         }
         val notes = onFx { editorArea.tabs.first() }
-        val session = onFx { editorArea.tabs.single { it.title.value.startsWith("Claude Code 1") } }
+        val session = onFx { editorArea.tabs.single { it.title.value.startsWith("Docker Sandbox 1") } }
         // Another tab is selected first, so that selecting the session is what the choice did.
         robot.interact { editorArea.select(notes) }
         assertSame(notes, onFx { editorArea.selectedTab })
@@ -340,7 +340,7 @@ class MainWindowSandboxUiTest : MainWindowUiFixture() {
 
         robot.interact { item.fire() }
 
-        assertEquals(listOf(listOf("Claude Code 1")), picks)
+        assertEquals(listOf(listOf("Docker Sandbox 1")), picks)
         assertSame(session, onFx { editorArea.selectedTab })
         assertEquals(1, terminals.openCount, "no second session")
     }

@@ -38,7 +38,7 @@ class CloseConfirmationUiTest {
                     stage,
                     "Close Tabs",
                     "Close these tabs anyway?",
-                    listOf("Terminal 1 is still running java.", "Claude Code 1 is still running: sbx run claude ."),
+                    listOf("Terminal 1 is still running java.", "Docker Sandbox 1 is still running: sbx run claude ."),
                 )
         }
 
@@ -47,7 +47,7 @@ class CloseConfirmationUiTest {
         assertEquals("Close Tabs", alert.title)
         assertEquals("Close these tabs anyway?", alert.headerText)
         assertEquals(
-            "Terminal 1 is still running java.\nClaude Code 1 is still running: sbx run claude .",
+            "Terminal 1 is still running java.\nDocker Sandbox 1 is still running: sbx run claude .",
             alert.contentText,
         )
         assertEquals(listOf("Close", "Cancel"), alert.buttonTypes.map { it.text })

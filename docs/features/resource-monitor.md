@@ -45,7 +45,7 @@ A process that ended disappears; "No child processes running" shows when there a
 The numeric columns sort as numbers.
 
 **Names:**
-- terminal tabs: the tab's name, e.g. "Terminal 1", "Claude Code 1", "SBX";
+- terminal tabs: the tab's name, e.g. "Terminal 1", "Docker Sandbox 1", "SBX";
 - runs in an embedded terminal: the background row's title, e.g. "Gradle", "Script: deploy.sh", "Build: Dockerfile";
 - language servers: "<name> language server";
 - the JShell agent: "JShell";

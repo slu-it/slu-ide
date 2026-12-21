@@ -101,8 +101,9 @@ class DockerSandbox(
         }
 
     /**
-     * Runs [action] in a terminal tab in [folder], named "Claude Code 1", "Claude Code 2", … (one counter for all
-     * actions), and returns the tab; the tab closes itself when `sbx` exits with 0. Must be called on the FX thread.
+     * Runs [action] in a terminal tab in [folder], named "Docker Sandbox 1", "Docker Sandbox 2", … (one counter
+     * for all actions), and returns the tab; the tab closes itself when `sbx` exits with 0. Must be called on the FX
+     * thread.
      *
      * @throws SandboxNotAllowedException if [problem] reports one (e.g. "No folder is open."), also when the menu
      *   should not have offered it.

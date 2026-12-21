@@ -67,7 +67,7 @@ class FxAskClaudeDialogsUiTest {
         robot: FxRobot,
         newSessionProblem: String? = null,
         preselected: Int = 1,
-        sessions: List<String> = listOf("Claude Code 1", "Claude Code 2"),
+        sessions: List<String> = listOf("Docker Sandbox 1", "Docker Sandbox 2"),
         style: String = "",
     ): SessionChooser {
         var chooser: SessionChooser? = null
@@ -182,7 +182,7 @@ class FxAskClaudeDialogsUiTest {
         assertEquals("Ask Claude", onFx { chooser.dialog.title })
         assertEquals("Which session should explain this?", onFx { chooser.dialog.headerText })
         assertEquals(
-            listOf("Claude Code 1", "Claude Code 2", "New Session (Claude Code)"),
+            listOf("Docker Sandbox 1", "Docker Sandbox 2", "New Session (Claude Code)"),
             onFx { chooser.list.items.toList() },
         )
         assertEquals(1, onFx { chooser.list.selectionModel.selectedIndex })
@@ -263,7 +263,7 @@ class FxAskClaudeDialogsUiTest {
     fun `rows show their titles, and the list and dialog are sized to their rows`(robot: FxRobot) {
         val chooser = show(robot)
 
-        assertEquals("Claude Code 1", onFx { chooser.cell(0).text })
+        assertEquals("Docker Sandbox 1", onFx { chooser.cell(0).text })
         assertEquals("New Session (Claude Code)", onFx { chooser.cell(2).text })
         assertFalse(onFx { chooser.cell(2).isDisable }, "a new session without a problem is not greyed out")
         onFx {
@@ -275,7 +275,7 @@ class FxAskClaudeDialogsUiTest {
 
     @Test
     fun `many sessions give the list ten rows and scroll to the preselected one`(robot: FxRobot) {
-        val sessions = (1..12).map { "Claude Code $it" }
+        val sessions = (1..12).map { "Docker Sandbox $it" }
         val chooser = show(robot, preselected = 11, sessions = sessions)
 
         assertTrue(onFx { verticalScrollBar(chooser).isVisible }, "more than ten rows scroll")
@@ -283,7 +283,7 @@ class FxAskClaudeDialogsUiTest {
         // Scrolled to the end, about ten rows show (three would be the minimum): the last nine fully, not the first two.
         assertTrue(onFx { rowsInsideViewport(chooser, 3, 4, 5, 6, 7, 8, 9, 10, 11) }, "the last nine rows show")
         assertFalse(onFx { rowsInsideViewport(chooser, 1) }, "not all twelve")
-        assertEquals("Claude Code 12", onFx { chooser.cell(11).text })
+        assertEquals("Docker Sandbox 12", onFx { chooser.cell(11).text })
     }
 
     @Test
@@ -302,7 +302,7 @@ class FxAskClaudeDialogsUiTest {
 
     @Test
     fun `the dialog is centred over its owner after it was sized to its rows`(robot: FxRobot) {
-        val chooser = show(robot, preselected = 11, sessions = (1..12).map { "Claude Code $it" })
+        val chooser = show(robot, preselected = 11, sessions = (1..12).map { "Docker Sandbox $it" })
 
         onFx {
             val dialog = chooser.dialog
@@ -326,7 +326,12 @@ class FxAskClaudeDialogsUiTest {
     fun `a double-click below the rows asks nothing and an empty row is neither greyed out nor titled`(robot: FxRobot) {
         // One session and a new one that cannot start: the third row of the list is empty.
         val chooser =
-            show(robot, newSessionProblem = "No folder is open.", preselected = 0, sessions = listOf("Claude Code 1"))
+            show(
+                robot,
+                newSessionProblem = "No folder is open.",
+                preselected = 0,
+                sessions = listOf("Docker Sandbox 1"),
+            )
         val empties =
             onFx {
                 chooser.list
@@ -386,7 +391,7 @@ class FxAskClaudeDialogsUiTest {
         Platform.runLater {
             answer.set(
                 FxAskClaudeDialogs { stage }.chooseSession(
-                    listOf("Claude Code 1", "Claude Code 2"),
+                    listOf("Docker Sandbox 1", "Docker Sandbox 2"),
                     "New Session",
                     null,
                     1,
