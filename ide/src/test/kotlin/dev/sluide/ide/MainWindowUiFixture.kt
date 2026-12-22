@@ -71,6 +71,8 @@ import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.ProjectTrustCheck
 import dev.sluide.projecttrust.TrustedProjects
+import dev.sluide.pythontests.PythonTestLauncher
+import dev.sluide.pythontests.PythonTests
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rusttests.RustTestLauncher
@@ -92,6 +94,7 @@ import dev.sluide.translation.Translate
 import javafx.application.Platform
 import javafx.event.Event
 import javafx.scene.Node
+import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
 import javafx.scene.control.Menu
 import javafx.scene.control.MenuBar
@@ -99,10 +102,12 @@ import javafx.scene.control.MenuItem
 import javafx.scene.control.SplitPane
 import javafx.scene.control.TableCell
 import javafx.scene.control.TreeCell
+import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.HBox
 import javafx.stage.Stage
+import javafx.stage.Window
 import javafx.stage.WindowEvent
 import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.AfterEach
@@ -338,6 +343,12 @@ abstract class MainWindowUiFixture {
 
     /** The Rust tests of the windows a test created, the main window's first. */
     internal val rustTestsOfWindows = mutableListOf<RustTests>()
+
+    /** The Python test launchers of the windows a test created, the main window's first. */
+    internal val pythonLaunchersOfWindows = mutableListOf<PythonTestLauncher>()
+
+    /** The Python tests of the windows a test created, the main window's first. */
+    internal val pythonTestsOfWindows = mutableListOf<PythonTests>()
 
     /** The Cargo view services of the windows a test created, the main window's first; their sessions are closed. */
     internal val cargoViews = mutableListOf<CargoViews>()
@@ -630,6 +641,36 @@ abstract class MainWindowUiFixture {
     /** The code area of the selected file tab. */
     internal fun shownArea(robot: FxRobot): CodeArea =
         robot.lookup(".editor-content .code-area").queryAs(CodeArea::class.java)
+
+    /** Moves the tab whose title starts with [title] to the right side with its context menu, as a user does. */
+    internal fun moveToRight(
+        robot: FxRobot,
+        title: String,
+    ) {
+        val header =
+            robot
+                .lookup(".editor-tab")
+                .queryAll<Node>()
+                .first { node -> node.lookupAll(".label").any { (it as Label).text.startsWith(title) } }
+        robot.interact {
+            val bounds = header.localToScreen(header.boundsInLocal)
+            Event.fireEvent(
+                header,
+                ContextMenuEvent(
+                    ContextMenuEvent.CONTEXT_MENU_REQUESTED,
+                    header.boundsInLocal.centerX,
+                    header.boundsInLocal.centerY,
+                    bounds.centerX,
+                    bounds.centerY,
+                    false,
+                    null,
+                ),
+            )
+            val menu = Window.getWindows().filterIsInstance<ContextMenu>().first { it.isShowing }
+            menu.items.single { it.text == "Move to Right Side" }.fire()
+            menu.hide()
+        }
+    }
 
     /**
      * Presses Shortcut+S, with Alt if [alt], on [target] as the keyboard would: unless [target] consumes the key, it

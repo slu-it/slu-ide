@@ -71,6 +71,8 @@ Decided with the user.
 - **A runner script bundled with Thoreau** calls pytest with a small plugin that writes the report file; the text output
   is only the log. The script, not `-m pytest -p plugin` with `PYTHONPATH`, which the login shell's start files may
   overwrite.
+- **A folder of both languages** (in a Cargo package and a Python project) has one explorer item per language, "Run
+  Rust Tests" and "Run Python Tests"; a folder of one has "Run Tests".
 - **▶ come from Thoreau's own scan** of the editor's text by the project's pytest naming rules, not from ty: they show
   at once, without ty and with unsaved changes.
 

@@ -115,6 +115,9 @@ dependencies {
     implementation(project(":modules:test-runs"))
     // Rust test runs: RustTests and RustTestLauncher are window beans for the explorer's Run Tests (ADR 0217).
     implementation(project(":modules:rust-tests"))
+    // Python test and script runs: PythonTests and PythonTestLauncher are window beans for the explorer's Run Tests (ADR
+    // 0218).
+    implementation(project(":modules:python-tests"))
     // Needed only for the Spring bean: ShellScriptFileViewer is a FileViewer found by component scan (ADR 0089).
     implementation(project(":modules:shell-scripts"))
     // Find in Files (Shortcut+Shift+F): FindInFilesWiring creates one per window, the Navigate menu opens it (ADR 0177).
@@ -174,7 +177,8 @@ dependencies {
     // JShellWiring resolves the JDKs with JavaHomes and Jdks and reads the project's JDK with JavaProjectSettings, a bean
     // found by component scan (ADR 0179, ADR 0191).
     implementation(project(":modules:java-common"))
-    // Finding cargo, Cargo roots, the cargo trust check and the cargo path setting, found by component scan.
+    // Finding cargo, Cargo roots, the cargo trust check and the cargo path setting, found by component scan;
+    // WindowTestRuns tells a Rust file by isRustSource.
     implementation(project(":modules:rust-common"))
     // Java through the language server jdtls: the viewer, JdtlsSpec, JdtlsInstaller, JdtlsUpdates, the trust check for
     // Maven builds, Settings → Languages → Java and the jdtls log contribution are found by component scan; ide's main
@@ -209,6 +213,8 @@ dependencies {
     testImplementation(testFixtures(project(":modules:language-servers")))
     // The JShell wiring's test runs sessions on the module's fake agent, replaying its recordings.
     testImplementation(testFixtures(project(":modules:jshell")))
+    // pythonTestsWritingTo: the window tests' PythonTests write their pytest runner into the test's folder.
+    testImplementation(testFixtures(project(":modules:python-tests")))
 }
 
 // The fat jar contains the JavaFX natives of the build platform only (see docs/adr/0003), so every

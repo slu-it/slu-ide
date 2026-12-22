@@ -151,6 +151,9 @@ import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.LegacyTrustDecisions
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.projecttrust.TrustedProjects
+import dev.sluide.pythontests.PythonTestLauncher
+import dev.sluide.pythontests.PythonTests
+import dev.sluide.pythontests.PythonTestsContribution
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rustcommon.CargoSettings
 import dev.sluide.rustcommon.CargoToolchains
@@ -371,6 +374,7 @@ class SpringWiringTest {
                         JShellCompletionContribution::class.java,
                         CrateHintsContribution::class.java,
                         RustTestsContribution::class.java,
+                        PythonTestsContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                         EditorSettingsPage::class.java,
@@ -471,6 +475,8 @@ class SpringWiringTest {
                         TestRuns::class.java,
                         RustTests::class.java,
                         RustTestLauncher::class.java,
+                        PythonTests::class.java,
+                        PythonTestLauncher::class.java,
                         TodoPanel::class.java,
                         Coloring::class.java,
                         Barcodes::class.java,
@@ -499,6 +505,7 @@ class SpringWiringTest {
                         JShellCompletionContribution::class.java,
                         CrateHintsContribution::class.java,
                         RustTestsContribution::class.java,
+                        PythonTestsContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
                     )

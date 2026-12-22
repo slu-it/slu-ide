@@ -60,6 +60,8 @@ import dev.sluide.ide.trust.WindowTrust
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
+import dev.sluide.pythontests.PythonTestLauncher
+import dev.sluide.pythontests.PythonTests
 import dev.sluide.resourcemonitor.ResourceMonitor
 import dev.sluide.rusttests.RustTestLauncher
 import dev.sluide.rusttests.RustTests
@@ -150,6 +152,8 @@ class MainWindow(
     testRuns: TestRuns,
     rustTests: RustTests,
     rustTestLauncher: RustTestLauncher,
+    pythonTests: PythonTests,
+    pythonTestLauncher: PythonTestLauncher,
 ) {
     /** Shows a web page in the system browser; tests replace it. */
     internal var openWebPage: (URI) -> Unit = systemBrowser::open
@@ -294,8 +298,17 @@ class MainWindow(
     internal val help =
         windowHelp(diagnostics, resourceMonitor, backgroundTasks, editorArea) { s, m -> showError(s, m) }
 
-    /** The test runs' window callbacks and the explorer's Run Tests (ADR 0217). */
-    private val windowTestRuns = WindowTestRuns(editorArea, testRuns, rustTests, rustTestLauncher) { folder }
+    /** The test runs' window callbacks and the explorer's Run Tests (ADR 0217, 0218). */
+    private val windowTestRuns =
+        WindowTestRuns(
+            editorArea,
+            testRuns,
+            rustTests,
+            rustTestLauncher,
+            pythonTests,
+            pythonTestLauncher,
+            tools::runInReusedTerminal,
+        ) { folder }
 
     /** The explorer's context-menu actions: Run, Read Aloud, Compare Files, Convert to and the git status markers. */
     private val explorerActions =

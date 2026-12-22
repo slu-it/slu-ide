@@ -101,13 +101,13 @@ internal class WindowExplorerActions(
                 FolderAction("New HTTP Client Setup") { folder ->
                     HttpClientSetup.create(folder).let { FolderActionResult(it.example, it.note) }
                 },
-                // Rust tests of a folder in a Cargo package or workspace, shown in the Tests tab (ADR 0217).
-                testRuns.folderAction,
-            )
+            ) +
+            // The tests of a folder, shown in the Tests tab (ADR 0217, 0218).
+            testRuns.folderActions
         // Paste Text names the type of the text with Converting's data formats too (ADR 0187, ADR 0188).
         fileExplorer.textTypes = clipboardTextTypes.detector
-        // A file's context menu opens it in the default app, runs it where its view can (ADR 0089), runs a Rust file's
-        // tests (ADR 0217), reads text aloud.
+        // A file's context menu opens it in the default app, runs it where its view can (ADR 0089), runs a Rust or
+        // Python test file's tests (ADR 0217, 0218), reads text aloud.
         fileExplorer.fileActions =
             listOf(textFileActions.defaultApp { openWebPage(it) }, scriptRuns.action, testRuns.fileAction) +
             textFileActions.actions

@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.javafx)
     `java-library`
+    // pythonTestsWritingTo: a window test's PythonTests with a runner folder of its own.
+    `java-test-fixtures`
 }
 
 javafx {
@@ -36,6 +38,9 @@ dependencies {
     implementation(libs.jackson.dataformat.toml)
     // PythonTests is a Spring @Component of the window scope.
     implementation(libs.spring.context)
+
+    // The Spring BOM gives the fixtures' compile class path the versions of what python-tests' API brings along.
+    testFixturesImplementation(platform(libs.spring.boot.dependencies))
 
     // LogCapture for the warnings of a failing project lookup or scan (ADR 0186).
     testImplementation(project(":modules:test-support"))

@@ -13,6 +13,9 @@ the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
 - Python: the ▶ in a Python editor's gutter and the editor's context menu ("Run Test …", "Run Tests in Class …",
   **Run Tests in File**, "Run main.py") — see [python.md](python.md#running-from-the-editor). The tab opens on the
   other side of that editor's tab; "Run main.py" runs in a terminal tab instead.
+- Python, from the explorer: **Run Tests** on a test file and on a folder of a Python project — see
+  [python.md](python.md#running-tests). A folder where Rust and Python tests both apply has **Run Rust Tests** and
+  **Run Python Tests**.
 - There is no menu entry that opens the tab: a run opens it.
 
 ## The tab

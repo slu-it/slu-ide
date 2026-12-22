@@ -42,6 +42,8 @@ import dev.sluide.ide.jshell.JShellWiring
 import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.projecttrust.ProjectTrust
+import dev.sluide.pythontests.PythonTestLauncher
+import dev.sluide.pythontests.PythonTests
 import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.rusttests.RustTestLauncher
 import dev.sluide.rusttests.RustTests
@@ -73,6 +75,8 @@ internal val WINDOW_BEANS: Array<Class<*>> =
         TestRuns::class.java,
         RustTests::class.java,
         RustTestLauncher::class.java,
+        PythonTests::class.java,
+        PythonTestLauncher::class.java,
         CommandRunSession::class.java,
         ProjectTrust::class.java,
         BackgroundTasks::class.java,

@@ -136,9 +136,10 @@
     executable bit, first of the file actions), which opens the file in the system's default app through the
     window's `openWebPage` (a file with unsaved changes asks first: Save and Open, Open Saved Version, Cancel), and
     **Run** (play icon) for files whose viewer can run them, e.g. shell scripts: it opens the file's tab and runs it
-    there ([shell-scripts.md](shell-scripts.md)), and **Run Tests** for a `.rs` file in a Cargo package, after Run
-    ([rust.md](rust.md#running-tests)); a folder's menu has Run Tests too, only for folders in a Cargo package or
-    workspace, and it changes nothing in the tree. Open in Default App is not offered for executable files, as macOS
+    there ([shell-scripts.md](shell-scripts.md)), and **Run Tests** after Run for a `.rs` file in a Cargo package
+    ([rust.md](rust.md#running-tests)) or a Python test file ([python.md](python.md#running-tests)). A folder's menu
+    has **Run Tests** too, for a folder in a Cargo package or workspace or in a Python project; where both apply it has
+    **Run Rust Tests** and **Run Python Tests** instead. Neither changes anything in the tree. Open in Default App is not offered for executable files, as macOS
     runs them in Terminal (gradlew, scripts, `.command`); known limits: on macOS `.jar` and `.terminal` files still
     run in their default handler, and when no app is registered for the type, or the file is gone, nothing happens
     and no message is shown (`showDocument` reports no failure).

@@ -77,6 +77,9 @@ import dev.sluide.ide.translation.noModelInstaller
 import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.PlaybackCoordinator
+import dev.sluide.pythontests.PythonTestLauncher
+import dev.sluide.pythontests.PythonTestsContribution
+import dev.sluide.pythontests.pythonTestsWritingTo
 import dev.sluide.rustcommon.CargoToolchains
 import dev.sluide.rusttests.RustTestLauncher
 import dev.sluide.rusttests.RustTests
@@ -117,6 +120,19 @@ internal fun MainWindowUiFixture.mainWindow(
                 crateIndexAnswer(uri)
             },
         )
+    val views =
+        CargoViews(
+            CargoSession(projectTrust, CargoToolchains(cargoSettings)),
+            projectTrust,
+            commandRuns,
+            cargoSettings,
+            crateChecks,
+        ).also(cargoViews::add)
+    val testRuns = TestRuns(tasks).also(testRunsOfWindows::add)
+    val rustTests = RustTests(views, testRuns).also(rustTestsOfWindows::add)
+    val pythonTests =
+        pythonTestsWritingTo(testRuns, home.resolve(".sluide/cache/pytest-runner")).also(pythonTestsOfWindows::add)
+    val pythonLauncher = PythonTestLauncher(pythonTests, testRuns).also(pythonLaunchersOfWindows::add)
     val codeIntelligence =
         CodeIntelligenceWiring(
             emptyList(),
@@ -131,22 +147,13 @@ internal fun MainWindowUiFixture.mainWindow(
             listOf(
                 JdtlsLogContribution(JdtlsLogExtension()),
                 jsonYaml,
+                PythonTestsContribution(pythonTests, pythonLauncher),
                 HttpCompletionContribution(),
                 CrateHintsContribution(crateChecks),
                 JShellCompletionContribution(),
                 MarkdownEditingContribution(projectData, tasks),
             ),
         ).also(codeIntelligences::add)
-    val views =
-        CargoViews(
-            CargoSession(projectTrust, CargoToolchains(cargoSettings)),
-            projectTrust,
-            commandRuns,
-            cargoSettings,
-            crateChecks,
-        ).also(cargoViews::add)
-    val testRuns = TestRuns(tasks).also(testRunsOfWindows::add)
-    val rustTests = RustTests(views, testRuns).also(rustTestsOfWindows::add)
     return MainWindow(
         projectService,
         fileExplorer,
@@ -266,5 +273,7 @@ internal fun MainWindowUiFixture.mainWindow(
         testRuns,
         rustTests,
         RustTestLauncher(rustTests, testRuns, views).also(launchersOfWindows::add),
+        pythonTests,
+        pythonLauncher,
     )
 }

@@ -3,11 +3,18 @@ package dev.sluide.ide
 import dev.sluide.commandruns.ShellWords
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.fileexplorer.FolderActionResult
+import dev.sluide.pythontests.PythonRunKind
+import dev.sluide.pythontests.PythonRunnable
 import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestNode
 import dev.sluide.testruns.TestNodeKind
 import dev.sluide.testruns.UnsavedAnswer
+import dev.sluide.testruns.editor.RUN_MARK_STYLE_CLASS
+import javafx.event.Event
+import javafx.scene.Node
 import javafx.scene.control.Label
+import javafx.scene.input.MouseButton
+import javafx.scene.input.MouseEvent
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
@@ -20,6 +27,8 @@ import java.nio.file.Path
 import java.util.concurrent.Callable
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
+import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -31,9 +40,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * UI tests of the main window's test runs (ADR 0217): the explorer's Run Tests, the Tests tab beside the source, the
- * unsaved question and the links into sources. The process of a run cannot be faked from this module, so a stand-in
- * `cargo` shell script answers, chosen as the cargo path of the settings. Needs a display, see the `uiTest` task.
+ * UI tests of the main window's test runs (ADR 0217, 0218): the explorer's Run Tests and the editors' ▶, the Tests tab
+ * beside the source, the unsaved question and the links into sources. The process of a run cannot be faked from this
+ * module, so stand-in shell scripts answer: a `cargo`, chosen as the cargo path of the settings, and the
+ * `.venv/bin/python` of a Python project. Needs a display, see the `uiTest` task.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -242,8 +252,11 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
             projectService.open(project)
             editorArea.open(notes)
         }
-        val action = fileExplorer.folderActions.single { it.label == "Run Tests" }
-        assertTrue(assertNotNull(action.appliesTo)(project))
+        // One item of this label per language: the one the menu shows is the one that applies.
+        val action =
+            onFx {
+                fileExplorer.folderActions.single { it.label == "Run Tests" && it.appliesTo?.invoke(project) == true }
+            }
 
         var result: FolderActionResult? = null
         robot.interact { result = action.perform(project) }
@@ -275,11 +288,18 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
         package1.resolve("src/notes.txt").writeText("x")
         robot.interact { projectService.open(project) }
         val file = fileExplorer.fileActions.single { it.label == "Run Tests" }
-        val folder = assertNotNull(fileExplorer.folderActions.single { it.label == "Run Tests" }.appliesTo)
+        val folder = { path: Path ->
+            onFx {
+                fileExplorer.folderActions.any {
+                    val runs = it.label.startsWith("Run ")
+                    runs && it.appliesTo?.invoke(path) == true
+                }
+            }
+        }
 
-        assertTrue(file.appliesTo(package1.resolve("src/lib.rs")))
-        assertFalse(file.appliesTo(package1.resolve("src/notes.txt")), "not a Rust file")
-        assertFalse(file.appliesTo(docs.resolve("example.rs")), "a Rust file outside any package")
+        assertTrue(onFx { file.appliesTo(package1.resolve("src/lib.rs")) })
+        assertFalse(onFx { file.appliesTo(package1.resolve("src/notes.txt")) }, "not a Rust file")
+        assertFalse(onFx { file.appliesTo(docs.resolve("example.rs")) }, "a Rust file outside any package")
         assertTrue(folder(package1))
         assertTrue(folder(package1.resolve("src")))
         assertFalse(folder(docs), "a folder outside any package")
@@ -287,7 +307,9 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
     }
 
     @Test
-    fun `the window gives RustTests its folder and the side of an open file, and TestRuns its window`(robot: FxRobot) {
+    fun `the window gives RustTests and PythonTests its folder and the side of a file, and TestRuns its window`(
+        robot: FxRobot,
+    ) {
         scratchPackage()
         val run = testRunsOfWindows.single()
         robot.interact { projectService.open(project) }
@@ -297,6 +319,165 @@ class MainWindowTestRunsUiTest : MainWindowUiFixture() {
         assertNull(onFx { tests.sideOf(lib) })
         robot.interact { editorArea.open(lib) }
         assertEquals(SourceSide.LEFT, onFx { tests.sideOf(lib) })
+        val python = pythonTestsOfWindows.single()
+        assertEquals(project, onFx { python.projectFolder() })
+        assertEquals(SourceSide.LEFT, onFx { python.sideOf(lib) })
         assertSame(stage, onFx { run.dialogOwner() })
     }
+
+    /**
+     * A pip project `calc` with a test file and a script, and a stand-in for its venv's python: a shell script that
+     * writes its folder and arguments into `ran.txt`. The venv counts as one with pytest by its files.
+     */
+    private fun scratchPythonProject() {
+        project.resolve("pyproject.toml").writeText("[project]\nname = \"calc\"\n")
+        project
+            .resolve("tests")
+            .createDirectories()
+            .resolve("test_calc.py")
+            .writeText("def test_add():\n    pass\n")
+        project.resolve("main.py").writeText("if __name__ == \"__main__\":\n    print(1)\n")
+        val venv = project.resolve(".venv")
+        venv.resolve("lib/python3.13/site-packages/pytest").createDirectories()
+        venv.resolve("pyvenv.cfg").writeText("home = /usr/bin\n")
+        venv.resolve("bin").createDirectories().resolve("python").apply {
+            writeText("#!/bin/sh\nprintf '%s\\n' \"\$PWD\" \"\$@\" > ran.txt\n")
+            toFile().setExecutable(true)
+        }
+    }
+
+    /** What the stand-in python wrote; empty before it ran. */
+    private fun ran(): List<String> =
+        project.resolve("ran.txt").let { if (it.exists()) it.readText().lines() else emptyList() }
+
+    @Test
+    fun `Run Tests of a Python test file runs pytest of the venv in its project's folder, in a Tests tab`(
+        robot: FxRobot,
+    ) {
+        scratchPythonProject()
+        robot.interact { projectService.open(project) }
+        val run = testRunsOfWindows.single()
+        val test = project.resolve("tests/test_calc.py")
+        val action = fileExplorer.fileActions.single { it.label == "Run Tests" }
+        assertTrue(onFx { action.appliesTo(test) })
+        assertFalse(onFx { action.appliesTo(project.resolve("main.py")) }, "not a test file")
+
+        robot.interact { action.perform(test) }
+
+        eventually(robot) {
+            assertNotNull(testsTab())
+            val lines = ran()
+            assertEquals(project.toRealPath().toString(), lines.firstOrNull())
+            assertTrue(lines[1].endsWith("runner.py"), lines[1])
+            assertEquals("tests/test_calc.py", lines[2])
+        }
+        assertEquals("pytest tests/test_calc.py", onFx { run.state.get().label })
+    }
+
+    @Test
+    fun `Run main of a Python file opens its terminal tab, which the next run uses again`(robot: FxRobot) {
+        scratchPythonProject()
+        robot.interact { projectService.open(project) }
+        val main = project.resolve("main.py")
+        val script = PythonRunnable(PythonRunKind.MAIN, emptyList(), 0, 0..1)
+
+        fun runTabs() = editorArea.tabs.filter { it.title.value.startsWith("Run main.py") }
+
+        fun launch() = robot.interact { pythonLaunchersOfWindows.single().launch(main, script, null) }
+
+        launch()
+        eventually(robot) { assertEquals(1, runTabs().size) }
+        val first = onFx { runTabs().single() }
+        eventually(robot) {
+            assertEquals("main.py", ran().getOrNull(1))
+            assertTrue(terminals.hasEnded(first))
+        }
+        project.resolve("ran.txt").deleteExisting()
+
+        launch()
+
+        eventually(robot) {
+            assertFalse(first === runTabs().singleOrNull())
+            assertEquals("main.py", ran().getOrNull(1))
+        }
+        assertEquals(1, onFx { runTabs().size })
+    }
+
+    @Test
+    fun `a folder of both languages gets an item for each, a folder of one gets Run Tests`(robot: FxRobot) {
+        scratchPythonProject()
+        val both = project.resolve("native").createDirectories()
+        both.resolve("Cargo.toml").writeText("[package]\nname = \"native\"\n")
+        robot.interact { projectService.open(project) }
+
+        fun items(folder: Path) =
+            onFx {
+                fileExplorer.folderActions.filter { it.label.startsWith("Run") && it.appliesTo?.invoke(folder) == true }
+            }
+
+        assertEquals(listOf("Run Rust Tests", "Run Python Tests"), items(both).map { it.label })
+        assertEquals(listOf("Run Tests"), items(project.resolve("tests")).map { it.label })
+    }
+
+    /** Clicks [node] with the primary button: pressed, released and clicked at its centre. */
+    private fun click(
+        robot: FxRobot,
+        node: Node,
+    ) = robot.interact {
+        val screen = node.localToScreen(node.boundsInLocal)
+        val scene = node.localToScene(node.boundsInLocal)
+        for (type in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+            Event.fireEvent(
+                node,
+                MouseEvent(
+                    type,
+                    scene.centerX,
+                    scene.centerY,
+                    screen.centerX,
+                    screen.centerY,
+                    MouseButton.PRIMARY,
+                    1,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    true,
+                    false,
+                    true,
+                    null,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `the run mark of a Python test in a file on the right runs it, with the Tests tab on the left`(robot: FxRobot) {
+        scratchPythonProject()
+        val test = project.resolve("tests/test_calc.py")
+        robot.interact {
+            projectService.open(project)
+            editorArea.open(project.resolve("main.py"))
+            editorArea.open(test)
+        }
+        moveToRight(robot, test.name)
+        assertEquals(true, onFx { editorArea.isOnRight(test) })
+
+        // main.py, on the left, has a ▶ of its own.
+        fun testMark() =
+            robot.lookup(".$RUN_MARK_STYLE_CLASS").queryAll<Node>().firstOrNull { it.scene != null && isRight(it) }
+        eventually(robot) { assertNotNull(testMark()) }
+
+        click(robot, onFx { assertNotNull(testMark()) })
+
+        eventually(robot) {
+            assertEquals("tests/test_calc.py::test_add", ran().getOrNull(2))
+            assertEquals(false, editorArea.isOnRight(assertNotNull(testsTab())))
+        }
+    }
+
+    /** Whether [node] is painted in the right half of the window. */
+    private fun isRight(node: Node) = node.localToScene(node.boundsInLocal).centerX > node.scene.width / 2
 }

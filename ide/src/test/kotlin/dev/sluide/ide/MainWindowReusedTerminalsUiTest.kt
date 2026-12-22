@@ -3,13 +3,8 @@ package dev.sluide.ide
 import dev.sluide.rusttests.RunnableKind
 import dev.sluide.rusttests.RustRunnable
 import dev.sluide.testruns.SourceSide
-import javafx.event.Event
-import javafx.scene.Node
 import javafx.scene.control.Button
-import javafx.scene.control.ContextMenu
 import javafx.scene.control.DialogPane
-import javafx.scene.control.Label
-import javafx.scene.input.ContextMenuEvent
 import javafx.stage.Stage
 import javafx.stage.Window
 import org.junit.jupiter.api.Tag
@@ -114,33 +109,6 @@ class MainWindowReusedTerminalsUiTest : MainWindowUiFixture() {
         robot.interact { launchersOfWindows.single().launch(main, binaryRunnable(main), SourceSide.LEFT) }
     }
 
-    /** Moves the "Run demo" tab to the right side with its context menu, as a user does. */
-    private fun moveToRight(robot: FxRobot) {
-        val header =
-            robot
-                .lookup(".editor-tab")
-                .queryAll<Node>()
-                .first { node -> node.lookupAll(".label").any { (it as Label).text.startsWith("Run demo") } }
-        robot.interact {
-            val bounds = header.localToScreen(header.boundsInLocal)
-            Event.fireEvent(
-                header,
-                ContextMenuEvent(
-                    ContextMenuEvent.CONTEXT_MENU_REQUESTED,
-                    header.boundsInLocal.centerX,
-                    header.boundsInLocal.centerY,
-                    bounds.centerX,
-                    bounds.centerY,
-                    false,
-                    null,
-                ),
-            )
-            val menu = Window.getWindows().filterIsInstance<ContextMenu>().first { it.isShowing }
-            menu.items.single { it.text == "Move to Right Side" }.fire()
-            menu.hide()
-        }
-    }
-
     @Test
     fun `a tab the user closed is not reused, and an ended one comes back on the side it was on`(robot: FxRobot) {
         val owners = mutableListOf<Any?>()
@@ -171,7 +139,7 @@ class MainWindowReusedTerminalsUiTest : MainWindowUiFixture() {
         assertEquals(false, onFx { editorArea.isOnRight(runTabs().single()) })
         val third = onFx { runTabs().single() }
         eventually(robot) { assertTrue(terminals.hasEnded(third)) }
-        moveToRight(robot)
+        moveToRight(robot, "Run demo")
         assertEquals(true, onFx { editorArea.isOnRight(third) })
 
         launch(robot)

@@ -32,7 +32,10 @@ the interpreter (so an inherited `VIRTUAL_ENV` does not win). A file without a p
 Tests run with pytest ([ADR 0218](../adr/0218-python-tests-through-pytest.md)), which also runs `unittest.TestCase`
 classes; results show in the Tests tab ([tests.md](tests.md)). The launches are in the module `python-tests`
 (`PythonTests`, `PythonTestLauncher`), called by the editor's ▶ and menu items
-([Running from the editor](#running-from-the-editor)); the explorer's actions that call them are not built yet.
+([Running from the editor](#running-from-the-editor)) and by the explorer. In the explorer's menu, **Run Tests** is on a
+test file and on a folder of a Python project; in a folder that is also in a Cargo package or workspace the items are
+**Run Rust Tests** and **Run Python Tests** ([file-explorer.md](file-explorer.md)). Where the Tests tab opens:
+[tests.md](tests.md#the-tab).
 
 **What runs:** a test file (one that matches the project's `python_files`), a folder that is or lies in a Python
 project, one test or test class of a file (all its parameter cases), or the file as a script (its
