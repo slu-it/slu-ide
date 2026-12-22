@@ -31,8 +31,8 @@ the interpreter (so an inherited `VIRTUAL_ENV` does not win). A file without a p
 ## Running tests
 Tests run with pytest ([ADR 0218](../adr/0218-python-tests-through-pytest.md)), which also runs `unittest.TestCase`
 classes; results show in the Tests tab ([tests.md](tests.md)). The launches are in the module `python-tests`
-(`PythonTests`, `PythonTestLauncher`); the ▶ in the editor, the menu items and the explorer's actions that call them are
-not built yet.
+(`PythonTests`, `PythonTestLauncher`), called by the editor's ▶ and menu items
+([Running from the editor](#running-from-the-editor)); the explorer's actions that call them are not built yet.
 
 **What runs:** a test file (one that matches the project's `python_files`), a folder that is or lies in a Python
 project, one test or test class of a file (all its parameter cases), or the file as a script (its
@@ -80,7 +80,7 @@ Module `modules/python-tests` (package `dev.sluide.pythontests.editor`,
 [ADR 0218](../adr/0218-python-tests-through-pytest.md)). Every `.py` and `.pyw` editor gets it, with or without ty.
 - **▶ in the gutter** on a test or test class of a test file (the project's `python_files`), and on the
   `if __name__ == "__main__":` line of any script. Files in virtual environments, libraries and outside the window
-  folder get none.
+  folder get none; in a hidden folder, `node_modules` or `__pycache__` only the script's ▶ shows.
 - **Context menu:** "Run Test test_add" and "Run Tests in Class TestCart" for the test and the class around the line
   (decorators included), **Run Tests in File** in a test file, and "Run main.py" if the file has a main block,
   whatever the line.
@@ -90,13 +90,15 @@ Module `modules/python-tests` (package `dev.sluide.pythontests.editor`,
   file, at the latest after its next save. A scan that fails keeps the ▶ as they were; only the first failure of an
   editor is logged.
 - **Limits of the scan**, which reads one file's text without running it:
-  - a `TestCase` that a class inherits through a base class of another file is not recognised;
+  - a class that is a `TestCase` only through a base class of another file, whose name does not end in `TestCase`, is
+    not recognised as one;
+  - a `TestCase` imported into a test file runs with that file but has no ▶ there;
   - a test class with a base such as `dict` or `list`, or an imported class with its own constructor, gets a ▶
     although pytest does not collect it;
-  - both branches of an `if` count, so a definition pytest would skip gets a ▶ too;
+  - definitions in every branch of an `if` count (of one name the last), so one that Python never makes gets a ▶ too;
   - a main block below an unclosed bracket is not found;
-  - a config with more than 100 patterns in a list, or more than 500 characters of class or function patterns,
-    counts as broken: pytest's defaults apply.
+  - a config with more than 100 patterns in a list, more than 500 characters of class or function patterns, or a
+    file pattern over 1000 characters counts as broken: pytest's defaults apply.
 
 ## Settings → Languages → Python
 - **Status line:** "Installed: ty 0.0.99", "Installed: ty 0.1.0 (this Thoreau was tested with 0.0.99)",
