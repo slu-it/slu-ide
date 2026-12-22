@@ -1,4 +1,4 @@
-package dev.sluide.rusttests
+package dev.sluide.testruns
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -30,15 +30,15 @@ internal class WindowFormTest {
     }
 
     @Test
-    fun `the root of a runnable is found in the editor's file, whichever form rust-analyzer gave it`() {
+    fun `the root a tool named is found above the file, whichever form the tool gave it`() {
         val real = Files.createDirectories(base.resolve("real/p"))
         Files.createDirectories(real.resolve("src"))
         Files.writeString(real.resolve("src/a.rs"), "")
         val link = Files.createSymbolicLink(base.resolve("link"), real)
         val file = link.resolve("src/a.rs")
 
-        assertEquals(link.resolve("x"), WindowForm.forRunnable(real, file).of(real.resolve("x")))
-        assertEquals(link.resolve("x"), WindowForm.forRunnable(link, file).of(real.resolve("x")))
+        assertEquals(link.resolve("x"), WindowForm.forRoot(real, file).of(real.resolve("x")))
+        assertEquals(link.resolve("x"), WindowForm.forRoot(link, file).of(real.resolve("x")))
     }
 
     @Test
@@ -50,8 +50,8 @@ internal class WindowFormTest {
         val link = Files.createSymbolicLink(base.resolve("link"), real)
         val file = link.resolve("alias/a.rs")
 
-        assertEquals(link, WindowForm.forRunnable(real, file).window)
-        assertEquals(link.resolve("x"), WindowForm.forRunnable(real, file).of(real.resolve("x")))
+        assertEquals(link, WindowForm.forRoot(real, file).window)
+        assertEquals(link.resolve("x"), WindowForm.forRoot(real, file).of(real.resolve("x")))
     }
 
     @Test
@@ -62,7 +62,7 @@ internal class WindowFormTest {
         Files.createSymbolicLink(project.resolve("src"), other)
         val root = base.resolve("r/q")
 
-        val form = WindowForm.forRunnable(root, project.resolve("src/a.rs"))
+        val form = WindowForm.forRoot(root, project.resolve("src/a.rs"))
 
         assertEquals(root, form.window)
     }
@@ -72,7 +72,7 @@ internal class WindowFormTest {
         val real = Files.createDirectories(base.resolve("real/p"))
         val elsewhere = Files.createDirectories(base.resolve("elsewhere"))
 
-        assertEquals(elsewhere, WindowForm.forRunnable(elsewhere, real.resolve("src/a.rs")).window)
+        assertEquals(elsewhere, WindowForm.forRoot(elsewhere, real.resolve("src/a.rs")).window)
     }
 
     @Test
@@ -80,7 +80,7 @@ internal class WindowFormTest {
         val real = Files.createDirectories(base.resolve("real/p"))
         val link = Files.createSymbolicLink(base.resolve("link"), real)
 
-        assertEquals(link, WindowForm.forRunnable(real, link.resolve("src/gone.rs")).of(real))
+        assertEquals(link, WindowForm.forRoot(real, link.resolve("src/gone.rs")).of(real))
     }
 
     @Test

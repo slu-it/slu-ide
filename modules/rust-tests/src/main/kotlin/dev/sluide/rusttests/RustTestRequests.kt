@@ -5,6 +5,7 @@ import dev.sluide.cargo.model.CargoWorkspace
 import dev.sluide.cargo.model.TargetKind
 import dev.sluide.testruns.TestId
 import dev.sluide.testruns.TestRunRequest
+import dev.sluide.testruns.WindowForm
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.InvalidPathException

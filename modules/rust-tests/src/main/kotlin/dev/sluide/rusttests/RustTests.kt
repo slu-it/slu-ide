@@ -12,6 +12,7 @@ import dev.sluide.rustcommon.isRustSource
 import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestId
 import dev.sluide.testruns.TestRuns
+import dev.sluide.testruns.WindowForm
 import javafx.application.Platform
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
@@ -135,7 +136,7 @@ class RustTests internal constructor(
     /**
      * Runs [runnable] of the editor's [file]: tests and benchmarks for the Tests tab, a binary in a terminal. The
      * runnable names its workspace root, which the window's rust-analyzer found, perhaps as a real path: the window's form
-     * of it is found through the editor's [file] ([WindowForm.forRunnable]), on the lookup executor. [done] as above.
+     * of it is found through the editor's [file] ([WindowForm.forRoot]), on the lookup executor. [done] as above.
      */
     fun launchFor(
         file: Path,
@@ -146,7 +147,7 @@ class RustTests internal constructor(
         val command = RustTestCommand.forRunnable(runnable)
         lookups.execute {
             // rust-analyzer may name the root by its real path; the window knows it as the editor's file does.
-            val form = WindowForm.forRunnable(runnable.workspaceRoot, file)
+            val form = WindowForm.forRoot(runnable.workspaceRoot, file)
             val root = form.window
             dispatch {
                 if (command == null) {

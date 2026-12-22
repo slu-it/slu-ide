@@ -6,6 +6,7 @@ import dev.sluide.cargo.model.CargoWorkspace
 import dev.sluide.cargo.model.TargetKind
 import dev.sluide.testruns.TestEvent
 import dev.sluide.testruns.TestId
+import dev.sluide.testruns.WindowForm
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
