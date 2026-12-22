@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.javafx)
     `java-library`
+    // TestRunReplay: other modules' parser tests drive a TestRunState as TestRuns does.
+    `java-test-fixtures`
 }
 
 javafx {
@@ -9,6 +11,8 @@ javafx {
     // made of JavaFX properties and lists, and the questions before a run are Alerts.
     version = libs.versions.javafx.get()
     modules("javafx.controls")
+    // The test fixtures read the run's state, which is made of JavaFX properties and lists.
+    configurations = arrayOf("implementation", "testFixturesImplementation")
 }
 
 dependencies {
