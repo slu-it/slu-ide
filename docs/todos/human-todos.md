@@ -7,6 +7,27 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Python: running tests and scripts (gutter ▶, Run Tests)
+
+2026-12-22, [ADR 0218](../adr/0218-python-tests-through-pytest.md). Python tests run through pytest in the project's
+virtual environment, from the ▶ and the menu of a `.py` file and from the explorer's **Run Tests**; a script's ▶ runs it
+in a reused terminal tab ([python](../features/python.md), [tests](../features/tests.md)). Checked on Linux aarch64 with
+bash, uv 0.13.8, Python 3.8 and 3.13 and pytest 7.0 to 9.2; nothing on macOS.
+
+- [ ] With zsh as your login shell and a `.zshrc` that prints something or changes `PYTHONPATH`: a run fills the results
+  tree as usual; the greeting shows at the start of the log only.
+- [ ] A uv project and one with a Homebrew or python.org python in its `.venv`: Run Tests uses the environment's python
+  (the log's `platform darwin -- Python …` line).
+- [ ] **Use python3** in a project without an environment takes the `python3` your terminal takes (Homebrew's, not
+  `/usr/bin/python3`).
+- [ ] A project under `/tmp` or behind another link: ▶ and Run Tests work, a failure's `tests/test_a.py:12` link and a
+  double-click on a test open the file in the tab that is already open, Rerun Failed runs only the failed tests.
+- [ ] Rerun Failed after you removed one of the failed parameter cases: the run starts again without the cases, in the
+  same Tests tab (the runner replaces its own process, checked on Linux only).
+- [ ] Stop during a long test ends it: Activity Monitor shows no python of the run left.
+- [ ] Decide: the results tree lists classes and parametrized tests above the plain tests of a file (as Rust's modules);
+  should Python follow the order of the source instead?
+
 ## Rust: running tests (Tests tab, gutter ▶, Run Tests)
 
 2026-12-20, [ADR 0217](../adr/0217-test-runs-and-rust-tests.md). Tests run from the gutter ▶ and the editor menu of a
