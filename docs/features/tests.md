@@ -1,7 +1,8 @@
 # Tests
 
 Test runs show their results in the **Tests** tab: one per window, reused by every run, for any language that feeds it.
-Decisions: [ADR 0217](../adr/0217-test-runs-and-rust-tests.md); the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
+Decisions: [ADR 0217](../adr/0217-test-runs-and-rust-tests.md), [ADR 0218](../adr/0218-python-tests-through-pytest.md);
+the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
 
 ## Entry points
 - Rust: the ▶ in a Rust editor's gutter, the editor's context menu ("Run Test …", **Run Tests in File**) and the
@@ -23,7 +24,8 @@ Decisions: [ADR 0217](../adr/0217-test-runs-and-rust-tests.md); the keys: [keybo
 - **Rerun** (the last run again), **Rerun Failed** (only the tests that failed in the run shown; greyed out without
   failed tests or when the language cannot), **Stop** (greyed out while nothing runs), then **Hide Passed**.
 - On the right, the status: "Running… 12 passed, 1 failed" while it runs, "12 passed, 1 failed, 2 ignored · 4.2 s"
-  once it ended (a failed run without failed tests adds its exit code), "No tests · 0.3 s", "Build failed", "Stopped",
+  once it ended (a failed run without failed tests adds its exit code), "No tests · 0.3 s", "Build failed" (or what else
+  failed before the tests, with the counts when some ran: "Collection failed · 3 passed · 1.2 s"), "Stopped",
   "Could not start: …". It has a fixed width; a longer text is cut, the whole text is in its tooltip.
 - The buttons take no keyboard focus.
 
@@ -31,10 +33,16 @@ Decisions: [ADR 0217](../adr/0217-test-runs-and-rust-tests.md); the keys: [keybo
 - A tree: the run (its command and status) › the suites (the tool's own names: `unittests src/lib.rs`,
   `tests/api.rs`, `Doc-tests demo`) › modules › tests. Icons show running, passed (green), failed (red), ignored, a
   crashed suite and a stopped one. A test's detail (a benchmark's result, an ignore reason) follows its name, dimmed.
+- When the tool reports it (Rust's does not), a test shows as running from its start on, and once it ended how long it
+  took, dimmed between its name and its detail: "0.42 s" (nothing below 0.01 s). A module shows running while a test
+  in it runs, unless one failed already.
+- A test that was running when the test process died shows as crashed: it counts as failed, and Rerun Failed runs it
+  again. One that was running when the run was stopped shows as stopped and is not counted.
 - The tree grows while the run goes. The run row is expanded, and so is the only suite of a run; with more suites they
-  stay collapsed. A failed test opens the rows above it as it fails, also a suite that crashed.
-- **Hide Passed** hides passed tests and the suites and modules that hold nothing else; failed and ignored tests, and a
-  failed or crashed suite, always show. It applies to the next runs too, until it is turned off.
+  stay collapsed. A failed or crashed test opens the rows above it, and so does a suite that crashed.
+- **Hide Passed** hides passed tests and the suites and modules that hold nothing else; failed, ignored and running
+  tests (these until they pass), and a failed or crashed suite, always show. It applies to the next runs too,
+  until it is turned off.
 - Enter or a double-click on a test opens its source; nothing happens on the run, a suite or a module. The tree keeps
   the arrow keys and Enter while it has the focus.
 

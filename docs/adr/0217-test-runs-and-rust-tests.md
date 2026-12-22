@@ -3,7 +3,8 @@
 - Status: accepted; see [0087](0087-commands-in-an-interactive-login-shell.md),
   [0088](0088-shared-command-runs.md), [0061](0061-background-tasks.md), [0215](0215-rust-via-rust-analyzer.md),
   [0216](0216-cargo-view-and-crate-version-hints.md), [0084](0084-testability-logic-out-of-controls.md),
-  [0202](0202-resource-monitor.md)
+  [0202](0202-resource-monitor.md); amended by [0218](0218-python-tests-through-pytest.md) (results from a report file,
+  started and crashed tests, durations, tree paths, a failed build's headline)
 - Date: 2026-12-20
 
 ## Context
@@ -81,7 +82,9 @@ entry reopens it, nothing is persisted.
 - A language module builds a `TestRunRequest` (label, folder, command line, extra environment, unsaved root, a parser
   factory, rerun-failed, navigation, link resolution, verb) and a `TestOutputParser` that turns output lines into
   `TestEvent`s: `SuiteStarted(suite, label)`, `TestFinished(id, status, detail)`, `TestOutput(id, text)` (before or
-  after the result), `SuiteFinished(suite, crashed)`, `BuildFailed(message)`. `SourceSide` (`LEFT`, `RIGHT`: where a run
+  after the result), `SuiteFinished(suite, crashed)`, `BuildFailed(message)`; since ADR 0218 also
+  `TestStarted(id)`, a tree path and a duration of a test, a headline of a failed build, and events read from a report
+  file. `SourceSide` (`LEFT`, `RIGHT`: where a run
   came from) is test-runs API; the editor area has no such type, and `ide` maps its sides to it.
 - **Process.** The command runs as `$SHELL -l -i -c '<command line>'` (`loginShellRunning`, as every command, [ADR
   0087](0087-commands-in-an-interactive-login-shell.md)) in a pseudo terminal of its own (pty4j, as `loginShellFinds`
@@ -108,7 +111,8 @@ entry reopens it, nothing is persisted.
   (measured: `test x ... \e[31mFAILED\e(B\e[m`, the reset from terminfo), and the engine is generic.
 - **Batches.** Lines reach the JavaFX thread in batches: a line read while a batch is posted joins it, so a run that
   prints thousands of lines quickly posts few steps. The parser and the state get a batch at once. The parser's
-  `ended(exitCode)` comes after the last batch, once the process ended and its output was read to the end. pty4j ends
+  `ended(exitCode)` comes after the last batch, once the process ended and its output was read to the end (and then its
+  report file, ADR 0218). pty4j ends
   the read as soon as the shell ended (measured: within milliseconds, also while a process the shell left in the
   background still holds the terminal; what that process prints later is lost); the end waits for the read at most 2 s
   all the same.
@@ -125,7 +129,8 @@ entry reopens it, nothing is persisted.
   prints. The background task row "Tests: <label>" stops the run too (✕); the Resource Monitor names the shell "Tests"
   (`ChildProcessLabels`, never the arguments).
 - **Status** is Thoreau's: Stopped when Thoreau stopped the run, whatever the exit code (measured after a stop: 143,
-  141, 0); Build failed after a `BuildFailed` event; Failed when a test failed or a suite crashed, also with exit code
+  141, 0); Build failed (or the event's headline, ADR 0218) after a `BuildFailed` event; Failed when a test failed or
+  crashed or a suite crashed, also with exit code
   0, or with another exit code than 0; Passed otherwise; Could not start with the reason when the shell did not start
   (for any error: also when pty4j's native library cannot load).
 - **State.** `TestRuns.state` holds a `TestRunState` per run (a fresh one for every run and after `clear()`; an idle one
@@ -135,7 +140,9 @@ entry reopens it, nothing is persisted.
   are keyed by their key and labelled with the parser's label; test names are split at `::` into module nodes (a module
   and a test may share a name), modules before tests at each level, each in the order reported; a name with a space or
   an empty part stays whole (doc tests: `demo/src/lib.rs - Foo::bar (line 6)`). A module's status adds up its tests
-  (failed, else passed, else ignored); a suite runs until its `SuiteFinished`, then adds up or shows crashed; a suite
+  (failed, else running, else stopped, else passed, else ignored; running, stopped and crashed tests exist only for
+  tools that report a test's start, ADR 0218); a suite runs until its `SuiteFinished`, then adds up or shows crashed;
+  a suite
   still running at the end is stopped when the run was. A test reported twice keeps its node with the last result. A
   test's output is its `TestOutput` texts joined with line breaks. The log keeps the last 50 000 lines and 2 Mi
   characters; once it drops lines its first line says so.
@@ -258,8 +265,8 @@ entry reopens it, nothing is persisted.
 
 ## Consequences
 - Other languages get a Tests tab by writing a parser and building requests; the engine and the view stay generic.
-- Without JSON output there are no per-test times, and the parser depends on libtest's plain text, which is stable but
-  not a contract; the fixtures of the spike pin it.
+- Without JSON output there are no per-test times and no running tests for Rust, and the parser depends on
+  libtest's plain text, which is stable but not a contract; the fixtures of the spike pin it.
 - In a terminal, tools colour and draw progress as for a person; the engine drops the three kinds of escape sequences
   and keeps a line's last frame, so parsers get clean lines. Other sequences (rare: a lone `ESC` and a letter) stay in
   the log.

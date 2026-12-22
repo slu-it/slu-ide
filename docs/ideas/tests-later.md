@@ -4,7 +4,7 @@ Left out of the Tests tab and the Rust test runs ([ADR 0217](../adr/0217-test-ru
 
 - **Cargo view's Test actions:** the Cargo view's Test entries run `cargo test` in the run pane's terminal; they could
   run in the Tests tab instead, with the tree and rerun failed.
-- **Per-test durations:** libtest prints times only with `--format json`, which needs nightly or `RUSTC_BOOTSTRAP`
+- **Per-test durations for Rust:** the tree shows a duration when the tool gives one (ADR 0218), but libtest prints times only with `--format json`, which needs nightly or `RUSTC_BOOTSTRAP`
   (`-Z unstable-options`); the plain output gives the run's total only.
 - **Result marks in the gutter:** the ▶ of a test that passed or failed in the last run could show that (a green or
   red mark); it needs the run's results mapped back to the runnables' lines, which move with edits.

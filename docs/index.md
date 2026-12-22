@@ -243,7 +243,8 @@ updated when the summary or keywords no longer fit.
 | [0214](adr/0214-clickable-task-boxes.md) | Clicking a task box in a preview flips it in the source while the page is current, then updates at once | task box, checkbox, `Preview.taskBox`, `TaskBox`, `togglesTasks`, `PreviewTaskToggle`, `sluide.taskBoxAt`, `applyEditsInPlace`, `pageIsCurrent`, `task-boxes` | amends 0017, 0209; see 0016, 0166 |
 | [0215](adr/0215-rust-via-rust-analyzer.md) | Rust through a pinned rust-analyzer with the user's cargo: folders mode, trust before the start, serverStatus | Rust, rust-analyzer, `RustAnalyzerSpec`, `RustSession`, cargo, `CargoToolchains`, serverStatus, `target/rust-analyzer`, trust, `StopperCrate` | see 0142, 0151, 0160, 0179, 0148, 0150, 0053, 0159, 0143 |
 | [0216](adr/0216-cargo-view-and-crate-version-hints.md) | Cargo view for `Cargo.toml`: package tree, runs without trust, loads after trust, notes, TOML in editor-core | Cargo, `Cargo.toml`, `CargoFileView`, `CargoViews`, `CargoSession`, cargo metadata, Install Rust, crate version hints, Check Crate Versions, crates.io, `CrateVersionChecks`, `CrateHintsSource` | see 0085, 0088, 0089, 0215 |
-| [0217](adr/0217-test-runs-and-rust-tests.md) | Tests tab and test-run engine: login shell in a pty, plain libtest output, rust-analyzer runnables, path mapping | Tests tab, `TestRuns`, `TestOutputParser`, libtest, Run Tests, `test-runs`, pty4j, `rust-tests`, `RustTests`, rerun failed, ANSI escapes, gutter ▶ | see 0087, 0088, 0061, 0215, 0216 |
+| [0217](adr/0217-test-runs-and-rust-tests.md) | Tests tab and test-run engine: login shell in a pty, plain libtest output, rust-analyzer runnables, path mapping | Tests tab, `TestRuns`, `TestOutputParser`, libtest, Run Tests, `test-runs`, pty4j, `rust-tests`, `RustTests`, rerun failed, ANSI escapes, gutter ▶ | see 0087, 0088, 0061, 0215, 0216; amended by 0218 |
+| [0218](adr/0218-python-tests-through-pytest.md) | Python tests run through pytest; test results from a report file, started tests, durations | pytest, Python tests, report file, `reportVariable`, `ReportFile`, `TestStarted`, test duration, crashed test, headline, tree path, runner script | amends 0217; see 0151, 0087, 0089 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features
@@ -326,7 +327,7 @@ updated when the summary or keywords no longer fit.
 ### Tools
 | Feature | Summary | Keywords |
 |---|---|---|
-| [tests.md](features/tests.md) | The Tests tab: results tree, output with links, Rerun, Rerun Failed, Stop, Hide Passed, notices | Tests tab, test results, Rerun Failed, Hide Passed, test output, links, `TestRuns`, `openOnSide`, notice |
+| [tests.md](features/tests.md) | The Tests tab: results tree, output with links, Rerun, Rerun Failed, Stop, Hide Passed, notices | Tests tab, test results, Rerun Failed, Hide Passed, test output, links, `TestRuns`, `openOnSide`, notice, running test, test duration, crashed test |
 | [terminal.md](features/terminal.md) | Shell terminals as editor tabs; one-command terminals in other views | New Terminal, Ctrl+Shift+T, shell, scrollback, embedded terminal, TerminalProgram, window title, bracketed paste |
 | [ask-claude.md](features/ask-claude.md) | Ask Claude ▸ Explain Selection / File, Commit, Changes: a prompt pasted into a Claude Code sandbox session | Ask Claude, Explain Selection, Explain File, Claude Code, `sbx`, session chooser, prompt, context menu, plain text, Markdown |
 | [docker-sandbox.md](features/docker-sandbox.md) | Claude Code or an environment in a Docker sandbox terminal | `sbx`, Claude Code, `sbxenv.yaml`, Docker Sandbox menu, Management Console, SBX |
