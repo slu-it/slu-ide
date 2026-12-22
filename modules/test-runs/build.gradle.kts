@@ -41,4 +41,6 @@ dependencies {
     testImplementation(libs.testfx.junit5)
     // The toolbar probes (groupNodes, drawnText) of the Tests tab's UI tests.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
+    // LogCapture for the warning of a report folder that cannot be deleted (ADR 0186).
+    testImplementation(project(":modules:test-support"))
 }
