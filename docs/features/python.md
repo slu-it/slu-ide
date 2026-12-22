@@ -73,7 +73,7 @@ leaves it.
 
 **What a run shows** in the Tests tab, beyond what [tests.md](tests.md#results) says of every run:
 - the parameter cases of a test stand under a node with the test's name;
-- a failed fixture or `setUp_module` says "error in setup" or "error in teardown" (unittest's own `setUp` counts as the
+- a failed fixture, `setup_module` or `setUpModule` says "error in setup" or "error in teardown" (unittest's own `setUp` counts as the
   test); a failed subtest fails its test;
 - a skipped test is ignored with its reason, an expected failure ignored "xfail: reason", one that passed all the same
   passed "xpass" (failed if it is strict);

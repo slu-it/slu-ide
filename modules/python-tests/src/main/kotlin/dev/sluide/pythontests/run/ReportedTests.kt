@@ -17,7 +17,7 @@ internal data class ReportedTest(
     val line: Int?,
 )
 
-/** What decided how a run's pytest was set up: its config file (`null`: none), rootdir and confcutdir, as it reported them. */
+/** How pytest was set up for a run, as it reported it: its config file (`null`: none), rootdir and confcutdir. */
 internal data class RunSettings(
     val inifile: Path?,
     val rootdir: Path,

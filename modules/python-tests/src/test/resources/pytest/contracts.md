@@ -10,7 +10,7 @@ A reading aid; the recordings are the source of truth. `f:n` = `recordings/f.jso
 |---|---|---|
 | `run` | `version` (1), `python`, `pytest`, `folder` (working folder, links resolved) | first, before pytest reads any config (basic:1) |
 | `pytestMissing` | `python`, `executable` | instead of everything else (pytest-missing:1), exit 1 |
-| `session` | `rootdir` | after config and conftest loaded (basic:2) |
+| `session` | `rootdir`, `inifile` (null: no config file), `confcutdir` (null: none or unknown); the recordings were made before the last two | after config and conftest loaded (basic:2) |
 | `collectionFailed` | `id`, `file`, `text` | per broken file, before `collected` (collect:3-4) |
 | `collectionSkipped` | `id`, `file`, `text` (reason) | per module-level skip, before `collected` (modskip:3-4) |
 | `collected` | `files`: list of `file` (null: unknown, only xdist), `tests` | once, before the first `started`, after deselection (basic:3) |
