@@ -301,6 +301,11 @@ CI once.
   macOS runner was still preparing a class diagram when the 2 s timer ran out. Hand the code a held-timer executor
   and fire the timer once the step is seen (`DotWatchdogTest`, `HeldTimers`). Reproduce with a `Thread.sleep`
   before the step.
+- **Several steps within one real pause:** two edits in two `interact` calls are not "within" a 300 ms debounce on a
+  slow runner: the pause ran out between them, and a test that counted one scan saw two (`PythonTestsContributionUiTest`,
+  2026-12-22). Test how changes gather with a held delay in a unit test (`PythonScansTest`, `HeldDelays`) and the real
+  timer's cancel once (`FxDelayUiTest`); where a UI test needs both changes in one pause, make them in one FX step.
+  Reproduce with a `Thread.sleep` longer than the pause between the steps.
 - **Seeing the wrong run of a stand-in:** code that starts the same executable several times (PlantUML runs `dot -V`
   twice right before each layout `dot`) shows a short-lived run first. Here the gap to the next run is 3 ms; on the
   macOS runner a test that waited for "a fake `dot` runs" caught a `-V` and fired the watchdog before the layout

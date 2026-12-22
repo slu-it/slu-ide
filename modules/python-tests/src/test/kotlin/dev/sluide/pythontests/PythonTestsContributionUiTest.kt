@@ -48,7 +48,6 @@ import java.nio.file.Path
 import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.writeText
@@ -92,9 +91,6 @@ class PythonTestsContributionUiTest {
     /** The runs for the Tests tab, and the terminal commands. */
     private val runs = CopyOnWriteArrayList<Pair<String, SourceSide?>>()
     private val terminals = CopyOnWriteArrayList<String>()
-
-    /** How often the window was asked for its project folder: twice per scan, by the two predicates. */
-    private val folderAsked = AtomicInteger()
 
     @Start
     fun start(stage: Stage) {
@@ -144,10 +140,7 @@ class PythonTestsContributionUiTest {
         intelligence = fx { CodeIntelligence(servers.servers, prompts) { false } }
         val tests =
             PythonTests({ dir.resolve("runner.py") }, { _, _, _ -> SilentParser }, { _, _ -> }).apply {
-                this.projectFolder = {
-                    folderAsked.incrementAndGet()
-                    project
-                }
+                this.projectFolder = { project }
                 sideOf = { SourceSide.LEFT }
                 runInTerminal = { _, name, command -> terminals += "$name: $command" }
             }
@@ -323,21 +316,6 @@ class PythonTestsContributionUiTest {
     /** The texts of the line's menu items that run something (separators have no text). */
     private fun runItems(editor: ExtensibleCodeEditor) =
         menuAt(editor, 1).mapNotNull { it.text }.filter { it.startsWith("Run") }
-
-    @Test
-    fun `two changes within the pause scan once`(robot: FxRobot) {
-        val editor = open(robot)
-        eventually({ "the marks: ${labels()}" }) { labels() == all }
-        val before = folderAsked.get()
-
-        append(robot, editor, "def test_one():\n    pass\n")
-        append(robot, editor, "def test_two():\n    pass\n")
-        eventually({ "both new marks: ${labels()}" }) { labels() == all + "Run Test test_one" + "Run Test test_two" }
-        // No signal for a scan that must not come: the first change's pause, were it still running, ends within this.
-        Thread.sleep(600)
-
-        assertEquals(before + 2, folderAsked.get(), "one scan")
-    }
 
     private fun append(
         robot: FxRobot,
