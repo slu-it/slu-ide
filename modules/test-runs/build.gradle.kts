@@ -27,9 +27,10 @@ dependencies {
     // Deliberate module API dependency: TestRuns.createTab returns the Tests tab as an EditorTab, which the window opens
     // in its editor area (ADR 0217).
     api(project(":modules:editors:editor-area"))
-    // Deliberate module dependency: the Tests tab's toolbar is a WrappingToolbar of groups with a status of fixed width
+    // Deliberate module API dependency: RunGutter's public constructor takes the ExtensibleCodeEditor it adds its ▶
+    // column to (ADR 0217). The Tests tab's toolbar is a WrappingToolbar of groups with a status of fixed width
     // (ADR 0135, ADR 0207).
-    implementation(project(":modules:editors:editor-core"))
+    api(project(":modules:editors:editor-core"))
     // The Tests tab's output is a read-only RichTextFX area: virtualized, selectable, with styled links (ADR 0217).
     implementation(libs.richtextfx)
     implementation(libs.ikonli.javafx)
