@@ -10,6 +10,9 @@ the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
   only there, never disabled) — see [rust.md](rust.md#running-tests). A run from the explorer opens the tab on the
   right; one from an editor opens it on the other side of that editor's tab; a notice (no cargo, untrusted folder) opens
   it the same way. With no tab open at all, the tab opens on the left, the only side.
+- Python: the ▶ in a Python editor's gutter and the editor's context menu ("Run Test …", "Run Tests in Class …",
+  **Run Tests in File**, "Run main.py") — see [python.md](python.md#running-from-the-editor). The tab opens on the
+  other side of that editor's tab; "Run main.py" runs in a terminal tab instead.
 - There is no menu entry that opens the tab: a run opens it.
 
 ## The tab

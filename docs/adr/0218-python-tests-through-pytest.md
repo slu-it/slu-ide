@@ -63,7 +63,7 @@ Every addition has a default; Rust's parser and requests are unchanged, and so i
   run).
 
 ### Python
-Decided with the user; the details follow with the packages that build them.
+Decided with the user.
 
 - **pytest only**, which also runs `unittest.TestCase` classes. No fallback to `unittest`, no runner setting.
 - **The project's virtual environment** gives the python, the one ty uses ([ADR
@@ -151,6 +151,16 @@ that nothing depends on `PYTHONPATH`.
   id: their ends may be swapped. A test that writes into the report file can show what it likes; the parser only has to
   survive it. Under xdist an item of another plugin with `::` in its name is split there, and one that ends in `]` is
   taken for a case; a rerun that does not find such an item runs its file.
+
+#### Python: the editor
+- **When the text is scanned:** when the editor attaches, 300 ms after the last change, after a save and when the file
+  moves; off the FX thread, and an answer that a newer scan overtook is dropped. What shows stays by line until the
+  answer. A save counts because whether a file offers anything is told by the files on disk (a file that was gone
+  meanwhile comes back without a change of its text) and the pytest config may have changed.
+- **The script's ▶ in any runnable file** (`.py`, `.pyw`) of the project folder, outside virtual environments and
+  library code, whether pytest collects it or not; tests and classes only in a file pytest collects.
+- **One scan thread per window** for all its editors, ended with the window's contribution.
+- **No language server:** the editor extension takes every runnable Python file, so the ▶ show without ty.
 
 ## Consequences
 - A language whose tool can write a file gets exact results whatever its tests print; the log stays what the user would

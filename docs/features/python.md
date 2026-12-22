@@ -75,6 +75,29 @@ place in the file (a new scan), an inherited or vanished one at the line pytest 
 opened on a uv workspace member whose lock lies above the window, **Run uv sync** puts the environment above the window,
 where it is not looked for, so only **Use python3** leads on.
 
+## Running from the editor
+Module `modules/python-tests` (package `dev.sluide.pythontests.editor`,
+[ADR 0218](../adr/0218-python-tests-through-pytest.md)). Every `.py` and `.pyw` editor gets it, with or without ty.
+- **▶ in the gutter** on a test or test class of a test file (the project's `python_files`), and on the
+  `if __name__ == "__main__":` line of any script. Files in virtual environments, libraries and outside the window
+  folder get none.
+- **Context menu:** "Run Test test_add" and "Run Tests in Class TestCart" for the test and the class around the line
+  (decorators included), **Run Tests in File** in a test file, and "Run main.py" if the file has a main block,
+  whatever the line.
+- **Freshness:** the ▶ come from Thoreau's own scan of the editor's text, unsaved changes included: when the file is
+  opened, 300 ms after the last change, after a save and when it is renamed or moved. Until the next scan answers, the
+  ▶ and the lines the menu goes by stay where they were. An edited pytest config counts from the next scan of an open
+  file, at the latest after its next save. A scan that fails keeps the ▶ as they were; only the first failure of an
+  editor is logged.
+- **Limits of the scan**, which reads one file's text without running it:
+  - a `TestCase` that a class inherits through a base class of another file is not recognised;
+  - a test class with a base such as `dict` or `list`, or an imported class with its own constructor, gets a ▶
+    although pytest does not collect it;
+  - both branches of an `if` count, so a definition pytest would skip gets a ▶ too;
+  - a main block below an unclosed bracket is not found;
+  - a config with more than 100 patterns in a list, or more than 500 characters of class or function patterns,
+    counts as broken: pytest's defaults apply.
+
 ## Settings → Languages → Python
 - **Status line:** "Installed: ty 0.0.99", "Installed: ty 0.1.0 (this Thoreau was tested with 0.0.99)",
   "Not installed (14 MB download)", "Downloading 42 %", "Unpacking and checking ty…", "Failed: …" (the whole message in
