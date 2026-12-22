@@ -1,0 +1,28 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_a.py", "tests": 4}, {"file": "PROJECT/test_b.py", "tests": 4}, {"file": "PROJECT/test_c.py", "tests": 4}]}
+{"event": "started", "id": "test_a.py::test_a[2]", "file": "PROJECT/test_a.py", "names": ["test_a"], "param": "2", "definedIn": "PROJECT/test_a.py", "line": 5}
+{"event": "started", "id": "test_a.py::test_a[0]", "file": "PROJECT/test_a.py", "names": ["test_a"], "param": "0", "definedIn": "PROJECT/test_a.py", "line": 5}
+{"event": "finished", "id": "test_a.py::test_a[2]", "outcome": "passed", "reason": null, "duration": 0.207315, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "a 2\n"}]}
+{"event": "started", "id": "test_a.py::TestA::test_in_class", "file": "PROJECT/test_a.py", "names": ["TestA", "test_in_class"], "param": null, "definedIn": "PROJECT/test_a.py", "line": 13}
+{"event": "finished", "id": "test_a.py::test_a[0]", "outcome": "passed", "reason": null, "duration": 0.210436, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "a 0\n"}]}
+{"event": "started", "id": "test_a.py::test_a[1]", "file": "PROJECT/test_a.py", "names": ["test_a"], "param": "1", "definedIn": "PROJECT/test_a.py", "line": 5}
+{"event": "finished", "id": "test_a.py::TestA::test_in_class", "outcome": "passed", "reason": null, "duration": 0.109925, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_b.py::test_b[0]", "file": "PROJECT/test_b.py", "names": ["test_b"], "param": "0", "definedIn": "PROJECT/test_b.py", "line": 5}
+{"event": "finished", "id": "test_a.py::test_a[1]", "outcome": "failed", "reason": null, "duration": 0.205356, "failures": [{"phase": "call", "text": "n = 1\n\n    @pytest.mark.parametrize(\"n\", range(3))\n    def test_a(n):\n        print(\"a\", n)\n        time.sleep(0.2)\n>       assert n != 1\nE       assert 1 != 1\n\ntest_a.py:10: AssertionError"}], "subtests": [], "output": [{"title": "Captured stdout call", "text": "a 1\n"}]}
+{"event": "started", "id": "test_b.py::test_b[1]", "file": "PROJECT/test_b.py", "names": ["test_b"], "param": "1", "definedIn": "PROJECT/test_b.py", "line": 5}
+{"event": "finished", "id": "test_b.py::test_b[0]", "outcome": "passed", "reason": null, "duration": 0.201153, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "b 0\n"}]}
+{"event": "started", "id": "test_b.py::test_b[2]", "file": "PROJECT/test_b.py", "names": ["test_b"], "param": "2", "definedIn": "PROJECT/test_b.py", "line": 5}
+{"event": "finished", "id": "test_b.py::test_b[1]", "outcome": "failed", "reason": null, "duration": 0.207276, "failures": [{"phase": "call", "text": "n = 1\n\n    @pytest.mark.parametrize(\"n\", range(3))\n    def test_b(n):\n        print(\"b\", n)\n        time.sleep(0.2)\n>       assert n != 1\nE       assert 1 != 1\n\ntest_b.py:10: AssertionError"}], "subtests": [], "output": [{"title": "Captured stdout call", "text": "b 1\n"}]}
+{"event": "started", "id": "test_b.py::TestB::test_in_class", "file": "PROJECT/test_b.py", "names": ["TestB", "test_in_class"], "param": null, "definedIn": "PROJECT/test_b.py", "line": 13}
+{"event": "finished", "id": "test_b.py::test_b[2]", "outcome": "passed", "reason": null, "duration": 0.205503, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "b 2\n"}]}
+{"event": "started", "id": "test_c.py::test_c[0]", "file": "PROJECT/test_c.py", "names": ["test_c"], "param": "0", "definedIn": "PROJECT/test_c.py", "line": 5}
+{"event": "finished", "id": "test_b.py::TestB::test_in_class", "outcome": "passed", "reason": null, "duration": 0.108363, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_c.py::test_c[1]", "file": "PROJECT/test_c.py", "names": ["test_c"], "param": "1", "definedIn": "PROJECT/test_c.py", "line": 5}
+{"event": "finished", "id": "test_c.py::test_c[0]", "outcome": "passed", "reason": null, "duration": 0.208573, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "c 0\n"}]}
+{"event": "started", "id": "test_c.py::test_c[2]", "file": "PROJECT/test_c.py", "names": ["test_c"], "param": "2", "definedIn": "PROJECT/test_c.py", "line": 5}
+{"event": "finished", "id": "test_c.py::test_c[1]", "outcome": "failed", "reason": null, "duration": 0.211433, "failures": [{"phase": "call", "text": "n = 1\n\n    @pytest.mark.parametrize(\"n\", range(3))\n    def test_c(n):\n        print(\"c\", n)\n        time.sleep(0.2)\n>       assert n != 1\nE       assert 1 != 1\n\ntest_c.py:10: AssertionError"}], "subtests": [], "output": [{"title": "Captured stdout call", "text": "c 1\n"}]}
+{"event": "started", "id": "test_c.py::TestC::test_in_class", "file": "PROJECT/test_c.py", "names": ["TestC", "test_in_class"], "param": null, "definedIn": "PROJECT/test_c.py", "line": 13}
+{"event": "finished", "id": "test_c.py::TestC::test_in_class", "outcome": "passed", "reason": null, "duration": 0.109292, "failures": [], "subtests": [], "output": []}
+{"event": "finished", "id": "test_c.py::test_c[2]", "outcome": "passed", "reason": null, "duration": 0.202396, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "c 2\n"}]}
+{"event": "ended", "exitCode": 1}

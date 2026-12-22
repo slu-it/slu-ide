@@ -1,0 +1,6 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_segfault.py", "tests": 2}]}
+{"event": "started", "id": "test_segfault.py::test_before", "file": "PROJECT/test_segfault.py", "names": ["test_before"], "param": null, "definedIn": "PROJECT/test_segfault.py", "line": 3}
+{"event": "finished", "id": "test_segfault.py::test_before", "outcome": "passed", "reason": null, "duration": 0.000196, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_segfault.py::test_segfault", "file": "PROJECT/test_segfault.py", "names": ["test_segfault"], "param": null, "definedIn": "PROJECT/test_segfault.py", "line": 7}

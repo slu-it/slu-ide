@@ -1,0 +1,6 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "SCRATCH/projects/realproject"}
+{"event": "session", "rootdir": "SCRATCH/projects/realproject"}
+{"event": "collected", "files": [{"file": "SCRATCH/projects/realproject/tests/test_a.py", "tests": 1}]}
+{"event": "started", "id": "tests/test_a.py::test_a", "file": "SCRATCH/projects/realproject/tests/test_a.py", "names": ["test_a"], "param": null, "definedIn": "SCRATCH/projects/realproject/tests/test_a.py", "line": 0}
+{"event": "finished", "id": "tests/test_a.py::test_a", "outcome": "failed", "reason": null, "duration": 0.000185, "failures": [{"phase": "call", "text": "def test_a():\n>       assert 0\nE       assert 0\n\ntests/test_a.py:2: AssertionError"}], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 1}

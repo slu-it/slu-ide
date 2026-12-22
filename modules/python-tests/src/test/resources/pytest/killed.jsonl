@@ -1,0 +1,8 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_killed.py", "tests": 3}]}
+{"event": "started", "id": "test_killed.py::test_one", "file": "PROJECT/test_killed.py", "names": ["test_one"], "param": null, "definedIn": "PROJECT/test_killed.py", "line": 4}
+{"event": "finished", "id": "test_killed.py::test_one", "outcome": "passed", "reason": null, "duration": 0.000187, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "one\n"}]}
+{"event": "started", "id": "test_killed.py::test_two", "file": "PROJECT/test_killed.py", "names": ["test_two"], "param": null, "definedIn": "PROJECT/test_killed.py", "line": 8}
+{"event": "finished", "id": "test_killed.py::test_two", "outcome": "failed", "reason": null, "duration": 0.000131, "failures": [{"phase": "call", "text": "def test_two():\n>       assert 0\nE       assert 0\n\ntest_killed.py:10: AssertionError"}], "subtests": [], "output": []}
+{"event": "started", "id": "test_killed.py::test_killed", "file": "PROJECT/test_killed.py", "names": ["test_killed"], "param": null, "definedIn": "PROJECT/test_killed.py", "line": 12}

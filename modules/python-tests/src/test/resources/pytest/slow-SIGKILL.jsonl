@@ -1,0 +1,6 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_slow.py", "tests": 3}]}
+{"event": "started", "id": "test_slow.py::test_quick", "file": "PROJECT/test_slow.py", "names": ["test_quick"], "param": null, "definedIn": "PROJECT/test_slow.py", "line": 11}
+{"event": "finished", "id": "test_slow.py::test_quick", "outcome": "passed", "reason": null, "duration": 0.000207, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "quick\n"}]}
+{"event": "started", "id": "test_slow.py::test_slow", "file": "PROJECT/test_slow.py", "names": ["test_slow"], "param": null, "definedIn": "PROJECT/test_slow.py", "line": 15}

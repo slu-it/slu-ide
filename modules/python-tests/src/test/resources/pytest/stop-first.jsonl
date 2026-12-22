@@ -1,0 +1,8 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_x.py", "tests": 3}]}
+{"event": "started", "id": "test_x.py::test_1", "file": "PROJECT/test_x.py", "names": ["test_1"], "param": null, "definedIn": "PROJECT/test_x.py", "line": 0}
+{"event": "finished", "id": "test_x.py::test_1", "outcome": "passed", "reason": null, "duration": 0.000168, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_x.py::test_2", "file": "PROJECT/test_x.py", "names": ["test_2"], "param": null, "definedIn": "PROJECT/test_x.py", "line": 4}
+{"event": "finished", "id": "test_x.py::test_2", "outcome": "failed", "reason": null, "duration": 0.000143, "failures": [{"phase": "call", "text": "def test_2():\n>       assert 0\nE       assert 0\n\ntest_x.py:6: AssertionError"}], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 1}

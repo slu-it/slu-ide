@@ -1,0 +1,6 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_a.py", "tests": 2}]}
+{"event": "started", "id": "test_a.py::test_a", "file": "PROJECT/test_a.py", "names": ["test_a"], "param": null, "definedIn": "PROJECT/test_a.py", "line": 3}
+{"event": "interrupted", "type": "Exit", "text": "enough"}
+{"event": "ended", "exitCode": 7}

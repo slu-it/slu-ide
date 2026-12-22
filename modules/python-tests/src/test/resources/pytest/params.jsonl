@@ -1,0 +1,80 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_params.py", "tests": 38}]}
+{"event": "started", "id": "test_params.py::test_simple[1-2]", "file": "PROJECT/test_params.py", "names": ["test_simple"], "param": "1-2", "definedIn": "PROJECT/test_params.py", "line": 3}
+{"event": "finished", "id": "test_params.py::test_simple[1-2]", "outcome": "passed", "reason": null, "duration": 0.000244, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_simple[3-4]", "file": "PROJECT/test_params.py", "names": ["test_simple"], "param": "3-4", "definedIn": "PROJECT/test_params.py", "line": 3}
+{"event": "finished", "id": "test_params.py::test_simple[3-4]", "outcome": "failed", "reason": null, "duration": 0.000244, "failures": [{"phase": "call", "text": "a = 3, b = 4\n\n    @pytest.mark.parametrize(\"a,b\", [(1, 2), (3, 4)])\n    def test_simple(a, b):\n>       assert a == 1\nE       assert 3 == 1\n\ntest_params.py:6: AssertionError"}], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[a::b]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "a::b", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[a::b]", "outcome": "passed", "reason": null, "duration": 0.000121, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[x[1]]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "x[1]", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[x[1]]", "outcome": "passed", "reason": null, "duration": 9.9e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[]]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "]", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[]]", "outcome": "passed", "reason": null, "duration": 9.8e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[[]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "[", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[[]", "outcome": "passed", "reason": null, "duration": 9.6e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[a/b]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "a/b", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[a/b]", "outcome": "passed", "reason": null, "duration": 9.2e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[with space]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "with space", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[with space]", "outcome": "passed", "reason": null, "duration": 9.1e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[it's]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "it's", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[it's]", "outcome": "passed", "reason": null, "duration": 9.5e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[say \"hi\"]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "say \"hi\"", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[say \"hi\"]", "outcome": "passed", "reason": null, "duration": 9.4e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[two\\nlines]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "two\\nlines", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[two\\nlines]", "outcome": "passed", "reason": null, "duration": 9.1e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[tab\\there]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "tab\\there", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[tab\\there]", "outcome": "passed", "reason": null, "duration": 9.1e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[Gr\\xfc\\xdfe]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "Gr\\xfc\\xdfe", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[Gr\\xfc\\xdfe]", "outcome": "passed", "reason": null, "duration": 9.3e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[\\u65e5\\u672c]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "\\u65e5\\u672c", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[\\u65e5\\u672c]", "outcome": "passed", "reason": null, "duration": 9.3e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[\\U0001f600]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "\\U0001f600", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[\\U0001f600]", "outcome": "passed", "reason": null, "duration": 8.9e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[$HOME `id` $(id) !x]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "$HOME `id` $(id) !x", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[$HOME `id` $(id) !x]", "outcome": "passed", "reason": null, "duration": 0.000109, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[back\\\\slash]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "back\\\\slash", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[back\\\\slash]", "outcome": "passed", "reason": null, "duration": 9e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[]", "outcome": "passed", "reason": null, "duration": 9.2e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[*]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "*", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[*]", "outcome": "passed", "reason": null, "duration": 9.2e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[-x]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "-x", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[-x]", "outcome": "passed", "reason": null, "duration": 9.3e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[a;b&c|d]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "a;b&c|d", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[a;b&c|d]", "outcome": "passed", "reason": null, "duration": 9.1e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[nul\\x00]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "nul\\x00", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[nul\\x00]", "outcome": "passed", "reason": null, "duration": 9.4e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[\\x1b[31m]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "\\x1b[31m", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[\\x1b[31m]", "outcome": "passed", "reason": null, "duration": 9.2e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[end ]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "end ", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[end ]", "outcome": "passed", "reason": null, "duration": 9.3e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[~]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "~", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[~]", "outcome": "passed", "reason": null, "duration": 9.1e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[a::b[c]::d]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "a::b[c]::d", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[a::b[c]::d]", "outcome": "passed", "reason": null, "duration": 9e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[%s]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "%s", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[%s]", "outcome": "passed", "reason": null, "duration": 9.1e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[#]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "#", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[#]", "outcome": "passed", "reason": null, "duration": 0.000104, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_ids[\\udce4]", "file": "PROJECT/test_params.py", "names": ["test_ids"], "param": "\\udce4", "definedIn": "PROJECT/test_params.py", "line": 11}
+{"event": "finished", "id": "test_params.py::test_ids[\\udce4]", "outcome": "passed", "reason": null, "duration": 0.000199, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_equal_ids[same0]", "file": "PROJECT/test_params.py", "names": ["test_equal_ids"], "param": "same0", "definedIn": "PROJECT/test_params.py", "line": 16}
+{"event": "finished", "id": "test_params.py::test_equal_ids[same0]", "outcome": "passed", "reason": null, "duration": 9.4e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_equal_ids[same1]", "file": "PROJECT/test_params.py", "names": ["test_equal_ids"], "param": "same1", "definedIn": "PROJECT/test_params.py", "line": 16}
+{"event": "finished", "id": "test_params.py::test_equal_ids[same1]", "outcome": "passed", "reason": null, "duration": 9.6e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_equal_ids[same2]", "file": "PROJECT/test_params.py", "names": ["test_equal_ids"], "param": "same2", "definedIn": "PROJECT/test_params.py", "line": 16}
+{"event": "finished", "id": "test_params.py::test_equal_ids[same2]", "outcome": "passed", "reason": null, "duration": 9.2e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::TestParamClass::test_m[p-1]", "file": "PROJECT/test_params.py", "names": ["TestParamClass", "test_m"], "param": "p-1", "definedIn": "PROJECT/test_params.py", "line": 23}
+{"event": "finished", "id": "test_params.py::TestParamClass::test_m[p-1]", "outcome": "passed", "reason": null, "duration": 0.000137, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::TestParamClass::test_m[p-2]", "file": "PROJECT/test_params.py", "names": ["TestParamClass", "test_m"], "param": "p-2", "definedIn": "PROJECT/test_params.py", "line": 23}
+{"event": "finished", "id": "test_params.py::TestParamClass::test_m[p-2]", "outcome": "passed", "reason": null, "duration": 0.000114, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::TestParamClass::test_m[q-1]", "file": "PROJECT/test_params.py", "names": ["TestParamClass", "test_m"], "param": "q-1", "definedIn": "PROJECT/test_params.py", "line": 23}
+{"event": "finished", "id": "test_params.py::TestParamClass::test_m[q-1]", "outcome": "passed", "reason": null, "duration": 0.000112, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::TestParamClass::test_m[q-2]", "file": "PROJECT/test_params.py", "names": ["TestParamClass", "test_m"], "param": "q-2", "definedIn": "PROJECT/test_params.py", "line": 23}
+{"event": "finished", "id": "test_params.py::TestParamClass::test_m[q-2]", "outcome": "passed", "reason": null, "duration": 0.000116, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_fixture_param[fx::1]", "file": "PROJECT/test_params.py", "names": ["test_fixture_param"], "param": "fx::1", "definedIn": "PROJECT/test_params.py", "line": 33}
+{"event": "finished", "id": "test_params.py::test_fixture_param[fx::1]", "outcome": "passed", "reason": null, "duration": 9.7e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_params.py::test_fixture_param[fx2]", "file": "PROJECT/test_params.py", "names": ["test_fixture_param"], "param": "fx2", "definedIn": "PROJECT/test_params.py", "line": 33}
+{"event": "finished", "id": "test_params.py::test_fixture_param[fx2]", "outcome": "passed", "reason": null, "duration": 0.0001, "failures": [], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 1}

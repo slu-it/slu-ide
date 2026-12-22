@@ -1,0 +1,10 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_exit.py", "tests": 3}]}
+{"event": "started", "id": "test_exit.py::test_exits", "file": "PROJECT/test_exit.py", "names": ["test_exits"], "param": null, "definedIn": "PROJECT/test_exit.py", "line": 7}
+{"event": "started", "id": "test_exit.py::test_before", "file": "PROJECT/test_exit.py", "names": ["test_before"], "param": null, "definedIn": "PROJECT/test_exit.py", "line": 3}
+{"event": "finished", "id": "test_exit.py::test_exits", "outcome": "crashed", "reason": null, "duration": 0.000102, "failures": [{"phase": "crash", "text": "worker 'gw1' crashed while running 'test_exit.py::test_exits'"}], "subtests": [], "output": []}
+{"event": "finished", "id": "test_exit.py::test_before", "outcome": "passed", "reason": null, "duration": 0.000266, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "said before\n"}]}
+{"event": "started", "id": "test_exit.py::test_after", "file": "PROJECT/test_exit.py", "names": ["test_after"], "param": null, "definedIn": "PROJECT/test_exit.py", "line": 12}
+{"event": "finished", "id": "test_exit.py::test_after", "outcome": "passed", "reason": null, "duration": 0.000139, "failures": [], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 1}

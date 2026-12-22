@@ -1,0 +1,8 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT/a"}
+{"event": "collected", "files": [{"file": "PROJECT/a/b/test_x.py", "tests": 1}, {"file": null, "tests": 1}]}
+{"event": "started", "id": "::test_x", "file": "PROJECT/c/test_y.py", "names": ["test_x"], "param": null, "definedIn": "PROJECT/c/test_y.py", "line": 0}
+{"event": "started", "id": "b/test_x.py::test_x", "file": "PROJECT/a/b/test_x.py", "names": ["test_x"], "param": null, "definedIn": "PROJECT/a/b/test_x.py", "line": 0}
+{"event": "finished", "id": "::test_x", "outcome": "failed", "reason": null, "duration": 0.000249, "failures": [{"phase": "call", "text": "def test_x():\n>       assert 0\nE       assert 0\n\nc/test_y.py:2: AssertionError"}], "subtests": [], "output": []}
+{"event": "finished", "id": "b/test_x.py::test_x", "outcome": "failed", "reason": null, "duration": 0.000276, "failures": [{"phase": "call", "text": "def test_x():\n>       assert 0\nE       assert 0\n\na/b/test_x.py:2: AssertionError"}], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 1}

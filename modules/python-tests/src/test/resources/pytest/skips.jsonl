@@ -1,0 +1,26 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_skips.py", "tests": 11}]}
+{"event": "started", "id": "test_skips.py::test_skip", "file": "PROJECT/test_skips.py", "names": ["test_skip"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 3}
+{"event": "finished", "id": "test_skips.py::test_skip", "outcome": "skipped", "reason": "why not", "duration": 8.9e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_skip_bare", "file": "PROJECT/test_skips.py", "names": ["test_skip_bare"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 8}
+{"event": "finished", "id": "test_skips.py::test_skip_bare", "outcome": "skipped", "reason": "unconditional skip", "duration": 5.8e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_skipif", "file": "PROJECT/test_skips.py", "names": ["test_skipif"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 13}
+{"event": "finished", "id": "test_skips.py::test_skipif", "outcome": "skipped", "reason": "cond", "duration": 4.8e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_skip_in_call", "file": "PROJECT/test_skips.py", "names": ["test_skip_in_call"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 18}
+{"event": "finished", "id": "test_skips.py::test_skip_in_call", "outcome": "skipped", "reason": "inside", "duration": 0.000155, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_skip_in_setup", "file": "PROJECT/test_skips.py", "names": ["test_skip_in_setup"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 27}
+{"event": "finished", "id": "test_skips.py::test_skip_in_setup", "outcome": "skipped", "reason": "in setup", "duration": 8.8e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_xfail", "file": "PROJECT/test_skips.py", "names": ["test_xfail"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 31}
+{"event": "finished", "id": "test_skips.py::test_xfail", "outcome": "xfailed", "reason": "bug 1", "duration": 0.000178, "failures": [], "subtests": [], "output": [{"title": "Captured stdout call", "text": "xfail print\n"}]}
+{"event": "started", "id": "test_skips.py::test_xfail_bare", "file": "PROJECT/test_skips.py", "names": ["test_xfail_bare"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 37}
+{"event": "finished", "id": "test_skips.py::test_xfail_bare", "outcome": "xfailed", "reason": "", "duration": 0.000111, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_xfail_call", "file": "PROJECT/test_skips.py", "names": ["test_xfail_call"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 42}
+{"event": "finished", "id": "test_skips.py::test_xfail_call", "outcome": "xfailed", "reason": "imperative", "duration": 0.000135, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_xpass", "file": "PROJECT/test_skips.py", "names": ["test_xpass"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 46}
+{"event": "finished", "id": "test_skips.py::test_xpass", "outcome": "xpassed", "reason": "fixed?", "duration": 8.5e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_xpass_strict", "file": "PROJECT/test_skips.py", "names": ["test_xpass_strict"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 51}
+{"event": "finished", "id": "test_skips.py::test_xpass_strict", "outcome": "failed", "reason": null, "duration": 7.5e-05, "failures": [{"phase": "call", "text": "[XPASS(strict)] fixed!"}], "subtests": [], "output": []}
+{"event": "started", "id": "test_skips.py::test_xfail_norun", "file": "PROJECT/test_skips.py", "names": ["test_xfail_norun"], "param": null, "definedIn": "PROJECT/test_skips.py", "line": 56}
+{"event": "finished", "id": "test_skips.py::test_xfail_norun", "outcome": "xfailed", "reason": "[NOTRUN] norun", "duration": 6e-05, "failures": [], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 1}

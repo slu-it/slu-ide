@@ -1,0 +1,9 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collectionFailed", "id": "test_c.py::TestBad", "file": "PROJECT/test_c.py", "text": "In test_c.py::TestBad::test_x: function uses no argument 'n'"}
+{"event": "collected", "files": [{"file": "PROJECT/test_c.py", "tests": 2}]}
+{"event": "started", "id": "test_c.py::test_good", "file": "PROJECT/test_c.py", "names": ["test_good"], "param": null, "definedIn": "PROJECT/test_c.py", "line": 1}
+{"event": "finished", "id": "test_c.py::test_good", "outcome": "passed", "duration": 0.000192, "reason": null, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_c.py::TestOk::test_y", "file": "PROJECT/test_c.py", "names": ["TestOk", "test_y"], "param": null, "definedIn": "PROJECT/test_c.py", "line": 6}
+{"event": "finished", "id": "test_c.py::TestOk::test_y", "outcome": "passed", "duration": 0.000108, "reason": null, "failures": [], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 1}

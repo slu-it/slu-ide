@@ -1,0 +1,8 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_rerun.py", "tests": 2}]}
+{"event": "started", "id": "test_rerun.py::test_flaky", "file": "PROJECT/test_rerun.py", "names": ["test_flaky"], "param": null, "definedIn": "PROJECT/test_rerun.py", "line": 7}
+{"event": "started", "id": "test_rerun.py::test_flaky", "file": "PROJECT/test_rerun.py", "names": ["test_flaky"], "param": null, "definedIn": "PROJECT/test_rerun.py", "line": 7}
+{"event": "started", "id": "test_rerun.py::test_flaky", "file": "PROJECT/test_rerun.py", "names": ["test_flaky"], "param": null, "definedIn": "PROJECT/test_rerun.py", "line": 7}
+{"event": "finished", "id": "test_rerun.py::test_flaky", "outcome": "passed", "reason": null, "duration": 7.6e-05, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_rerun.py::test_timeout", "file": "PROJECT/test_rerun.py", "names": ["test_timeout"], "param": null, "definedIn": "PROJECT/test_rerun.py", "line": 13}

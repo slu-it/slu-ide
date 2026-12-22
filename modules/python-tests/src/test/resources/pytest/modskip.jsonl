@@ -1,0 +1,8 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "9.2.0", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collectionSkipped", "id": "test_importorskip.py", "file": "PROJECT/test_importorskip.py", "text": "could not import 'nothing_here': No module named 'nothing_here'"}
+{"event": "collectionSkipped", "id": "test_skipped_module.py", "file": "PROJECT/test_skipped_module.py", "text": "whole module"}
+{"event": "collected", "files": [{"file": "PROJECT/test_good.py", "tests": 1}]}
+{"event": "started", "id": "test_good.py::test_good", "file": "PROJECT/test_good.py", "names": ["test_good"], "param": null, "definedIn": "PROJECT/test_good.py", "line": 0}
+{"event": "finished", "id": "test_good.py::test_good", "outcome": "passed", "reason": null, "duration": 0.000158, "failures": [], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 0}

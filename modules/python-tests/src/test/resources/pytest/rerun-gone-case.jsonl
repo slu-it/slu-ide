@@ -1,0 +1,12 @@
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "8.4.2", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": []}
+{"event": "ended", "exitCode": 4}
+{"event": "run", "version": 1, "python": "3.13.5", "pytest": "8.4.2", "folder": "PROJECT"}
+{"event": "session", "rootdir": "PROJECT"}
+{"event": "collected", "files": [{"file": "PROJECT/test_p.py", "tests": 2}]}
+{"event": "started", "id": "test_p.py::test_p[1]", "file": "PROJECT/test_p.py", "names": ["test_p"], "param": "1", "definedIn": "PROJECT/test_p.py", "line": 3}
+{"event": "finished", "id": "test_p.py::test_p[1]", "outcome": "passed", "reason": null, "duration": 0.00022, "failures": [], "subtests": [], "output": []}
+{"event": "started", "id": "test_p.py::test_p[2]", "file": "PROJECT/test_p.py", "names": ["test_p"], "param": "2", "definedIn": "PROJECT/test_p.py", "line": 3}
+{"event": "finished", "id": "test_p.py::test_p[2]", "outcome": "passed", "reason": null, "duration": 0.000134, "failures": [], "subtests": [], "output": []}
+{"event": "ended", "exitCode": 0}

@@ -23,6 +23,8 @@ dependencies {
     implementation(project(":modules:library-code"))
     // The lookups run on a NamedThreads executor.
     implementation(project(":modules:background-tasks"))
+    // TestRunReplay: the parser's tests run their recordings through the real engine.
+    testImplementation(testFixtures(project(":modules:test-runs")))
     // Reads pytest's TOML config files (the tree of pyproject.toml, pytest.toml) and the JSON lines of runner.py.
     implementation(libs.jackson.databind)
     implementation(libs.jackson.dataformat.toml)
