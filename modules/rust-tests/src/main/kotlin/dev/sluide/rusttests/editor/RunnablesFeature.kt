@@ -6,7 +6,7 @@ import dev.sluide.editors.intelligence.binding.DocumentBinding
 import dev.sluide.languageservers.ServerState
 import dev.sluide.rustcommon.RUST_ANALYZER_ID
 import dev.sluide.rustcommon.SERVER_STATUS
-import javafx.animation.PauseTransition
+import dev.sluide.testruns.editor.fxDelay
 import javafx.beans.value.ObservableValue
 import kotlin.time.Duration
 
@@ -148,14 +148,3 @@ internal class RunnablesFeature(
 }
 
 private val log = System.getLogger(RunnablesFeature::class.java.name)
-
-/** Runs [action] on the FX thread after [delay], unless the handle is closed first. */
-internal fun fxDelay(
-    delay: Duration,
-    action: () -> Unit,
-): AutoCloseable {
-    val pause = PauseTransition(javafx.util.Duration.millis(delay.inWholeMilliseconds.toDouble()))
-    pause.setOnFinished { action() }
-    pause.play()
-    return AutoCloseable { pause.stop() }
-}
