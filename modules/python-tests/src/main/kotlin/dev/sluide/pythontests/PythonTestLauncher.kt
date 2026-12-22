@@ -41,13 +41,12 @@ internal interface PythonLaunchTargets {
         fromSide: SourceSide?,
     )
 
+    /** The call it returns removes this notice if it still shows (`TestRuns.noticeRemover`). */
     fun showNotice(
         text: String,
         actions: List<TestRunAction>,
         fromSide: SourceSide?,
-    )
-
-    fun clearNotice()
+    ): () -> Unit
 
     /** Asks about the unsaved files under [root] before [verb] runs there; `true` to go on (`TestRuns.askToSaveUnder`). */
     fun askToSaveUnder(
@@ -93,9 +92,10 @@ internal class WindowTargets(
         text: String,
         actions: List<TestRunAction>,
         fromSide: SourceSide?,
-    ) = testRuns.showNotice(text, actions, fromSide)
-
-    override fun clearNotice() = testRuns.clearNotice()
+    ): () -> Unit {
+        testRuns.showNotice(text, actions, fromSide)
+        return testRuns.noticeRemover()
+    }
 
     override fun askToSaveUnder(
         root: Path,
@@ -121,23 +121,45 @@ class PythonTestLauncher internal constructor(
     fun launch(
         path: Path,
         fromSide: SourceSide?,
-    ): Unit = launches.launchFor(path) { show(it, fromSide) { launch(path, fromSide) } }
+    ): Unit = launchPath(path, fromSide, solved = {})
 
     /** Runs [runnable] of [file]: tests in the Tests tab, a main block in a terminal. */
     fun launch(
         file: Path,
         runnable: PythonRunnable,
         fromSide: SourceSide?,
-    ): Unit = launches.launchFor(file, runnable) { show(it, fromSide) { launch(file, runnable, fromSide) } }
+    ): Unit = launchRunnable(file, runnable, fromSide, solved = {})
+
+    private fun launchPath(
+        path: Path,
+        fromSide: SourceSide?,
+        solved: () -> Unit,
+    ): Unit =
+        launches.launchFor(path) { launch ->
+            show(launch, fromSide, solved) { next -> launchPath(path, fromSide, next) }
+        }
+
+    private fun launchRunnable(
+        file: Path,
+        runnable: PythonRunnable,
+        fromSide: SourceSide?,
+        solved: () -> Unit,
+    ): Unit =
+        launches.launchFor(file, runnable) { launch ->
+            show(launch, fromSide, solved) { next -> launchRunnable(file, runnable, fromSide, next) }
+        }
 
     /**
-     * Shows [launch]: a run in the Tests tab, a script in a terminal after asking about the unsaved files (which also
-     * removes an earlier notice), or a problem as the Tests tab's notice, whose links run their command in a terminal or launch [again].
+     * Shows [launch]: a run in the Tests tab, a script in a terminal after asking about the unsaved files, or a problem
+     * as the Tests tab's notice, whose links run their command in a terminal or launch [again]. [solved] removes the
+     * notice whose link led here, if one did: called once a script reached its terminal (a run in the Tests tab
+     * replaces the notice by itself).
      */
     private fun show(
         launch: PythonLaunch,
         fromSide: SourceSide?,
-        again: () -> Unit,
+        solved: () -> Unit,
+        again: (solved: () -> Unit) -> Unit,
     ) {
         when (launch) {
             is PythonLaunch.Tests -> {
@@ -148,12 +170,15 @@ class PythonTestLauncher internal constructor(
                 // python runs the saved files: asked as a test run asks ("Save and Run", "Run Saved Version", Cancel).
                 if (targets.askToSaveUnder(launch.folder, RUN_VERB)) {
                     launches.runInTerminal(launch.folder, launch.name, launch.commandLine)
-                    targets.clearNotice()
+                    solved()
                 }
             }
 
             is PythonLaunch.Problem -> {
-                targets.showNotice(launch.text, launch.actions.map { action(it, again) }, fromSide)
+                // Known once the notice shows; its links are clicked later.
+                lateinit var remove: () -> Unit
+                val actions = launch.actions.map { action(it) { again(remove) } }
+                remove = targets.showNotice(launch.text, actions, fromSide)
             }
         }
     }

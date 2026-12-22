@@ -608,16 +608,29 @@ internal class TestRunsTest {
     }
 
     @Test
-    fun `clearing the notice leaves the results and Rerun`() {
+    fun `a notice's remover takes that notice and leaves the results and Rerun`() {
         runs.run(request(), null)
         runs.showNotice("No cargo found.", emptyList(), null)
+        val remove = runs.noticeRemover()
         val results = runs.state.get()
 
-        runs.clearNotice()
+        remove()
 
         assertNull(runs.notice.get())
         assertSame(results, runs.state.get())
         assertTrue(runs.rerunEnabled.get())
+    }
+
+    @Test
+    fun `a notice's remover leaves a newer notice, even one of the same text`() {
+        runs.showNotice("No cargo found.", emptyList(), null)
+        val remove = runs.noticeRemover()
+        runs.showNotice("No cargo found.", emptyList(), null)
+        val newer = runs.notice.get()
+
+        remove()
+
+        assertSame(newer, runs.notice.get())
     }
 
     @Test

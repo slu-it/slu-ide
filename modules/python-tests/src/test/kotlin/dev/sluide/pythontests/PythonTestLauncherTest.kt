@@ -5,6 +5,7 @@ import dev.sluide.testruns.TestRunAction
 import dev.sluide.testruns.TestRunRequest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
@@ -74,13 +75,11 @@ internal class PythonTestLauncherTest {
                     text: String,
                     actions: List<TestRunAction>,
                     fromSide: SourceSide?,
-                ) {
+                ): () -> Unit {
                     notices += text to actions
                     calls += "notice $fromSide"
-                }
-
-                override fun clearNotice() {
-                    calls += "clear notice"
+                    val number = notices.size
+                    return { calls += "remove notice $number" }
                 }
 
                 override fun askToSaveUnder(
@@ -128,9 +127,7 @@ internal class PythonTestLauncherTest {
 
         launcher.launch(file, runnable, SourceSide.RIGHT)
 
-        // The script runs: whatever notice the tab shows is solved.
-        val terminal =
-            if (goesOn) listOf("terminal $project 'Run main.py' python3 main.py", "clear notice") else emptyList()
+        val terminal = if (goesOn) listOf("terminal $project 'Run main.py' python3 main.py") else emptyList()
         assertEquals(listOf("launch $file [test_a]", "unsaved under $project, Run") + terminal, calls)
         assertEquals(emptyList(), runs)
     }
@@ -164,6 +161,39 @@ internal class PythonTestLauncherTest {
         onlyNotice().second.single().perform()
 
         assertEquals(listOf("terminal $project 'uv sync (project)' uv sync"), calls)
+    }
+
+    enum class OwnLink { RETRY, USE_PYTHON3 }
+
+    @ParameterizedTest
+    @CsvSource("RETRY, true", "RETRY, false", "USE_PYTHON3, true", "USE_PYTHON3, false")
+    fun `a notice goes when its own link led to the terminal, and stays when the question was cancelled`(
+        link: OwnLink,
+        goesOn: Boolean,
+    ) {
+        goOn = goesOn
+        val action =
+            if (link == OwnLink.RETRY) PythonProblemAction.Retry else PythonProblemAction.UsePython3(project)
+        answers += PythonLaunch.Problem("x", listOf(action))
+        answers += PythonLaunch.Terminal(project, "Run main.py", "python3 main.py")
+        launcher.launch(file, runnable, null)
+
+        onlyNotice().second.single().perform()
+
+        assertEquals(if (goesOn) listOf("remove notice 1") else emptyList(), calls.filter { it.startsWith("remove") })
+        // Once the terminal has it, not before.
+        if (goesOn) assertEquals("remove notice 1", calls.last())
+    }
+
+    @Test
+    fun `a script started from elsewhere leaves a notice`() {
+        answers += PythonLaunch.Problem("x", listOf(PythonProblemAction.Retry))
+        answers += PythonLaunch.Terminal(project, "Run main.py", "python3 main.py")
+        launcher.launch(file, null)
+
+        launcher.launch(project.resolve("main.py"), runnable, null)
+
+        assertEquals(emptyList(), calls.filter { it.startsWith("remove") })
     }
 
     @ParameterizedTest

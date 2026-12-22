@@ -5,16 +5,17 @@ import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestRunRequest
 import dev.sluide.testruns.TestRuns
 import dev.sluide.testruns.UnsavedAnswer
+import dev.sluide.testruns.noticeActions
 import dev.sluide.testruns.noticeText
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 /** The launcher of a window: the real [PythonTests] and [TestRuns], which tell what reached them. */
 internal class PythonTestLauncherWiringTest {
@@ -66,15 +67,21 @@ internal class PythonTestLauncherWiringTest {
         assertEquals(listOfNotNull("unsaved, Run", terminal.takeIf { answer == UnsavedAnswer.USE_SAVED }), calls)
     }
 
-    @Test
-    fun `a script that runs after all removes the notice of the window's test runs`() {
-        answerUnsaved(UnsavedAnswer.USE_SAVED)
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `a notice's Use python3 removes that notice of the window's test runs, not a newer one`(newer: Boolean) {
+        Files.writeString(window.resolve("pyproject.toml"), "")
         terminals()
-        testRuns.showNotice("No virtual environment for w.", emptyList(), null)
-
         PythonTestLauncher(tests, testRuns).launch(script(), main, null)
+        assertEquals("No virtual environment for ${window.fileName}.", testRuns.noticeText())
+        val usePython3 = testRuns.noticeActions().single { it.label == "Use python3" }
+        answerUnsaved(UnsavedAnswer.USE_SAVED)
+        if (newer) testRuns.showNotice("Another.", emptyList(), null)
 
-        assertNull(testRuns.noticeText())
+        usePython3.perform()
+
+        assertEquals("terminal $window 'Run main.py' python3 main.py", calls.last())
+        assertEquals("Another.".takeIf { newer }, testRuns.noticeText())
     }
 
     @Test

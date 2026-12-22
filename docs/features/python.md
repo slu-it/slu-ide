@@ -67,8 +67,9 @@ a test run.
   environment's `site-packages`, and an environment that sees the system's packages (`include-system-site-packages`), or
   has no `site-packages` where CPython keeps it (PyPy), counts as having it. Nothing is remembered: Retry looks again.
 
-A notice stays in the tab until the next run or notice, and goes when a script's launch reaches its terminal (after
-**Use python3** or **Retry**).
+A notice stays in the tab until the next run or notice. A script's notice also goes when its own **Use python3** or
+**Retry** led to the script's terminal; a script started elsewhere, or Cancel in the question about unsaved files,
+leaves it.
 
 **What a run shows** in the Tests tab, beyond what [tests.md](tests.md#results) says of every run:
 - the parameter cases of a test stand under a node with the test's name;

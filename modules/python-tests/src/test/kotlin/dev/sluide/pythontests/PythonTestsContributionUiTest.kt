@@ -208,11 +208,10 @@ class PythonTestsContributionUiTest {
                 text: String,
                 actions: List<TestRunAction>,
                 fromSide: SourceSide?,
-            ) {
+            ): () -> Unit {
                 runs += text to fromSide
+                return {}
             }
-
-            override fun clearNotice() {}
 
             override fun askToSaveUnder(
                 root: Path,

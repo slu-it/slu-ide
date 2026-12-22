@@ -53,8 +53,6 @@ internal interface LaunchTargets {
         command: String,
     )
 
-    fun clearNotice()
-
     /** Asks about the unsaved files under [root] before [verb] runs there; `true` to go on (`TestRuns.askToSaveUnder`). */
     fun askToSaveUnder(
         root: Path,
@@ -115,8 +113,6 @@ class RustTestLauncher internal constructor(
                 command: String,
             ) = views.runInTerminal(folder, name, command)
 
-            override fun clearNotice() = testRuns.clearNotice()
-
             override fun askToSaveUnder(
                 root: Path,
                 verb: String,
@@ -161,8 +157,8 @@ class RustTestLauncher internal constructor(
         }
 
     /**
-     * Shows [launch]: a run in the Tests tab, a command in a terminal after asking about the unsaved files (which also
-     * removes an earlier notice), or a problem as the Tests tab's notice, whose Install Rust… opens its terminal in [folder] (the project's or the
+     * Shows [launch]: a run in the Tests tab, a command in a terminal after asking about the unsaved files, or a
+     * problem as the Tests tab's notice, whose Install Rust… opens its terminal in [folder] (the project's or the
      * runnable's workspace; [home] once the project closed before the answer, as the Cargo view's always runs) and
      * whose Retry launches [again], after a new look for cargo ([ProblemAction.RETRY]) or loading the workspace again
      * first ([ProblemAction.RELOAD]).
@@ -182,7 +178,6 @@ class RustTestLauncher internal constructor(
                 // cargo builds the saved files: asked as a test run asks ("Save and Run", "Run Saved Version", Cancel).
                 if (targets.askToSaveUnder(launch.folder, RUN_VERB)) {
                     targets.runInTerminal(launch.folder, launch.name, launch.commandLine)
-                    targets.clearNotice()
                 }
             }
 

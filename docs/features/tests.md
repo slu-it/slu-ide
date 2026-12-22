@@ -70,5 +70,5 @@ the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
 ## Notices
 - When nothing can run, the tab opens with a notice above the results and a button per action, e.g. "Cargo is off
   until the folder is trusted." with **Review…**, or "No cargo found." with **Install Rust…** and **Retry**. The next
-  run or notice replaces it, and a launch that goes to a terminal instead (a script or binary) removes it; a run that
-  goes on is not touched.
+  run or notice replaces it; a run that goes on is not touched. A Python script's notice also goes when one of its own
+  links led to the script's terminal ([python.md](python.md#running-tests)).

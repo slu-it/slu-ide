@@ -20,3 +20,6 @@ fun testRunsWithoutToolkit(
 
 /** The text of the notice the Tests tab would show, `null` for none: for another module's test. */
 fun TestRuns.noticeText(): String? = notice.get()?.text
+
+/** The links of that notice, empty for none. */
+fun TestRuns.noticeActions(): List<TestRunAction> = notice.get()?.actions.orEmpty()

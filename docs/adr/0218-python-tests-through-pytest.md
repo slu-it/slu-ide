@@ -88,8 +88,9 @@ Decided with the user.
   properly, off it.
 - **The install runs in the project root**, whose lock and environment the run uses.
 - **A notice carries what to do**: its links hold the command, folder and tab name (the project by its path in the
-  window folder, so that two projects of one name get a tab each). A launch that ends in a terminal removes the notice
-  (`TestRuns.clearNotice`, Rust's launcher too). "Use python3" is kept per project
+  window folder, so that two projects of one name get a tab each). A notice whose own Retry or Use python3 led to a
+  script's terminal is removed, and only that one (`TestRuns.noticeRemover`): a launch from elsewhere may leave the
+  problem unsolved, as a terminal says nothing to the tab. "Use python3" is kept per project
   root in the window and dropped once the root has an environment that can run (a broken one does not count, else the
   link would do nothing).
 - **Paths** given to the window are in the form it opened the project under (`WindowForm`, moved to `test-runs`); the
