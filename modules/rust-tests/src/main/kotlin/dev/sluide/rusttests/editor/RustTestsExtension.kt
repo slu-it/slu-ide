@@ -5,16 +5,12 @@ import dev.sluide.editors.core.EditorMenuTarget
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.rustcommon.isRustSource
 import dev.sluide.rusttests.RustRunnable
+import dev.sluide.testruns.editor.RunGutter
 import javafx.scene.control.MenuItem
 import java.nio.file.Path
 
-/** The stylesheet of the ▶ (its colour in both themes). */
-private val CSS: String =
-    checkNotNull(RustTestsExtension::class.java.getResource("rust-tests.css")) { "rust-tests.css is missing" }
-        .toExternalForm()
-
 /**
- * What a Rust editor gets for its tests (ADR 0217): the ▶ column ([RunnablesGutter]) and the context menu's items, the
+ * What a Rust editor gets for its tests (ADR 0217): the ▶ column ([RunGutter]) and the context menu's items, the
  * runnable of the clicked line first, then "Run Tests in File" if [appliesTo] the file. Both read the editor's
  * [EditorRunnables] in [editors], which its binding's feature fills, whichever came first. FX thread.
  */
@@ -30,14 +26,10 @@ internal class RustTestsExtension(
     override fun extend(editor: ExtensibleCodeEditor): AutoCloseable? {
         if (!isRustSource(editor.file.value)) return null
         val runnables = editors.of(editor)
-        val gutter = RunnablesGutter(editor, runnables, runRunnable)
+        val gutter = RunGutter(editor, runnables.marks, ::runLabel, runRunnable)
         // The menu provider stays with the editor (its items cannot be removed); it offers nothing once not Rust.
         editor.addContextMenuItems { target -> menuItems(editor, runnables, target) }
-        val stylesheet = editor.addStylesheet(CSS)
-        return AutoCloseable {
-            gutter.close()
-            stylesheet.close()
-        }
+        return gutter
     }
 
     /** The items of the menu opened at [target] in [editor]. */

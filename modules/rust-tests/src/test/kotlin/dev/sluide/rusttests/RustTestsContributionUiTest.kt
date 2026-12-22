@@ -18,16 +18,15 @@ import dev.sluide.languageservers.LanguageServerSpec
 import dev.sluide.languageservers.ServerCommand
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.rusttests.editor.CHANGE_DELAY
-import dev.sluide.rusttests.editor.PLAY_STYLE_CLASS
 import dev.sluide.rusttests.editor.RUN_TESTS_IN_FILE
 import dev.sluide.rusttests.editor.ReplayedRunnables
 import dev.sluide.rusttests.editor.openedText
 import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestRunAction
 import dev.sluide.testruns.TestRunRequest
+import dev.sluide.testruns.editor.RUN_MARK_STYLE_CLASS
 import javafx.application.Platform
 import javafx.event.Event
-import javafx.scene.Cursor
 import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.Scene
@@ -42,7 +41,6 @@ import javafx.scene.paint.Color
 import javafx.scene.shape.Polygon
 import javafx.stage.Stage
 import javafx.stage.Window
-import javafx.util.Duration
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -60,7 +58,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -285,7 +282,7 @@ class RustTestsContributionUiTest {
         fx {
             codeEditor
                 ?.node
-                ?.lookupAll(".$PLAY_STYLE_CLASS")
+                ?.lookupAll(".$RUN_MARK_STYLE_CLASS")
                 ?.toList()
                 .orEmpty()
         }
@@ -422,20 +419,14 @@ class RustTestsContributionUiTest {
     }
 
     @Test
-    fun `a play mark is drawn as the Compose file's run mark, a green triangle of 7 by 9 px in a 14 px box`(
-        robot: FxRobot,
-    ) {
+    fun `a play mark takes its colour from the gutter's stylesheet in a real editor`(robot: FxRobot) {
         contribute()
         val editor = open(robot)
         eventually("the marks") { iconLines(editor).isNotEmpty() }
 
-        val icon = fx { icons().first() }
-        val triangle = fx { (icon as? Parent)?.childrenUnmodifiable?.singleOrNull() as? Polygon }
+        val fill = fx { ((icons().first() as Parent).childrenUnmodifiable.single() as Polygon).fill }
 
-        assertNotNull(triangle, "a triangle drawn, not a glyph: ${icon.javaClass.simpleName}")
-        assertEquals(listOf(14.0, 14.0), fx { listOf(icon.layoutBounds.width, icon.layoutBounds.height) })
-        assertEquals(listOf(7.0, 9.0), fx { listOf(triangle.layoutBounds.width, triangle.layoutBounds.height) })
-        assertEquals(Color.web("#2e8b57"), fx { triangle.fill })
+        assertEquals(Color.web("#2e8b57"), fill)
     }
 
     @Test
@@ -447,17 +438,12 @@ class RustTestsContributionUiTest {
         // The doc test of add_one, its name on line 3 (runnables-early.jsonl L214).
         val addOne = fx { icons().first { lineOf(editor, it) == 3 } }
 
-        click(robot, addOne, MouseButton.SECONDARY)
-        assertEquals(emptyList(), launched, "only the primary button runs")
         click(robot, addOne)
 
         assertEquals(listOf("demo/src/lib.rs add_one"), launched)
         assertEquals(listOf<SourceSide?>(SourceSide.LEFT), runs)
         assertEquals(caret, fx { editor.caretOffset })
-        val tooltip = fx { addOne.properties["javafx.scene.control.Tooltip"] as Tooltip }
-        assertEquals("Run Doc Test add_one", tooltip.text)
-        assertEquals(Duration.millis(300.0), tooltip.showDelay)
-        assertEquals(Cursor.HAND, addOne.cursor)
+        assertEquals("Run Doc Test add_one", fx { (addOne.properties["javafx.scene.control.Tooltip"] as Tooltip).text })
     }
 
     @Test

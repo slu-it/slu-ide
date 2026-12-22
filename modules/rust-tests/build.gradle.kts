@@ -5,8 +5,8 @@ plugins {
 }
 
 javafx {
-    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars. The gutter's ▶ has a
-    // tooltip and the editor's context menu gets MenuItems (ADR 0217).
+    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars. The editor's context
+    // menu gets MenuItems (ADR 0217).
     version = libs.versions.javafx.get()
     modules("javafx.controls")
 }
@@ -28,7 +28,8 @@ dependencies {
     api(project(":modules:editors:editor-intelligence"))
     // The runnables are asked through the binding's LanguageServerSession (requestJson, its ServerState, onNotification).
     implementation(project(":modules:language-servers"))
-    // The gutter column and the context menu items are added to an ExtensibleCodeEditor by a CodeEditorExtension.
+    // The ▶ column (test-runs' RunGutter) and the context menu items are added to an ExtensibleCodeEditor by a
+    // CodeEditorExtension.
     implementation(project(":modules:editors:editor-core"))
     // The lookups run on a NamedThreads executor.
     implementation(project(":modules:background-tasks"))

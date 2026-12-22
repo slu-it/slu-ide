@@ -8,8 +8,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * What a Rust editor gets: one ▶ column whose rows are made again only when a shown line's mark changed, and context
- * menu items over the recorded runnables of lib.rs (`runnables-files.jsonl` L255).
+ * What a Rust editor gets: one ▶ column over its runnables (the column itself is `RunGutter`'s), and context menu items
+ * over the recorded runnables of lib.rs (`runnables-files.jsonl` L255).
  */
 class RustTestsExtensionTest {
     private val file = PROJECT.resolve("demo/src/lib.rs")
@@ -25,9 +25,6 @@ class RustTestsExtensionTest {
         )
 
     private val lib = assertNotNull(runnablesOf(runnablesAnswer("runnables-files", 254)))
-
-    /** lib.rs after 3 lines were inserted at line 1 (runnables-early L239): every mark 3 lines further down. */
-    private val shifted = assertNotNull(runnablesOf(runnablesAnswer("runnables-early", 232)))
 
     private fun labels(
         editor: FakeRustEditor,
@@ -52,26 +49,13 @@ class RustTestsExtensionTest {
     }
 
     @Test
-    fun `the rows are made again only when the mark of a shown line changed`() {
-        val editor = FakeRustEditor(file).apply { shownLines = 0..20 }
+    fun `an answer makes the gutter rows again once`() {
+        val editor = FakeRustEditor(file)
         extension.extend(editor)
-        val runnables = editors.of(editor)
 
-        runnables.show(lib)
+        editors.of(editor).show(lib)
+
         assertEquals(1, editor.gutterRefreshes)
-        runnables.show(lib)
-        assertEquals(1, editor.gutterRefreshes, "the same marks")
-
-        editor.shownLines = 85..99
-        runnables.show(shifted)
-        assertEquals(1, editor.gutterRefreshes, "no mark on the shown lines either way")
-
-        editor.shownLines = 0..20
-        runnables.show(lib)
-        runnables.show(shifted)
-        assertEquals(3, editor.gutterRefreshes, "moved down by three lines")
-        runnables.show(emptyList())
-        assertEquals(4, editor.gutterRefreshes, "no longer served")
     }
 
     @Test

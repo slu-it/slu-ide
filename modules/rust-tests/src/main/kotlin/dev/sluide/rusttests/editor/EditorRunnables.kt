@@ -2,6 +2,7 @@ package dev.sluide.rusttests.editor
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
 import dev.sluide.rusttests.RustRunnable
+import dev.sluide.testruns.editor.RunMarks
 import java.util.WeakHashMap
 
 /**
@@ -14,23 +15,12 @@ internal class EditorRunnables {
         private set
 
     /** The ▶ of each line ([playMarks]). */
-    var marks: Map<Int, RustRunnable> = emptyMap()
-        private set
+    val marks = RunMarks<RustRunnable>()
 
-    private val listeners = mutableListOf<(before: Map<Int, RustRunnable>) -> Unit>()
-
-    /** Shows [runnables] from now on; tells the listeners the marks before if the marks changed. */
+    /** Shows [runnables] from now on, their ▶ included. */
     fun show(runnables: List<RustRunnable>) {
-        val before = marks
         this.runnables = runnables
-        marks = playMarks(runnables)
-        if (marks != before) listeners.toList().forEach { it(before) }
-    }
-
-    /** Calls [listener] with the marks before whenever the [marks] changed, until the handle is closed. */
-    fun onMarksChanged(listener: (before: Map<Int, RustRunnable>) -> Unit): AutoCloseable {
-        listeners += listener
-        return AutoCloseable { listeners -= listener }
+        marks.marks = playMarks(runnables)
     }
 }
 
