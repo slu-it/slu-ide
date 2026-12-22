@@ -58,6 +58,9 @@ image (`bash`, `debian`, `alpine`, `busybox`) is present; it creates and removes
 `SLUIDE_DB_SMOKE=1` set, and skips itself when `docker` or the image (`postgres:17-alpine`, `mariadb:11`) is missing;
 its fixture `RealDatabases` starts one container per kind on a 127.0.0.1 port and stops it afterwards:
 `SLUIDE_DB_SMOKE=1 ./gradlew :modules:databases:test --tests 'RealDatabaseSmokeTest' -q`.
+`RunnerScriptRealPytestTest` and `PythonRunRealPytestTest` (module `python-tests`: runner.py alone, and a whole run from
+the launch to the results tree) run only with `SLUIDE_TEST_PYTEST=<a python that has pytest>`:
+`SLUIDE_TEST_PYTEST=$PWD/.venv/bin/python ./gradlew :modules:python-tests:test --tests '*RealPytestTest' -q`.
 `KokoroEngineRealTest` (module `speech`) synthesizes one sentence with the real Kokoro model only with
 `SLUIDE_KOKORO_SMOKE=1` set, and skips itself when the model files are not in `~/.sluide/models/kokoro-v1.0/` (or
 `SLUIDE_KOKORO_MODEL_DIR`) or espeak-ng is missing; `SLUIDE_KOKORO_WAV=<file>` also writes the audio:

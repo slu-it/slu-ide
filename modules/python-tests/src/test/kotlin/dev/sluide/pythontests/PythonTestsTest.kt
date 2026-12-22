@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
-import java.io.IOException
+import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -57,7 +57,7 @@ internal class PythonTestsTest {
             {
                 runnerWrites++
                 runnerThrows?.let { throw it }
-                if (runnerFails) throw IOException("disk full") else runner
+                if (runnerFails) throw AccessDeniedException("/cache/pytest-runner") else runner
             },
             { folder, python, reported ->
                 parsers += Triple(folder, python, reported)
@@ -505,7 +505,8 @@ internal class PythonTestsTest {
 
         assertEquals(
             PythonLaunch.Problem(
-                "Could not write Thoreau's pytest runner: disk full",
+                // The JDK's message is the path alone.
+                "Could not write Thoreau's pytest runner: java.nio.file.AccessDeniedException: /cache/pytest-runner",
                 listOf(PythonProblemAction.Retry),
             ),
             launch(file),

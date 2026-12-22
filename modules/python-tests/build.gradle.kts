@@ -23,7 +23,8 @@ dependencies {
     implementation(project(":modules:library-code"))
     // The lookups run on a NamedThreads executor.
     implementation(project(":modules:background-tasks"))
-    // TestRunReplay: the parser's tests run their recordings through the real engine.
+    // TestRunReplay: the parser's tests run their recordings through the real engine. testRunsWithoutToolkit: the whole
+    // path's test runs a real TestRuns.
     testImplementation(testFixtures(project(":modules:test-runs")))
     // Reads pytest's TOML config files (the tree of pyproject.toml, pytest.toml) and the JSON lines of runner.py.
     implementation(libs.jackson.databind)
@@ -36,8 +37,9 @@ dependencies {
 }
 
 tasks.test {
-    // RunnerScriptRealPytestTest runs only with SLUIDE_TEST_PYTEST (a python with pytest): a set variable means "check
-    // runner.py with this one now", so the task is never up to date then (a cached run would keep the skipped test).
+    // RunnerScriptRealPytestTest and PythonRunRealPytestTest run only with SLUIDE_TEST_PYTEST (a python with pytest): a
+    // set variable means "check the runs with this one now", so the task is never up to date then (a cached run would
+    // keep the skipped test).
     inputs.property("sluideTestPytest", providers.environmentVariable("SLUIDE_TEST_PYTEST").orElse(""))
     outputs.upToDateWhen { System.getenv("SLUIDE_TEST_PYTEST") == null }
 }

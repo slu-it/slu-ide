@@ -5,11 +5,13 @@ import dev.sluide.commandruns.ShellWords
 import dev.sluide.librarycode.LibraryCode
 import dev.sluide.pythoncommon.isRunnablePython
 import dev.sluide.pythontests.run.ProjectPaths
+import dev.sluide.pythontests.run.PytestReportParser
 import dev.sluide.pythontests.run.PytestRequests
 import dev.sluide.pythontests.run.PytestTarget
 import dev.sluide.pythontests.run.PythonProject
 import dev.sluide.pythontests.run.PythonTestNavigator
 import dev.sluide.pythontests.run.ReportedTests
+import dev.sluide.pythontests.run.RunnerScript
 import dev.sluide.pythontests.run.canRunPython
 import dev.sluide.pythontests.run.displayName
 import dev.sluide.pythontests.run.hasPip
@@ -20,7 +22,9 @@ import dev.sluide.pythontests.run.pythonProject
 import dev.sluide.pythontests.run.scriptCommandLine
 import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestOutputParser
+import dev.sluide.testruns.TestRuns
 import javafx.application.Platform
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
 import java.io.IOException
@@ -53,6 +57,17 @@ class PythonTests internal constructor(
     /** Opens a file at a 1-based line (`TestRuns.openFile`). */
     private val openFile: (file: Path, line: Int) -> Unit,
 ) {
+    @Autowired
+    constructor(testRuns: TestRuns) : this(testRuns, RunnerScript())
+
+    /** The window's wiring; a test names a [script] that writes elsewhere than into the user's cache. */
+    internal constructor(testRuns: TestRuns, script: RunnerScript) : this(
+        script::file,
+        ::PytestReportParser,
+        // Read at each click: the window sets it after the beans are built.
+        { file, line -> testRuns.openFile(file, line) },
+    )
+
     /** The window's project folder; set by the window. Unset: nothing applies and every launch is a problem. */
     var projectFolder: () -> Path? = { null }
 
@@ -234,7 +249,7 @@ class PythonTests internal constructor(
         val runner =
             checkNotNull(found.runner).getOrElse {
                 return PythonLaunch.Problem(
-                    "Could not write Thoreau's pytest runner: ${it.message}",
+                    "Could not write Thoreau's pytest runner: $it",
                     listOf(PythonProblemAction.Retry),
                 )
             }

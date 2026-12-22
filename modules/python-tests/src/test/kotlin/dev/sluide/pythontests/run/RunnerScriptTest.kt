@@ -45,6 +45,15 @@ internal class RunnerScriptTest {
         assertEquals(setOf(OWNER_READ, OWNER_WRITE), Files.getPosixFilePermissions(file))
     }
 
+    /** Without a real pytest too, a name changed on one side only fails. */
+    @Test
+    fun `the runner reads the report variable and the rerun argument by the names Thoreau gives them`() {
+        fun assigned(name: String) = Regex("""(?m)^$name = "([^"]*)"$""").find(String(resource))?.groupValues?.get(1)
+
+        assertEquals(REPORT_VARIABLE, assigned("REPORT_VARIABLE"))
+        assertEquals(RERUN_ARGUMENT, assigned("RERUN"))
+    }
+
     @Test
     fun `reuses a file that holds the resource`() {
         val file = RunnerScript(cache).file()
