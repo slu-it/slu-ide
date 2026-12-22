@@ -1,12 +1,31 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.javafx)
     `java-library`
 }
 
+javafx {
+    // Maven Central publishes no Gradle metadata for JavaFX, so the plugin picks the platform jars. The launches answer on
+    // the JavaFX thread, and TestRuns' API has JavaFX properties (ADR 0218).
+    version = libs.versions.javafx.get()
+    modules("javafx.controls")
+}
+
 dependencies {
+    // Deliberate module API dependency: a launch carries a TestRunRequest, whose parser reads runner.py's report
+    // (ADR 0217, 0218).
+    api(project(":modules:test-runs"))
     // Deliberate module dependency: a test's project, virtual environment and file kind are python-common's.
     implementation(project(":modules:python-common"))
-    // Reads pytest's TOML config files (the tree of pyproject.toml, pytest.toml).
+    // Every word of a run's command line is quoted by ShellWords.quote.
+    implementation(project(":modules:command-runs"))
+    // Files in virtual environments and libraries offer no runs (LibraryCode).
+    implementation(project(":modules:library-code"))
+    // The lookups run on a NamedThreads executor.
+    implementation(project(":modules:background-tasks"))
+    // Reads pytest's TOML config files (the tree of pyproject.toml, pytest.toml) and the JSON lines of runner.py.
     implementation(libs.jackson.databind)
     implementation(libs.jackson.dataformat.toml)
+    // PythonTests is a Spring @Component of the window scope.
+    implementation(libs.spring.context)
 }
