@@ -17,6 +17,9 @@ dependencies {
     api(project(":modules:test-runs"))
     // Deliberate module dependency: a test's project, virtual environment and file kind are python-common's.
     implementation(project(":modules:python-common"))
+    // The ▶ column (test-runs' RunGutter) and the context menu items are added to an ExtensibleCodeEditor by a
+    // CodeEditorExtension.
+    implementation(project(":modules:editors:editor-core"))
     // Every word of a run's command line is quoted by ShellWords.quote.
     implementation(project(":modules:command-runs"))
     // Files in virtual environments and libraries offer no runs (LibraryCode).
@@ -32,7 +35,7 @@ dependencies {
     // PythonTests is a Spring @Component of the window scope.
     implementation(libs.spring.context)
 
-    // LogCapture for the warning of a project lookup that fails (ADR 0186).
+    // LogCapture for the warnings of a failing project lookup or scan (ADR 0186).
     testImplementation(project(":modules:test-support"))
 }
 
