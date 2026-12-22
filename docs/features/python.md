@@ -55,19 +55,35 @@ before it, unsaved files under the working folder are asked about (Save and Run,
 a test run.
 
 **Notices** in the Tests tab, when nothing can run:
-- "No virtual environment for <project>." with **Run uv sync** (terminal tab "uv sync (<project>)"), **Retry** and
+- "No virtual environment for <project>." with **Run uv sync** (terminal tab "uv sync (<path of the project in the
+  project folder>)", so that `a/api` and `b/api` have a tab each; the folder's name for the project folder), **Retry** and
   **Use python3** (the login shell's, for this project until the window closes or the project has an environment).
   Run uv sync is offered only where the root has a `pyproject.toml`.
 - "The virtual environment .venv has no python." (its link leads nowhere, or it is not executable), same links.
 - "pytest is not installed in .venv." with **Retry** and the install that fits, in a terminal tab "Install pytest
-  (<root>)", run in the project root (`uv add` in a nested folder would make it a project of its own): **Run uv add
+  (<root's path, as above>)", run in the project root (`uv add` in a nested folder would make it a project of its own): **Run uv add
   --dev pytest** where the root has a `uv.lock`, else **Run pip install pytest** where the environment has pip, else
   **Run uv pip install pytest** (an environment made by uv has no pip). Only tests need pytest; it is looked up in the
   environment's `site-packages`, and an environment that sees the system's packages (`include-system-site-packages`), or
   has no `site-packages` where CPython keeps it (PyPy), counts as having it. Nothing is remembered: Retry looks again.
 
+A notice stays in the tab until the next run or notice, and goes when a script's launch reaches its terminal (after
+**Use python3** or **Retry**).
+
+**What a run shows** in the Tests tab, beyond what [tests.md](tests.md#results) says of every run:
+- the parameter cases of a test stand under a node with the test's name;
+- a failed fixture or `setUp_module` says "error in setup" or "error in teardown" (unittest's own `setUp` counts as the
+  test); a failed subtest fails its test;
+- a skipped test is ignored with its reason, an expected failure ignored "xfail: reason", one that passed all the same
+  passed "xpass" (failed if it is strict);
+- statuses: "Collection failed" (a file or class could not be collected: a crashed suite, the message in the output),
+  "pytest could not run" (a bad option, a broken `conftest.py`), "Results incomplete" (the process ended without a
+  whole report), "pytest is not installed for python3" (without an environment pytest cannot be looked for before).
+
 **Rerun Failed** runs exactly the failed cases. Where that command line would pass 100 KB, the tests run without their
-cases, past that again, their files, and past even that, the original run is repeated. Links in the output (`path:line`)
+cases, past that again, their files, and past even that, the original run is repeated. When a test or case no longer
+exists, pytest would run nothing; the runner then says "Thoreau: not all of these tests exist any more" and runs the
+tests without their cases, then all tests of their files. Links in the output (`path:line`)
 open files of the project folder, relative to the working folder or absolute. A double-clicked test opens at its current
 place in the file (a new scan), an inherited or vanished one at the line pytest reported.
 
@@ -77,6 +93,14 @@ place in the file (a new scan), an inherited or vanished one at the line pytest 
 "Run Tests" on its folders (its test files keep theirs): the offer looks for names and lists nothing. In a window
 opened on a uv workspace member whose lock lies above the window, **Run uv sync** puts the environment above the window,
 where it is not looked for, so only **Use python3** leads on.
+- A `[` in the name of a file or folder breaks the argument that selects it (pytest 9 then collects nothing).
+- pytest 7.0 cannot select parameter cases whose id holds `::`.
+- What a test prints under `-s` (no capture) reaches the run's output only, not the test's.
+- **Rerun** repeats the command as it was: after **Use python3** and then a new environment, start the run anew.
+- **Use python3** stays until the window closes or the project has an environment.
+- In a project opened over a link, a pytest config above the project is searched from the link's path by the ▶ and from
+  the real path by pytest, so the two may differ.
+- A double-clicked test and the links go by the saved file.
 
 ## Running from the editor
 Module `modules/python-tests` (package `dev.sluide.pythontests.editor`,

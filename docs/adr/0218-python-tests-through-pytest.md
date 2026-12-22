@@ -87,7 +87,9 @@ Decided with the user.
 - **An offer lists nothing**: whether a folder gets "Run Tests" is told by file names on the FX thread; the launch looks
   properly, off it.
 - **The install runs in the project root**, whose lock and environment the run uses.
-- **A notice carries what to do**: its links hold the command, folder and tab name. "Use python3" is kept per project
+- **A notice carries what to do**: its links hold the command, folder and tab name (the project by its path in the
+  window folder, so that two projects of one name get a tab each). A launch that ends in a terminal removes the notice
+  (`TestRuns.clearNotice`, Rust's launcher too). "Use python3" is kept per project
   root in the window and dropped once the root has an environment that can run (a broken one does not count, else the
   link would do nothing).
 - **Paths** given to the window are in the form it opened the project under (`WindowForm`, moved to `test-runs`); the
@@ -142,7 +144,7 @@ that nothing depends on `PYTHONPATH`.
   phases. Skipped: ignored with its reason. xfail: ignored "xfail: reason". xpass: passed "xpass", strict: failed. A
   dead xdist worker's test: failed "worker crashed". Open tests after `pytest.exit()`: ignored "pytest.exit()"; else
   the engine's rule (stopped, or crashed). A file that cannot be collected: a crashed suite, its text in the log,
-  "Collection failed". pytest missing: "pytest is not installed". No test started, an exit code other than 0 and 5 and
+  "Collection failed". pytest missing: "pytest is not installed for <interpreter>". No test started, an exit code other than 0 and 5 and
   nothing else to say: "pytest could not run". A stopped run stays "Stopped": the engine ignores a failed build then.
 - **Suites** start at a file's first test and end when the collected number of its tests has. Else the engine ends
   them with the run (`-x`, crash, stop; with xdist a file outside of rootdir has no count): it knows whether the run was

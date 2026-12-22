@@ -52,6 +52,11 @@ the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
 - Enter or a double-click on a test opens its source; nothing happens on the run, a suite or a module. The tree keeps
   the arrow keys and Enter while it has the focus.
 
+- Python runs group a test's parameter cases under the test, name a failed fixture "error in setup" or "error in
+  teardown", show xfail (ignored) and xpass, and have statuses of their own ("Collection failed", "pytest could not
+  run", "Results incomplete", "pytest is not installed for …"); what Rerun Failed does when a test no longer exists:
+  [python.md](python.md#running-tests).
+
 ## Output
 - Beside the tree: the selected test's own output (what it printed and its panic message), "No output." for a test
   without any; the run or a suite selected: the whole output of the run (build errors included), which follows new
@@ -65,4 +70,5 @@ the keys: [keyboard-shortcuts.md](keyboard-shortcuts.md#tests-tab).
 ## Notices
 - When nothing can run, the tab opens with a notice above the results and a button per action, e.g. "Cargo is off
   until the folder is trusted." with **Review…**, or "No cargo found." with **Install Rust…** and **Retry**. The next
-  run or notice replaces it; a run that goes on is not touched.
+  run or notice replaces it, and a launch that goes to a terminal instead (a script or binary) removes it; a run that
+  goes on is not touched.

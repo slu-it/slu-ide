@@ -19,5 +19,7 @@ Left out of the Tests tab and the Rust and Python test runs ([ADR 0217](../adr/0
 - **Python:** several projects under one folder (as for Rust workspaces above), `unittest` without pytest, `uv run`, a
   setting for the interpreter, Django's `manage.py test`, doctests, notebooks and a coverage display
   ([ADR 0218](../adr/0218-python-tests-through-pytest.md)).
+- **A shared launcher:** `RustTestLauncher` and `PythonTestLauncher` do the same with their launches (run, terminal
+  after the unsaved question, notice with its links); one in `test-runs` could serve both.
 - **Debugging:** running a test under a debugger.
 - **An arguments field:** extra arguments for a run (features, environment, test binary flags).

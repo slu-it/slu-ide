@@ -71,7 +71,8 @@ one that still runs asks "<name> is still running. Stop it and run again?" first
 default). Only tabs this path opened are reused, and only while they are open. Install Rust… of the Cargo view and of
 the Tests tab's notice reuses its "Install Rust" tab the same way; the editor banner's does not. The explorer's
 context menu has **Run Tests** on a `.rs` file inside a Cargo package (after Run) and on a folder that is or lies
-inside one (after New HTTP Client Setup), with the same mapping as below; the items are absent elsewhere.
+inside one (after New HTTP Client Setup), with the same mapping as below; the items are absent elsewhere. A folder that
+is also in a Python project has **Run Rust Tests** instead, beside **Run Python Tests** ([python.md](python.md#running-tests)).
 
 A run is `cargo test --no-fail-fast <what> -- [filter] --show-output`, so a failing test does not stop the other
 test binaries and the output of passing tests is kept; a single test (▶ on it) adds `--exact --include-ignored` to
