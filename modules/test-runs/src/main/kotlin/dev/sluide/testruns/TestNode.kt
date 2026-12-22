@@ -62,10 +62,8 @@ class TestNode internal constructor(
     /** A test's own output; empty for none and for suites and modules (their output is the run's log). */
     val output: ReadOnlyStringProperty = outputWrapper.readOnlyProperty
 
-    private val childrenByKey = HashMap<String, TestNode>()
-
-    /** How many of the [children] are modules: they lead the list. */
-    private var modules = 0
+    /** The modules among the [children] by label: they lead the list. */
+    private val modules = HashMap<String, TestNode>()
 
     /** How many tests below have each status. */
     private val below = EnumMap<TestNodeStatus, Int>(TestNodeStatus::class.java)
@@ -77,18 +75,20 @@ class TestNode internal constructor(
             refresh()
         }
 
-    /** The child of [kind] labelled [label], added with [id] if it is new. */
-    internal fun child(
-        kind: TestNodeKind,
-        label: String,
-        id: TestId?,
-    ): TestNode =
-        // A module and a test may have the same name (`mod tests` and `fn tests`).
-        childrenByKey.getOrPut("$kind $label") {
-            TestNode(kind, label, suite, id, this).also {
-                if (kind == TestNodeKind.MODULE) childList.add(modules++, it) else childList += it
-            }
+    /** The module below labelled [label], added if it is new. */
+    internal fun module(label: String): TestNode =
+        modules.getOrPut(label) {
+            TestNode(TestNodeKind.MODULE, label, suite, null, this).also { childList.add(modules.size, it) }
         }
+
+    /**
+     * Adds the test [id] below, labelled [label]; a module (`mod tests` and `fn tests`) or another test may have the
+     * same label.
+     */
+    internal fun addTest(
+        label: String,
+        id: TestId,
+    ): TestNode = TestNode(TestNodeKind.TEST, label, suite, id, this).also { childList += it }
 
     /** A test below changed its status from [before] (`null`: it is new) to [now]; tells the nodes above too. */
     internal fun count(

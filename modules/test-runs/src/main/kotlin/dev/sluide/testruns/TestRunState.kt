@@ -195,11 +195,11 @@ class TestRunState internal constructor(
             }
 
             is TestEvent.TestStarted -> {
-                show(testNode(event.id), TestNodeStatus.RUNNING, null)
+                show(testNode(event.id, event.path), TestNodeStatus.RUNNING, null)
             }
 
             is TestEvent.TestFinished -> {
-                show(testNode(event.id), statusOf(event.status), event.detail)
+                show(testNode(event.id, event.path), statusOf(event.status), event.detail)
             }
 
             is TestEvent.TestOutput -> {
@@ -224,14 +224,17 @@ class TestRunState internal constructor(
     ): TestNode =
         suitesByKey.getOrPut(key) { TestNode(TestNodeKind.SUITE, label, key, null, null).also { suiteList += it } }
 
-    /** The node of the test [id], added if it is new. */
-    private fun testNode(id: TestId): TestNode =
+    /** The node of the test [id], added at [path] below its suite if it is new. */
+    private fun testNode(
+        id: TestId,
+        path: List<String>?,
+    ): TestNode =
         tests.getOrPut(id) {
-            val parts = nameParts(id.name)
+            val parts = path?.ifEmpty { null } ?: nameParts(id.name)
             var parent = suiteNode(id.suite, id.suite)
-            for (module in parts.dropLast(1)) parent = parent.child(TestNodeKind.MODULE, module, null)
+            for (module in parts.dropLast(1)) parent = parent.module(module)
             changedOutputs += id
-            parent.child(TestNodeKind.TEST, parts.last(), id)
+            parent.addTest(parts.last(), id)
         }
 
     /** The [test] now has [status] and [detail] in place of what it showed; counts it anew. */

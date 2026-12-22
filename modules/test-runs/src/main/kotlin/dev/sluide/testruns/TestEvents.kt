@@ -26,16 +26,23 @@ sealed interface TestEvent {
     /**
      * A test started; it shows as running until its [TestFinished]. Not needed for tools that report only ended tests.
      * Again for a test that is running: changes nothing; for one that ended: it runs again and its result is dropped.
+     * [path] is as in [TestFinished].
      */
     data class TestStarted(
         val id: TestId,
+        val path: List<String>? = null,
     ) : TestEvent
 
-    /** A test ended; [detail] is shown next to it, e.g. a benchmark's result or an ignore reason. */
+    /**
+     * A test ended; [detail] is shown next to it, e.g. a benchmark's result or an ignore reason. [path] is its place in
+     * the tree: the labels below the suite, its own last; `null` (or empty): its name split at `::`. The place a test
+     * was first reported at stays.
+     */
     data class TestFinished(
         val id: TestId,
         val status: TestStatus,
         val detail: String? = null,
+        val path: List<String>? = null,
     ) : TestEvent
 
     /**

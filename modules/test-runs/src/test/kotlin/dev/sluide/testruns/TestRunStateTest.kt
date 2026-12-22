@@ -359,6 +359,59 @@ internal class TestRunStateTest {
     }
 
     @Test
+    fun `a given path is the test's place, its parts taken whole, beside a test named like a group`() {
+        events(
+            SuiteStarted("lib", "lib"),
+            TestStarted(id("test_a[1::2]"), listOf("TestCart", "test_a", "[1::2]")),
+            TestFinished(id("test_a[x y]"), TestStatus.PASSED, path = listOf("TestCart", "test_a", "[x y]")),
+            TestFinished(id("test_a"), TestStatus.PASSED, path = listOf("TestCart", "test_a")),
+        )
+
+        assertEquals(
+            listOf(
+                "SUITE lib RUNNING",
+                "  MODULE TestCart RUNNING",
+                "    MODULE test_a RUNNING",
+                "      TEST [1::2] RUNNING",
+                "      TEST [x y] PASSED",
+                "    TEST test_a PASSED",
+            ),
+            tree(),
+        )
+    }
+
+    @Test
+    fun `two tests at the same path get a row each`() {
+        val path = listOf("test_a", "[…]")
+        events(
+            TestFinished(id("test_a[1]"), TestStatus.PASSED, path = path),
+            TestFinished(id("test_a[2]"), TestStatus.FAILED, path = path),
+        )
+
+        assertEquals(
+            listOf("SUITE lib RUNNING", "  MODULE test_a FAILED", "    TEST […] PASSED", "    TEST […] FAILED"),
+            tree(),
+        )
+    }
+
+    @Test
+    fun `a test keeps the place it was first reported at`() {
+        events(
+            TestStarted(id("a::t"), listOf("first", "t")),
+            TestFinished(id("a::t"), TestStatus.PASSED, path = listOf("second", "t")),
+        )
+
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE first PASSED", "    TEST t PASSED"), tree())
+    }
+
+    @Test
+    fun `an empty path is none`() {
+        events(TestFinished(id("a::t"), TestStatus.PASSED, path = emptyList()))
+
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE a PASSED", "    TEST t PASSED"), tree())
+    }
+
+    @Test
     fun `output of a running test shows on its node`() {
         events(TestStarted(id("t")))
 
