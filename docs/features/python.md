@@ -56,16 +56,17 @@ a test run.
 
 **Notices** in the Tests tab, when nothing can run:
 - "No virtual environment for <project>." with **Run uv sync** (terminal tab "uv sync (<path of the project in the
-  project folder>)", so that `a/api` and `b/api` have a tab each; the folder's name for the project folder), **Retry** and
-  **Use python3** (the login shell's, for this project until the window closes or the project has an environment).
+  project folder>)", so that `a/api` and `b/api` have a tab each; the folder's name for the project folder), **Retry**
+  and **Use python3** (the login shell's, for this project until the window closes or the project has an environment).
   Run uv sync is offered only where the root has a `pyproject.toml`.
 - "The virtual environment .venv has no python." (its link leads nowhere, or it is not executable), same links.
 - "pytest is not installed in .venv." with **Retry** and the install that fits, in a terminal tab "Install pytest
-  (<root's path, as above>)", run in the project root (`uv add` in a nested folder would make it a project of its own): **Run uv add
-  --dev pytest** where the root has a `uv.lock`, else **Run pip install pytest** where the environment has pip, else
-  **Run uv pip install pytest** (an environment made by uv has no pip). Only tests need pytest; it is looked up in the
-  environment's `site-packages`, and an environment that sees the system's packages (`include-system-site-packages`), or
-  has no `site-packages` where CPython keeps it (PyPy), counts as having it. Nothing is remembered: Retry looks again.
+  (<root's path, as above>)", run in the project root (`uv add` in a nested folder would make it a project of its own):
+  **Run uv add --dev pytest** where the root has a `uv.lock`, else **Run pip install pytest** where the environment has
+  pip, else **Run uv pip install pytest** (an environment made by uv has no pip). Only tests need pytest; it is looked
+  up in the environment's `site-packages`, and an environment that sees the system's packages
+  (`include-system-site-packages`), or has no `site-packages` where CPython keeps it (PyPy), counts as having it.
+  Nothing is remembered: Retry looks again.
 
 A notice stays in the tab until the next run or notice. A script's notice also goes when its own **Use python3** or
 **Retry** led to the script's terminal; a script started elsewhere, or Cancel in the question about unsaved files,
@@ -73,20 +74,20 @@ leaves it.
 
 **What a run shows** in the Tests tab, beyond what [tests.md](tests.md#results) says of every run:
 - the parameter cases of a test stand under a node with the test's name;
-- a failed fixture, `setup_module` or `setUpModule` says "error in setup" or "error in teardown" (unittest's own `setUp` counts as the
-  test); a failed subtest fails its test;
+- a failed fixture, `setup_module` or `setUpModule` says "error in setup" or "error in teardown" (unittest's own `setUp`
+  counts as the test); a failed subtest fails its test;
 - a skipped test is ignored with its reason, an expected failure ignored "xfail: reason", one that passed all the same
   passed "xpass" (failed if it is strict);
 - statuses: "Collection failed" (a file or class could not be collected: a crashed suite, the message in the output),
   "pytest could not run" (a bad option, a broken `conftest.py`), "Results incomplete" (the process ended without a
   whole report), "pytest is not installed for python3" (without an environment pytest cannot be looked for before).
 
-**Rerun Failed** runs exactly the failed cases, with the settings of the first run. Where that command line would pass 100 KB, the tests run without their
-cases, past that again, their files, and past even that, the original run is repeated. When a test or case no longer
-exists, pytest would run nothing; the runner then says "Thoreau: not all of these tests exist any more" and runs the
-tests without their cases, then all tests of their files. Links in the output (`path:line`)
-open files of the project folder, relative to the working folder or absolute. A double-clicked test opens at its current
-place in the file (a new scan), an inherited or vanished one at the line pytest reported.
+**Rerun Failed** runs exactly the failed cases, with the settings of the first run. Where that command line would pass
+100 KB, the tests run without their cases, past that again, their files, and past even that, the original run is
+repeated. When a test or case no longer exists, pytest would run nothing; the runner then says "Thoreau: not all of
+these tests exist any more" and runs the tests without their cases, then all tests of their files. Links in the output
+(`path:line`) open files of the project folder, relative to the working folder or absolute. A double-clicked test opens
+at its current place in the file (a new scan), an inherited or vanished one at the line pytest reported.
 
 **Limits:** a folder above several projects is not offered as one; a project that has only a `setup.py` or `setup.cfg`
 (no `pyproject.toml`, `uv.lock` or environment) runs with `python3` in the project folder, and its folders get no

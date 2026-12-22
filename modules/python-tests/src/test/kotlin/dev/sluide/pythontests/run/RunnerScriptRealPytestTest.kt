@@ -171,15 +171,25 @@ internal class RunnerScriptRealPytestTest {
     }
 
     @Test
-    fun `a rerun of tests the project deselects ends after the narrower tries`() {
+    fun `a rerun of tests the project deselects runs no others in their place`() {
         project.resolve("pytest.ini").writeText("[pytest]\naddopts = -k nothing\n")
 
         val ran = run(RERUN_ARGUMENT, "test_p.py::test_p[1]")
 
         assertEquals(0, ran.exit, ran.output)
+        assertEquals(1, ran.named("run").size, ran.output)
+        assertEquals(emptyMap(), ran.outcomes())
+    }
+
+    @Test
+    fun `a restart does not pass the project's addopts a second time`() {
+        project.resolve("pytest.ini").writeText("[pytest]\naddopts = -k nothing\n")
+
+        val ran = run(RERUN_ARGUMENT, "test_p.py::gone[1]")
+
+        assertEquals(0, ran.exit, ran.output)
         // The case, the test, the file.
         assertEquals(3, ran.named("run").size, ran.output)
-        assertEquals(emptyMap(), ran.outcomes())
     }
 
     @Test

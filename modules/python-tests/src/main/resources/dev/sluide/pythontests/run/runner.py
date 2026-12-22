@@ -471,8 +471,9 @@ def main():
     report_file.event("ended", exitCode=code)
     sys.stdout.flush()
     say_unwritten(report_file)
-    # A node id pytest does not know: nothing ran. pytest ends with 4, under some pytest-xdist with 5, "no tests".
-    if rerun and code in (4, 5) and plugin.found_nothing:
+    # A node id pytest does not know: nothing ran, and pytest ends with 4. 5, "no tests", says that the project
+    # deselected them; some pytest-xdist says it for an unknown id too, so under xdist the two cannot be told apart.
+    if rerun and (code == 4 or (code == 5 and plugin.dist != "no")) and plugin.found_nothing:
         narrowed, what = narrower(arguments)
         if narrowed is not None:
             print("Thoreau: not all of these tests exist any more; running %s." % what, flush=True)

@@ -121,7 +121,7 @@ class PythonTestLauncher internal constructor(
     fun launch(
         path: Path,
         fromSide: SourceSide?,
-    ): Unit = launchPath(path, fromSide, solved = {})
+    ): Unit = launches.launchFor(path) { show(it, fromSide, solved = {}) { launch(path, fromSide) } }
 
     /** Runs [runnable] of [file]: tests in the Tests tab, a main block in a terminal. */
     fun launch(
@@ -129,15 +129,6 @@ class PythonTestLauncher internal constructor(
         runnable: PythonRunnable,
         fromSide: SourceSide?,
     ): Unit = launchRunnable(file, runnable, fromSide, solved = {})
-
-    private fun launchPath(
-        path: Path,
-        fromSide: SourceSide?,
-        solved: () -> Unit,
-    ): Unit =
-        launches.launchFor(path) { launch ->
-            show(launch, fromSide, solved) { next -> launchPath(path, fromSide, next) }
-        }
 
     private fun launchRunnable(
         file: Path,

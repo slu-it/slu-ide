@@ -186,6 +186,19 @@ internal class PythonTestLauncherTest {
     }
 
     @Test
+    fun `after a second problem only its notice goes`() {
+        answers += PythonLaunch.Problem("x", listOf(PythonProblemAction.Retry))
+        answers += PythonLaunch.Problem("y", listOf(PythonProblemAction.Retry))
+        answers += PythonLaunch.Terminal(project, "Run main.py", "python3 main.py")
+        launcher.launch(file, runnable, null)
+        notices[0].second.single().perform()
+
+        notices[1].second.single().perform()
+
+        assertEquals(listOf("remove notice 2"), calls.filter { it.startsWith("remove") })
+    }
+
+    @Test
     fun `a script started from elsewhere leaves a notice`() {
         answers += PythonLaunch.Problem("x", listOf(PythonProblemAction.Retry))
         answers += PythonLaunch.Terminal(project, "Run main.py", "python3 main.py")

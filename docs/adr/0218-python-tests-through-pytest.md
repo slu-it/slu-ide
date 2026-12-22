@@ -137,11 +137,12 @@ that nothing depends on `PYTHONPATH`.
   files could change it, and `--rerun` is taken out of `sys.argv`: a test cannot tell the runner from
   `python -m pytest`.
 - **Starting over.** With `--rerun` as its own first argument (never pytest's), for a rerun of failed tests: a node id
-  that exists no more makes pytest run nothing (`collected` without files, exit 4, or 5 under some pytest-xdist). The
-  runner then says so in a line and replaces itself (`os.execve`, same python and flags, the first environment) with the
-  ids without their cases, then with the files alone, then gives up with pytest's exit code. The parser forgets
-  everything at a new `run` event. Because of that it holds back the broken files of a try that collected nothing until
-  the end.
+  that exists no more makes pytest run nothing (`collected` without files, exit 4, or 5 under some pytest-xdist; without
+  xdist a 5 means that the project deselected them, and nothing starts over, but under xdist the two cannot be told
+  apart). The runner then says so in a line and replaces itself (`os.execve`, same python and flags, the first
+  environment) with the ids without their cases, then with the files alone, then gives up with pytest's exit code. The
+  parser forgets everything at a new `run` event. Because of that it holds back the broken files of a try that collected
+  nothing until the end.
 - **A rerun of failed tests runs under the first run's config.** pytest picks its config and rootdir from what it is
   given, so the failed files alone may lead to a member's config: nothing is found, or another test runs green. The
   runner reports the config file, rootdir and confcutdir with `session`; they are kept beside `ReportedTests`, and the
