@@ -388,6 +388,23 @@ internal class PythonTestsTest {
         assertEquals(expected, launch(file, runnable(PythonRunKind.MAIN)))
     }
 
+    @ParameterizedTest
+    @CsvSource("false, uv sync (%s)", "true, Install pytest (%s)")
+    fun `projects of one name get terminal tabs of their own, named by their path`(
+        venv: Boolean,
+        tab: String,
+    ) {
+        val tabs =
+            listOf("a/api", "b/api").map { project ->
+                write("$project/pyproject.toml")
+                if (venv) venv("$project/.venv", pytest = false)
+                val actions = problem(write("$project/test_a.py")).actions
+                (actions.first() as PythonProblemAction.RunCommand).tab
+            }
+
+        assertEquals(listOf(tab.format("a/api"), tab.format("b/api")), tabs)
+    }
+
     @Test
     fun `a venv without a runnable python says so`() {
         write("pyproject.toml")

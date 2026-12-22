@@ -31,6 +31,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.Executor
+import kotlin.io.path.invariantSeparatorsPathString
 
 /** The python of the login shell, for a project without a virtual environment. */
 private const val PYTHON3 = "python3"
@@ -278,7 +279,8 @@ class PythonTests internal constructor(
             } else {
                 "The virtual environment ${venv.fileName} has no python."
             }
-        val sync = PythonProblemAction.RunCommand("Run uv sync", root, "uv sync ($name)", "uv sync")
+        val tab = "uv sync (${tabName(found.window, root)})"
+        val sync = PythonProblemAction.RunCommand("Run uv sync", root, tab, "uv sync")
         return PythonLaunch.Problem(
             text,
             listOfNotNull(
@@ -307,10 +309,16 @@ class PythonTests internal constructor(
                 found.pip -> "Run pip install pytest" to "$python -m pip install pytest"
                 else -> "Run uv pip install pytest" to "uv pip install --python $python pytest"
             }
-        val tab = "Install pytest (${displayName(root)})"
+        val tab = "Install pytest (${tabName(found.window, root)})"
         return PythonLaunch.Problem(
             "pytest is not installed in ${venv.fileName}.",
             listOf(PythonProblemAction.RunCommand(label, root, tab, command), PythonProblemAction.Retry),
         )
     }
 }
+
+/** How a terminal tab names the project of [root], so that two projects of one name get a tab each. */
+private fun tabName(
+    window: Path,
+    root: Path,
+): String = window.relativize(root).invariantSeparatorsPathString.ifEmpty { displayName(root) }
