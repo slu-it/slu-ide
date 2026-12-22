@@ -137,27 +137,31 @@ that nothing depends on `PYTHONPATH`.
   files could change it, and `--rerun` is taken out of `sys.argv`: a test cannot tell the runner from
   `python -m pytest`.
 - **Starting over.** With `--rerun` as its own first argument (never pytest's), for a rerun of failed tests: a node id
-  that exists no more makes pytest run nothing (`collected` without files, exit 4). The runner then says so in a line
-  and replaces itself (`os.execve`, same python and flags, the first environment) with the ids without their cases, then
-  with the files alone, then gives up with pytest's exit code. The parser forgets everything at a new `run` event.
-  Because of that it holds back the broken files of a try that collected nothing until the end.
+  that exists no more makes pytest run nothing (`collected` without files, exit 4, or 5 under some pytest-xdist). The
+  runner then says so in a line and replaces itself (`os.execve`, same python and flags, the first environment) with the
+  ids without their cases, then with the files alone, then gives up with pytest's exit code. The parser forgets
+  everything at a new `run` event. Because of that it holds back the broken files of a try that collected nothing until
+  the end.
 - **A rerun of failed tests runs under the first run's config.** pytest picks its config and rootdir from what it is
   given, so the failed files alone may lead to a member's config: nothing is found, or another test runs green. The
   runner reports the config file, rootdir and confcutdir with `session`; they are kept beside `ReportedTests`, and the
   rerun passes `-c<file> --rootdir=<dir>`, nothing if the file is gone. After a run without a config it passes nothing,
   unless a folder from the rerun's files up to the rootdir holds a file pytest would take (or any `pyproject.toml`,
-  pytest 8.1+); then `-c/dev/null --rootdir=<dir>` and the confcutdir, if there was one. Nothing either for a rootdir
-  with a `$`, which pytest expands. The label does not show these options, and the restart keeps them.
+  pytest 8.1+) or a `setup.py`, which moves the rootdir and with it the `conftest.py` files that load; then `-c/dev/null
+  --rootdir=<dir>` and the confcutdir, if there was one. Nothing either for a rootdir with a `$`, which pytest expands.
+  The label does not show these options, and the restart keeps them.
   - **Why not always `/dev/null`:** it is not the same as no config. `config.inipath` is no longer `None`, and relative
     `-o` paths (`PYTEST_ADDOPTS="-o pythonpath=src"`) resolve against `/dev`, which fails the collection; without
     `--confcutdir`, `conftest.py` files above the project load too.
-  - **Limit:** without any config, a member folder with a `setup.py` still moves the rootdir of its rerun there.
+  - Before pytest 8.1 a member's bare `pyproject.toml` is no config to pytest, yet forces `/dev/null` here although
+    both runs agree.
 - **What the statuses are.** Failed: a failure or a failed subtest; "error in setup" / "error in teardown" name those
   phases. Skipped: ignored with its reason. xfail: ignored "xfail: reason". xpass: passed "xpass", strict: failed. A
-  dead xdist worker's test: failed "worker crashed". Open tests after `pytest.exit()`: ignored "pytest.exit()"; else
-  the engine's rule (stopped, or crashed). A file that cannot be collected: a crashed suite, its text in the log,
-  "Collection failed". pytest missing: "pytest is not installed for <interpreter>". No test started, an exit code other than 0 and 5 and
-  nothing else to say: "pytest could not run". A stopped run stays "Stopped": the engine ignores a failed build then.
+  dead xdist worker's test: failed "worker crashed". Open tests after `pytest.exit()`: ignored "pytest.exit()"; else the
+  engine's rule (stopped, or crashed). A file that cannot be collected: a crashed suite, its text in the log,
+  "Collection failed". pytest missing: "pytest is not installed for <interpreter>". No test started, an exit code other
+  than 0 and 5 and nothing else to say: "pytest could not run". A stopped run stays "Stopped": the engine ignores a
+  failed build then.
 - **Suites** start at a file's first test and end when the collected number of its tests has. Else the engine ends
   them with the run (`-x`, crash, stop; with xdist a file outside of rootdir has no count): it knows whether the run was
   stopped, so a file whose finished tests passed does not show as passed after Stop. A file of which only something

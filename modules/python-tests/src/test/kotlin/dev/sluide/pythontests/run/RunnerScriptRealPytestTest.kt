@@ -143,6 +143,46 @@ internal class RunnerScriptRealPytestTest {
     }
 
     @Test
+    fun `without pytest's private confcutdir the session still says the config file and rootdir`() {
+        project.resolve("conftest.py").writeText(
+            """
+            def pytest_configure(config):
+                del config.known_args_namespace.confcutdir
+            """.trimIndent(),
+        )
+
+        val ran = run("test_p.py")
+
+        val session = ran.named("session").single()
+        assertEquals("${project.resolve("pytest.ini")}", session.get("inifile").stringValue())
+        assertEquals("$project", session.get("rootdir").stringValue())
+        assertTrue(session.get("confcutdir").isNull, ran.lines.toString())
+    }
+
+    /** pytest-xdist ends with 5, "no tests", where pytest alone says a node id is unknown (seen with 3.6.1). */
+    @Test
+    fun `a rerun under xdist of a test that is gone runs its file`() {
+        assumeTrue(start(listOf(python, "-c", "import xdist"), report = null).exit == 0, "no pytest-xdist")
+
+        val ran = run(RERUN_ARGUMENT, "-n2", "test_p.py::test_gone")
+
+        assertEquals(2, ran.named("run").size, ran.output)
+        assertEquals(4, ran.outcomes().size, ran.output)
+    }
+
+    @Test
+    fun `a rerun of tests the project deselects ends after the narrower tries`() {
+        project.resolve("pytest.ini").writeText("[pytest]\naddopts = -k nothing\n")
+
+        val ran = run(RERUN_ARGUMENT, "test_p.py::test_p[1]")
+
+        assertEquals(0, ran.exit, ran.output)
+        // The case, the test, the file.
+        assertEquals(3, ran.named("run").size, ran.output)
+        assertEquals(emptyMap(), ran.outcomes())
+    }
+
+    @Test
     fun `no tests is success`() {
         project.resolve("test_none.py").writeText("")
 

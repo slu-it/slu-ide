@@ -1,8 +1,9 @@
 """Runs pytest for Thoreau and reports the tests as JSON lines into the file THOREAU_PYTEST_REPORT names.
 
 Usage: <python> runner.py [--rerun] <pytest arguments>. Python 3.8+, pytest 7+, nothing else.
---rerun (never passed to pytest): the arguments are node ids of failed tests, behind options that start with "-". When pytest finds one of them no more, it
-runs nothing; the runner then starts again with less precise arguments: without the cases, then the files alone.
+--rerun (never passed to pytest): the arguments are node ids of failed tests, behind options that start with "-".
+When pytest finds one of them no more, it runs nothing; the runner then starts again with less precise arguments:
+without the cases, then the files alone.
 The process a test spawns with multiprocessing imports this file again: the top level only defines things.
 """
 import io
@@ -200,15 +201,23 @@ def create_plugin(pytest, report_file):
         def _report_session(self, config):
             """What a rerun passes back, so that it runs as this run did."""
             inifile = config.inipath
-            confcutdir = config.known_args_namespace.confcutdir
-            if confcutdir is not None:  # as pytest resolves it
-                confcutdir = os.path.normpath(os.path.join(str(config.invocation_params.dir), str(confcutdir)))
             report_file.event(
                 "session",
                 rootdir=self.root,
                 inifile=None if inifile is None else str(inifile),
-                confcutdir=confcutdir,
+                confcutdir=self._confcutdir(config),
             )
+
+        def _confcutdir(self, config):
+            """pytest's private option: without it the rest of the session is still reported."""
+            try:
+                confcutdir = config.known_args_namespace.confcutdir
+                if confcutdir is None:
+                    return None
+                # As pytest resolves it.
+                return os.path.normpath(os.path.join(str(config.invocation_params.dir), str(confcutdir)))
+            except Exception:  # noqa: BLE001
+                return None
 
         def pytest_collection_finish(self, session):
             """After deselection (-k, -m). Not called in the controller of xdist: the next hook tells it."""
@@ -457,11 +466,13 @@ def main():
     sys.argv[0] = os.path.join(os.path.dirname(os.path.abspath(pytest.__file__)), "__main__.py")
     report_file.event("run", version=1, python=python, pytest=pytest.__version__, folder=folder)
     plugin = create_plugin(pytest, report_file)
-    code = int(pytest.main(arguments, plugins=[plugin]))
+    # A copy: pytest puts the project's addopts into the list it is given, and a restart starts from the arguments.
+    code = int(pytest.main(list(arguments), plugins=[plugin]))
     report_file.event("ended", exitCode=code)
     sys.stdout.flush()
     say_unwritten(report_file)
-    if rerun and code == 4 and plugin.found_nothing:  # a node id pytest does not know: nothing ran
+    # A node id pytest does not know: nothing ran. pytest ends with 4, under some pytest-xdist with 5, "no tests".
+    if rerun and code in (4, 5) and plugin.found_nothing:
         narrowed, what = narrower(arguments)
         if narrowed is not None:
             print("Thoreau: not all of these tests exist any more; running %s." % what, flush=True)

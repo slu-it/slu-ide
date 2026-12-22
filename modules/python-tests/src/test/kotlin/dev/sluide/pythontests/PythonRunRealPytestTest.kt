@@ -21,6 +21,7 @@ import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -262,6 +263,38 @@ internal class PythonRunRealPytestTest {
         // pytest 7.0 has no confcutdir without a config file.
         val expected = members.options.replace("ROOT", "$project")
         assertEquals(expected, options.replace(" --confcutdir=$project", ""))
+    }
+
+    /**
+     * Without any config a member's `setup.py` would move the rerun's rootdir there, and pytest would no longer load
+     * the root's `conftest.py`.
+     */
+    @Test
+    fun `a rerun after a fix still has the root's fixtures, beside a member's setup py`() {
+        val python = System.getenv("SLUIDE_TEST_PYTEST")
+        assumeTrue(python != null, "no SLUIDE_TEST_PYTEST")
+        val source = "def test_y(f):\n    assert f == %d\n"
+        val project =
+            project(
+                python!!,
+                mapOf(
+                    "conftest.py" to "import pytest\n\n\n@pytest.fixture\ndef f():\n    return 1\n",
+                    "member/setup.py" to "",
+                    "member/tests/test_a.py" to source.format(2),
+                ),
+            )
+        val (_, tests) = window(project)
+        val launches = mutableListOf<PythonLaunch>()
+        tests.launchFor(project) { launches += it }
+        pumpUntil { launches.isNotEmpty() }
+        val request = (launches.single() as PythonLaunch.Tests).request
+        assertEquals(mapOf("test_y" to TestNodeStatus.FAILED), results(run(request)))
+        // Another size, or python takes the bytecode it cached within the same second.
+        Files.writeString(project.resolve("member/tests/test_a.py"), source.format(1) + "# fixed\n")
+
+        val again = run(request.rerunFailed!!(listOf(TestId("member/tests/test_a.py", "test_y"))))
+
+        assertEquals(mapOf("test_y" to TestNodeStatus.PASSED), results(again), again.log.joinToString("\n"))
     }
 }
 

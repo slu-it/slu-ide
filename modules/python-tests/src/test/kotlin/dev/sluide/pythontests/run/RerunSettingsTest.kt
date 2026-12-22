@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** What a rerun passes pytest so that it is set up as the first run was. */
@@ -46,6 +47,8 @@ internal class RerunSettingsTest {
     @CsvSource(
         "m/test_a.py,   '',                    '',                          false",
         "m/test_a.py,   m/pytest.ini,          '',                          true",
+        "m/test_a.py,   m/setup.py,            '',                          true",
+        "m/test_a.py,   setup.py,              '',                          false",
         "m/test_a.py,   m/.pytest.ini,         '',                          true",
         "m/test_a.py,   m/pytest.toml,         '',                          true",
         "m/test_a.py,   m/.pytest.toml,        '',                          true",
@@ -101,9 +104,8 @@ internal class RerunSettingsTest {
         assertEquals(emptyList(), rerunSettings(RunSettings(inifile, rootdir, null), listOf(write("test_a.py"))))
     }
 
-    @ParameterizedTest
-    @CsvSource("true")
-    fun `a run that reported nothing gives nothing`(unused: Boolean) {
+    @Test
+    fun `a run that reported nothing gives nothing`() {
         assertEquals(emptyList(), rerunSettings(null, listOf(write("test_a.py"))))
     }
 }
