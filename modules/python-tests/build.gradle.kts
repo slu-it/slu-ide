@@ -32,3 +32,10 @@ dependencies {
     // LogCapture for the warning of a project lookup that fails (ADR 0186).
     testImplementation(project(":modules:test-support"))
 }
+
+tasks.test {
+    // RunnerScriptRealPytestTest runs only with SLUIDE_TEST_PYTEST (a python with pytest): a set variable means "check
+    // runner.py with this one now", so the task is never up to date then (a cached run would keep the skipped test).
+    inputs.property("sluideTestPytest", providers.environmentVariable("SLUIDE_TEST_PYTEST").orElse(""))
+    outputs.upToDateWhen { System.getenv("SLUIDE_TEST_PYTEST") == null }
+}
