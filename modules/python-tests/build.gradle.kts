@@ -28,4 +28,7 @@ dependencies {
     implementation(libs.jackson.dataformat.toml)
     // PythonTests is a Spring @Component of the window scope.
     implementation(libs.spring.context)
+
+    // LogCapture for the warning of a project lookup that fails (ADR 0186).
+    testImplementation(project(":modules:test-support"))
 }
