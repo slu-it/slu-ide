@@ -1,6 +1,7 @@
 package dev.sluide.editors.intelligence.keypath
 
 import dev.sluide.editors.core.ExtensibleCodeEditor
+import dev.sluide.editors.core.OffsetEdit
 import dev.sluide.editors.intelligence.CodeIntelligence
 import dev.sluide.editors.intelligence.EditorUiFixture
 import dev.sluide.editors.intelligence.KeyPathCrumb
@@ -203,9 +204,13 @@ internal class KeyPathStatusUiTest : EditorUiFixture() {
         robot.interact { editor.moveCaret(8) }
         awaitTrue("the crumbs of line 2") { texts() == listOf("doc 2", "›", "root", "›", "beta") }
 
-        typeText(robot, "xy")
+        // In one FX step: on a slow runner the first change's delay could end between two.
+        robot.interact {
+            editor.applyEdits(listOf(OffsetEdit(8, 8, "x")))
+            editor.applyEdits(listOf(OffsetEdit(9, 9, "y")))
+        }
         awaitTrue("the crumbs of the changed line, indexed after the real delay") { "bexyta" in texts() }
-        // The first keystroke's delay, had the second not cancelled it, would have ended within 300 ms of it.
+        // The first change's delay, had the second not cancelled it, would have ended within 300 ms of it.
         Thread.sleep(400)
         assertEquals(2, indexings.get(), "on opening, and once after the last change")
     }

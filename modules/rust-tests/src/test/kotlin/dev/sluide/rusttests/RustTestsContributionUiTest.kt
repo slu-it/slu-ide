@@ -335,9 +335,12 @@ class RustTestsContributionUiTest {
     private fun insertLines(
         robot: FxRobot,
         editor: ExtensibleCodeEditor,
+        times: Int = 1,
     ) = robot.interact {
-        val lineOne = editor.text.indexOf('\n') + 1
-        editor.applyEdits(listOf(OffsetEdit(lineOne, lineOne, "// one\n// two\n// three\n")))
+        repeat(times) {
+            val lineOne = editor.text.indexOf('\n') + 1
+            editor.applyEdits(listOf(OffsetEdit(lineOne, lineOne, "// one\n// two\n// three\n")))
+        }
     }
 
     @Test
@@ -409,8 +412,8 @@ class RustTestsContributionUiTest {
         eventually("the marks of the complete answer") { iconLines(editor) == shown(editor, marked) }
         val before = replayed.requests.get()
 
-        insertLines(robot, editor)
-        insertLines(robot, editor)
+        // In one FX step: on a slow runner the pause could end between two.
+        insertLines(robot, editor, times = 2)
         eventually("asked after the pause") { replayed.requests.get() > before }
         // No signal for a request that must not come: the first change's pause, were it still running, ends within this.
         Thread.sleep(CHANGE_DELAY.inWholeMilliseconds + 200)
