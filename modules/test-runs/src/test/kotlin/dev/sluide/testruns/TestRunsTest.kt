@@ -629,6 +629,11 @@ internal class TestRunsTest {
     }
 
     @Test
+    fun `closing the window without a run does nothing`() {
+        assertNull(runCatching { runs.close() }.exceptionOrNull())
+    }
+
+    @Test
     fun `there is no close warning before and after a run`() {
         assertNull(runs.closeWarning())
         runs.run(request(), null)

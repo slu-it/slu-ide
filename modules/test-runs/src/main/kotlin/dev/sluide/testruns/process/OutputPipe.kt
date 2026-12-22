@@ -12,6 +12,7 @@ import kotlin.time.Duration
  * escape sequences ([withoutEscapes]).
  * [onEnded] gets the exit code once the process ended and its output was read to the end, after the last [onLines];
  * when something the process left behind holds the output open, after [drainGrace], and later lines are dropped.
+ * [beforeEnd] runs before it, once the output was read, on the thread that waits for the end.
  */
 internal class OutputPipe(
     private val process: TestProcess,
@@ -19,6 +20,7 @@ internal class OutputPipe(
     private val startThread: (name: String, task: Runnable) -> Unit,
     private val drainGrace: Duration,
     onLines: (List<String>) -> Unit,
+    private val beforeEnd: () -> Unit,
     private val onEnded: (exitCode: Int) -> Unit,
 ) {
     /** Whether [onEnded] was called; JavaFX thread. */
@@ -56,6 +58,7 @@ internal class OutputPipe(
         val exitCode = process.waitFor()
         // A process the command left behind may hold the output open; the run ends anyway.
         read.await(drainGrace.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+        beforeEnd()
         // After the step that hands over the last lines: the reader posted it before it counted down.
         dispatch {
             ended = true

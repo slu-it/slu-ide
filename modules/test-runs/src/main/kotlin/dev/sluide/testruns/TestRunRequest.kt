@@ -26,4 +26,9 @@ class TestRunRequest(
     val resolveLink: (String) -> Path?,
     /** The verb of the questions before the run ("Save and Test", "Test Saved Versions"). */
     val verb: String = "Test",
+    /**
+     * Names the environment variable that gets the absolute path of a report file, new and empty for each run, whose
+     * lines go to [TestOutputParser.report] and not into the log; `null`: none.
+     */
+    val reportVariable: String? = null,
 )

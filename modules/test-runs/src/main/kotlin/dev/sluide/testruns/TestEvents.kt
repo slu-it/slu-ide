@@ -82,7 +82,17 @@ interface TestOutputParser {
     /** [line] of the output, without its line break; the events it completes. */
     fun line(line: String): List<TestEvent>
 
-    /** The process ended with [exitCode] and its output was read to the end; the events still open. */
+    /**
+     * [line] of the run's report file ([TestRunRequest.reportVariable]), without its line break; the events it
+     * completes. Their texts lose the terminal's escape sequences afterwards, a [TestId] stays as it is. All lines
+     * come before [ended]; a line of the output and one of the report written at the same time come in either order.
+     */
+    fun report(line: String): List<TestEvent> = emptyList()
+
+    /**
+     * The process ended with [exitCode] and its output and its report were read to the end; the events still open.
+     * Their texts lose the terminal's escape sequences as those of [report].
+     */
     fun ended(exitCode: Int): List<TestEvent>
 }
 

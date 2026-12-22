@@ -5,6 +5,7 @@ import dev.sluide.backgroundtasks.BackgroundTasks
 import dev.sluide.backgroundtasks.NamedThreads
 import dev.sluide.editors.area.EditorTab
 import dev.sluide.testruns.process.OutputPipe
+import dev.sluide.testruns.process.ReportFile
 import dev.sluide.testruns.process.TestProcess
 import dev.sluide.testruns.process.startTestProcess
 import dev.sluide.testruns.ui.TestsTab
@@ -20,6 +21,7 @@ import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
 import java.nio.file.Path
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** A link of a notice in the Tests tab ([TestRuns.showNotice]): its [label] and what a click does. */
@@ -81,6 +83,12 @@ class TestRuns internal constructor(
     /** How long the output may stay open after the process ended ([OutputPipe]). */
     internal var drainGrace: Duration = 2.seconds
 
+    /** Where the runs' report files are created, each in a folder of its own ([ReportFile]). */
+    internal var reportParent: Path = Path.of(System.getProperty("java.io.tmpdir"))
+
+    /** How often a run's report file is read on. */
+    internal var reportInterval: Duration = 50.milliseconds
+
     /** The unsaved files under a folder; set by the window. Unset: none. */
     var unsavedUnder: (Path) -> List<Path> = { emptyList() }
 
@@ -139,6 +147,9 @@ class TestRuns internal constructor(
 
     private var last: TestRunRequest? = null
     private var current: Run? = null
+
+    /** The [current] run and those stopped for a later one whose process has not ended yet. */
+    private val unended = mutableSetOf<Run>()
     private var closed = false
 
     /**
@@ -230,6 +241,8 @@ class TestRuns internal constructor(
     override fun close() {
         closed = true
         stop()
+        // The app may quit before the processes ended.
+        unended.forEach { it.deleteReport() }
     }
 
     private fun start(request: TestRunRequest) {
@@ -237,17 +250,23 @@ class TestRuns internal constructor(
         last = request
         val run = Run(request, TestRunState(request.label, clock, request = request).apply { started() })
         current = run
+        unended += run
         runningWrapper.set(true)
         show(run.state)
         val process =
             try {
-                startProcess(request.commandLine, request.folder, environment + request.environment)
+                startProcess(
+                    request.commandLine,
+                    request.folder,
+                    environment + request.environment + run.createReport(),
+                )
             } catch (e: Exception) {
                 // Not only an IOException: pty4j's native library may fail to load, and the run would stay running.
                 return run.couldNotStart(e.message ?: e.toString())
             }
         run.process = process
-        OutputPipe(process, dispatch, startThread, drainGrace, run::lines, run::ended).start()
+        run.followReport()
+        OutputPipe(process, dispatch, startThread, drainGrace, run::lines, run::finishReport, run::ended).start()
     }
 
     /** Shows [shown] and keeps Rerun and Rerun Failed enabled as it and the last request allow. */
@@ -270,6 +289,7 @@ class TestRuns internal constructor(
     ) {
         private val parser = request.parser()
         private val row: BackgroundTask = backgroundTasks.start("Tests: ${request.label}") { stop() }
+        private var report: ReportFile? = null
         var process: TestProcess? = null
         var stopped = false
             private set
@@ -279,22 +299,47 @@ class TestRuns internal constructor(
             process?.stop()
         }
 
+        /** Creates the report file if the request wants one; the variable that names it. */
+        fun createReport(): Map<String, String> {
+            val variable = request.reportVariable ?: return emptyMap()
+            val created = ReportFile.createIn(reportParent).also { report = it }
+            return mapOf(variable to created.file.toString())
+        }
+
+        fun followReport() {
+            report?.follow(reportInterval, startThread, dispatch) { lines ->
+                state.update(emptyList(), lines.flatMap(parser::report).map(TestEvent::withoutEscapes))
+            }
+        }
+
+        /** Reads the report to its end and removes it; off the JavaFX thread, once the process ended. */
+        fun finishReport() {
+            report?.readToEnd()
+            deleteReport()
+        }
+
+        fun deleteReport() {
+            report?.delete()
+        }
+
         fun lines(lines: List<String>) = state.update(lines, lines.flatMap(parser::line))
 
         fun ended(exitCode: Int) {
-            state.update(emptyList(), parser.ended(exitCode))
+            state.update(emptyList(), parser.ended(exitCode).map(TestEvent::withoutEscapes))
             state.ended(exitCode, stopped)
             row.close()
             done()
         }
 
         fun couldNotStart(message: String) {
+            deleteReport()
             state.couldNotStart(message)
             row.failed(message)
             done()
         }
 
         private fun done() {
+            unended -= this
             // A run stopped for the next one ends after that one started.
             if (current !== this) return
             current = null

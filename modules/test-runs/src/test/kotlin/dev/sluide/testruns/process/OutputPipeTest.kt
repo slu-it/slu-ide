@@ -38,6 +38,7 @@ internal class OutputPipeTest {
                 batches += lines
                 calls += lines.map { "line $it" }
             },
+            {},
             { exitCode -> calls += "ended $exitCode" },
         ).start()
 

@@ -85,4 +85,13 @@ internal class OutputLinesTest {
             withoutEscapes("at \u001B]8;;file:///p/src/lib.rs\u001B\\src/lib.rs\u001B]8;;\u001B\\:12:5"),
         )
     }
+
+    @Test
+    fun `megabytes of text and unended sequences, as one text of a report may hold, are filtered too`() {
+        val long = "x".repeat(3_000_000)
+
+        assertEquals("a\n$long", withoutEscapes("a\n\u001B]0;$long\u0007$long"))
+        assertEquals("\u001B]$long", withoutEscapes("\u001B]$long"))
+        assertEquals("\u001B[" + "1".repeat(3_000_000), withoutEscapes("\u001B[" + "1".repeat(3_000_000)))
+    }
 }
