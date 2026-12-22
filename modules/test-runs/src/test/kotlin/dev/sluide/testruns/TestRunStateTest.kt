@@ -547,6 +547,15 @@ internal class TestRunStateTest {
     }
 
     @Test
+    fun `a failed build carries the first failure's headline`() {
+        events(BuildFailed("test_a.py", "Collection failed"), BuildFailed("test_b.py", "Other"))
+
+        state.ended(2, stopped = false)
+
+        assertEquals(TestRunStatus.BuildFailed("test_a.py", "Collection failed"), state.status.get())
+    }
+
+    @Test
     fun `a stopped run is stopped whatever its exit code, failures and build`() {
         events(SuiteStarted("lib", "lib"), TestFinished(id("t"), TestStatus.FAILED), BuildFailed("could not compile"))
 

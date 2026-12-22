@@ -24,9 +24,10 @@ sealed interface TestRunStatus {
         val exitCode: Int,
     ) : TestRunStatus
 
-    /** The build failed ([TestEvent.BuildFailed]); [message] is the first failure's. */
+    /** The build failed ([TestEvent.BuildFailed]); [message] and [headline] are the first failure's. */
     data class BuildFailed(
         val message: String,
+        val headline: String = "Build failed",
     ) : TestRunStatus
 
     /** Thoreau stopped it, whatever the process's exit code was. */
@@ -115,7 +116,7 @@ class TestRunState internal constructor(
     private var failedCount = 0
     private var ignoredCount = 0
     private var crashed = false
-    private var buildFailure: String? = null
+    private var buildFailure: TestEvent.BuildFailed? = null
     private var logChars = 0
     private var logDropped = false
 
@@ -178,7 +179,7 @@ class TestRunState internal constructor(
         statusWrapper.set(
             when {
                 stopped -> TestRunStatus.Stopped
-                failure != null -> TestRunStatus.BuildFailed(failure)
+                failure != null -> TestRunStatus.BuildFailed(failure.message, failure.headline)
                 failedCount > 0 || crashed || exitCode != 0 -> TestRunStatus.Failed(exitCode)
                 else -> TestRunStatus.Passed
             },
@@ -223,7 +224,7 @@ class TestRunState internal constructor(
             }
 
             is TestEvent.BuildFailed -> {
-                if (buildFailure == null) buildFailure = event.message
+                if (buildFailure == null) buildFailure = event
             }
         }
     }

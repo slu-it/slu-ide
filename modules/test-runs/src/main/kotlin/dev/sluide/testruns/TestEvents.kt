@@ -64,9 +64,13 @@ sealed interface TestEvent {
         val crashed: Boolean = false,
     ) : TestEvent
 
-    /** The build failed before or between the suites; [message] says what failed. */
+    /**
+     * The build failed before or between the suites; [message] says what failed, [headline] what the run's status shows
+     * ("Collection failed").
+     */
     data class BuildFailed(
         val message: String,
+        val headline: String = "Build failed",
     ) : TestEvent
 }
 

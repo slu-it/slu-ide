@@ -54,8 +54,16 @@ internal class StatusTextsTest {
     }
 
     @Test
-    fun `a build failure, a stop and a failed start say what happened, without counts`() {
-        assertEquals("Build failed", text(TestRunStatus.BuildFailed("error[E0425]"), passed = 1, total = 1.ms))
+    fun `a build failure shows its headline, with the counts and the time when tests ran`() {
+        val collection = TestRunStatus.BuildFailed("test_b.py", "Collection failed")
+        assertEquals("Build failed", text(TestRunStatus.BuildFailed("error[E0425]"), total = 1200.ms))
+        assertEquals("Collection failed", text(collection, total = 1200.ms))
+        assertEquals("Collection failed · 3 passed · 1.2 s", text(collection, passed = 3, total = 1200.ms))
+        assertEquals("Collection failed · 1 ignored · 1.2 s", text(collection, ignored = 1, total = 1200.ms))
+    }
+
+    @Test
+    fun `a stop and a failed start say what happened, without counts`() {
         assertEquals("Stopped", text(TestRunStatus.Stopped, passed = 1, total = 1.ms))
         assertEquals(
             "Could not start: No such file",

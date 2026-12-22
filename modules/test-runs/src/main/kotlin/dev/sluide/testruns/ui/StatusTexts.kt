@@ -43,7 +43,7 @@ internal fun statusText(
         }
 
         is TestRunStatus.BuildFailed -> {
-            "Build failed"
+            if (counts.isEmpty()) status.headline else "${status.headline} · $counts · $time"
         }
 
         TestRunStatus.Stopped -> {
