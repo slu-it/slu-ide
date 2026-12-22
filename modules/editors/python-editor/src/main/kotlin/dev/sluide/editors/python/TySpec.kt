@@ -6,6 +6,7 @@ import dev.sluide.languageservers.LspUris
 import dev.sluide.languageservers.ProblemAction
 import dev.sluide.languageservers.ServerCommand
 import dev.sluide.languageservers.WorkspaceStatus
+import dev.sluide.pythoncommon.isPythonSource
 import dev.sluide.pythoncommon.missingVenvFolder
 import dev.sluide.pythoncommon.projectRoot
 import dev.sluide.pythoncommon.pythonVersion
@@ -14,7 +15,6 @@ import dev.sluide.pythoncommon.venvOf
 import org.eclipse.lsp4j.ConfigurationItem
 import org.springframework.stereotype.Component
 import java.nio.file.Path
-import java.util.Locale
 
 /** Names of caches, tool folders and dot files that never hold a project or a venv. */
 private val NOT_VENV_NAMES =
@@ -33,9 +33,6 @@ private val NOT_VENV_NAMES =
         ".DS_Store",
     )
 
-/** The file extensions ty handles: sources, stubs and windowed scripts (scripts known only by a shebang are not). */
-private val PYTHON_EXTENSIONS = setOf("py", "pyi", "pyw")
-
 /**
  * Python through ty (ADR 0144). Every Python project (a folder with `uv.lock` or a virtual environment, nearest to the
  * file, up to the window folder) is a workspace folder of ty (ADR 0151, [projectRoot]); its virtual environment is
@@ -50,11 +47,7 @@ class TySpec(
 
     override val name = "Python"
 
-    override fun matches(file: Path): Boolean =
-        file.fileName
-            ?.toString()
-            ?.substringAfterLast('.', "")
-            ?.lowercase(Locale.ROOT) in PYTHON_EXTENSIONS
+    override fun matches(file: Path): Boolean = isPythonSource(file)
 
     override fun languageId(file: Path) = "python"
 
