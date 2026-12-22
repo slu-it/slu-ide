@@ -91,6 +91,67 @@ Decided with the user; the details follow with the packages that build them.
 - **Paths** given to the window are in the form it opened the project under (`WindowForm`, moved to `test-runs`); the
   parser gets the working folder's real path, and what pytest reports is mapped back.
 
+### Python: the runner and its report
+`runner.py` (module `python-tests`, resources) is written to `~/.sluide/cache/pytest-runner/<SHA-256 of its
+content>/runner.py` when it is missing or differs (temp file and `ATOMIC_MOVE`, for two windows at once; readable by the
+user only; old folders stay). `<python> runner.py <arguments>` sets `sys.path[0]` and `sys.argv[0]` as `python -m pytest`
+does, takes `THOREAU_PYTEST_REPORT` out of the environment, calls `pytest.main(arguments, plugins=[reporter])` and maps
+exit code 5 (no tests) to 0. Python 3.8+, pytest 7+, nothing but the standard library. A script and not `-p`, so
+that nothing depends on `PYTHONPATH`.
+
+- **Events**, one ASCII JSON object per line, each written with one `write` so a kill loses no finished line: `run`,
+  `pytestMissing`, `session`, `collectionFailed`, `collectionSkipped`, `collected` (tests per file), `started`,
+  `finished`, `interrupted`, `internalError`, `ended`. Names, parameter and file come as separate fields; a node id is
+  relative to pytest's rootdir and not unique, so it only pairs `started` and `finished`. Recordings and
+  `contracts.md`: `modules/python-tests/src/test/resources/pytest/`.
+- **Caps.** The texts of one event hold at most 2 Mi UTF-16 units together (failures first, then the skip reason,
+  subtests with the failed ones first, then captured output); a cut text keeps its end and says so, subtests that no
+  longer fit are counted. A unit is at most 6 bytes of JSON (`\uXXXX`; a character outside the BMP is two units, 12
+  bytes), so the texts of a line stay below 12 MiB and leave 4 MiB for the rest of the 16 MiB the engine reads. Ids and
+  names are not cut: a rerun needs them.
+- **The run's budget.** The cap per event does not bound a run: 1000 passing tests that print 1 MB each made a 1 GB
+  report and 2 GB of heap. So the texts of all passed tests together hold 32 Mi units (they are rarely read), those of
+  all other outcomes 128 Mi; past its budget a test keeps the last 4 Ki of its texts, with the line that says it was
+  cut. The terminal's log keeps what it keeps (ADR 0217).
+- **The reporter never changes the run.** A report that cannot be opened or written (a full disk, a size limit) does
+  not end or fail it: after pytest ended the runner prints one line with the first error ("Thoreau: the test results
+  could not be written: …"). A mistake while reporting becomes a `reporterError` event, and a finished test whose texts
+  cannot be read is still reported with its outcome.
+- **A report that is not whole.** `ended` is written when `pytest.main` returned. A report without it is whole all the
+  same when `collected` named a file for every entry and each file has that many finished tests (a project may end the
+  process with `os._exit` in `pytest_sessionfinish` or `pytest_unconfigure`); the exit code then decides as usual. Else
+  the parser says "Results incomplete", with the counts that arrived, when the process exited with 0, or when pytest
+  started (`run`) and no test arrived; else a smaller run would look passed. With another exit code, a report without
+  even `run` is "pytest could not run", and one with tests is a crash as below. A stopped run stays "Stopped".
+- **Names.** The groups around an item come from its parent's node id, below its test file's: classes, and the blocks
+  of plugins that are no `Class` (pytest-describe's are `Module`s). The last part is the function's name and the case
+  `callspec.id`; another plugin's item (YAML, doctest) keeps its whole name. xdist's controller has the node id only:
+  a case is split off only when the id ends in `]`, and with `--dist loadgroup` the `@group` xdist up to 3.6 appends
+  is taken off by xdist's own rule.
+- **The restart's environment** is the one python was started with, copied before pytest, its plugins and the conftest
+  files could change it, and `--rerun` is taken out of `sys.argv`: a test cannot tell the runner from
+  `python -m pytest`.
+- **Starting over.** With `--rerun` as its own first argument (never pytest's), for a rerun of failed tests: a node id
+  that exists no more makes pytest run nothing (`collected` without files, exit 4). The runner then says so in a line
+  and replaces itself (`os.execve`, same python and flags, the first environment) with the ids without their cases, then
+  with the files alone, then gives up with pytest's exit code. The parser forgets everything at a new `run` event.
+  Because of that it holds back the broken files of a try that collected nothing until the end.
+- **What the statuses are.** Failed: a failure or a failed subtest; "error in setup" / "error in teardown" name those
+  phases. Skipped: ignored with its reason. xfail: ignored "xfail: reason". xpass: passed "xpass", strict: failed. A
+  dead xdist worker's test: failed "worker crashed". Open tests after `pytest.exit()`: ignored "pytest.exit()"; else
+  the engine's rule (stopped, or crashed). A file that cannot be collected: a crashed suite, its text in the log,
+  "Collection failed". pytest missing: "pytest is not installed". No test started, an exit code other than 0 and 5 and
+  nothing else to say: "pytest could not run". A stopped run stays "Stopped": the engine ignores a failed build then.
+- **Suites** start at a file's first test and end when the collected number of its tests has. Else the engine ends
+  them with the run (`-x`, crash, stop; with xdist a file outside of rootdir has no count): it knows whether the run was
+  stopped, so a file whose finished tests passed does not show as passed after Stop. A file of which only something
+  could not be collected (a class, with `--continue-on-collection-errors` or xdist) stays crashed while its other tests
+  pass.
+- **Limits.** Two files outside of rootdir with a test of the same name, both running at once under xdist, share a node
+  id: their ends may be swapped. A test that writes into the report file can show what it likes; the parser only has to
+  survive it. Under xdist an item of another plugin with `::` in its name is split there, and one that ends in `]` is
+  taken for a case; a rerun that does not find such an item runs its file.
+
 ## Consequences
 - A language whose tool can write a file gets exact results whatever its tests print; the log stays what the user would
   see in a terminal.
