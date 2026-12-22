@@ -5,6 +5,7 @@ import dev.sluide.testruns.SourceSide
 import dev.sluide.testruns.TestRunRequest
 import dev.sluide.testruns.TestRuns
 import dev.sluide.testruns.UnsavedAnswer
+import dev.sluide.testruns.noticeText
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -13,6 +14,7 @@ import java.nio.file.Path
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** The launcher of a window: the real [PythonTests] and [TestRuns], which tell what reached them. */
 internal class PythonTestLauncherWiringTest {
@@ -62,6 +64,17 @@ internal class PythonTestLauncherWiringTest {
 
         val terminal = "terminal $window 'Run main.py' python3 main.py"
         assertEquals(listOfNotNull("unsaved, Run", terminal.takeIf { answer == UnsavedAnswer.USE_SAVED }), calls)
+    }
+
+    @Test
+    fun `a script that runs after all removes the notice of the window's test runs`() {
+        answerUnsaved(UnsavedAnswer.USE_SAVED)
+        terminals()
+        testRuns.showNotice("No virtual environment for w.", emptyList(), null)
+
+        PythonTestLauncher(tests, testRuns).launch(script(), main, null)
+
+        assertNull(testRuns.noticeText())
     }
 
     @Test

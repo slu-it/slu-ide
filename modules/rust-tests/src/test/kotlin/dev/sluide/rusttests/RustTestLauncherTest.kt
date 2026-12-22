@@ -115,6 +115,10 @@ class RustTestLauncherTest {
                     calls += "terminal $folder '$name' $command"
                 }
 
+                override fun clearNotice() {
+                    calls += "clear notice"
+                }
+
                 override fun askToSaveUnder(
                     root: Path,
                     verb: String,
@@ -159,7 +163,11 @@ class RustTestLauncherTest {
 
         assertEquals(
             listOf("unsaved under $project, Run") +
-                if (goesOn) listOf("terminal $project 'Run demo' cargo run --package demo --bin demo") else emptyList(),
+                if (goesOn) {
+                    listOf("terminal $project 'Run demo' cargo run --package demo --bin demo", "clear notice")
+                } else {
+                    emptyList()
+                },
             calls,
         )
         assertEquals(emptyList(), runs)

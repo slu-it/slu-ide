@@ -17,3 +17,6 @@ fun testRunsWithoutToolkit(
         it.dispatch = dispatch
         it.reportParent = reportParent
     }
+
+/** The text of the notice the Tests tab would show, `null` for none: for another module's test. */
+fun TestRuns.noticeText(): String? = notice.get()?.text

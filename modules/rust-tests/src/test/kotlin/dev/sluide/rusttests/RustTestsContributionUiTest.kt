@@ -185,6 +185,8 @@ class RustTestsContributionUiTest {
                     command: String,
                 ) {}
 
+                override fun clearNotice() {}
+
                 override fun askToSaveUnder(
                     root: Path,
                     verb: String,

@@ -212,6 +212,8 @@ class PythonTestsContributionUiTest {
                 runs += text to fromSide
             }
 
+            override fun clearNotice() {}
+
             override fun askToSaveUnder(
                 root: Path,
                 verb: String,

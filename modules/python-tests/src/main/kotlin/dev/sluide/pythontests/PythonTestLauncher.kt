@@ -47,6 +47,8 @@ internal interface PythonLaunchTargets {
         fromSide: SourceSide?,
     )
 
+    fun clearNotice()
+
     /** Asks about the unsaved files under [root] before [verb] runs there; `true` to go on (`TestRuns.askToSaveUnder`). */
     fun askToSaveUnder(
         root: Path,
@@ -93,6 +95,8 @@ internal class WindowTargets(
         fromSide: SourceSide?,
     ) = testRuns.showNotice(text, actions, fromSide)
 
+    override fun clearNotice() = testRuns.clearNotice()
+
     override fun askToSaveUnder(
         root: Path,
         verb: String,
@@ -127,8 +131,8 @@ class PythonTestLauncher internal constructor(
     ): Unit = launches.launchFor(file, runnable) { show(it, fromSide) { launch(file, runnable, fromSide) } }
 
     /**
-     * Shows [launch]: a run in the Tests tab, a script in a terminal after asking about the unsaved files, or a problem
-     * as the Tests tab's notice, whose links run their command in a terminal or launch [again].
+     * Shows [launch]: a run in the Tests tab, a script in a terminal after asking about the unsaved files (which also
+     * removes an earlier notice), or a problem as the Tests tab's notice, whose links run their command in a terminal or launch [again].
      */
     private fun show(
         launch: PythonLaunch,
@@ -144,6 +148,7 @@ class PythonTestLauncher internal constructor(
                 // python runs the saved files: asked as a test run asks ("Save and Run", "Run Saved Version", Cancel).
                 if (targets.askToSaveUnder(launch.folder, RUN_VERB)) {
                     launches.runInTerminal(launch.folder, launch.name, launch.commandLine)
+                    targets.clearNotice()
                 }
             }
 

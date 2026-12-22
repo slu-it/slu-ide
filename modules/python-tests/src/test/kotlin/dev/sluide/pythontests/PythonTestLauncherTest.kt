@@ -79,6 +79,10 @@ internal class PythonTestLauncherTest {
                     calls += "notice $fromSide"
                 }
 
+                override fun clearNotice() {
+                    calls += "clear notice"
+                }
+
                 override fun askToSaveUnder(
                     root: Path,
                     verb: String,
@@ -124,7 +128,9 @@ internal class PythonTestLauncherTest {
 
         launcher.launch(file, runnable, SourceSide.RIGHT)
 
-        val terminal = if (goesOn) listOf("terminal $project 'Run main.py' python3 main.py") else emptyList()
+        // The script runs: whatever notice the tab shows is solved.
+        val terminal =
+            if (goesOn) listOf("terminal $project 'Run main.py' python3 main.py", "clear notice") else emptyList()
         assertEquals(listOf("launch $file [test_a]", "unsaved under $project, Run") + terminal, calls)
         assertEquals(emptyList(), runs)
     }

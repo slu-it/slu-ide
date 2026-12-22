@@ -608,6 +608,19 @@ internal class TestRunsTest {
     }
 
     @Test
+    fun `clearing the notice leaves the results and Rerun`() {
+        runs.run(request(), null)
+        runs.showNotice("No cargo found.", emptyList(), null)
+        val results = runs.state.get()
+
+        runs.clearNotice()
+
+        assertNull(runs.notice.get())
+        assertSame(results, runs.state.get())
+        assertTrue(runs.rerunEnabled.get())
+    }
+
+    @Test
     fun `clear removes the notice`() {
         runs.showNotice("No cargo found.", emptyList(), null)
 

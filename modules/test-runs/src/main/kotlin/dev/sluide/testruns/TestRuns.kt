@@ -199,7 +199,7 @@ class TestRuns internal constructor(
     /**
      * Opens the Tests tab ([openTab] with [fromSide]) with [text] and a link per action above the results, e.g. why
      * nothing could run ("Cargo is off until the folder is trusted." with Review…). The next run that starts, the next
-     * notice and [clear] replace it; a running run goes on.
+     * notice, [clearNotice] and [clear] replace it; a running run goes on.
      */
     fun showNotice(
         text: String,
@@ -208,6 +208,11 @@ class TestRuns internal constructor(
     ) {
         noticeWrapper.set(TestRunNotice(text, actions))
         openTab(fromSide)
+    }
+
+    /** Removes the notice: what it asked for is done, and nothing of this tab follows from it. */
+    fun clearNotice() {
+        noticeWrapper.set(null)
     }
 
     /** Runs the last run's request again, with a new parser. */
