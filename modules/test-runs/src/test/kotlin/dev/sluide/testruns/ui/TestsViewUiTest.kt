@@ -51,18 +51,6 @@ internal class TestsViewUiTest : TestsViewUiFixture() {
                 .filterIsInstance<TreeCell<*>>()
         }
 
-    /** The laid-out cell that shows [labels]' item. */
-    private fun cellOf(vararg labels: String): TreeCell<*> =
-        onFx {
-            val item = itemAt(*labels)
-            stage.scene.root.applyCss()
-            stage.scene.root.layout()
-            view.results.tree
-                .lookupAll(".tree-cell")
-                .filterIsInstance<TreeCell<*>>()
-                .first { it.treeItem === item }
-        }
-
     @Test
     fun `an idle tab is titled Tests with a test tube and says that no test ran yet`() {
         assertEquals("Tests", tab.title.value)

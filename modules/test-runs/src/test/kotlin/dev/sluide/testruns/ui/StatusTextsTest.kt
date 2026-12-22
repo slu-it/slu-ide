@@ -6,6 +6,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
 internal class StatusTextsTest {
@@ -88,6 +89,27 @@ internal class StatusTextsTest {
                 text(TestRunStatus.Failed(101), 9999, 999, 999, 3_599_000.milliseconds),
             ),
         )
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "0,",
+        "9999,",
+        "10000, 0.01 s",
+        "14999, 0.01 s",
+        "15000, 0.02 s",
+        "420000, 0.42 s",
+        "1000000, 1.00 s",
+        "9994999, 9.99 s",
+        "9995000, 10.0 s",
+        "12340000, 12.3 s",
+        "65300000, 1 min 5 s",
+    )
+    fun `a test's time has two decimals below 10 s, then as the run's time, and shows from a hundredth on`(
+        micros: Long,
+        shown: String?,
+    ) {
+        assertEquals(shown, durationText(micros.microseconds))
     }
 
     private val Int.ms get() = milliseconds

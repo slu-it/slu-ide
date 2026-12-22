@@ -15,6 +15,8 @@ internal class TreeRulesTest {
         "FAILED, true",
         "IGNORED, true",
         "RUNNING, true",
+        "CRASHED, true",
+        "STOPPED, true",
     )
     fun `with Hide Passed a test shows unless it passed`(
         status: TestNodeStatus,

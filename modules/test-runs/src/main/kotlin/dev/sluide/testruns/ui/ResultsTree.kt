@@ -151,12 +151,13 @@ internal class ResultsTree(
         }
     }
 
-    /** The run row by its label and the run's status, a node by its label, status and detail (dimmed). */
+    /** The run row by its label and the run's status, a node by its label, status, duration and detail (both dimmed). */
     private inner class ResultCell : TreeCell<Any>() {
         private val icon = FontIcon()
         private val name = Label()
+        private val duration = Label().apply { styleClass += "tests-duration" }
         private val detail = Label().apply { styleClass += "tests-detail" }
-        private val box = HBox(icon, name, detail).apply { styleClass += "tests-row" }
+        private val box = HBox(icon, name, duration, detail).apply { styleClass += "tests-row" }
         private var watching: Subscription = Subscription.EMPTY
 
         init {
@@ -176,7 +177,8 @@ internal class ResultsTree(
             when (item) {
                 is TestRunState -> {
                     name.text = item.label
-                    showDetail(null)
+                    show(duration, null)
+                    show(detail, null)
                     watching = item.status.subscribe { status -> showStatus(runNodeStatus(status)) }
                     graphic = box
                 }
@@ -186,7 +188,8 @@ internal class ResultsTree(
                     watching =
                         item.status
                             .subscribe(::showStatus)
-                            .and(item.detail.subscribe(::showDetail))
+                            .and(item.duration.subscribe { took -> show(duration, took?.let(::durationText)) })
+                            .and(item.detail.subscribe { text -> show(detail, text) })
                     graphic = box
                 }
 
@@ -205,10 +208,14 @@ internal class ResultsTree(
             icon.styleClass += statusStyle(status)
         }
 
-        private fun showDetail(text: String?) {
-            detail.text = text
-            detail.isVisible = text != null
-            detail.isManaged = text != null
+        /** Shows [text] in [label], which takes no room without one. */
+        private fun show(
+            label: Label,
+            text: String?,
+        ) {
+            label.text = text
+            label.isVisible = text != null
+            label.isManaged = text != null
         }
     }
 

@@ -10,6 +10,7 @@ import dev.sluide.testruns.TestRuns
 import dev.sluide.testruns.process.FakeTestProcess
 import javafx.application.Platform
 import javafx.scene.Scene
+import javafx.scene.control.TreeCell
 import javafx.scene.control.TreeItem
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
@@ -154,6 +155,18 @@ abstract class TestsViewUiFixture {
         val mark = if (item.isExpanded && item.children.isNotEmpty()) "+" else ""
         return listOf("$indent$mark${labelOf(item)}") + item.children.flatMap { rowsOf(it, "$indent  ") }
     }
+
+    /** The laid-out cell that shows [labels]' item. */
+    internal fun cellOf(vararg labels: String): TreeCell<*> =
+        onFx {
+            val item = itemAt(*labels)
+            stage.scene.root.applyCss()
+            stage.scene.root.layout()
+            view.results.tree
+                .lookupAll(".tree-cell")
+                .filterIsInstance<TreeCell<*>>()
+                .first { it.treeItem === item }
+        }
 
     /** The item of the tree whose label path from the run row is [labels]. */
     internal fun itemAt(vararg labels: String): TreeItem<Any> =

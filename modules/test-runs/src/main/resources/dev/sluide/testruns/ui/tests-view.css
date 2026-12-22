@@ -28,6 +28,7 @@
     -fx-spacing: 6;
 }
 
+.tests-duration,
 .tests-detail {
     -fx-opacity: 0.65;
 }

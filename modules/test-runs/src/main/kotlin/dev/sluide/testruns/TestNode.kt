@@ -7,6 +7,7 @@ import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
 import java.util.EnumMap
+import kotlin.time.Duration
 
 /** What a node of the results tree stands for. */
 enum class TestNodeKind { SUITE, MODULE, TEST }
@@ -57,6 +58,11 @@ class TestNode internal constructor(
     /** A test's detail (a benchmark's result, an ignore reason); `null` for none. */
     val detail: ReadOnlyObjectProperty<String?> = detailWrapper.readOnlyProperty
 
+    private val durationWrapper = ReadOnlyObjectWrapper<Duration?>(null)
+
+    /** How long a test took; `null` while it runs, when its tool does not say, and for suites and modules. */
+    val duration: ReadOnlyObjectProperty<Duration?> = durationWrapper.readOnlyProperty
+
     private val outputWrapper = ReadOnlyStringWrapper("")
 
     /** A test's own output; empty for none and for suites and modules (their output is the run's log). */
@@ -102,6 +108,8 @@ class TestNode internal constructor(
     }
 
     internal fun showDetail(text: String?) = detailWrapper.set(text)
+
+    internal fun showDuration(duration: Duration?) = durationWrapper.set(duration)
 
     internal fun showOutput(text: String) = outputWrapper.set(text)
 

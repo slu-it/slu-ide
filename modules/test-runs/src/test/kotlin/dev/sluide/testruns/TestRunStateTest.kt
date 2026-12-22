@@ -15,6 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 internal class TestRunStateTest {
     private var now = 1_000_000_000L
@@ -409,6 +410,26 @@ internal class TestRunStateTest {
         events(TestFinished(id("a::t"), TestStatus.PASSED, path = emptyList()))
 
         assertEquals(listOf("SUITE lib RUNNING", "  MODULE a PASSED", "    TEST t PASSED"), tree())
+    }
+
+    @Test
+    fun `a test's duration is its last result's, none while it runs again or for a group`() {
+        events(TestFinished(id("m::t"), TestStatus.FAILED, duration = 420.milliseconds))
+        val duration = checkNotNull(state.test(id("m::t"))).duration
+        assertEquals(420.milliseconds, duration.get())
+        assertNull(
+            state
+                .test(id("m::t"))
+                ?.parent
+                ?.duration
+                ?.get(),
+        )
+
+        events(TestStarted(id("m::t")))
+        assertNull(duration.get())
+
+        events(TestFinished(id("m::t"), TestStatus.PASSED, duration = 2.seconds))
+        assertEquals(2.seconds, duration.get())
     }
 
     @Test

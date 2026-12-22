@@ -2,6 +2,7 @@ package dev.sluide.testruns.ui
 
 import dev.sluide.testruns.TestRunStatus
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The widest regular values of the status text, for its fixed width (ADR 0207). */
 internal val STATUS_WIDEST =
@@ -52,6 +53,20 @@ internal fun statusText(
         is TestRunStatus.CouldNotStart -> {
             "Could not start: ${status.message}"
         }
+    }
+}
+
+/**
+ * The time of a test that took [duration], next to its name: hundredths of a second below 10 s, then as a run's time;
+ * `null` below a hundredth.
+ */
+internal fun durationText(duration: Duration): String? {
+    if (duration < 10.milliseconds) return null
+    val hundredths = (duration.inWholeMilliseconds + 5) / 10
+    return if (hundredths < 1000) {
+        "${hundredths / 100}.${(hundredths % 100).toString().padStart(2, '0')} s"
+    } else {
+        timeText(duration)
     }
 }
 

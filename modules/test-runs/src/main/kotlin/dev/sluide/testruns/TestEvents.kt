@@ -1,5 +1,7 @@
 package dev.sluide.testruns
 
+import kotlin.time.Duration
+
 /**
  * One test of a run: the [suite] key its tool reported it in ([TestEvent.SuiteStarted]) and its [name] as the tool
  * prints it (`a::b::it_works`).
@@ -25,7 +27,8 @@ sealed interface TestEvent {
 
     /**
      * A test started; it shows as running until its [TestFinished]. Not needed for tools that report only ended tests.
-     * Again for a test that is running: changes nothing; for one that ended: it runs again and its result is dropped.
+     * Again for a test that is running: changes nothing; for one that ended: it runs again and its result, detail and
+     * duration are dropped. Its earlier output stays, and later [TestOutput] is appended to it.
      * [path] is as in [TestFinished].
      */
     data class TestStarted(
@@ -36,13 +39,14 @@ sealed interface TestEvent {
     /**
      * A test ended; [detail] is shown next to it, e.g. a benchmark's result or an ignore reason. [path] is its place in
      * the tree: the labels below the suite, its own last; `null` (or empty): its name split at `::`. The place a test
-     * was first reported at stays.
+     * was first reported at stays. [duration] is how long it took; `null`: the tool does not say.
      */
     data class TestFinished(
         val id: TestId,
         val status: TestStatus,
         val detail: String? = null,
         val path: List<String>? = null,
+        val duration: Duration? = null,
     ) : TestEvent
 
     /**

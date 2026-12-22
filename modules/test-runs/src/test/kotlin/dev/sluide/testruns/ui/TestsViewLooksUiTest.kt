@@ -32,7 +32,7 @@ internal class TestsViewLooksUiTest : TestsViewUiFixture() {
         )
 
         run(robot)
-        print("suite lib unittests src/lib.rs", "ok lib one")
+        print("suite lib unittests src/lib.rs", "ok lib one", "took lib two 420 slow")
         robot.interact { runs.showNotice("No cargo found.", listOf(), null) }
 
         onFx { css() }
@@ -44,6 +44,11 @@ internal class TestsViewLooksUiTest : TestsViewUiFixture() {
         assertEquals(0.4, onFx { split.dividers.single().position }, 0.001)
         val row = onFx { view.results.tree.lookup(".tests-row") as HBox }
         assertEquals(6.0, onFx { row.spacing })
+        val timed = cellOf("unittests src/lib.rs", "two")
+        assertEquals(
+            listOf(0.65, 0.65),
+            onFx { listOf(".tests-duration", ".tests-detail").map { timed.lookup(it)?.opacity } },
+        )
     }
 
     @Test

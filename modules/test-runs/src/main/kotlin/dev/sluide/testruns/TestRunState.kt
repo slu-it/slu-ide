@@ -163,8 +163,12 @@ class TestRunState internal constructor(
         exitCode: Int,
         stopped: Boolean,
     ) {
-        for (test in tests.values.filter { it.fixed == TestNodeStatus.RUNNING }) {
-            if (stopped) show(test, TestNodeStatus.STOPPED, null) else show(test, TestNodeStatus.CRASHED, "crashed")
+        for ((id, test) in tests.filterValues { it.fixed == TestNodeStatus.RUNNING }) {
+            if (stopped) {
+                show(id, test, TestNodeStatus.STOPPED, null)
+            } else {
+                show(id, test, TestNodeStatus.CRASHED, "crashed")
+            }
         }
         publishCounts()
         for (suite in suiteList) {
@@ -195,11 +199,17 @@ class TestRunState internal constructor(
             }
 
             is TestEvent.TestStarted -> {
-                show(testNode(event.id, event.path), TestNodeStatus.RUNNING, null)
+                show(event.id, testNode(event.id, event.path), TestNodeStatus.RUNNING, null)
             }
 
             is TestEvent.TestFinished -> {
-                show(testNode(event.id, event.path), statusOf(event.status), event.detail)
+                show(
+                    event.id,
+                    testNode(event.id, event.path),
+                    statusOf(event.status),
+                    event.detail,
+                    event.duration,
+                )
             }
 
             is TestEvent.TestOutput -> {
@@ -237,24 +247,27 @@ class TestRunState internal constructor(
             parent.addTest(parts.last(), id)
         }
 
-    /** The [test] now has [status] and [detail] in place of what it showed; counts it anew. */
+    /** The [test] with [id] now has [status], [detail] and [duration] in place of what it showed; counts it anew. */
     private fun show(
+        id: TestId,
         test: TestNode,
         status: TestNodeStatus,
         detail: String?,
+        duration: Duration? = null,
     ) {
         val before = test.fixed
         test.fixed = status
         test.showDetail(detail)
-        if (before != null) count(before, -1)
+        test.showDuration(duration)
+        count(before, -1)
         count(status, 1)
         test.parent?.count(before, status)
-        val id = checkNotNull(test.id)
         if (status in FAILURES) failedTests += id else failedTests -= id
     }
 
+    /** Counts [delta] tests more (or fewer) with [status]; `null`, running and stopped ones are not counted. */
     private fun count(
-        status: TestNodeStatus,
+        status: TestNodeStatus?,
         delta: Int,
     ) {
         when (status) {
