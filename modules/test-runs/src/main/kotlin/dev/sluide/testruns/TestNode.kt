@@ -6,22 +6,23 @@ import javafx.beans.property.ReadOnlyStringProperty
 import javafx.beans.property.ReadOnlyStringWrapper
 import javafx.collections.FXCollections
 import javafx.collections.ObservableList
+import java.util.EnumMap
 
 /** What a node of the results tree stands for. */
 enum class TestNodeKind { SUITE, MODULE, TEST }
 
 /** What a node of the results tree shows: a test's result, or what its suite or module adds up to. */
 enum class TestNodeStatus {
-    /** A suite still running; tests appear only once they ended. */
+    /** A test that started and did not end yet, a module with such a test, or a suite still running. */
     RUNNING,
     PASSED,
     FAILED,
     IGNORED,
 
-    /** A suite that ended without a result. */
+    /** A suite that ended without a result, or a test that was running when the process ended. */
     CRASHED,
 
-    /** A suite that was running when the run was stopped. */
+    /** A suite or a test that was running when the run was stopped, or a module with such a test. */
     STOPPED,
 }
 
@@ -65,19 +66,16 @@ class TestNode internal constructor(
 
     /** How many of the [children] are modules: they lead the list. */
     private var modules = 0
-    private var passedBelow = 0
-    private var failedBelow = 0
-    private var ignoredBelow = 0
 
-    /** The status that holds whatever the tests below say: a test's result, a running or crashed suite; else `null`. */
+    /** How many tests below have each status. */
+    private val below = EnumMap<TestNodeStatus, Int>(TestNodeStatus::class.java)
+
+    /** The status that holds whatever the tests below say: a test's own, a running or crashed suite; else `null`. */
     internal var fixed: TestNodeStatus? = if (kind == TestNodeKind.SUITE) TestNodeStatus.RUNNING else null
         set(value) {
             field = value
             refresh()
         }
-
-    /** The test's result; `null` for suites and modules. */
-    internal var result: TestStatus? = null
 
     /** The child of [kind] labelled [label], added with [id] if it is new. */
     internal fun child(
@@ -92,18 +90,15 @@ class TestNode internal constructor(
             }
         }
 
-    /** A test below changed its result: [delta] tests more (or fewer) with [status]; tells the nodes above too. */
+    /** A test below changed its status from [before] (`null`: it is new) to [now]; tells the nodes above too. */
     internal fun count(
-        status: TestStatus,
-        delta: Int,
+        before: TestNodeStatus?,
+        now: TestNodeStatus,
     ) {
-        when (status) {
-            TestStatus.PASSED -> passedBelow += delta
-            TestStatus.FAILED -> failedBelow += delta
-            TestStatus.IGNORED -> ignoredBelow += delta
-        }
+        if (before != null) below.merge(before, -1, Int::plus)
+        below.merge(now, 1, Int::plus)
         refresh()
-        parent?.count(status, delta)
+        parent?.count(before, now)
     }
 
     internal fun showDetail(text: String?) = detailWrapper.set(text)
@@ -113,10 +108,14 @@ class TestNode internal constructor(
     private fun refresh() =
         statusWrapper.set(
             fixed ?: when {
-                failedBelow > 0 -> TestNodeStatus.FAILED
-                passedBelow > 0 -> TestNodeStatus.PASSED
-                ignoredBelow > 0 -> TestNodeStatus.IGNORED
+                isBelow(TestNodeStatus.FAILED) || isBelow(TestNodeStatus.CRASHED) -> TestNodeStatus.FAILED
+                isBelow(TestNodeStatus.RUNNING) -> TestNodeStatus.RUNNING
+                isBelow(TestNodeStatus.STOPPED) -> TestNodeStatus.STOPPED
+                isBelow(TestNodeStatus.PASSED) -> TestNodeStatus.PASSED
+                isBelow(TestNodeStatus.IGNORED) -> TestNodeStatus.IGNORED
                 else -> TestNodeStatus.PASSED
             },
         )
+
+    private fun isBelow(status: TestNodeStatus) = below.getOrDefault(status, 0) > 0
 }

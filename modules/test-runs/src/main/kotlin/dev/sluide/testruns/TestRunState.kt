@@ -105,7 +105,9 @@ class TestRunState internal constructor(
     fun elapsed(): Duration = total.get() ?: (clock() - startedAt).nanoseconds
 
     private val suitesByKey = HashMap<String, TestNode>()
-    private val tests = HashMap<TestId, TestNode>()
+
+    /** By id, in the order they were first reported. */
+    private val tests = LinkedHashMap<TestId, TestNode>()
     private val outputs = HashMap<TestId, MutableList<String>>()
     private val failedTests = LinkedHashSet<TestId>()
     private val changedOutputs = LinkedHashSet<TestId>()
@@ -120,13 +122,13 @@ class TestRunState internal constructor(
     /** The node of the suite [key], if it was reported. */
     fun suite(key: String): TestNode? = suitesByKey[key]
 
-    /** The node of the test [id], if it ended. */
+    /** The node of the test [id], if it started or ended. */
     fun test(id: TestId): TestNode? = tests[id]
 
     /** The output of the test [id]; empty for none. */
     fun outputOf(id: TestId): String = outputs.getOrDefault(id, emptyList()).joinToString("\n")
 
-    /** The tests that failed, in the order they were reported. */
+    /** The tests that failed or crashed, in the order they were reported. */
     fun failedTests(): List<TestId> = failedTests.toList()
 
     /** The run started. */
@@ -144,16 +146,27 @@ class TestRunState internal constructor(
         events.forEach(::apply)
         for (id in changedOutputs) tests[id]?.showOutput(outputOf(id))
         changedOutputs.clear()
+        publishCounts()
+    }
+
+    private fun publishCounts() {
         passedWrapper.set(passedCount)
         failedWrapper.set(failedCount)
         ignoredWrapper.set(ignoredCount)
     }
 
-    /** The process ended with [exitCode]; [stopped] if Thoreau stopped it. Decides the status. */
+    /**
+     * The process ended with [exitCode]; [stopped] if Thoreau stopped it. Decides the status. A test still running then
+     * was stopped with the run, or else crashed, which counts as failed.
+     */
     internal fun ended(
         exitCode: Int,
         stopped: Boolean,
     ) {
+        for (test in tests.values.filter { it.fixed == TestNodeStatus.RUNNING }) {
+            if (stopped) show(test, TestNodeStatus.STOPPED, null) else show(test, TestNodeStatus.CRASHED, "crashed")
+        }
+        publishCounts()
         for (suite in suiteList) {
             if (suite.fixed == TestNodeStatus.RUNNING) suite.fixed = if (stopped) TestNodeStatus.STOPPED else null
         }
@@ -181,8 +194,12 @@ class TestRunState internal constructor(
                 suiteNode(event.suite, event.label)
             }
 
+            is TestEvent.TestStarted -> {
+                show(testNode(event.id), TestNodeStatus.RUNNING, null)
+            }
+
             is TestEvent.TestFinished -> {
-                finished(event)
+                show(testNode(event.id), statusOf(event.status), event.detail)
             }
 
             is TestEvent.TestOutput -> {
@@ -207,35 +224,51 @@ class TestRunState internal constructor(
     ): TestNode =
         suitesByKey.getOrPut(key) { TestNode(TestNodeKind.SUITE, label, key, null, null).also { suiteList += it } }
 
-    private fun finished(event: TestEvent.TestFinished) {
-        val id = event.id
-        val node =
-            tests.getOrPut(id) {
-                val parts = nameParts(id.name)
-                var parent = suiteNode(id.suite, id.suite)
-                for (module in parts.dropLast(1)) parent = parent.child(TestNodeKind.MODULE, module, null)
-                changedOutputs += id
-                parent.child(TestNodeKind.TEST, parts.last(), id)
-            }
-        node.result?.let { count(node, it, -1) }
-        node.result = event.status
-        node.fixed = statusOf(event.status)
-        node.showDetail(event.detail)
-        count(node, event.status, 1)
-        if (event.status == TestStatus.FAILED) failedTests += id else failedTests -= id
+    /** The node of the test [id], added if it is new. */
+    private fun testNode(id: TestId): TestNode =
+        tests.getOrPut(id) {
+            val parts = nameParts(id.name)
+            var parent = suiteNode(id.suite, id.suite)
+            for (module in parts.dropLast(1)) parent = parent.child(TestNodeKind.MODULE, module, null)
+            changedOutputs += id
+            parent.child(TestNodeKind.TEST, parts.last(), id)
+        }
+
+    /** The [test] now has [status] and [detail] in place of what it showed; counts it anew. */
+    private fun show(
+        test: TestNode,
+        status: TestNodeStatus,
+        detail: String?,
+    ) {
+        val before = test.fixed
+        test.fixed = status
+        test.showDetail(detail)
+        if (before != null) count(before, -1)
+        count(status, 1)
+        test.parent?.count(before, status)
+        val id = checkNotNull(test.id)
+        if (status in FAILURES) failedTests += id else failedTests -= id
     }
 
     private fun count(
-        test: TestNode,
-        status: TestStatus,
+        status: TestNodeStatus,
         delta: Int,
     ) {
         when (status) {
-            TestStatus.PASSED -> passedCount += delta
-            TestStatus.FAILED -> failedCount += delta
-            TestStatus.IGNORED -> ignoredCount += delta
+            TestNodeStatus.PASSED -> {
+                passedCount += delta
+            }
+
+            in FAILURES -> {
+                failedCount += delta
+            }
+
+            TestNodeStatus.IGNORED -> {
+                ignoredCount += delta
+            }
+
+            else -> {}
         }
-        test.parent?.count(status, delta)
     }
 
     /**
@@ -261,6 +294,9 @@ class TestRunState internal constructor(
         logLines.addAll(lines.subList(maxOf(dropped - kept, 0), lines.size))
     }
 }
+
+/** What counts as a failed test. */
+private val FAILURES = setOf(TestNodeStatus.FAILED, TestNodeStatus.CRASHED)
 
 /** A test's name split into its modules and its own name at `::`; whole if it has a space or an empty part. */
 private fun nameParts(name: String): List<String> {

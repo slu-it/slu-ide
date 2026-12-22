@@ -23,6 +23,14 @@ sealed interface TestEvent {
         val label: String,
     ) : TestEvent
 
+    /**
+     * A test started; it shows as running until its [TestFinished]. Not needed for tools that report only ended tests.
+     * Again for a test that is running: changes nothing; for one that ended: it runs again and its result is dropped.
+     */
+    data class TestStarted(
+        val id: TestId,
+    ) : TestEvent
+
     /** A test ended; [detail] is shown next to it, e.g. a benchmark's result or an ignore reason. */
     data class TestFinished(
         val id: TestId,

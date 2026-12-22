@@ -5,7 +5,9 @@ import dev.sluide.testruns.TestEvent.SuiteFinished
 import dev.sluide.testruns.TestEvent.SuiteStarted
 import dev.sluide.testruns.TestEvent.TestFinished
 import dev.sluide.testruns.TestEvent.TestOutput
+import dev.sluide.testruns.TestEvent.TestStarted
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -304,6 +306,136 @@ internal class TestRunStateTest {
                 ?.status
                 ?.get(),
         )
+    }
+
+    /** Passed, failed and ignored tests so far. */
+    private fun counts() = listOf(state.passed.get(), state.failed.get(), state.ignored.get())
+
+    @Test
+    fun `a started test runs uncounted until its result comes, on the same node`() {
+        events(SuiteStarted("lib", "lib"), TestStarted(id("m::t")))
+
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE m RUNNING", "    TEST t RUNNING"), tree())
+        assertEquals(listOf(0, 0, 0), counts())
+        val node = state.test(id("m::t"))
+
+        events(TestFinished(id("m::t"), TestStatus.PASSED))
+
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE m PASSED", "    TEST t PASSED"), tree())
+        assertEquals(listOf(1, 0, 0), counts())
+        assertSame(node, state.test(id("m::t")))
+    }
+
+    @Test
+    fun `a running test started again changes nothing, so one result ends it`() {
+        events(TestStarted(id("m::t")), TestStarted(id("m::t")))
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE m RUNNING", "    TEST t RUNNING"), tree())
+
+        events(TestFinished(id("m::t"), TestStatus.PASSED))
+
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE m PASSED", "    TEST t PASSED"), tree())
+    }
+
+    @ParameterizedTest
+    @CsvSource("PASSED, '1,0,0'", "FAILED, '0,1,0'", "IGNORED, '0,0,1'")
+    fun `an ended test that starts again loses its result and its detail until it ends again`(
+        status: TestStatus,
+        before: String,
+    ) {
+        events(TestFinished(id("m::t"), status, "detail"))
+        assertEquals(before, counts().joinToString(","))
+
+        events(TestStarted(id("m::t")))
+
+        assertEquals(listOf(0, 0, 0), counts())
+        assertEquals(emptyList(), state.failedTests())
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE m RUNNING", "    TEST t RUNNING"), tree())
+        assertNull(state.test(id("m::t"))?.detail?.get())
+
+        events(TestFinished(id("m::t"), TestStatus.PASSED))
+
+        assertEquals(listOf(1, 0, 0), counts())
+        assertEquals(listOf("SUITE lib RUNNING", "  MODULE m PASSED", "    TEST t PASSED"), tree())
+    }
+
+    @Test
+    fun `output of a running test shows on its node`() {
+        events(TestStarted(id("t")))
+
+        events(TestOutput(id("t"), "so far"))
+
+        assertEquals("so far", state.test(id("t"))?.output?.get())
+    }
+
+    @Test
+    fun `a module with a failed test failed though another runs, and else runs while one does`() {
+        events(
+            TestFinished(id("f::bad"), TestStatus.FAILED),
+            TestStarted(id("f::slow")),
+            TestFinished(id("r::ok"), TestStatus.PASSED),
+            TestStarted(id("r::deep::slow")),
+        )
+
+        assertEquals(
+            listOf("MODULE f FAILED", "MODULE r RUNNING", "MODULE deep RUNNING"),
+            tree().map { it.trim() }.filter { it.startsWith("MODULE") },
+        )
+
+        events(TestStarted(id("r::other")), TestFinished(id("r::deep::slow"), TestStatus.PASSED))
+
+        assertEquals(
+            listOf("MODULE f FAILED", "MODULE r RUNNING", "MODULE deep PASSED"),
+            tree().map { it.trim() }.filter { it.startsWith("MODULE") },
+        )
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, 139])
+    fun `tests still running when the process ends crashed and fail the run, whatever the exit code`(exitCode: Int) {
+        events(
+            SuiteStarted("lib", "lib"),
+            TestFinished(id("ok"), TestStatus.PASSED),
+            TestStarted(id("z::boom")),
+            TestStarted(id("a")),
+        )
+
+        state.ended(exitCode, stopped = false)
+
+        assertEquals(
+            listOf(
+                "SUITE lib FAILED",
+                "  MODULE z FAILED",
+                "    TEST boom CRASHED",
+                "  TEST ok PASSED",
+                "  TEST a CRASHED",
+            ),
+            tree(),
+        )
+        assertEquals("crashed", state.test(id("a"))?.detail?.get())
+        assertNull(state.test(id("ok"))?.detail?.get())
+        assertEquals(listOf(1, 2, 0), counts())
+        assertEquals(listOf(id("z::boom"), id("a")), state.failedTests())
+        assertEquals(TestRunStatus.Failed(exitCode), state.status.get())
+    }
+
+    @Test
+    fun `tests still running when the run was stopped are stopped, uncounted and not to be rerun as failed`() {
+        events(
+            SuiteStarted("lib", "lib"),
+            TestFinished(id("m::ok"), TestStatus.PASSED),
+            TestStarted(id("m::slow")),
+        )
+
+        state.ended(143, stopped = true)
+
+        assertEquals(
+            listOf("SUITE lib STOPPED", "  MODULE m STOPPED", "    TEST ok PASSED", "    TEST slow STOPPED"),
+            tree(),
+        )
+        assertNull(state.test(id("m::slow"))?.detail?.get())
+        assertEquals(listOf(1, 0, 0), counts())
+        assertEquals(emptyList(), state.failedTests())
+        assertEquals(TestRunStatus.Stopped, state.status.get())
     }
 
     @Test
