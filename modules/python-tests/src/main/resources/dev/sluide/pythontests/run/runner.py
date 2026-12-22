@@ -1,7 +1,7 @@
 """Runs pytest for Thoreau and reports the tests as JSON lines into the file THOREAU_PYTEST_REPORT names.
 
 Usage: <python> runner.py [--rerun] <pytest arguments>. Python 3.8+, pytest 7+, nothing else.
---rerun (never passed to pytest): the arguments are node ids of failed tests. When pytest finds one of them no more, it
+--rerun (never passed to pytest): the arguments are node ids of failed tests, behind options that start with "-". When pytest finds one of them no more, it
 runs nothing; the runner then starts again with less precise arguments: without the cases, then the files alone.
 The process a test spawns with multiprocessing imports this file again: the top level only defines things.
 """
@@ -195,7 +195,20 @@ def create_plugin(pytest, report_file):
         def pytest_sessionstart(self, session):
             self.root = str(session.config.rootpath)
             self.dist = session.config.getoption("dist", "no")
-            self._safely(lambda: report_file.event("session", rootdir=self.root))
+            self._safely(self._report_session, session.config)
+
+        def _report_session(self, config):
+            """What a rerun passes back, so that it runs as this run did."""
+            inifile = config.inipath
+            confcutdir = config.known_args_namespace.confcutdir
+            if confcutdir is not None:  # as pytest resolves it
+                confcutdir = os.path.normpath(os.path.join(str(config.invocation_params.dir), str(confcutdir)))
+            report_file.event(
+                "session",
+                rootdir=self.root,
+                inifile=None if inifile is None else str(inifile),
+                confcutdir=confcutdir,
+            )
 
         def pytest_collection_finish(self, session):
             """After deselection (-k, -m). Not called in the controller of xdist: the next hook tells it."""
@@ -385,8 +398,10 @@ def say_unwritten(report_file):
 
 
 def narrower(arguments):
-    """Less precise node ids after pytest found one of them no more: without the cases, then only the files."""
-    split = [argument.partition("::") for argument in arguments]
+    """Less precise node ids after pytest found one of them no more: without the cases, then only the files. Options
+    start with "-", which no node id does, and stay as they are."""
+    options = [argument for argument in arguments if argument.startswith("-")]
+    split = [argument.partition("::") for argument in arguments if not argument.startswith("-")]
     # A case ends its id in "]"; a "[" elsewhere is part of another plugin's item name.
     if any(rest.endswith("]") and "[" in rest for _, _, rest in split):
         narrowed = [
@@ -399,7 +414,7 @@ def narrower(arguments):
         what = "all tests of their files"
     else:
         return None, None
-    return list(dict.fromkeys(narrowed)), what
+    return options + list(dict.fromkeys(narrowed)), what
 
 
 def interpreter_flags():

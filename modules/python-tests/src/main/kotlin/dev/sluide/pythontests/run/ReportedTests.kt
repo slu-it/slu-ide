@@ -17,12 +17,22 @@ internal data class ReportedTest(
     val line: Int?,
 )
 
+/** What decided how a run's pytest was set up: its config file (`null`: none), rootdir and confcutdir, as it reported them. */
+internal data class RunSettings(
+    val inifile: Path?,
+    val rootdir: Path,
+    val confcutdir: Path?,
+)
+
 /**
  * The tests pytest reported in the runs of one request and its reruns: the parser writes them, a rerun of the failed
  * tests and the way to a test's source read them. FX thread.
  */
 internal class ReportedTests {
     private val tests = mutableMapOf<TestId, ReportedTest>()
+
+    /** Those of the request's own run, which its reruns pass back to pytest; `null` until it reported them. */
+    var settings: RunSettings? = null
 
     operator fun get(id: TestId): ReportedTest? = tests[id]
 

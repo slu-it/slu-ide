@@ -10,6 +10,8 @@ import java.nio.file.attribute.FileTime
 private val CONFIG_FILES =
     listOf("pytest.toml", ".pytest.toml", "pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
 
+private const val PYPROJECT = "pyproject.toml"
+
 /** More of a config file is not read, and a longer one counts as broken. */
 private const val MAX_CONFIG_BYTES = 1 shl 20
 
@@ -37,6 +39,11 @@ internal class PytestConfigs(
 
     /** In the order of the last use, the longest unused first. */
     private val cache = LinkedHashMap<Path, Cached>(16, 0.75f, true)
+
+    /** See [holdsPytestConfig]. */
+    fun holdsConfig(folder: Path): Boolean =
+        Files.isRegularFile(folder.resolve(PYPROJECT)) ||
+            CONFIG_FILES.any { namesIn(folder.resolve(it)) != null }
 
     fun namesFor(path: Path): PytestNames {
         // A file holds no config, so asking a file path for one finds nothing and the search goes on above it.
@@ -74,3 +81,9 @@ internal class PytestConfigs(
 
 /** The bytes of [file], one more than the limit at most, so that a longer file shows. */
 internal fun readConfig(file: Path): ByteArray = Files.newInputStream(file).use { it.readNBytes(MAX_CONFIG_BYTES + 1) }
+
+/**
+ * Whether pytest would take a file of [folder] as its config: one [pytestNames] reads, or any `pyproject.toml`, which
+ * pytest 8.1 and later take without a table of theirs.
+ */
+internal fun holdsPytestConfig(folder: Path): Boolean = shared.holdsConfig(folder)

@@ -70,7 +70,11 @@ internal class PytestRequests(
             commandLine = pytestCommandLine(python, runner, options + selection),
             environment = emptyMap(),
             unsavedRoot = paths.folder,
-            parser = { parser(paths.realFolder, interpreter, tests) },
+            parser = {
+                // No options: the request's own run, which says anew how pytest is set up.
+                if (options.isEmpty()) tests.settings = null
+                parser(paths.realFolder, interpreter, tests)
+            },
             rerunFailed = { failed -> rerun(failed, tests, original) },
             navigate = { id -> navigate(id, tests[id]) },
             resolveLink = ::resolveLink,
@@ -102,7 +106,7 @@ internal class PytestRequests(
                 { targets.map { it.copy(parameter = null) } },
                 { targets.map { PytestTarget(it.file) } },
             ).map { level -> level().mapNotNull { pytestArgument(paths.realFolder, it) }.distinct() }
-        val options = listOf(RERUN_ARGUMENT)
+        val options = listOf(RERUN_ARGUMENT) + rerunSettings(tests.settings, targets.map { it.file })
         val selection =
             levels.firstOrNull { fits(pytestCommandLine(python, runner, options + it)) } ?: return original()
         return request(selection, options, tests, original)

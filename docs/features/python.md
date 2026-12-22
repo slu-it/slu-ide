@@ -80,7 +80,7 @@ A notice stays in the tab until the next run or notice, and goes when a script's
   "pytest could not run" (a bad option, a broken `conftest.py`), "Results incomplete" (the process ended without a
   whole report), "pytest is not installed for python3" (without an environment pytest cannot be looked for before).
 
-**Rerun Failed** runs exactly the failed cases. Where that command line would pass 100 KB, the tests run without their
+**Rerun Failed** runs exactly the failed cases, with the settings of the first run. Where that command line would pass 100 KB, the tests run without their
 cases, past that again, their files, and past even that, the original run is repeated. When a test or case no longer
 exists, pytest would run nothing; the runner then says "Thoreau: not all of these tests exist any more" and runs the
 tests without their cases, then all tests of their files. Links in the output (`path:line`)

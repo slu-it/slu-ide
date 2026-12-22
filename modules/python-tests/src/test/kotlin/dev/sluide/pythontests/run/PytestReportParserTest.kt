@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -322,6 +323,26 @@ internal class PytestReportParserTest {
             ),
             replay.tests[TestId("tests/test_basic.py", "TestInherits::test_inherited")],
         )
+    }
+
+    @Test
+    fun `the settings of the first session are kept, whatever a later one says`() {
+        val first =
+            line("session", """"inifile":"/w/pytest.ini","rootdir":"/w","confcutdir":"/w"""")
+        val forced = line("session", """"inifile":"/dev/null","rootdir":"/o","confcutdir":null""")
+        val tests = Replay(listOf(first, forced), 0).tests
+
+        assertEquals(RunSettings(Path.of("/w/pytest.ini"), Path.of("/w"), Path.of("/w")), tests.settings)
+        Replay(listOf(forced), 0, tests = tests)
+        assertEquals(Path.of("/w"), tests.settings?.rootdir)
+    }
+
+    @Test
+    fun `a session without a config has none, one without a rootdir says nothing`() {
+        val none = line("session", """"inifile":null,"rootdir":"/w","confcutdir":null""")
+
+        assertEquals(RunSettings(null, Path.of("/w"), null), Replay(listOf(none), 0).tests.settings)
+        assertNull(Replay(listOf(line("session", """"rootdir":"w"""")), 0).tests.settings)
     }
 
     @Test

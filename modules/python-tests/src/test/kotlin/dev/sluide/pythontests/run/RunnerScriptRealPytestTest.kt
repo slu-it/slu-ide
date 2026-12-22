@@ -121,6 +121,28 @@ internal class RunnerScriptRealPytestTest {
     }
 
     @Test
+    fun `the session says which config file, rootdir and confcutdir the run has`() {
+        val session = run("test_p.py").named("session").single()
+
+        assertEquals("${project.resolve("pytest.ini")}", session.get("inifile").stringValue())
+        assertEquals("$project", session.get("rootdir").stringValue())
+        assertEquals("$project", session.get("confcutdir").stringValue())
+    }
+
+    @Test
+    fun `a restart keeps the options and narrows only the node ids`() {
+        project.resolve("o::ther.ini").writeText("[pytest]\n")
+        project.resolve("-t.py").writeText("def test_dash():\n    pass\n")
+        val inifile = project.resolve("o::ther.ini")
+
+        val ran = run(RERUN_ARGUMENT, "-c$inifile", "--rootdir=$project", "./-t.py::test_gone")
+
+        assertEquals(0, ran.exit, ran.output)
+        assertEquals(setOf("-t.py::test_dash"), ran.outcomes().keys, ran.output)
+        assertEquals(listOf("$inifile", "$inifile"), ran.named("session").map { it.get("inifile").stringValue() })
+    }
+
+    @Test
     fun `no tests is success`() {
         project.resolve("test_none.py").writeText("")
 

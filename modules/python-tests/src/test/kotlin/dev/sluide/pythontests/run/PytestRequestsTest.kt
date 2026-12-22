@@ -112,6 +112,40 @@ internal class PytestRequestsTest {
     }
 
     @Test
+    fun `a rerun passes the first run's settings, which its label does not show`() {
+        val (request, tests) = started()
+        val inifile = write("w/pytest.ini")
+        tests.settings = RunSettings(inifile, window, window)
+        val file = folder.resolve("test_a.py")
+        tests[TestId("test_a.py", "test_x")] = ReportedTest(file, listOf("test_x"), null, file, 1)
+        val ids = listOf(TestId("test_a.py", "test_x"))
+
+        val rerun = request.rerunFailed!!(ids)
+
+        assertEquals("--rerun -c$inifile --rootdir=$window test_a.py::test_x", arguments(rerun))
+        assertEquals("pytest test_a.py::test_x", rerun.label)
+        // The rerun's own run keeps them; the request's run anew asks pytest again.
+        rerun.parser()
+        assertEquals(RunSettings(inifile, window, window), tests.settings)
+        assertEquals(arguments(rerun), arguments(rerun.rerunFailed!!(ids)))
+        request.parser()
+        assertNull(tests.settings)
+    }
+
+    @Test
+    fun `a rerun after a run without a config keeps out the one beside a failed test`() {
+        val (request, tests) = started()
+        tests.settings = RunSettings(null, window, null)
+        write("w/m/pytest.ini")
+        val file = write("w/m/test_a.py")
+        tests[TestId("test_a.py", "test_x")] = ReportedTest(file, listOf("test_x"), null, file, 1)
+
+        val rerun = request.rerunFailed!!(listOf(TestId("test_a.py", "test_x")))
+
+        assertEquals("--rerun -c/dev/null --rootdir=$window test_a.py::test_x", arguments(rerun))
+    }
+
+    @Test
     fun `rerun failed passes the exact cases of the reported tests, else the suite's file`() {
         val (request, tests) = started()
         val file = folder.resolve("t/test_a.py")
@@ -260,6 +294,13 @@ internal class PytestRequestsTest {
         tests[TestId("test_a.py", "test_x")] = ReportedTest(file, listOf("test_x"), null, inherited, 1)
         val rerun = request.rerunFailed!!(listOf(TestId("test_a.py", "test_x")))
         assertEquals("--rerun test_a.py::test_x", arguments(rerun))
+        // pytest is given its own real paths back.
+        val inifile = write("real/pytest.ini")
+        tests.settings = RunSettings(inifile, base.resolve("real"), null)
+        assertEquals(
+            "--rerun -c$inifile --rootdir=${base.resolve("real")} test_a.py::test_x",
+            arguments(request.rerunFailed!!(listOf(TestId("test_a.py", "test_x")))),
+        )
         assertEquals(linked.resolve("m"), rerun.folder)
     }
 

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,6 +45,13 @@ def test_case(n):
     assert n == 1
 """
 
+/** A member whose config would collect another test than the root's does. */
+private val CHECKS =
+    mapOf(
+        "member/pytest.ini" to "[pytest]\npython_functions = check_*\n",
+        "member/tests/test_a.py" to "def test_y():\n    assert False\n\n\ndef check_y():\n    pass\n",
+    )
+
 /** A run of the whole path waits this long for python. */
 private const val DEADLINE_SECONDS = 120L
 
@@ -66,12 +74,16 @@ internal class PythonRunRealPytestTest {
         testRuns?.close()
     }
 
-    /** A project whose `.venv` leads to [python]. */
-    private fun project(python: String): Path {
+    /** A project of [files] whose `.venv` leads to [python]. */
+    private fun project(
+        python: String,
+        files: Map<String, String>,
+    ): Path {
         val project = Files.createDirectories(temp.toRealPath().resolve("project"))
-        Files.writeString(project.resolve("pyproject.toml"), "[project]\nname = \"scratch\"\nversion = \"1\"\n")
-        Files.createDirectories(project.resolve("tests"))
-        Files.writeString(project.resolve("tests/test_a.py"), SOURCE)
+        for ((name, text) in files) {
+            Files.createDirectories(project.resolve(name).parent)
+            Files.writeString(project.resolve(name), text)
+        }
         val bin = Files.createDirectories(project.resolve(".venv/bin"))
         Files.writeString(project.resolve(".venv/pyvenv.cfg"), "")
         // The site-packages by which pytest is found.
@@ -81,6 +93,23 @@ internal class PythonRunRealPytestTest {
         val wrapper = Files.writeString(bin.resolve("python"), "#!/bin/sh\nexec '$python' \"\$@\"\n")
         Files.setPosixFilePermissions(wrapper, PosixFilePermissions.fromString("rwxr-xr-x"))
         return project
+    }
+
+    /** The test runs and Python tests of a window on [folder]. */
+    private fun window(folder: Path): Pair<TestRuns, PythonTests> {
+        val home = Files.createDirectories(temp.resolve("home"))
+        val environment =
+            System.getenv() +
+                mapOf("SHELL" to "/bin/sh", "HOME" to "$home", "PYTEST_DEBUG_TEMPROOT" to "$temp")
+        val runs = testRunsWithoutToolkit(environment, temp) { fx.put(it) }
+        testRuns = runs
+        val tests =
+            PythonTests(runs, RunnerScript(temp.resolve("cache"))).apply {
+                projectFolder = { folder }
+                lookups = Executor { it.run() }
+                dispatch = { fx.put(it) }
+            }
+        return runs to tests
     }
 
     private fun pumpUntil(condition: () -> Boolean) {
@@ -110,22 +139,18 @@ internal class PythonRunRealPytestTest {
     fun `a run shows its tests, reruns a failed case and leads back to the sources`(linked: Boolean) {
         val python = System.getenv("SLUIDE_TEST_PYTEST")
         assumeTrue(python != null, "no SLUIDE_TEST_PYTEST")
-        val real = project(python!!)
+        val real =
+            project(
+                python!!,
+                mapOf(
+                    "pyproject.toml" to "[project]\nname = \"scratch\"\nversion = \"1\"\n",
+                    "tests/test_a.py" to SOURCE,
+                ),
+            )
         val window = if (linked) Files.createSymbolicLink(temp.toRealPath().resolve("link"), real) else real
-        val home = Files.createDirectories(temp.resolve("home"))
-        val environment =
-            System.getenv() +
-                mapOf("SHELL" to "/bin/sh", "HOME" to "$home", "PYTEST_DEBUG_TEMPROOT" to "$temp")
-        val runs = testRunsWithoutToolkit(environment, temp) { fx.put(it) }
-        testRuns = runs
+        val (runs, tests) = window(window)
         val opened = mutableListOf<Pair<Path, Int>>()
         runs.openFile = { file, line -> opened += file to line }
-        val tests =
-            PythonTests(runs, RunnerScript(temp.resolve("cache"))).apply {
-                projectFolder = { window }
-                lookups = Executor { it.run() }
-                dispatch = { fx.put(it) }
-            }
         val source = window.resolve("tests/test_a.py")
         val launches = mutableListOf<PythonLaunch>()
 
@@ -202,4 +227,64 @@ internal class PythonRunRealPytestTest {
             again.log.joinToString("\n"),
         )
     }
+
+    /**
+     * A run of the root and the rerun of its failed test, which lies in a member folder: pytest would pick the member's
+     * config for the rerun alone. [options] is what the rerun passes, `ROOT` for the project's folder.
+     */
+    @ParameterizedTest
+    @EnumSource(Members::class)
+    fun `a rerun runs under the first run's config, not a member's`(members: Members) {
+        val python = System.getenv("SLUIDE_TEST_PYTEST")
+        assumeTrue(python != null, "no SLUIDE_TEST_PYTEST")
+        val project = project(python!!, members.files)
+        // Above the project: pytest leaves it alone, or (7.0 without a config) loads it in both runs.
+        val loaded = temp.toRealPath().resolve("loaded")
+        Files.writeString(temp.toRealPath().resolve("conftest.py"), "open(r'$loaded', 'w').close()\n")
+        val (_, tests) = window(project)
+        val launches = mutableListOf<PythonLaunch>()
+
+        tests.launchFor(project) { launches += it }
+        pumpUntil { launches.isNotEmpty() }
+        val request = (launches.single() as PythonLaunch.Tests).request
+        val failed = mapOf("test_y" to TestNodeStatus.FAILED)
+        val first = run(request)
+        assertEquals(failed, results(first).filterValues { it == TestNodeStatus.FAILED }, first.log.joinToString("\n"))
+        val outer = Files.deleteIfExists(loaded)
+
+        val rerun = request.rerunFailed!!(listOf(TestId("member/tests/test_a.py", "test_y")))
+        val again = run(rerun)
+
+        assertEquals(failed, results(again), again.log.joinToString("\n"))
+        assertEquals(outer, Files.exists(loaded), "the outer conftest.py")
+        val runner = RunnerScript(temp.resolve("cache")).file()
+        val options = rerun.commandLine.substringAfter("$runner ").substringBefore("member/")
+        // pytest 7.0 has no confcutdir without a config file.
+        val expected = members.options.replace("ROOT", "$project")
+        assertEquals(expected, options.replace(" --confcutdir=$project", ""))
+    }
+}
+
+/** A root and a member folder with a config of its own; [options] the rerun's, before its test. */
+internal enum class Members(
+    val files: Map<String, String>,
+    val options: String,
+) {
+    PYTHONPATH(
+        mapOf(
+            "pyproject.toml" to "[tool.pytest.ini_options]\npythonpath = [\"src\"]\n",
+            "src/lib.py" to "x = 1\n",
+            "member/pytest.ini" to "[pytest]\n",
+            "member/tests/test_a.py" to "from lib import x\n\n\ndef test_y():\n    assert x == 2\n",
+        ),
+        "--rerun -cROOT/pyproject.toml --rootdir=ROOT ",
+    ),
+    OTHER_NAMES(
+        mapOf("pyproject.toml" to "[tool.pytest.ini_options]\n") + CHECKS,
+        "--rerun -cROOT/pyproject.toml --rootdir=ROOT ",
+    ),
+    NO_CONFIG_AT_THE_ROOT(CHECKS, "--rerun -c/dev/null --rootdir=ROOT "),
+
+    // Nothing in the way: the command of before.
+    NO_CONFIG_AT_ALL(mapOf("member/tests/test_a.py" to "def test_y():\n    assert False\n"), "--rerun "),
 }

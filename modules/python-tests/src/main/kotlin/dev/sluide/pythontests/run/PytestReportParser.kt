@@ -71,6 +71,7 @@ internal class PytestReportParser(
             }
         return when (event.text("event")) {
             "run" -> startOver()
+            "session" -> session(event)
             "pytestMissing" -> listOf(pytestMissing())
             "collectionFailed" -> collectionFailed(event)
             "collected" -> collected(event)
@@ -138,6 +139,14 @@ internal class PytestReportParser(
     private fun startOver(): List<TestEvent> {
         run = Run()
         run.began = true
+        return emptyList()
+    }
+
+    private fun session(event: JsonNode): List<TestEvent> {
+        val rootdir = event.absolutePath("rootdir") ?: return emptyList()
+        // The request's own run alone: a rerun reports what it was given.
+        if (tests.settings != null) return emptyList()
+        tests.settings = RunSettings(event.absolutePath("inifile"), rootdir, event.absolutePath("confcutdir"))
         return emptyList()
     }
 
