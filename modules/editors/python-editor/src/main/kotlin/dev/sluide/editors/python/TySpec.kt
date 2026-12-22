@@ -6,6 +6,11 @@ import dev.sluide.languageservers.LspUris
 import dev.sluide.languageservers.ProblemAction
 import dev.sluide.languageservers.ServerCommand
 import dev.sluide.languageservers.WorkspaceStatus
+import dev.sluide.pythoncommon.missingVenvFolder
+import dev.sluide.pythoncommon.projectRoot
+import dev.sluide.pythoncommon.pythonVersion
+import dev.sluide.pythoncommon.sitePackages
+import dev.sluide.pythoncommon.venvOf
 import org.eclipse.lsp4j.ConfigurationItem
 import org.springframework.stereotype.Component
 import java.nio.file.Path

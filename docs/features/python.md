@@ -13,7 +13,7 @@ ty's typeshed stubs open read-only ([library-code.md](library-code.md)).
 
 ## Projects and virtual environments
 Every Python project is a workspace folder of ty ([ADR 0151](../adr/0151-workspace-folders-per-project.md), logic in
-`PythonProjects`): the nearest folder from the file up to the window folder (never above it) that holds a `uv.lock` or
+`PythonProjects` of the module `python-common`): the nearest folder from the file up to the window folder (never above it) that holds a `uv.lock` or
 a virtual environment (a child folder with a `pyvenv.cfg`; `.venv` first, then the others by name). Members of a uv
 workspace have only a `pyproject.toml` and so belong to the workspace root. Each project's virtual environment is passed to ty as
 the interpreter (so an inherited `VIRTUAL_ENV` does not win). A file without a project root

@@ -1,4 +1,4 @@
-package dev.sluide.editors.python
+package dev.sluide.pythoncommon
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files

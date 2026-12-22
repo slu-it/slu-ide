@@ -1,4 +1,4 @@
-package dev.sluide.editors.python
+package dev.sluide.pythoncommon
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -46,7 +46,7 @@ private fun foldersUpTo(
  * virtual environment ([venvOf]); `null` for a file outside the window folder or without such a folder. Members of a
  * uv workspace have only a `pyproject.toml` and so resolve to the workspace root.
  */
-internal fun projectRoot(
+fun projectRoot(
     file: Path,
     windowFolder: Path,
 ): Path? = foldersUpTo(file, windowFolder).firstOrNull { isFile(it.resolve("uv.lock")) || venvOf(it) != null }
@@ -55,7 +55,7 @@ internal fun projectRoot(
  * The virtual environment in [folder]: a child directory with a `pyvenv.cfg`, `.venv` first (one stat in the common
  * case), then the others by name.
  */
-internal fun venvOf(folder: Path): Path? {
+fun venvOf(folder: Path): Path? {
     val default = folder.resolve(DEFAULT_VENV)
     if (isFile(default.resolve(VENV_CONFIG))) return default
     val children =
@@ -70,7 +70,7 @@ internal fun venvOf(folder: Path): Path? {
 }
 
 /** The `major.minor` Python version of [venv] from its `pyvenv.cfg` (`version_info` of uv, else `version`). */
-internal fun pythonVersion(venv: Path): String? {
+fun pythonVersion(venv: Path): String? {
     val entries =
         try {
             Files.readAllLines(venv.resolve(VENV_CONFIG)).mapNotNull { line ->
@@ -85,7 +85,7 @@ internal fun pythonVersion(venv: Path): String? {
 }
 
 /** The existing `site-packages` folders of [venv] (`lib`, `lib64`, Windows `Lib`), sorted. */
-internal fun sitePackages(venv: Path): List<Path> {
+fun sitePackages(venv: Path): List<Path> {
     val found = mutableListOf<Path>()
     for (lib in listOf("lib", "lib64")) {
         val children =
@@ -104,7 +104,7 @@ internal fun sitePackages(venv: Path): List<Path> {
  * The folder that lacks a virtual environment for [file]: its project root without one, or, with no project root, the
  * nearest folder up to [windowFolder] with a `pyproject.toml` or `uv.lock`; else `null`.
  */
-internal fun missingVenvFolder(
+fun missingVenvFolder(
     file: Path,
     windowFolder: Path,
 ): Path? {

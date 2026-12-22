@@ -28,6 +28,8 @@ dependencies {
     implementation(project(":modules:text-editing"))
     // Deliberate module dependency: the custom ty path is stored in settings.properties (ADR 0008, ADR 0067).
     implementation(project(":modules:settings"))
+    // Deliberate module dependency: TySpec finds a file's project and virtual environment (ADR 0151).
+    implementation(project(":modules:python-common"))
     implementation(libs.spring.context)
 
     // ServerToolFakes, HttpAnswer and the dialogs fake of the installer, update and settings page tests.
