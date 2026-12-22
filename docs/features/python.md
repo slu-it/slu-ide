@@ -1,4 +1,4 @@
-# Python: ty
+# Python: ty and tests
 
 **Module:** `modules/editors/python-editor` (package `dev.sluide.editors.python`: `PythonFileViewer`, `TySpec`, `TyTool` with the pin and the smoke-test
 arguments, and `TyInstaller`, `TyUpdates`, `PythonSettings` over the shared server-tool layer of `modules/server-tools`;
@@ -27,6 +27,53 @@ the interpreter (so an inherited `VIRTUAL_ENV` does not win). A file without a p
   root has no virtual environment, or a native file lies below a `pyproject.toml` (without `uv.lock` or virtual
   environment); the terminal opens in that `pyproject.toml` folder, which becomes a project root after `uv sync`. It
   disappears once the environment exists ([code-intelligence.md](code-intelligence.md)).
+
+## Running tests
+Tests run with pytest ([ADR 0218](../adr/0218-python-tests-through-pytest.md)), which also runs `unittest.TestCase`
+classes; results show in the Tests tab ([tests.md](tests.md)). The launches are in the module `python-tests`
+(`PythonTests`, `PythonTestLauncher`); the ▶ in the editor, the menu items and the explorer's actions that call them are
+not built yet.
+
+**What runs:** a test file (one that matches the project's `python_files`), a folder that is or lies in a Python
+project, one test or test class of a file (all its parameter cases), or the file as a script (its
+`if __name__ == "__main__":` block). Tests are offered only inside the project folder, never in a virtual environment,
+library code, a hidden folder, `node_modules` or `__pycache__`; a script may also run from a hidden folder and may be a
+`.pyw` file.
+
+**Which python:** that of the project's virtual environment (`<venv>/bin/python`), the one ty uses (see above); never
+`uv run`, so a run neither syncs nor downloads. A file with no Python project runs with the login shell's `python3`,
+without a notice. **Which folder:** the nearest folder from the file up to the project root with a `pyproject.toml`,
+`setup.py` or `setup.cfg`, else the root, so that a uv workspace member runs in its own folder with the workspace's
+environment; without a project, the project folder. Arguments are relative to that folder; a run of the folder itself
+passes none, so that pytest's `testpaths` count.
+
+A script runs as `<python> <file>` in a terminal tab "Run <path in the project folder>", used again by the next run;
+before it, unsaved files under the working folder are asked about (Save and Run, Run Saved Version, Cancel), as before
+a test run.
+
+**Notices** in the Tests tab, when nothing can run:
+- "No virtual environment for <project>." with **Run uv sync** (terminal tab "uv sync (<project>)"), **Retry** and
+  **Use python3** (the login shell's, for this project until the window closes or the project has an environment).
+  Run uv sync is offered only where the root has a `pyproject.toml`.
+- "The virtual environment .venv has no python." (its link leads nowhere, or it is not executable), same links.
+- "pytest is not installed in .venv." with **Retry** and the install that fits, in a terminal tab "Install pytest
+  (<root>)", run in the project root (`uv add` in a nested folder would make it a project of its own): **Run uv add
+  --dev pytest** where the root has a `uv.lock`, else **Run pip install pytest** where the environment has pip, else
+  **Run uv pip install pytest** (an environment made by uv has no pip). Only tests need pytest; it is looked up in the
+  environment's `site-packages`, and an environment that sees the system's packages (`include-system-site-packages`), or
+  has no `site-packages` where CPython keeps it (PyPy), counts as having it. Nothing is remembered: Retry looks again.
+
+**Rerun Failed** runs exactly the failed cases. Where that command line would pass 100 KB, the tests run without their
+cases, past that again, their files, and past even that, the original run is repeated. Links in the output (`path:line`)
+open files of the project folder, relative to the working folder or absolute. A double-clicked test opens at its current
+place in the file (a new scan), an inherited or vanished one at the line pytest reported.
+
+**Limits:** a folder above several projects is not offered as one; a project that has only a `setup.py` or `setup.cfg`
+(no `pyproject.toml`, `uv.lock` or environment) runs with `python3` in the project folder, and its folders get no
+"Run Tests". A project whose only sign is a virtual environment of another name than `.venv`, `venv` or `env` gets no
+"Run Tests" on its folders (its test files keep theirs): the offer looks for names and lists nothing. In a window
+opened on a uv workspace member whose lock lies above the window, **Run uv sync** puts the environment above the window,
+where it is not looked for, so only **Use python3** leads on.
 
 ## Settings → Languages → Python
 - **Status line:** "Installed: ty 0.0.99", "Installed: ty 0.1.0 (this Thoreau was tested with 0.0.99)",

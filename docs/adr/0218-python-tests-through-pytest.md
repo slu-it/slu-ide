@@ -74,6 +74,23 @@ Decided with the user; the details follow with the packages that build them.
 - **▶ come from Thoreau's own scan** of the editor's text by the project's pytest naming rules, not from ty: they show
   at once, without ty and with unsaved changes.
 
+#### Which project, python and folder
+- **The interpreter's project** is the one of [ADR 0151](0151-workspace-folders-per-project.md) (nearest `uv.lock` or
+  virtual environment), else the folder that lacks an environment (`pyproject.toml`). A path with neither runs with
+  `python3` in the window folder, without a notice.
+- **The working folder** is the nearest folder, up to that root, with a `pyproject.toml`, `setup.py` or `setup.cfg`, else
+  the root: what `cd member && uv run pytest` does in a uv workspace.
+- **pytest is looked for in files**, not by running anything, and never cached; so is the environment's python. Where
+  the files cannot tell (system packages, no `site-packages` as CPython has it), it counts as there.
+- **An offer lists nothing**: whether a folder gets "Run Tests" is told by file names on the FX thread; the launch looks
+  properly, off it.
+- **The install runs in the project root**, whose lock and environment the run uses.
+- **A notice carries what to do**: its links hold the command, folder and tab name. "Use python3" is kept per project
+  root in the window and dropped once the root has an environment that can run (a broken one does not count, else the
+  link would do nothing).
+- **Paths** given to the window are in the form it opened the project under (`WindowForm`, moved to `test-runs`); the
+  parser gets the working folder's real path, and what pytest reports is mapped back.
+
 ## Consequences
 - A language whose tool can write a file gets exact results whatever its tests print; the log stays what the user would
   see in a terminal.
