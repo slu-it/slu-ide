@@ -152,7 +152,7 @@ internal class PytestReportParser(
 
     private fun pytestMissing(): TestEvent {
         run.explained = true
-        return TestEvent.BuildFailed("pytest is not installed for $python.", "pytest is not installed")
+        return TestEvent.BuildFailed("pytest is not installed for $python.", "pytest is not installed for $python")
     }
 
     private fun collectionFailed(event: JsonNode): List<TestEvent> {

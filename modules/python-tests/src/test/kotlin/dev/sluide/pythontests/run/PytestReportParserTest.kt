@@ -710,7 +710,7 @@ internal class PytestReportParserTest {
                 Arguments.of(
                     "pytest-missing",
                     1,
-                    failedBuild("pytest is not installed", "pytest is not installed for .venv."),
+                    failedBuild("pytest is not installed for .venv", "pytest is not installed for .venv."),
                 ),
                 Arguments.of("pytest-broken", 1, NOT_RUN),
                 Arguments.of("conftest-error", 4, NOT_RUN),
