@@ -73,6 +73,9 @@ the zoom controls, following the document while it is edited.
   selected: a failed assertion in the native library, no exception (seen on Linux; macOS is untested). Nothing can be
   selected in the view, so it takes both keys, with Control and with Command, also where it offers no copy because the
   content is confidential.
+- **The figure copied last stays on the clipboard.** Copying a large one takes seconds and goes on when its view closes,
+  so a copy from another view can end before it. The copies of all views are numbered, and one that ends after a later one
+  has succeeded is dropped without a message. Only figures: text copied meanwhile is still replaced.
 - **A double-click on the icon is a click.** The view opens under the pointer at the first click, so it ignores the
   presses that belong to the same click series; the second one would leave Fit, or hit Close.
 

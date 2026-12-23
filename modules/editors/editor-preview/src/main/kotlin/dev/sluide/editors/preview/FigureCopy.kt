@@ -66,8 +66,10 @@ internal fun copyImageToSystemClipboard(image: Image) {
  * Copy Image of a figure: a [node] with an icon button and a short message beside it. A click takes what [content]
  * returns, draws it with the [rasterizer] on a background thread and puts the image on the [clipboard], then shows
  * "Copied", or leaves the clipboard alone and shows "Not copied: <reason>"; the message goes away after
- * [MESSAGE_SECONDS] seconds. The button is disabled while a copy runs, and a second one is ignored, so that an earlier
- * copy can never replace a later one. The key is the view's to handle; the tooltip names it.
+ * [MESSAGE_SECONDS] seconds. The button is disabled while a copy runs, and a second one is ignored. A copy goes on when
+ * its view closes, and one of another view can start meanwhile: of those that succeed the one asked for last stays on
+ * the clipboard, whichever ends first, and an earlier one that ends after it says nothing. The key is the view's to
+ * handle; the tooltip names it.
  *
  * Everything runs on the FX thread.
  */
@@ -100,22 +102,22 @@ internal class FigureCopyControls(
     val node: Node = HBox(button, message).apply { alignment = Pos.CENTER_LEFT }
 
     private var running = false
-    private var disposed = false
 
     /** Counts the [clear] calls: a copy that one came after says nothing. */
     private var cleared = 0
 
     /** Copies the figure shown now, or says why it cannot. */
     fun copy() {
-        if (running || disposed) return
+        if (running) return
         removeMessage()
         val figure = content() ?: return failed("nothing to copy")
         running = true
         button.isDisable = true
         val clearedBefore = cleared
+        val number = ++lastAsked
         NamedThreads.virtual("sluide-copy-image") {
             val drawn = runCatching { rasterizer.rasterize(figure).toFxImage() }
-            Platform.runLater { finish(drawn, clearedBefore) }
+            Platform.runLater { finish(drawn, clearedBefore, number) }
         }
     }
 
@@ -125,20 +127,15 @@ internal class FigureCopyControls(
         removeMessage()
     }
 
-    /** Ends the controls: a running copy does not touch the clipboard any more. */
-    fun dispose() {
-        disposed = true
-        removeMessage()
-    }
-
     private fun finish(
         drawn: Result<Image>,
         clearedBefore: Int,
+        number: Long,
     ) {
-        if (disposed) return
         running = false
         button.isDisable = false
-        val copied = drawn.mapCatching(clipboard)
+        if (drawn.isSuccess && number < lastCopied) return
+        val copied = drawn.mapCatching(clipboard).onSuccess { lastCopied = number }
         copied.exceptionOrNull()?.let { error ->
             val level = if (error is IOException) System.Logger.Level.WARNING else System.Logger.Level.ERROR
             log.log(level, "Copying the image failed", error)
@@ -182,5 +179,11 @@ internal class FigureCopyControls(
     private companion object {
         const val MESSAGE_SECONDS = 3
         val ERROR: PseudoClass = PseudoClass.getPseudoClass("error")
+
+        /** The number of the copy asked for last, in any view: there is one clipboard. FX thread. */
+        private var lastAsked = 0L
+
+        /** The number of the copy on the clipboard, if nothing else has been put there since. FX thread. */
+        private var lastCopied = 0L
     }
 }

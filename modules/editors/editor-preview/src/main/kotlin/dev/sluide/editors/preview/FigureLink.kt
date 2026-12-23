@@ -179,10 +179,4 @@ internal class FigureLink(
         view.close()
         openWrapper.set(false)
     }
-
-    /** Closes the view as [close] does, and ends a copy that runs. */
-    fun wipe() {
-        view?.copy?.dispose()
-        close()
-    }
 }

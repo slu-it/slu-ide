@@ -424,7 +424,7 @@ class PreviewFileView(
         tocLink.forgetJump()
         copyFormatted?.clear()
         toc?.clear()
-        figures.wipe()
+        figures.close()
         engine.load("")
         // For every view, not only confidential content: scrubbing more is harmless.
         scrubParserCaches()

@@ -7,6 +7,7 @@ import javafx.event.ActionEvent
 import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.image.Image
+import javafx.scene.image.WritableImage
 import javafx.scene.input.Clipboard
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.KeyCode
@@ -328,31 +329,64 @@ internal class FigureCopyControlsUiTest {
     }
 
     @Test
-    fun `after a dispose during a copy the clipboard is left alone and nothing is shown`(robot: FxRobot) {
+    fun `an earlier copy that ends after a later one of other controls does not replace it`(robot: FxRobot) {
         rasterizer.release = CountDownLatch(1)
-        val controls = show(robot)
-        controls.click(robot)
+        val earlier = show(robot)
+        earlier.click(robot)
+        // As of a view opened after the first one was closed.
+        val later = show(robot, FakeRasterizer(), clipboard = { copied += WritableImage(9, 9) })
+        later.click(robot)
+        later.awaitMessage()
 
-        robot.interact { controls.dispose() }
         finish()
 
-        assertTrue(copied.isEmpty())
-        assertEquals("", controls.text())
+        assertEquals(listOf(9.0), copied.map { it.width })
+        assertEquals("", earlier.text(), "it says nothing, as it is not on the clipboard")
+        assertFalse(earlier.disabled())
+        assertEquals("Copied", later.text())
+
+        // The next one is the last again.
+        earlier.click(robot)
+        earlier.awaitMessage()
+        assertEquals(listOf(9.0, 3.0), copied.map { it.width })
     }
 
     @Test
-    fun `dispose takes the message away and no further copy starts`(robot: FxRobot) {
-        val controls = show(robot)
-        controls.click(robot)
-        controls.awaitMessage()
+    fun `an earlier copy is kept if a later one fails, and replaced if that ends after it`(robot: FxRobot) {
+        rasterizer.release = CountDownLatch(1)
+        val earlier = show(robot)
+        earlier.click(robot)
+        val failing = FakeRasterizer().also { it.failure = IOException("too large") }
+        val later = show(robot, failing)
+        later.click(robot)
+        later.awaitMessage()
+        finish()
+        assertEquals(listOf(3.0), copied.map { it.width })
+        assertEquals("Copied", earlier.text())
 
-        robot.interact {
-            controls.dispose()
-            controls.copy()
-        }
+        val slow = FakeRasterizer().also { it.release = CountDownLatch(1) }
+        val last = show(robot, slow, clipboard = { copied += WritableImage(9, 9) })
+        earlier.click(robot)
+        last.click(robot)
+        earlier.awaitMessage()
+        slow.release.countDown()
+        last.awaitMessage()
+        assertEquals(listOf(3.0, 3.0, 9.0), copied.map { it.width })
+    }
 
-        assertEquals("", controls.text())
-        assertEquals(1, asked)
+    @Test
+    fun `an earlier copy that fails after a later one says why`(robot: FxRobot) {
+        rasterizer.release = CountDownLatch(1)
+        rasterizer.failure = IOException("too large")
+        val earlier = show(robot)
+        earlier.click(robot)
+        val later = show(robot, FakeRasterizer())
+        later.click(robot)
+        later.awaitMessage()
+
+        finish()
+
+        assertEquals("Not copied: too large", earlier.text())
     }
 
     @Test

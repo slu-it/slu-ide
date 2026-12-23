@@ -450,8 +450,6 @@ internal class FigureLinkUiTest : MaximizedFigureTestBase() {
         assertNull(fx { shown.content })
         assertEquals(emptyList(), fx { view.figures.figures })
         until { page.script("document.images.length") == 0 }
-        fx { shown.copy?.copy() }
-        assertEquals("", fx { shown.copy?.message?.text }, "a copy has ended with it")
     }
 
     @Test
