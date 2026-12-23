@@ -479,6 +479,24 @@ stylesheets (Asciidoctor's rule for `p` sizes Mermaid's labels). It is the same 
 drawing's own layout changes: lengths are rounded, and those of SVG text corrected
 by the zoom, which WebKit's computed styles divide them by.
 
+A click on the icon shows the figure in a `FigureView` over the document's web view, under the notice of a stopped
+preview: a bar (`ZoomControls` with Fit, `FigureCopyControls` unless the content is confidential, a message; previous,
+the place, next, Close) over a web view of its own. Its page is an empty frame (`figure-view.css`, `figure-view.js`)
+that gets one figure at a time through `sluide.figureView.show`, which loads and measures an image first (in an empty
+`<iframe>`, where an SVG with only a view box has that size, as in a copy), swaps it in and fits it or keeps zoom and
+scroll position; no script or handler of a drawing runs there. Until a figure has loaded the one before it shows, and is
+what is copied; a figure stepped to opens fitted even if it changes before that. A link in a drawing opens as the
+document's do, with a middle click too, as does a link or file dropped onto the page (if the drag has its URL, as in the
+document), and the view stays open. The rest of a double-click on the icon does nothing. `FigureView` knows no document;
+`FigureLink`, the view's `figures`, connects the two: it opens the view, steps through the drawn figures, closes it, and
+follows the document. `refresh()` (after a load, an update in place, a theme change, a return from Source, and on
+`sluideBridge.figuresChanged`; calls less than 100 ms apart, `figureGathering`, count as one) finds the figure again
+(`followed`): a drawn one is shown if its content differs, one that is not drawn keeps what shows, with a message if it
+failed, and the view closes when it is gone, as it does on a jump of the table of contents in Preview mode, when the
+preview stops, and when the file view is disposed or wiped. While it is open the document's zoom controls are disabled,
+Tab does not reach the document's page, and `focus()` and `focusText()` of the view go to it where they would focus the
+page.
+
 Notebooks render their Markdown cells and Markdown outputs through the `MarkdownRendering` bean of the Markdown preview
 (`CommonMarkRendering`): one `MarkdownSession` per view, which renders each piece of Markdown, draws the fences into the
 whole page and names what the page loads (KaTeX with math, the fences' assets). Without the bean a Markdown cell or

@@ -59,7 +59,7 @@ updated when the summary or keywords no longer fit.
 | [0030](adr/0030-masking-env-values.md) | `.env` values masked by a style overlay, text untouched | `.env`, masking, `masked` style, `ExtensibleCodeEditor.MASKED`, `EnvValueMasks`, Show values | |
 | [0031](adr/0031-own-tokenizers.md) | Own `SyntaxHighlighter`s for TOML, Bicep, KQL and AsciiDoc | tokenizers, TOML, Bicep, KQL, AsciiDoc, `AsciidocHighlighter`, `SyntaxHighlighter` | amends 0005, 0029; amended by 0097, 0203 |
 | [0032](adr/0032-product-name-thoreau.md) | Users see the name Thoreau; the technical name `sluide` stays | Thoreau, `sluide`, naming, bundle identifier, `~/.sluide` | |
-| [0033](adr/0033-zooming-images-and-diagrams.md) | Images and diagrams zoom in the page, reported via `sluideBridge` | zoom, images, SVG, Mermaid, PlantUML, Bicep graph, Fit, `sluideBridge` | amended by 0050, 0083, 0203; see 0193 |
+| [0033](adr/0033-zooming-images-and-diagrams.md) | Images and diagrams zoom in the page, reported via `sluideBridge` | zoom, images, SVG, Mermaid, PlantUML, Bicep graph, Fit, `sluideBridge` | amended by 0050, 0083, 0203, 0219; see 0193 |
 | [0034](adr/0034-project-picker.md) | Project picker at startup and after the last window closes | project picker, `lastOpened`, implicit exit, recent projects | amends 0014; amended by 0090, 0156 |
 | [0035](adr/0035-git-log-area.md) | Git log as a collapsible area under the editor | git log area, `git-log` module, paging, `gitFolderChanged`, collapsed | amended by 0062 |
 | [0036](adr/0036-commit-graph-layout.md) | Own commit-graph lane layout drawn as CSS-coloured shapes | commit graph, lanes, `Path`, `Circle`, graph colours | |
@@ -109,7 +109,7 @@ updated when the summary or keywords no longer fit.
 | [0080](adr/0080-gitignore-line-effects.md) | Gutter dots for `.gitignore` lines from `git check-ignore -v` | `.gitignore`, `check-ignore`, gutter dots, `IgnoreRuleEffects`, `GitignoreDots`, `LineEdit` | |
 | [0081](adr/0081-parallel-ui-tests-on-a-display-pool.md) | Modules' `uiTest` tasks run in parallel on a display pool | `uiTest`, `DisplayService`, `sluide.uiDisplays`, Xvfb, `full-build.sh` | amended by 0082 |
 | [0082](adr/0082-split-ui-tests-of-long-modules.md) | Long modules' UI tests split into two parts | `uiTestSplits`, `uiTestPart1`, `uiTestPart2`, git-log, previews | amends 0081; amended by 0203 |
-| [0083](adr/0083-zooming-document-previews.md) | Document previews zoom with `WebView.zoom` | zoom, `WebView.zoom`, document previews, Shortcut+wheel, zoom menu | amends 0033; amended by 0207 |
+| [0083](adr/0083-zooming-document-previews.md) | Document previews zoom with `WebView.zoom` | zoom, `WebView.zoom`, document previews, Shortcut+wheel, zoom menu | amends 0033; amended by 0207, 0219 |
 | [0084](adr/0084-testability-logic-out-of-controls.md) | Controls are thin adapters; test each behavior at the lowest level | testability, pure functions, host interface, UI test level, wiring test | amended by 0178 |
 | [0085](adr/0085-gradle-integration.md) | Gradle integration: wrapper detection, trust, task tree, runs | `gradle` module, `gradlew`, `GradleTrustCheck`, init script, `GradleSession` | amended by 0087, 0088 |
 | [0086](adr/0086-embedded-command-terminals.md) | Other views embed one-command terminals | `Terminals.embed`, `EmbeddedTerminal`, exit code, Ctrl+C | amends 0007; amended by 0087, 0088, 0202 |
@@ -245,6 +245,7 @@ updated when the summary or keywords no longer fit.
 | [0216](adr/0216-cargo-view-and-crate-version-hints.md) | Cargo view for `Cargo.toml`: package tree, runs without trust, loads after trust, notes, TOML in editor-core | Cargo, `Cargo.toml`, `CargoFileView`, `CargoViews`, `CargoSession`, cargo metadata, Install Rust, crate version hints, Check Crate Versions, crates.io, `CrateVersionChecks`, `CrateHintsSource` | see 0085, 0088, 0089, 0215 |
 | [0217](adr/0217-test-runs-and-rust-tests.md) | Tests tab and test-run engine: login shell in a pty, plain libtest output, rust-analyzer runnables, path mapping | Tests tab, `TestRuns`, `TestOutputParser`, libtest, Run Tests, `test-runs`, pty4j, `rust-tests`, `RustTests`, rerun failed, ANSI escapes, gutter ▶ | see 0087, 0088, 0061, 0215, 0216; amended by 0218 |
 | [0218](adr/0218-python-tests-through-pytest.md) | Python tests run through pytest; test results from a report file, started tests, durations | pytest, Python tests, report file, `reportVariable`, `ReportFile`, `TestStarted`, test duration, crashed test, headline, tree path, runner script | amends 0217; see 0151, 0087, 0089 |
+| [0219](adr/0219-maximized-figures.md) | Images and diagrams of a preview open maximized in a second web view that follows the document | maximize, figure, `FigureView`, `FigureLink`, `figures.js`, `figure-view.js`, `data-figure`, `followFigure`, `maximizesFigures`, viewBox, Copy Image, pan | amends 0033, 0083; see 0050, 0203, 0207, 0209 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features
@@ -294,7 +295,7 @@ updated when the summary or keywords no longer fit.
 | Feature | Summary | Keywords |
 |---|---|---|
 | [live-preview.md](features/live-preview.md) | The Live Preview switch: previews follow the unsaved text, its toggle, too large files, persistence | live preview, Live Preview toggle, `LivePreview`, shared.json, save-only, too large, last valid text, which previews follow, Markdown, notebooks |
-| [previews.md](features/previews.md) | Rendered previews beside the source, their live updates and how they zoom | SVG, CSV, PEM, Mermaid, PlantUML, TextMarks, DocumentZoom, task box, `PreviewPage`, `PageAsset`, `data-figure`, `FigureAssets` |
+| [previews.md](features/previews.md) | Rendered previews beside the source, their live updates and how they zoom | SVG, CSV, PEM, Mermaid, PlantUML, TextMarks, DocumentZoom, task box, `PreviewPage`, `PageAsset`, `FigureView`, `FigureAssets` |
 | [markdown-preview.md](features/markdown-preview.md) | Markdown source beside a sanitised rendered preview | KaTeX, Mermaid, PlantUML fences, `FenceRenderer`, `MarkdownRendering`, Source/Split/Preview, table of contents, scroll sync, Read Aloud, task box, checkbox, Export in the first toolbar group |
 | [asciidoc-export.md](features/asciidoc-export.md) | AsciiDoc as a self-contained HTML page: always light, no script, embedded images, inlined stylesheets | AsciiDoc export, `AsciidocHtmlExport`, HTML, `:stylesheet:`, `stylesdir`, `ExportStyles`, `data:` images, `HttpImageFetcher`, Image not embedded, Stylesheet not inlined |
 | [asciidoc-preview.md](features/asciidoc-preview.md) | AsciiDoc source beside a preview rendered by Asciidoctor: always light, includes watched, TOC | AsciiDoc, `.adoc`, `AsciidocFileViewer`, `AsciidocPreview`, Asciidoctor stylesheet, `always-light`, includes, `IncludeWatch`, Starting Asciidoctor, STEM, table of contents, checklist |

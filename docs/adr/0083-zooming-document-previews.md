@@ -1,6 +1,7 @@
 # 0083. Zooming document previews
 
-- Status: accepted; amended by [0207](0207-toolbar-groups.md)
+- Status: accepted; amended by [0207](0207-toolbar-groups.md) and [0219](0219-maximized-figures.md) (a document's images
+  and diagrams can be maximized with Fit; the document's zoom controls are disabled meanwhile)
 - Date: 2026-10-24
 
 ## Context

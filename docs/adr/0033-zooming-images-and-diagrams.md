@@ -1,6 +1,7 @@
 # 0033. Zooming images and diagrams
 
-- Status: accepted
+- Status: accepted; amended by [0219](0219-maximized-figures.md) (an image or diagram within a document zooms this way
+  too, maximized in a view of its own)
 - Date: 2026-10-15
 
 ## Context
