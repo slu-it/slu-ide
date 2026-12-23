@@ -67,15 +67,17 @@ the zoom controls, following the document while it is edited.
 - **Every scroll paints the whole page.** JavaFX moves what is painted and paints only what comes into view, but
   `WebPage.scroll` leaves out a corner if the page goes down and sideways at once: a diagonal drag left a rectangle as
   large as its last step, bottom left or right. It paints everything if the web view's `pageFill` is not opaque, so the
-  view's is one step below; the page paints its own colour over it. At 1600 x 1000 with a drawing of 1600 nodes, drawn in
-  software, that takes the render thread 14 ms a frame instead of 5, still 60 frames a second; an image costs no more.
+  view's is one step below; the page paints its own colour over it. At 1600 x 1000 with a drawing of 1600 nodes, drawn
+  in software, that takes the render thread 14 ms a frame instead of 5, still 60 frames a second; an image costs no
+  more. WebKit's mouse and wheel events then paint everything too, so each move of the pointer over the figure does: the
+  same 14 ms a frame over that drawing, where an opaque fill paints nothing, also at 60 frames a second.
 - **The copy keys never reach WebKit.** Its own copy (Shortcut+C, and with Insert) ends the whole process if nothing is
   selected: a failed assertion in the native library, no exception (seen on Linux; macOS is untested). Nothing can be
   selected in the view, so it takes both keys, with Control and with Command, also where it offers no copy because the
   content is confidential.
 - **The figure copied last stays on the clipboard.** Copying a large one takes seconds and goes on when its view closes,
-  so a copy from another view can end before it. The copies of all views are numbered, and one that ends after a later one
-  has succeeded is dropped without a message. Only figures: text copied meanwhile is still replaced.
+  so a copy from another view can end before it. The copies of all views are numbered, and one that ends after a later
+  one has succeeded is dropped without a message. Only figures: text copied meanwhile is still replaced.
 - **A double-click on the icon is a click.** The view opens under the pointer at the first click, so it ignores the
   presses that belong to the same click series; the second one would leave Fit, or hit Close.
 
@@ -83,9 +85,12 @@ the zoom controls, following the document while it is edited.
 - Two web views while a figure is maximized; the second one is emptied and dropped on close.
 - The document's zoom controls are disabled meanwhile: they would zoom the page that cannot be seen.
 - An owner of a new kind of diagram marks its blocks and, if it draws them later, calls `sluide.figuresChanged`.
-- `followFigure` can only go by the ids. A figure edited in the same update that inserts one before it is taken for its
-  predecessor, also if that happens in two steps: a fence opened above the shown figure takes in the rest of the document
-  until it is closed, and the view then stays with the new one.
+- `followFigure` can only go by the ids, which leaves cases where it picks another figure:
+  - One edited in the same update that inserts one before it is taken for its predecessor.
+  - A fence opened above the shown figure takes in the rest of the document until it is closed. The view then stays with
+    the new diagram if the shown figure came right after it, and else closes.
+  - A copy of the shown figure pasted above it is taken for it, so the view follows an edit of the copy.
+  - An image whose source is deleted character by character beside one without a source leaves the view with that one.
 - For an SVG image the page does not tell a missing file from a diagram that does not parse (PlantUML draws `<img>`s), so
   the bar says only that it shows the last version.
 - What stays open, such as notebooks, exported pages and full screen:
