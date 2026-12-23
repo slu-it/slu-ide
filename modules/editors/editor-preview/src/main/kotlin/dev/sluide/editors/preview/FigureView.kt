@@ -60,8 +60,10 @@ internal class FigureView(
     val webView =
         WebView().apply {
             isContextMenuEnabled = false
-            // Until the page paints its own.
-            pageFill = figureBackground(dark).let { Color.rgb(it.red, it.green, it.blue) }
+            // Until the page paints its own. Not quite opaque, so that JavaFX paints the whole page when it scrolls. Else
+            // it moves what is painted and adds what comes into view, but leaves out a corner when the figure goes down
+            // and sideways at once.
+            pageFill = figureBackground(dark).let { Color.rgb(it.red, it.green, it.blue, ALMOST_OPAQUE) }
         }
     private val engine = webView.engine
 
@@ -278,6 +280,9 @@ internal class FigureView(
     }
 
     private companion object {
+        /** One step of 255 below opaque. */
+        const val ALMOST_OPAQUE = 254 / 255.0
+
         /** With Control and with Command on every platform: which of them WebKit copies at is its own affair. */
         val COPY_KEYS =
             listOf(KeyCode.C, KeyCode.INSERT).flatMap {

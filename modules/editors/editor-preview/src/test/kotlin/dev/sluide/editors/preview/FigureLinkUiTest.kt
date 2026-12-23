@@ -286,7 +286,8 @@ internal class FigureLinkUiTest : MaximizedFigureTestBase() {
         // Opened in the dark it is dark before its page has painted.
         fx { view.figures.close() }
         fx { view.bridge.maximize(0) }
-        assertEquals(Color.web("#2b2b2b"), fx { assertNotNull(open).webView.pageFill })
+        val fill = fx { assertNotNull(open).webView.pageFill as Color }
+        assertEquals(Color.web("#2b2b2b"), Color.color(fill.red, fill.green, fill.blue))
     }
 
     @Test

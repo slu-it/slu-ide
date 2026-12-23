@@ -492,7 +492,7 @@ internal class FigureViewUiTest {
     fun `the page has the colours of the figure's document`(dark: Boolean) {
         val expected = if (dark) Color.web("#2b2b2b") else Color.WHITE
         open(image("width=\"100\" height=\"60\"", dark = dark))
-        assertEquals(expected, fx { view.webView.pageFill })
+        assertEquals(expected, fx { (view.webView.pageFill as Color).run { Color.color(red, green, blue) } })
         awaitColour(expected, 5.0, 5.0)
 
         // As a document that changes its scheme.

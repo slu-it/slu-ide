@@ -56,6 +56,11 @@ the zoom controls, following the document while it is edited.
 - **Focus** (ADR 0050): opening takes it; closing gives it to the document only if the view had it, so that typing in
   the source in Split goes on through updates and a view that closes by itself. While it is open the covered document
   cannot be reached with Tab: its keys would zoom and scroll what nobody sees, and Escape would not close the view.
+- **Every scroll paints the whole page.** JavaFX moves what is painted and paints only what comes into view, but
+  `WebPage.scroll` leaves out a corner if the page goes down and sideways at once: a diagonal drag left a rectangle as
+  large as its last step, bottom left or right. It paints everything if the web view's `pageFill` is not opaque, so the
+  view's is one step below; the page paints its own colour over it. At 1600 x 1000 with a drawing of 1600 nodes, drawn in
+  software, that takes the render thread 14 ms a frame instead of 5, still 60 frames a second; an image costs no more.
 - **The copy keys never reach WebKit.** Its own copy (Shortcut+C, and with Insert) ends the whole process if nothing is
   selected: a failed assertion in the native library, no exception (seen on Linux; macOS is untested). Nothing can be
   selected in the view, so it takes both keys, with Control and with Command, also where it offers no copy because the
