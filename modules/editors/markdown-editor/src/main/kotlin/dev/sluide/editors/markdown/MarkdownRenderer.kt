@@ -5,6 +5,7 @@ import dev.sluide.editors.core.fenceLanguage
 import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.editors.preview.FenceSessions
+import dev.sluide.editors.preview.FigureAssets
 import dev.sluide.editors.preview.PageAsset
 import dev.sluide.editors.preview.PreviewHtml
 import dev.sluide.editors.preview.PreviewPage
@@ -107,7 +108,10 @@ internal object MarkdownRenderer {
     ): BuiltPage {
         val body = body(markdown, folder, highlighters, frontMatter = true, sourceOffsets = true, fences)
         fences?.insert(body)
-        return PreviewPage.built(body, dark, math(body) + fences?.assets().orEmpty(), textMarks = true)
+        // The figure assets always, so that the first image typed does not change the page's frame, and before the
+        // fences' own: a diagram script tells the figures' one that it has drawn (ADR 0219).
+        val assets = math(body) + FigureAssets.all + fences?.assets().orEmpty()
+        return PreviewPage.built(body, dark, assets, textMarks = true)
     }
 
     /** KaTeX and its script if [body] has math. */

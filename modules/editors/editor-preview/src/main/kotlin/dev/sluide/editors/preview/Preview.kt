@@ -143,8 +143,9 @@ interface Preview {
     val zooms: Boolean get() = false
 
     /**
-     * Whether the images and diagrams in the page can be maximized (ADR 0219): its pages then load [FigureAssets.all].
-     * Not for a page that is itself one zoomable image or diagram ([zooms]).
+     * Whether the images and diagrams in the page can be maximized (ADR 0219). It only declares so: the preview's pages
+     * must load [FigureAssets.all] themselves, which shows the icon. Not for a page that is itself one zoomable image or
+     * diagram ([zooms]), which is refused.
      */
     val maximizesFigures: Boolean get() = false
 

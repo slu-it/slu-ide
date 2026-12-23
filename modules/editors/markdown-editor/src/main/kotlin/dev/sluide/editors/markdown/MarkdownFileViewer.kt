@@ -94,6 +94,8 @@ internal class MarkdownPreview(
 
     override val syncsScroll get() = true
 
+    override val maximizesFigures get() = true
+
     override val mirrorsHighlights get() = true
 
     override val jumpsToSource get() = true

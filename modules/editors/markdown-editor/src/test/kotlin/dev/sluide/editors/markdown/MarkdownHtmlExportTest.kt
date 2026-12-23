@@ -5,6 +5,7 @@ import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.FetchedImage
+import dev.sluide.editors.preview.FigureAssets
 import dev.sluide.editors.preview.text
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.io.TempDir
@@ -154,6 +155,21 @@ class MarkdownHtmlExportTest {
         assertTrue(html.contains(MermaidAssets.STYLE.text().take(SAMPLE)), "a fence's stylesheet is exported")
         assertFalse(html.contains(MathAssets.KATEX.text().take(SAMPLE)))
         assertFalse("data-o" in html, "the preview's text runs are not exported")
+    }
+
+    @Test
+    fun `an export with an image and a diagram has nothing to maximize them with`() {
+        dir.resolve("local.png").writeBytes(png)
+
+        val html = page("![a](local.png)\n\n```fake\nA\n```\n", export(fences = listOf(FakeFenceRenderer()))).html
+
+        assertEquals(1, Jsoup.parse(html).select("img").size)
+        assertEquals(1, Jsoup.parse(html).select("p.drawn").size)
+        // The icon's class and a name of the script's.
+        for (mark in listOf("figure-maximize", "figuresChanged = function")) {
+            assertTrue(mark in FigureAssets.SCRIPT.text(), mark)
+            assertFalse(mark in html, mark)
+        }
     }
 
     @Test

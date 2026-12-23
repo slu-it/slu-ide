@@ -188,7 +188,7 @@ class PlantUmlFencesUiTest {
     }
 
     @Test
-    fun `a notebook's Markdown cell paints its PlantUML fence`(robot: FxRobot) {
+    fun `a notebook's Markdown cell paints its PlantUML fence, without a Maximize icon`(robot: FxRobot) {
         val json = """{"cells": [{"cell_type": "markdown", "source": "```plantuml\nAlice -> Bob : hello\n```\n"}]}"""
         val file = dir.resolve("diagram.ipynb").apply { writeText(json) }
         // The viewer as Spring creates it: the app's engine, results handed to the FX thread by Platform.runLater.
@@ -200,6 +200,8 @@ class PlantUmlFencesUiTest {
         view.awaitDiagrams(1)
         // Loaded and decoded is not yet painted.
         WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { view.inkIn(0) { it < 0.4 } > 20 }
+        // Only Markdown and AsciiDoc files load the figures' script (ADR 0219), which adds the icon to the page.
+        assertEquals(0, view.script("document.querySelectorAll('.figure-maximize').length"))
     }
 
     private companion object {

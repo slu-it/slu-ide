@@ -4,6 +4,7 @@ import dev.sluide.editors.core.HighlightSpan
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.TokenStyle
 import dev.sluide.editors.mermaidrendering.MermaidAssets
+import dev.sluide.editors.preview.FigureAssets
 import dev.sluide.editors.preview.TextMarks
 import dev.sluide.editors.preview.text
 import org.jsoup.Jsoup
@@ -120,8 +121,8 @@ class MarkdownRendererTest {
             )
 
         val body = page.body()
-        // Only our own scripts are left: the one that PreviewFileView calls and the text marks.
-        assertEquals(2, body.select("script").size)
+        // Only our own scripts are left: the one that PreviewFileView calls, the text marks and the figures'.
+        assertEquals(3, body.select("script").size)
         assertFalse("alert(1)" in body.select("script").html())
         assertNotNull(page.selectFirst("details[open] > summary"))
         val image = assertNotNull(page.selectFirst("img"))
@@ -168,13 +169,40 @@ class MarkdownRendererTest {
     }
 
     @Test
+    fun `every page loads the figure assets, before those of its fences`() {
+        val plain = render("text")
+        val diagram =
+            Jsoup.parse(
+                MarkdownRenderer.render(
+                    "```diagram\nA\n```\n",
+                    dir,
+                    TestHighlighters.lookup,
+                    fences = AssetFences.sessions(),
+                ),
+            )
+
+        for (page in listOf(plain, diagram)) {
+            assertTrue(FigureAssets.STYLE.text().trim() in page.select("style").map { it.data().trim() })
+        }
+        val scripts = diagram.select("script").map { it.data().trim() }
+        val figures = scripts.indexOf(FigureAssets.SCRIPT.text().trim())
+        assertTrue(figures >= 0, "a page with a diagram")
+        assertTrue(figures < scripts.indexOf(MermaidAssets.LIBRARY.text().trim()), "before the fences' scripts")
+        assertTrue(FigureAssets.SCRIPT.text().trim() in plain.select("script").map { it.data().trim() })
+    }
+
+    @Test
     fun `the page brings its stylesheet and script, then the text marks`() {
         val page = render("text")
 
         assertTrue("body.dark" in page.select("style").html())
         val scripts = page.select("script").map { it.data() }
         assertTrue("scrollToLine" in scripts.first())
-        assertEquals(TextMarks.SCRIPT.trim(), scripts.last().trim(), "after ours, which sets window.sluide anew")
+        assertEquals(
+            listOf(TextMarks.SCRIPT, FigureAssets.SCRIPT.text()).map { it.trim() },
+            scripts.drop(1).map { it.trim() },
+            "after ours, which sets window.sluide anew",
+        )
     }
 
     /** The source offsets and texts of the text runs of the preview of [markdown]. */

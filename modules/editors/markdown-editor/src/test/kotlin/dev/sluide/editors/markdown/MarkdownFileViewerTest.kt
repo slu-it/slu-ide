@@ -138,6 +138,11 @@ class MarkdownFileViewerTest {
     }
 
     @Test
+    fun `the preview declares that it maximizes figures`() {
+        assertTrue(viewer.newPreview().maximizesFigures)
+    }
+
+    @Test
     fun `the preview updates in place, at Markdown's cost`() {
         val preview = viewer.newPreview()
 
