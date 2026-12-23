@@ -55,10 +55,10 @@ class PreviewFiguresUiTest {
     @Start
     fun start(stage: Stage) {
         stage.scene = Scene(container, 900.0, 500.0)
-        // Else it has the scheme an earlier test of this JVM left the application in, which can be dark.
-        stage.scene.preferences.colorScheme = ColorScheme.LIGHT
         stage.sizeToScene()
         stage.show()
+        // After it is shown: the ThemedWindows of an earlier main window test of this JVM make every window dark then.
+        stage.scene.preferences.colorScheme = ColorScheme.LIGHT
     }
 
     @AfterEach
