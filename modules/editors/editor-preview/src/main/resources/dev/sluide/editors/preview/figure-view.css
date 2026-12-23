@@ -1,0 +1,53 @@
+/*
+ * The page of the maximized view (FigureView, ADR 0219): one figure, an image or a drawing's <svg> in its wrapper, sized
+ * by preview.js (fitted to the view or at a fixed scale) on the page's colour. Centred with auto margins in a flex body,
+ * so that a figure larger than the view scrolls to every edge.
+ */
+
+html {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    box-sizing: border-box;
+    min-width: 100%;
+    width: -webkit-max-content;
+    width: max-content;
+    min-height: 100%;
+    margin: 0;
+    padding: 16px;
+    /* Dragging pans. */
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* With the class, to win over preview.css's rule for a page's first element. */
+body.zoomable > * {
+    flex: none;
+    margin: auto;
+}
+
+body > img,
+body > div > svg {
+    display: block;
+    max-width: none;
+    cursor: zoom-out;
+}
+
+body.fitted > img,
+body.fitted > div > svg {
+    cursor: zoom-in;
+}
+
+/* The figure is larger than the view (figure-view.js): the hand moves it, also from beside it. */
+body.pannable,
+body.pannable > img,
+body.pannable > div > svg {
+    cursor: grab;
+}
+
+body.pannable.panning,
+body.pannable.panning * {
+    cursor: grabbing !important;
+}

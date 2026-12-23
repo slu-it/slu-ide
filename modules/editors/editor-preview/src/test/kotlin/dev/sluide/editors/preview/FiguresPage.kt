@@ -8,9 +8,12 @@ import netscape.javascript.JSObject
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.testfx.util.WaitForAsyncUtils
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
+import javax.imageio.ImageIO
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -116,15 +119,16 @@ internal class FiguresPage(
 
     fun moveTo(selector: String) = boxOf(selector).let { moveTo(it.x, it.y) }
 
-    /** Presses, releases and clicks at ([x], [y]) in CSS pixels of the viewport, the pointer already there. */
+    /** Presses, releases and clicks [button] at ([x], [y]) in CSS pixels of the viewport, the pointer already there. */
     fun clickAt(
         x: Double,
         y: Double,
+        button: MouseButton = MouseButton.PRIMARY,
     ) {
         moveTo(x, y)
         fx {
             for (type in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
-                web.fireMouseAt(type, x * web.zoom, y * web.zoom, MouseButton.PRIMARY, clickCount = 1)
+                web.fireMouseAt(type, x * web.zoom, y * web.zoom, button, clickCount = 1)
             }
         }
     }
@@ -175,6 +179,39 @@ internal object FigureSamples {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" $attributes><rect width=\"9\" height=\"9\"/></svg>"
                     .toByteArray(),
             )
+
+    /** A drawing as the page of a document gives it, [inner] in an `<svg>` with [attributes]. */
+    fun drawing(
+        attributes: String,
+        inner: String = "<rect width=\"100%\" height=\"100%\" fill=\"red\"></rect>",
+        dark: Boolean = false,
+    ) = FigureContent("<div style=\"color:rgb(1, 2, 3)\"><svg $attributes>$inner</svg></div>", FigureKind.DRAWING, dark)
+
+    /** An image of [width] x [height]: [first] at the top left, blue at the bottom right, else grey. */
+    fun corners(
+        width: Int,
+        height: Int,
+        first: String = "red",
+    ): FigureContent {
+        val svg =
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$width\" height=\"$height\">" +
+                "<rect width=\"$width\" height=\"$height\" fill=\"#888888\"/>" +
+                "<rect width=\"200\" height=\"200\" fill=\"$first\"/>" +
+                "<rect x=\"${width - 200}\" y=\"${height - 200}\" width=\"200\" height=\"200\" fill=\"blue\"/></svg>"
+        val data = Base64.getEncoder().encodeToString(svg.toByteArray())
+        return FigureContent("<img alt=\"\" src=\"data:image/svg+xml;base64,$data\">", FigureKind.SVG_IMAGE, false)
+    }
+
+    /** A bitmap of 3 x 2. */
+    val PNG_3X2: ByteArray =
+        ByteArrayOutputStream()
+            .also {
+                ImageIO.write(
+                    BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB),
+                    "png",
+                    it,
+                )
+            }.toByteArray()
 
     /** An image [id] of the size [width] x [height], all [colour]. */
     fun image(

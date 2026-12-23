@@ -2,9 +2,9 @@ package dev.sluide.editors.preview
 
 import javafx.event.Event
 import javafx.event.EventType
+import javafx.scene.Node
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
-import javafx.scene.web.WebView
 
 /** A primary-button mouse event of [type] at (1, 1), as the mouse makes it: only a press has the button down. */
 fun primaryMouseEvent(type: EventType<MouseEvent>) =
@@ -72,10 +72,10 @@ private fun PreviewFileView.fireAt(
 ) = webView.fireMouseAt(type, x, y, button, clickCount, stillSincePress, popupTrigger)
 
 /**
- * Fires a mouse event of [type] at ([x], [y]) of this web view, as a pointer over it makes it: a move or an exit has no
- * [button], only a press has it down. FX thread.
+ * Fires a mouse event of [type] at ([x], [y]) of this node, as a pointer over it makes it: a move or an exit has no
+ * [button], only a press and a drag have it down. FX thread.
  */
-fun WebView.fireMouseAt(
+fun Node.fireMouseAt(
     type: EventType<MouseEvent>,
     x: Double,
     y: Double,
@@ -86,7 +86,7 @@ fun WebView.fireMouseAt(
 ) {
     val scene = localToScene(x, y)
     val screen = localToScreen(x, y)
-    val pressed = type == MouseEvent.MOUSE_PRESSED
+    val pressed = type == MouseEvent.MOUSE_PRESSED || type == MouseEvent.MOUSE_DRAGGED
     Event.fireEvent(
         this,
         MouseEvent(

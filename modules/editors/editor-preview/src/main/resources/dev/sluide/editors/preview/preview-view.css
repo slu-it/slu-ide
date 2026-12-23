@@ -25,8 +25,10 @@
     -fx-opacity: 0.45;
 }
 
-/* Copy Formatted (CopyFormattedControls): the message beside the button, muted, red when nothing was copied. */
-.preview-copy-message {
+/* Copy Formatted (CopyFormattedControls) and Copy Image (FigureCopyControls): the message beside the button, muted, red
+   when nothing was copied. The maximized view's (FigureView) message about its figure looks the same. */
+.preview-copy-message,
+.figure-view-message {
     -fx-padding: 0 8 0 4;
     -fx-font-size: 0.9em;
     -fx-opacity: 0.75;
