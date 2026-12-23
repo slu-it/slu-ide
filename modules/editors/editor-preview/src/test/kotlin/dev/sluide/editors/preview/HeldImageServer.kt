@@ -10,9 +10,11 @@ import java.util.concurrent.TimeUnit
 /**
  * A local server for UI tests of pages that stay loading: its image `/held.png` answers only once [release]d (or
  * [close]d), so a page that shows it does not reach `SUCCEEDED` before; `/elsewhere` is a page that answers at once.
- * [requested] is counted down when the image is first asked for.
+ * [requested] is counted down when the image is first asked for. It answers with [answer], or, without one, 404.
  */
-class HeldImageServer : AutoCloseable {
+class HeldImageServer(
+    private val answer: ByteArray? = null,
+) : AutoCloseable {
     val requested = CountDownLatch(1)
     private val released = CountDownLatch(1)
 
@@ -24,7 +26,12 @@ class HeldImageServer : AutoCloseable {
         http.createContext("/held.png") { exchange ->
             requested.countDown()
             released.await(20, TimeUnit.SECONDS)
-            exchange.sendResponseHeaders(404, -1)
+            if (answer == null) {
+                exchange.sendResponseHeaders(404, -1)
+            } else {
+                exchange.sendResponseHeaders(200, answer.size.toLong())
+                exchange.responseBody.use { it.write(answer) }
+            }
             exchange.close()
         }
         http.createContext("/elsewhere") { exchange ->

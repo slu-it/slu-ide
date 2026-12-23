@@ -61,27 +61,47 @@ internal fun tileSnapshot(
  * pipeline crashed natively creating the back buffer of a popup far off screen (ADR 0059).
  * The view and the snapshot are at most [tile] × [tile] pixels: the element is shifted under the view and drawn piece
  * by piece, so that large images need no large render textures.
+ * With [unsizedLoad] the page loads in a view of no size, whatever the window has laid out by then.
  * A call blocks and is refused on the FX thread. It fails if no window shows whose root is a [Pane] or if the drawing is
  * not done within [timeout]; what reads the loaded page (on the FX thread) fails it with an [IOException] of its own.
  */
 internal class ElementRasterizer(
     private val timeout: Duration,
     private val tile: Int = TILE,
+    private val unsizedLoad: Boolean = false,
 ) {
     init {
         require(tile >= 1) { "Tile $tile" }
     }
 
-    /** Draws [page]'s element at the size in pixels that [size] reads from the loaded page. */
+    /**
+     * Draws [page]'s element at the size in pixels that [size] reads from the loaded page, on [background], or
+     * transparent where the element is. The page itself has to be transparent.
+     */
     fun draw(
         page: String,
+        background: java.awt.Color? = null,
         size: (WebEngine) -> Pair<Int, Int>,
-    ): BufferedImage =
-        run(page) { engine ->
-            size(engine).let { (width, height) ->
-                Step.Draw(width, height)
-            }
-        } as BufferedImage
+    ): BufferedImage {
+        val drawn =
+            run(page) { engine -> size(engine).let { (width, height) -> Step.Draw(width, height) } } as BufferedImage
+        return if (background == null) drawn else drawn.on(background)
+    }
+
+    /**
+     * This image over [color]. Put under it afterwards: a view with a background of its own paints it before the
+     * element, so that two snapshots of it could agree with nothing else painted.
+     */
+    private fun BufferedImage.on(color: java.awt.Color): BufferedImage {
+        val result = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+        result.createGraphics().apply {
+            this.color = color
+            fillRect(0, 0, width, height)
+            drawImage(this@on, 0, 0, null)
+            dispose()
+        }
+        return result
+    }
 
     /** What [read] reads from the loaded [page], without drawing it. */
     @Suppress("UNCHECKED_CAST")
@@ -107,7 +127,7 @@ internal class ElementRasterizer(
         step: (WebEngine) -> Step,
     ): Any {
         check(!Platform.isFxApplicationThread()) { "Rasterising blocks; not on the FX thread" }
-        val session = Session(page, step, tile)
+        val session = Session(page, step, tile, unsizedLoad)
         Platform.runLater { session.failOnError(session::start) }
         try {
             return session.result.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
@@ -137,6 +157,7 @@ internal class ElementRasterizer(
         private val page: String,
         private val step: (WebEngine) -> Step,
         private val tile: Int,
+        private val unsizedLoad: Boolean,
     ) {
         val result = CompletableFuture<Any>()
         private var webView: WebView? = null
@@ -163,6 +184,7 @@ internal class ElementRasterizer(
                     fontSmoothingType = FontSmoothingType.GRAY
                     isFocusTraversable = false
                 }
+            if (unsizedLoad) webView.fixSize(0.0, 0.0)
             this.webView = webView
             // Not invisible: a WebView whose tree is invisible does not paint.
             host =
@@ -198,11 +220,18 @@ internal class ElementRasterizer(
             val (width, height) = (step as Step.Draw).let { it.width to it.height }
             val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
             val (viewWidth, viewHeight) = minOf(tile, image.width).toDouble() to minOf(tile, image.height).toDouble()
-            webView.setMinSize(viewWidth, viewHeight)
-            webView.setPrefSize(viewWidth, viewHeight)
-            webView.setMaxSize(viewWidth, viewHeight)
-            webView.resize(viewWidth, viewHeight)
+            webView.fixSize(viewWidth, viewHeight)
             timer = Snapshots(webView, image).also { it.start() }
+        }
+
+        private fun WebView.fixSize(
+            width: Double,
+            height: Double,
+        ) {
+            setMinSize(width, height)
+            setPrefSize(width, height)
+            setMaxSize(width, height)
+            resize(width, height)
         }
 
         /** Snapshots the [webView] tile by tile into the [image]'s pixels on each pulse, as described at [Session]. */

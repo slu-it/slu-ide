@@ -46,6 +46,8 @@ and screens with high pixel density. The Markdown preview already has an Export 
     a 1024 px SVG on Retina). With tiles, they are at most one tile, so that large images need no large textures.
     The tiles were first meant to fix a native crash in `MTLRTTexture.nInitRTT`; they did not, since its cause was
     most likely the popup's back buffer (see "No window of its own").
+    Amended 2026-12-23: the tiled drawing (`ElementRasterizer`) also serves Copy Image of figures (ADR 0219), which
+    draws an image of any source or an inline SVG.
   - **Snapshot timing:** WebKit paints after a few pulses. The first complete picture came on the third frame, and
     large images showed only the old 800×600 viewport before that. Snapshots of a tile are therefore taken from the
     third frame after it was shifted into view, until two in a row are equal, and at the twentieth frame at the
