@@ -55,3 +55,6 @@ tab. Switching between Source, Split and Preview, saving and renaming leave it o
 
 The bar then says **Copied** or **Not copied:** with the reason. A decrypted file has no Copy Image, as it has no
 Export.
+
+Copying a large figure takes seconds and goes on when the view closes. The figure copied last wins, and text copied
+in the meantime is replaced once the figure is ready.
