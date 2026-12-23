@@ -51,14 +51,16 @@ class PreviewContractTest {
             override val hasOutline get() = "outline" in features
             override val folds get() = "folds" in features
             override val copiesFormatted get() = "copies" in features
+            override val maximizesFigures get() = "maximizes" in features
         }
 
     @Test
-    fun `features that share the toolbar are refused with their reason, the others pass`() {
+    fun `features that share the toolbar or the page are refused with their reason, the others pass`() {
         val bothScripts = "A preview cannot both offer scripts and zoom"
         val outline = "A preview with an outline cannot offer scripts or zoom"
         val folds = "A preview that folds cannot offer scripts, zoom or have an outline"
         val copies = "A preview that copies its text formatted must fold"
+        val maximizes = "A preview that zooms its image or diagram in the page cannot maximize figures"
         val refused =
             mapOf(
                 setOf("scripts", "zoom") to bothScripts,
@@ -69,6 +71,7 @@ class PreviewContractTest {
                 setOf("folds", "outline") to folds,
                 setOf("copies") to copies,
                 setOf("copies", "zoom") to copies,
+                setOf("maximizes", "zoom") to maximizes,
             )
         for ((features, reason) in refused) {
             val failure =
@@ -82,6 +85,8 @@ class PreviewContractTest {
             setOf("outline"),
             setOf("folds"),
             setOf("folds", "copies"),
+            setOf("maximizes", "outline"),
+            setOf("maximizes", "scripts"),
         )) {
             featured(features).requireCompatible()
         }

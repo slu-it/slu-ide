@@ -45,6 +45,11 @@ class PreviewDefaultsTest {
     }
 
     @Test
+    fun `a preview's figures cannot be maximized unless it says so`() {
+        assertFalse(plain.maximizesFigures)
+    }
+
+    @Test
     fun `a live preview's cost is its mechanism's`() {
         val morphing =
             object : Preview {

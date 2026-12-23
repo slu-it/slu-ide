@@ -143,6 +143,12 @@ interface Preview {
     val zooms: Boolean get() = false
 
     /**
+     * Whether the images and diagrams in the page can be maximized (ADR 0219): its pages then load [FigureAssets.all].
+     * Not for a page that is itself one zoomable image or diagram ([zooms]).
+     */
+    val maximizesFigures: Boolean get() = false
+
+    /**
      * Whether the page has foldable `<details>` elements and `sluide.setAllOpen`: the view then has Collapse All and
      * Expand All buttons ([FoldControls]) while it shows the preview.
      */
@@ -256,6 +262,10 @@ internal fun Preview.requireCompatible() {
     }
     require(!(folds && (offersScripts || zooms || hasOutline))) {
         "A preview that folds cannot offer scripts, zoom or have an outline"
+    }
+    // The zoomed image or diagram is the whole page, and a click on it zooms.
+    require(!(maximizesFigures && zooms)) {
+        "A preview that zooms its image or diagram in the page cannot maximize figures"
     }
     // The Copy Formatted button sits beside the fold buttons.
     require(!copiesFormatted || folds) { "A preview that copies its text formatted must fold" }
