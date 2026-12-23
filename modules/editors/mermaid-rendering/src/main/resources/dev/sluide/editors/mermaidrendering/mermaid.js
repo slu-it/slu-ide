@@ -158,11 +158,16 @@
                 rememberPage(shown);
                 if (afterUpdate) window.sluide.restoreScroll();
             });
-        }).catch(function (error) {
-            // A failed drawing must not keep the later ones from being drawn.
-            console.error('Drawing the diagrams failed: ' + ((error && error.message) || error));
-        });
+        }).catch(reportFailure).then(function () {
+            // However the drawing ended: a page that can maximize its diagrams (figures.js) hears that they changed.
+            if (diagrams.length && window.sluide.figuresChanged) window.sluide.figuresChanged();
+        }).catch(reportFailure);
         return diagramsDrawn;
+    }
+
+    // A failed drawing must not keep the later ones from being drawn.
+    function reportFailure(error) {
+        console.error('Drawing the diagrams failed: ' + ((error && error.message) || error));
     }
 
     // Draws every diagram of the page; again after a change of the colour scheme.

@@ -208,6 +208,7 @@ class MermaidScriptUiTest {
     @Test
     fun `a drawing that fails does not keep later ones from being drawn`(robot: FxRobot) {
         val web = show(robot, body("One"))
+        web.recordChanges()
         // The step after the next drawing throws, once.
         web.script(
             "var zoom = sluide.applyZoom;" +
@@ -216,6 +217,8 @@ class MermaidScriptUiTest {
 
         web.morph(body("One", "graph LR\n  A --> B\n"))
         web.awaitDrawn(1)
+        // A run that broke off is told to the page's figures as well.
+        web.awaitChanges("1")
         web.morph(body("One", "graph LR\n  A --> B\n", "graph LR\n  C --> D\n"))
 
         web.awaitDrawn(2)
@@ -252,6 +255,78 @@ class MermaidScriptUiTest {
         }
         assertEquals(0, web.script("window.problems.length"), "nothing to report for a page that was replaced")
         assertEquals(true, web.drawnText().contains("Newer"))
+    }
+
+    /** Records each `sluide.figuresChanged` in `window.changes`: the finished drawings in the page at that moment. */
+    private fun WebView.recordChanges() =
+        script(
+            "window.changes = []; sluide.figuresChanged = function () {" +
+                " window.changes.push(document.querySelectorAll('pre.mermaid > svg').length); };",
+        )
+
+    private fun WebView.awaitChanges(changes: String) =
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { script("window.changes.join()") == changes }
+
+    @Test
+    fun `each finished drawing is told to the page's figures, also one that failed`(robot: FxRobot) {
+        val web = show(robot, body("One"))
+        web.recordChanges()
+
+        web.morph(body("One", "graph LR\n  A --> B\n"))
+        web.awaitChanges("1")
+        // One that does not parse, beside the one drawn.
+        web.morph(body("One", "graph LR\n  A --> B\n", "graph LR\n  A -->\n"))
+        web.awaitChanges("1,1")
+        web.script("sluide.setDark(true)")
+        web.awaitChanges("1,1,1")
+    }
+
+    @Test
+    fun `an old diagram brought back is told to the page's figures`(robot: FxRobot) {
+        val web = show(robot, file("graph LR\n  A --> B\n"))
+        web.recordChanges()
+
+        web.swap(file("graph LR\n  A -->\n"))
+
+        web.awaitChanges("1")
+    }
+
+    @Test
+    fun `an update without a new diagram is no change of the figures`(robot: FxRobot) {
+        val web = show(robot, body("One"))
+        web.recordChanges()
+
+        web.morph(body("Two"))
+        // Its (empty) drawing has ended once the next one has.
+        web.script("sluide.renderDiagrams().then(function () { window.ended = true; })")
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { web.script("window.ended") == true }
+
+        assertEquals("", web.script("window.changes.join()"))
+    }
+
+    @Test
+    fun `a page without the figures' script draws without an error`(robot: FxRobot) {
+        val web = show(robot, body("One"))
+        web.script("window.errors = []; console.error = function (message) { window.errors.push(message); }")
+        assertEquals("undefined", web.script("typeof sluide.figuresChanged"))
+
+        web.morph(body("One", "graph LR\n  A --> B\n"))
+        web.script("sluide.renderDiagrams().then(function () { window.ended = true; })")
+        WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) { web.script("window.ended") == true }
+
+        assertEquals("", web.script("window.errors.join()"))
+    }
+
+    @Test
+    fun `figures that cannot be told keep no later diagram from being drawn`(robot: FxRobot) {
+        val web = show(robot, body("One"))
+        web.script("sluide.figuresChanged = function () { throw new Error('broken'); }")
+
+        web.morph(body("One", "graph LR\n  A --> B\n"))
+        web.awaitDrawn(1)
+        web.morph(body("One", "graph LR\n  A --> B\n", "graph LR\n  C --> D\n"))
+
+        web.awaitDrawn(2)
     }
 
     @Test
