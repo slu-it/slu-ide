@@ -27,6 +27,7 @@ class MarkdownMermaidTest {
         val diagram = withDiagram.selectFirst("pre.mermaid")
         assertEquals("graph TD; A-->B<script>\n", diagram?.attr("data-source"))
         assertEquals("2", diagram?.attr("data-line"))
+        assertEquals("pre.mermaid > svg", diagram?.attr("data-figure"), "a figure, though the sanitiser knows no marks")
         assertEquals(MermaidAssets.all, session.assets())
 
         session.insert(page("```kotlin\nval x = 1\n```\n"))

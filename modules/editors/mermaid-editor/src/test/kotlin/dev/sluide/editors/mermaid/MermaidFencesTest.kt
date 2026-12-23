@@ -73,6 +73,18 @@ class MermaidFencesTest {
     }
 
     @Test
+    fun `a page's diagrams are figures, drawn as an SVG and failed with Mermaid's error drawing`() {
+        val fences = sessions()
+        val page = page("graph TD; A-->B\n", "bad\n", fences = fences)
+
+        assertEquals(emptyList(), fences.insert(page))
+
+        val diagrams = page.select("pre.mermaid")
+        assertEquals(List(2) { "pre.mermaid > svg" }, diagrams.map { it.attr("data-figure") })
+        assertEquals(List(2) { "svg[aria-roledescription=error]" }, diagrams.map { it.attr("data-figure-failed") })
+    }
+
+    @Test
     fun `fences in Markdown keep hiding their errors`() {
         val body = page("graph TD; A-->\n")
 
@@ -113,6 +125,7 @@ class MermaidFencesTest {
         assertEquals("dark", diagram.selectFirst("> div.diagram-dark > svg")?.text())
         assertFalse(diagram.hasAttr("data-line"))
         assertTrue(page.select("pre.mermaid").isEmpty())
+        assertTrue(page.select("[data-figure]").isEmpty(), "an exported page has no figures to maximize")
         assertEquals(emptyList(), problems)
     }
 

@@ -50,8 +50,19 @@ internal class MermaidFences(
             .text(block.code)
             .outerHtml()
 
-    /** Nothing to insert: the page's script draws the diagrams. */
-    override fun insert(page: Element): List<String> = emptyList()
+    /**
+     * Marks the diagrams, which the page's script draws, as figures (`figures.js`, ADR 0219); here, as the sanitiser
+     * drops the marks from a placeholder. The drawing: while Mermaid draws, its unfinished `<svg>` is in a `<div>` of
+     * its own, where Mermaid's drawing of an error stays.
+     */
+    override fun insert(page: Element): List<String> {
+        for (diagram in page.select("pre.mermaid")) {
+            diagram
+                .attr("data-figure", "pre.mermaid > svg")
+                .attr("data-figure-failed", "svg[aria-roledescription=error]")
+        }
+        return emptyList()
+    }
 
     override fun assets(): List<PageAsset> = MermaidAssets.all
 
