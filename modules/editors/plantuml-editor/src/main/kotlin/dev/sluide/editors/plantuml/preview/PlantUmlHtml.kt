@@ -18,7 +18,9 @@ internal fun Diagram.Failed.describe(
  * Each drawn diagram is two `<img>`s with the SVG in a base64 `data:` URI, so nothing in an SVG runs or links, and no
  * SVG text can leave its attribute: `plantuml-light` and `plantuml-dark`, of which `body.dark` shows only the dark
  * one, so a theme change needs no new drawing. A failed diagram is an error box in its place, text only; with a line
- * it is a syntax error. Element classes only: the page's body decides whether the diagrams zoom (`plantuml-file`).
+ * it is a syntax error. Each is a figure of the page (`data-figure`, `figures.js`, ADR 0219), as is the note in place
+ * of the diagrams ([drawing], [noBlock]). Element classes only: the page's body decides whether the diagrams zoom
+ * (`plantuml-file`).
  */
 internal object PlantUmlHtml {
     /** The note above diagrams that Smetana laid out. */
@@ -49,12 +51,14 @@ internal object PlantUmlHtml {
             when (diagram) {
                 is Diagram.Drawn -> {
                     val drawn = stack.appendElement("div").addClass("plantuml-diagram")
+                    figure(drawn)
                     image(drawn, "plantuml-light", diagram.lightSvg)
                     image(drawn, "plantuml-dark", diagram.darkSvg)
                 }
 
                 is Diagram.Failed -> {
                     val error = stack.appendElement("pre").addClass("plantuml-error")
+                    figure(error, "pre.plantuml-error")
                     if (diagram.line != null) error.addClass("syntax")
                     error.text(diagram.describe(line, offset))
                 }
@@ -64,13 +68,24 @@ internal object PlantUmlHtml {
     }
 
     /** What a page says while its diagram is drawn for the first time. */
-    fun drawing(): Element = note(DRAWING)
+    fun drawing(): Element = figure(note(DRAWING))
 
     /**
      * What a `.puml` file's page says when the file has text but no `@start…` line, or a Markdown page [inFence] whose
      * fence PlantUML found no block in (a `@start…` line without its `@end…`).
      */
-    fun noBlock(inFence: Boolean = false): Element = note(if (inFence) NO_BLOCK_IN_FENCE else NO_BLOCK)
+    fun noBlock(inFence: Boolean = false): Element =
+        figure(note(if (inFence) NO_BLOCK_IN_FENCE else NO_BLOCK), "p.diagram-note")
+
+    /** Marks [element] as a figure, drawn when it has an image, failed when [failed] matches it. */
+    private fun figure(
+        element: Element,
+        failed: String? = null,
+    ): Element {
+        element.attr("data-figure", "img")
+        if (failed != null) element.attr("data-figure-failed", failed)
+        return element
+    }
 
     private fun note(text: String): Element = Element("p").addClass("diagram-note").text(text)
 

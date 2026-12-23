@@ -17,6 +17,7 @@ import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
 import java.time.Duration
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -114,11 +115,8 @@ class MarkdownMermaidUiTest {
         assertEquals(false, view.script("window.drawing === document.querySelector('pre.mermaid svg')"))
     }
 
-    @Test
-    fun `an export reports images that cannot be embedded and diagrams that cannot be drawn, each problem once`(
-        robot: FxRobot,
-    ) {
-        val view = show(robot, "![x](missing.png)\n\n```mermaid\nflowchart LR\n  A -->\n```\n")
+    /** Exports [view]'s `notes.md` to HTML; what it told the user, nothing without problems. */
+    private fun export(view: PreviewFileView): List<String> {
         val reports = mutableListOf<String>()
         val export = checkNotNull(view.export)
         export.report = { reports += it }
@@ -126,8 +124,31 @@ class MarkdownMermaidUiTest {
         fx { item.fire() }
         WaitForAsyncUtils.waitFor(30, TimeUnit.SECONDS) { fx { !export.button.isDisable } }
         WaitForAsyncUtils.waitForFxEvents()
+        return reports
+    }
 
-        val report = reports.single()
+    @Test
+    fun `an export draws the Mermaid and the PlantUML fences of one page`(robot: FxRobot) {
+        val view = show(robot, "```mermaid\ngraph LR\n  Start --> Stop\n```\n\n```plantuml\nAlice -> Bob\n```\n")
+
+        val reports = export(view)
+
+        val body = Jsoup.parse(dir.resolve("notes.html").readText()).body()
+        val mermaid = body.select("div.diagram > div.diagram-light > svg")
+        assertEquals(listOf(true), mermaid.map { "Start" in it.text() && "Stop" in it.text() }, "$reports")
+        val plantUml = body.select("img.plantuml-light").map { it.attr("src").substringAfter("base64,") }
+        assertEquals(listOf(true), plantUml.map { "Alice" in String(Base64.getDecoder().decode(it)) }, "$reports")
+        assertEquals(emptyList(), reports)
+    }
+
+    @Test
+    fun `an export reports images that cannot be embedded and diagrams that cannot be drawn, each problem once`(
+        robot: FxRobot,
+    ) {
+        val view = show(robot, "![x](missing.png)\n\n```mermaid\nflowchart LR\n  A -->\n```\n")
+
+        val report = export(view).single()
+
         assertTrue(report.startsWith("Exported notes.html, with problems:\n"), report)
         assertTrue("Image not embedded: missing.png" in report, report)
         assertTrue("Diagram 1 could not be drawn: " in report, report)

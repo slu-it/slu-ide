@@ -73,6 +73,25 @@ class PlantUmlHtmlTest {
     }
 
     @Test
+    fun `each diagram is a figure, drawn as its image or failed as its error box`() {
+        val rendering =
+            Rendering(listOf(Diagram.Drawn("<svg>one</svg>", "<svg>dark</svg>"), Diagram.Failed("No", 7)), true)
+
+        val html = reparsed(PlantUmlHtml.diagrams(rendering))
+
+        assertEquals(
+            listOf(
+                "div.plantuml-diagram" to mapOf("data-figure" to "img"),
+                "pre.plantuml-error" to mapOf("data-figure" to "img", "data-figure-failed" to "pre.plantuml-error"),
+            ),
+            html.select("[data-figure]").map { figure ->
+                val marks = figure.attributes().filter { it.key.startsWith("data-figure") }
+                "${figure.normalName()}.${figure.classNames().first()}" to marks.associate { it.key to it.value }
+            },
+        )
+    }
+
+    @Test
     fun `a failure is described with its line plus the offset, or by its message alone`() {
         assertEquals("Line 7: boom", Diagram.Failed("boom", 7).describe())
         assertEquals("Cell 2, line 9: boom", Diagram.Failed("boom", 7).describe("Cell 2, line", 2))
@@ -106,6 +125,24 @@ class PlantUmlHtmlTest {
             assertEquals("p", html.child(0).normalName())
             assertEquals(setOf("diagram-note"), html.child(0).classNames())
             assertEquals(text, html.child(0).text())
+        }
+    }
+
+    @Test
+    fun `a note in place of the diagrams is a figure, pending while drawing, failed without a block`() {
+        fun marks(element: Element) =
+            reparsed(element)
+                .child(0)
+                .attributes()
+                .filter { it.key != "class" }
+                .associate { it.key to it.value }
+
+        assertEquals(mapOf("data-figure" to "img"), marks(PlantUmlHtml.drawing()))
+        for (inFence in listOf(true, false)) {
+            assertEquals(
+                mapOf("data-figure" to "img", "data-figure-failed" to "p.diagram-note"),
+                marks(PlantUmlHtml.noBlock(inFence)),
+            )
         }
     }
 

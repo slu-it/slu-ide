@@ -283,6 +283,104 @@ class PlantUmlFencesTest {
         assertEquals(listOf("<svg>safe</svg>", "<svg>safe dark</svg>"), svgs(body))
     }
 
+    /** The figures of [body] (ADR 0219): each element's name and what identifies it, its first image or its source. */
+    private fun figures(body: Element): List<Pair<String, String>> =
+        body.select("[data-figure]").map {
+            it.normalName() to (it.selectFirst("img")?.attr("src") ?: it.attr("data-source"))
+        }
+
+    @Test
+    fun `a fence keeps its place among the page's figures while it is edited into one without a block and back`() {
+        val noBlock = "@startuml\nA -> B\n@endum\n"
+        drawn[wrapped] = rendering("one")
+        drawn[noBlock] = Rendering(emptyList(), false)
+        drawn["@startuml\nC -> D\n@enduml\n"] = rendering("two")
+        val other = fence("C -> D\n", 6)
+        val before = figures(body(fence(wrapped, 0), other))
+        assertEquals(listOf("div", "div"), before.map { it.first })
+
+        val broken = figures(body(fence(noBlock, 0), other))
+
+        assertEquals(listOf("p", "div"), broken.map { it.first })
+        assertEquals(before[1], broken[1])
+        assertEquals(1, body(fence(noBlock, 0), other).select("[data-source]").size, "an image identifies the drawing")
+        assertEquals(before, figures(body(fence(wrapped, 0), other)))
+    }
+
+    @Test
+    fun `figures without a drawing are told apart by their fence's source, which is not in the page`() {
+        val noBlock = "@startuml\nsecret\n"
+        drawn[noBlock] = Rendering(emptyList(), false)
+        drawn["$noBlock "] = Rendering(emptyList(), false)
+        val failed = "@startuml\nsecret\nbad\nbad\n@enduml\n"
+
+        val body =
+            body(
+                fence(noBlock, 0),
+                fence("$noBlock ", 4),
+                fence("secret\n", 8),
+                fence(failed, 12),
+                fence(noBlock, 0),
+            )
+
+        val ids = figures(body).map { it.second }
+        assertEquals(listOf("p", "p", "p", "pre", "p"), figures(body).map { it.first })
+        assertTrue(ids.none { it.isEmpty() || "secret" in it }, "$ids")
+        assertEquals(4, ids.toSet().size, "$ids")
+        assertEquals(ids.first(), ids.last())
+    }
+
+    @Test
+    fun `the failed diagrams of one fence are told apart`() {
+        val rendering = Rendering(listOf(Diagram.Failed("No", null), Diagram.Failed("No", null)), false)
+        drawn[wrapped] = rendering
+
+        assertEquals(2, figures(body(fence(wrapped, 0))).toSet().size)
+    }
+
+    @Test
+    fun `an error kept while the edited fence is drawn stays the same figure`() {
+        drawn[wrapped] = Rendering(listOf(Diagram.Failed("No", null)), false)
+        val before = figures(body(fence(wrapped, 0)))
+        assertEquals(listOf("pre"), before.map { it.first })
+
+        assertEquals(before, figures(body(fence("A -> B : edited\n", 0))))
+    }
+
+    @Test
+    fun `an export has no figures to maximize`() {
+        drawn[wrapped] = Rendering(rendering("one").diagrams + Diagram.Failed("No", 2), false)
+        val page = page(fence(wrapped, 0))
+
+        val problems = diagrams.drawAll(page)
+
+        assertEquals(listOf("PlantUML diagram (line 3) could not be drawn: No"), problems)
+        assertEquals(1, page.select("pre.plantuml-error").size)
+        assertEquals(
+            emptyList(),
+            page.select("*").flatMap { it.attributes().map { a -> a.key } }.filter {
+                "figure" in
+                    it
+            },
+        )
+        assertTrue(page.select("[data-source]").isEmpty())
+    }
+
+    @Test
+    fun `an export leaves what other sessions inserted as it is`() {
+        drawn[wrapped] = rendering("one")
+        // As MermaidFences', which draws from it after this session, here with a figure's marks too.
+        val foreign =
+            "<pre class=\"mermaid\" data-source=\"graph LR\" data-line=\"0\" data-figure=\"svg\"" +
+                " data-figure-failed=\"p\">graph LR</pre>"
+        val page = page(foreign, fence(wrapped, 4))
+
+        diagrams.drawAll(page)
+
+        assertEquals(foreign, page.select("pre.mermaid").outerHtml())
+        assertEquals(1, page.select("div.plantuml").size)
+    }
+
     @Test
     fun `an edited fence shows its previous drawing while its new text is drawn`() {
         drawn[wrapped] = rendering("old")

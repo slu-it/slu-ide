@@ -92,9 +92,9 @@ internal class PlantUmlFences(
         return "<div class=\"$marker-${fences.size - 1}\"></div>"
     }
 
-    override fun insert(page: Element): List<String> = replace(page, get)
+    override fun insert(page: Element): List<String> = replace(page, get, ::identify)
 
-    override fun drawAll(page: Element): List<String> = replace(page, draw)
+    override fun drawAll(page: Element): List<String> = replace(page, draw) { element, _ -> unmark(element) }
 
     override fun assets(): List<PageAsset> = PlantUmlAssets.all
 
@@ -107,11 +107,13 @@ internal class PlantUmlFences(
      * is nowhere on this page (else it was moved). Returns a line for the user about each failed diagram shown:
      * "PlantUML diagram (line N) could not be drawn: …", N being the error's line in the text, or the fence's opening
      * line if PlantUML named none (the drawing took too long, for example), or "…: no @start…/@end… block" for a fence
-     * PlantUML found no block in: it shows a note.
+     * PlantUML found no block in: it shows a note. [finish] gets what a fence is replaced by, and the source of what
+     * that shows.
      */
     private fun replace(
         page: Element,
         drawing: (source: String, firstLine: Int) -> Rendering?,
+        finish: (element: Element, source: String) -> Unit,
     ): List<String> {
         val fences = fences.toList()
         this.fences.clear()
@@ -149,9 +151,30 @@ internal class PlantUmlFences(
                 } else {
                     PlantUmlHtml.diagrams(rendering, fence.label, fence.firstLine - 1)
                 }
+            finish(element, shown.last().first)
             placeholder.replaceWith(element.attr("data-line", fence.line.toString()))
         }
         this.shown = shown
         return failed
+    }
+
+    /**
+     * Tells the figures of [element] that have no image apart from those of other fences, as `figures.js` would take
+     * them for the same by their equal notes: by the [source] of what they show, only its hash, as the text itself
+     * stays out of the page.
+     */
+    private fun identify(
+        element: Element,
+        source: String,
+    ) {
+        val id = UUID.nameUUIDFromBytes(source.toByteArray())
+        element.select("[data-figure]").forEachIndexed { index, figure ->
+            if (figure.selectFirst("img") == null) figure.attr("data-source", "$id-$index")
+        }
+    }
+
+    /** An export shows no figure maximized: [element], a fence's own, loses their marks. */
+    private fun unmark(element: Element) {
+        element.select("[data-figure]").removeAttr("data-figure").removeAttr("data-figure-failed")
     }
 }
