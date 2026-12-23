@@ -93,7 +93,11 @@ class PreviewFileView(
             content,
             ownStatusLine = false,
         )
-    val webView = WebView().apply { isContextMenuEnabled = false }
+    val webView =
+        WebView().apply {
+            isContextMenuEnabled = false
+            guardCopyKeys()
+        }
     internal val engine = webView.engine
 
     init {

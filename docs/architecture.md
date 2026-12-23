@@ -329,6 +329,7 @@ Every edge between modules, as in the `build.gradle.kts` files
 | `encrypted-files` | `editor-preview` | `testImplementation` | The UI tests build the preview viewers with `FenceRenderers`. | [0203](adr/0203-editor-modules-per-file-type.md) |
 | `ebooks` | `editor-core` | `api` | `EpubFileViewer` is a `FileViewer`; its view is a `FileView` with a `WrappingToolbar`. | [0165](adr/0165-ebook-reader.md) |
 | `ebooks` | `editor-preview` | `implementation` | The book's WebView uses the web kit (`DocumentZoom`, `TextMarks`, `loadPage`). | [0165](adr/0165-ebook-reader.md) |
+| `ebooks` | `editor-preview` | `testImplementation` (`testFixtures`) | The reader's test presses a copy key with `keyPress` and `wouldGet`. | [0017](adr/0017-webview-previews.md) |
 | `ebooks` | `project-data` | `api` | `EpubFileViewer` takes the `ProjectDataStore`, which keeps the reading position as per-file data (field `ebook`). | [0101](adr/0101-shared-data-file.md), [0165](adr/0165-ebook-reader.md) |
 | `ebooks` | `speech` | `implementation` | The reader reads aloud through the window's `ReadAloud` (found as a window service) and its `ReadAloudSurface` API; one `ReadAloudControls` per book tab. | [0164](adr/0164-read-aloud-surfaces.md), [0165](adr/0165-ebook-reader.md) |
 | `ebooks` | `background-tasks` | `implementation` | Reading and building a book and writing the position run on logged `NamedThreads` threads. | [0060](adr/0060-logging-conventions.md), [0165](adr/0165-ebook-reader.md) |

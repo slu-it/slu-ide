@@ -15,6 +15,7 @@ import javafx.scene.Scene
 import javafx.scene.control.IndexRange
 import javafx.scene.control.SplitPane
 import javafx.scene.control.ToggleButton
+import javafx.scene.input.KeyCode
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.StackPane
@@ -122,6 +123,14 @@ class PreviewFileViewUiTest {
 
         robot.interact { robot.modeButton(PreviewMode.SPLIT).fire() }
         assertEquals<List<Node>>(listOf(view.source.node, view.previewPane), split.items)
+    }
+
+    /** WebKit's menu has a Copy too. */
+    @Test
+    fun `a copy key does not reach a page without a selection, and WebKit's own menu is off`(robot: FxRobot) {
+        val view = show(robot)
+        assertFalse(fx { view.webView.wouldGet(keyPress(KeyCode.C)) })
+        assertFalse(fx { view.webView.isContextMenuEnabled })
     }
 
     private fun toolbarOf(robot: FxRobot) = robot.lookup(".preview-toolbar").queryAs(WrappingToolbar::class.java)

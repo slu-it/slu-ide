@@ -32,6 +32,8 @@ dependencies {
     implementation(libs.ikonli.javafx)
     implementation(libs.ikonli.materialdesign2)
 
+    // The key presses for a web view (keyPress, wouldGet) from the preview base's test fixtures.
+    testImplementation(testFixtures(project(":modules:editors:editor-preview")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }

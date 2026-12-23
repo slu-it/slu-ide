@@ -51,6 +51,22 @@ they come with their own scripts and links and are shown as their author made th
   page code (drawing the diagrams, typesetting the math) and the stylesheets of Mermaid, PlantUML, math, tables and
   notebooks left `preview.js` and `preview.css` for files of their owners.
 
+- *Since 2026-12-23:* **the copy keys reach a page only if something is selected** (`WebView.guardCopyKeys`, for the
+  previews, the image view and the ebook reader). JavaFX's WebKit copies whether or not there is a selection. Measured
+  with JavaFX 27 on Linux, at Ctrl+C and Ctrl+Insert: with no selection, as in a page just opened, or with the focus on
+  a button, a failed assertion in the native library ends the whole process; with only a caret, as after a click, the
+  clipboard is emptied. macOS is untested; the guard takes both keys with Command too.
+  - A script asks the page: the frame that has the focus, in shadow roots too, must have a selection with text or a
+    visible image. JavaFX's own `getInputMethodRequests().getSelectedText()` knows neither the selection of a frame nor
+    a selected image, and WebKit refuses `execCommand('copy')` always.
+  - What cannot be asked counts as nothing selected: a focused frame of another site, an `<embed>`, an `<object>`
+    without a page of the same site. Text selected there cannot be copied with the keys, nor text of the page while such
+    a frame has the focus. A selection with neither text nor an `<img>` (only a canvas, only empty cells) is not copied
+    either.
+  - Left open, as nothing tells the guard: a frame in a closed shadow root that is clicked while text of the page around
+    it is selected, and a page whose scripts run and which replaces WebKit's own functions
+    (`Document.prototype.getSelection`) to lie about its selection.
+
 ## Consequences
 - A new rendered format is a `Preview` and a `PreviewFileViewer` subclass.
 - HTML previews show pages as browsers would, but without the page's scripts unless allowed; pages that build their

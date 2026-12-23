@@ -251,6 +251,10 @@ as in a browser (see
   folder opens nothing, since no tab shows a folder.
 - If the server cannot start, the preview says so instead of staying blank.
 - Even with scripts off, the page loads what it references, including remote images, styles and frames.
+- Text selected inside an `<embed>`, or inside a frame or `<object>` that shows a page of another site, cannot be copied
+  with the keyboard: it does not say that something is selected, and copying without a selection could end Thoreau. Nor
+  can a selection with neither text nor an image, such as a canvas alone
+  (`CopyKeys.kt`, [ADR 0017](../adr/0017-webview-previews.md)).
 - On a change on disk the page reloads at its scroll position. Changes to the files it uses (CSS, images) show on the
   next reload.
 

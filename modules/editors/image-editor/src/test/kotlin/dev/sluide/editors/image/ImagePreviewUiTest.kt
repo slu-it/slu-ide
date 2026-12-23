@@ -7,7 +7,9 @@ import dev.sluide.editors.core.fullNodes
 import dev.sluide.editors.core.zoom.ZoomSteps
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.keyPress
 import dev.sluide.editors.preview.press
+import dev.sluide.editors.preview.wouldGet
 import dev.sluide.imagelimits.TestImages
 import javafx.application.ColorScheme
 import javafx.concurrent.Worker
@@ -106,6 +108,19 @@ class ImagePreviewUiTest {
         view.webView.script("document.body.click()")
         assertEquals(fitted, view.webView.imageWidth())
         assertTrue(fx { view.zoom.fit })
+    }
+
+    /** WebKit's menu has a Copy too. */
+    @Test
+    fun `a copy key does not reach the page while the image is not selected, and WebKit's own menu is off`(
+        robot: FxRobot,
+    ) {
+        val view = fx { ImageFileViewer().open(png("a.png", 20, 10)) as ImageFileView }
+        robot.interact { container.children.setAll(view.node) }
+        awaitLoaded(view.webView)
+
+        assertFalse(fx { view.webView.wouldGet(keyPress(KeyCode.C)) })
+        assertFalse(fx { view.webView.isContextMenuEnabled })
     }
 
     private fun refusalShown(view: ImageFileView) = fx { (view.node as BorderPane).center !== view.webView }

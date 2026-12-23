@@ -14,8 +14,6 @@ import javafx.scene.control.Label
 import javafx.scene.control.Tooltip
 import javafx.scene.input.DragEvent
 import javafx.scene.input.KeyCode
-import javafx.scene.input.KeyCodeCombination
-import javafx.scene.input.KeyCombination
 import javafx.scene.input.KeyEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.layout.BorderPane
@@ -238,7 +236,7 @@ internal class FigureView(
         val modified = event.isShiftDown || event.isControlDown || event.isAltDown || event.isMetaDown
         when {
             // Without copies too: WebKit's own copy ends the whole process when nothing is selected, as here always.
-            COPY_KEYS.any { it.match(event) } -> copy?.copy()
+            event.isCopyKey() -> copy?.copy()
 
             modified -> return
 
@@ -282,15 +280,6 @@ internal class FigureView(
     private companion object {
         /** One step of 255 below opaque. */
         const val ALMOST_OPAQUE = 254 / 255.0
-
-        /** With Control and with Command on every platform: which of them WebKit copies at is its own affair. */
-        val COPY_KEYS =
-            listOf(KeyCode.C, KeyCode.INSERT).flatMap {
-                listOf(
-                    KeyCodeCombination(it, KeyCombination.CONTROL_DOWN),
-                    KeyCodeCombination(it, KeyCombination.META_DOWN),
-                )
-            }
 
         val ASSETS =
             listOf(

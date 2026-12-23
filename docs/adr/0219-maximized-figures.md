@@ -72,8 +72,8 @@ the zoom controls, following the document while it is edited.
   more. WebKit's mouse and wheel events then paint everything too, so each move of the pointer over the figure does: the
   same 14 ms a frame over that drawing, where an opaque fill paints nothing, also at 60 frames a second.
 - **The copy keys never reach WebKit.** Its own copy (Shortcut+C, and with Insert) ends the whole process if nothing is
-  selected: a failed assertion in the native library, no exception (seen on Linux; macOS is untested). Nothing can be
-  selected in the view, so it takes both keys, with Control and with Command, also where it offers no copy because the
+  selected ([ADR 0017](0017-webview-previews.md), which has the guard of the other web views). Nothing can be selected
+  in the view, so it takes both keys, with Control and with Command, also where it offers no copy because the
   content is confidential.
 - **The figure copied last stays on the clipboard.** Copying a large one takes seconds and goes on when its view closes,
   so a copy from another view can end before it. The copies of all views are numbered, and one that ends after a later

@@ -1,9 +1,11 @@
 package dev.sluide.editors.preview
 
 import javafx.event.Event
+import javafx.event.EventHandler
 import javafx.scene.Node
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.scene.web.WebView
 import org.testfx.api.FxRobot
 
 /** Whether Shortcut is Cmd (macOS) rather than Ctrl. */
@@ -31,3 +33,20 @@ fun keyPress(
     alt: Boolean = false,
 ): KeyEvent =
     KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, shortcut && !shortcutIsMeta, alt, shortcut && shortcutIsMeta)
+
+/**
+ * Whether WebKit would get the key press [event] in this web view: it is looked at after the filters the view has by
+ * now, and goes no further, since a copy key that does get there can end the whole process. FX thread.
+ */
+fun WebView.wouldGet(event: KeyEvent): Boolean {
+    var reached = false
+    val last =
+        EventHandler<KeyEvent> {
+            reached = !it.isConsumed
+            it.consume()
+        }
+    addEventFilter(KeyEvent.KEY_PRESSED, last)
+    Event.fireEvent(this, event)
+    removeEventFilter(KeyEvent.KEY_PRESSED, last)
+    return reached
+}

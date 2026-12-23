@@ -8,6 +8,7 @@ import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.preview.DocumentZoom
 import dev.sluide.editors.preview.TextMarks
+import dev.sluide.editors.preview.guardCopyKeys
 import javafx.animation.Animation
 import javafx.animation.PauseTransition
 import javafx.application.ColorScheme
@@ -59,7 +60,11 @@ internal class EpubFileView(
     internal val loading = BookLoading(PageBridge.SCRIPT, config.largeBookChars)
 
     /** The web view of the page that is shown: its text offsets are local to that page (see [toLocal]). */
-    internal val webView = WebView().apply { isContextMenuEnabled = false }
+    internal val webView =
+        WebView().apply {
+            isContextMenuEnabled = false
+            guardCopyKeys()
+        }
     internal val engine = webView.engine
     internal val textMarks = TextMarks(engine) { webView.zoom }
     private val zoom = DocumentZoom(webView).also { it.install() }

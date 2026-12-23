@@ -15,9 +15,10 @@ the document ([maximized-figures](../features/maximized-figures.md)). Checked on
 display; nothing on macOS.
 
 - [ ] **Save your work first.** Open a Markdown file in Preview, click nothing, and press Cmd+C, then Ctrl+C: Thoreau
-  keeps running. On Linux Ctrl+C there ends the whole app (a bug of JavaFX's WebView, older than this feature); if it
-  does on the Mac too, the fix is urgent. The same in an image file and an ebook.
-- [ ] Decide: should Claude fix that now for all previews, the image view and the ebook reader?
+  keeps running, and the clipboard keeps what it had. On Linux Ctrl+C there used to end the whole app (a bug of JavaFX's
+  WebView, fixed 2026-12-23). The same in an image file and an ebook.
+- [ ] Select text in a Markdown preview, an ebook and a cell filter of a CSV preview: Cmd+C copies it. In an image file
+  Cmd+A, then Cmd+C copies the image.
 - [ ] The icon on hover feels right: it appears at once, does not flicker while you scroll with the trackpad, and is not
   in the way.
 - [ ] In the maximized view pinch zooms at the pointer, and two fingers pan in all directions.

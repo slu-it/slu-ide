@@ -5,6 +5,8 @@ import dev.sluide.ebooks.TestEpub
 import dev.sluide.ebooks.TestToc
 import dev.sluide.ebooks.TocItem
 import dev.sluide.editors.core.FileViewHost
+import dev.sluide.editors.preview.keyPress
+import dev.sluide.editors.preview.wouldGet
 import dev.sluide.projectdata.ProjectDataStore
 import javafx.application.ColorScheme
 import javafx.event.Event
@@ -209,6 +211,15 @@ class EpubFileViewUiTest {
      * split sizes the Contents panel then, and the page's text has no place yet for a click.
      */
     private fun EpubFileView.loadedPage() = await { page != null && webView.width > 0 }
+
+    /** WebKit's menu has a Copy too. */
+    @Test
+    fun `a copy key does not reach a page without a selection, and WebKit's own menu is off`() {
+        val view = open()
+        view.loadedPage()
+        assertFalse(fx { view.webView.wouldGet(keyPress(KeyCode.C)) })
+        assertFalse(fx { view.webView.isContextMenuEnabled })
+    }
 
     @Test
     fun `opens a book, shows its contents and the progress`() {

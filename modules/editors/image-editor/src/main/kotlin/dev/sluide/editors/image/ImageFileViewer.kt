@@ -7,6 +7,7 @@ import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.preview.PageZoom
 import dev.sluide.editors.preview.ZoomControls
+import dev.sluide.editors.preview.guardCopyKeys
 import dev.sluide.editors.preview.imageTypes
 import dev.sluide.editors.preview.isPageFromString
 import dev.sluide.editors.preview.loadPage
@@ -62,7 +63,11 @@ internal class ImageFileView(
     file: Path,
 ) : FileView {
     private var file = file
-    val webView = WebView().apply { isContextMenuEnabled = false }
+    val webView =
+        WebView().apply {
+            isContextMenuEnabled = false
+            guardCopyKeys()
+        }
     val status = Label().apply { styleClass += "image-status" }
     private val engine = webView.engine
 
