@@ -7,6 +7,28 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Maximized images and diagrams (Markdown and AsciiDoc previews)
+
+2026-12-23, [ADR 0219](../adr/0219-maximized-figures.md). Pointing at an image or diagram in the preview shows a
+Maximize icon; a click opens it over the preview with zoom, drag to pan, previous / next and Copy Image, and it follows
+the document ([maximized-figures](../features/maximized-figures.md)). Checked on Linux aarch64 with a software-rendered
+display; nothing on macOS.
+
+- [ ] **Save your work first.** Open a Markdown file in Preview, click nothing, and press Cmd+C, then Ctrl+C: Thoreau
+  keeps running. On Linux Ctrl+C there ends the whole app (a bug of JavaFX's WebView, older than this feature); if it
+  does on the Mac too, the fix is urgent. The same in an image file and an ebook.
+- [ ] Decide: should Claude fix that now for all previews, the image view and the ebook reader?
+- [ ] The icon on hover feels right: it appears at once, does not flicker while you scroll with the trackpad, and is not
+  in the way.
+- [ ] In the maximized view pinch zooms at the pointer, and two fingers pan in all directions.
+- [ ] Dragging a large diagram at 100% is smooth, diagonally too, and leaves no old pixels behind.
+- [ ] Text and lines are sharp on the Retina display, fitted and at 100%, and after moving the window to another screen.
+- [ ] Copy Image, pasted into Preview, Slack or Pages: a diagram comes at 200% on the preview's background, a PNG at its
+  original size, a transparent PNG still transparent.
+- [ ] Double-click the icon of an image at the very top right of the preview: it opens fitted and stays open.
+- [ ] A link dragged from the browser onto a maximized figure opens and the figure stays; then a second, different one
+  opens that one. A file dragged from Finder opens or does nothing.
+
 ## Python: running tests and scripts (gutter ▶, Run Tests)
 
 2026-12-22, [ADR 0218](../adr/0218-python-tests-through-pytest.md). Python tests run through pytest in the project's
