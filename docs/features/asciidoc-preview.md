@@ -17,6 +17,7 @@
   page. The fonts are the local fallbacks of that stylesheet (Asciidoctor loads its web fonts from Google; the preview
   loads nothing remote). A `:toc:` in the document is rendered in the page as Asciidoctor does.
   The preview ignores the document's `:stylesheet:` and `name.css`, which the HTML export inlines.
+- Pointing at an image or diagram shows an icon that maximizes it: [maximized-figures.md](maximized-figures.md).
 - **Always light**, also in the dark theme (the user's decision): the page's body has the class `always-light`, for
   which `sluide.setDark` keeps it light ([ADR 0203](../adr/0203-editor-modules-per-file-type.md), amendment
   2026-12-10).

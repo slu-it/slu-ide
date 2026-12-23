@@ -450,10 +450,11 @@ zooms; none: the image), `data-zoom-parts` (its parts sized as one stack: a Plan
 (where a click switches between fitted and 100%; none: anywhere) and `data-zoom-fit="room"` (fitted into the room the
 page leaves below a note, else into the window). `MermaidPreview` and `PlantUmlPage` set them.
 
-A page whose images and diagrams can be maximized (`Preview.maximizesFigures`, not together with `zooms`; ADR 0219; no
-preview sets it yet) loads `FigureAssets.all` (`figures.css`, `figures.js`). Its *figures* are every `<img>` (drawn from
-48 px in width and height on, whatever the page zoom), and every block that describes itself by attributes, so that the
-script knows no diagram language:
+A page whose images and diagrams can be maximized (`Preview.maximizesFigures`, not together with `zooms`; ADR 0219;
+Markdown and AsciiDoc; for the user: [maximized-figures.md](maximized-figures.md)) loads `FigureAssets.all`
+(`figures.css`, `figures.js`), which is what turns it on: the flag only declares it. Its *figures* are every `<img>`
+(drawn from 48 px in width and height on, whatever the page zoom), and every block that describes itself by attributes,
+so that the script knows no diagram language:
 - `data-figure`: the selector of the drawing in the block (an `<img>` or `<svg>`; of several the first that is
   rendered, PlantUML's variant for the scheme). While there is none, the figure is *pending*;
 - `data-figure-failed` (optional): the selector of the error; the figure *failed* if it matches the block itself or an

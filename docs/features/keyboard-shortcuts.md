@@ -207,6 +207,10 @@ All previews and images zoom, only while the rendered view has the focus, not in
 | Shortcut+mouse wheel, pinch | Zoom |
 | Enter / Escape in the table of contents | Jump to the heading / close it |
 | Double-click on text in the Markdown preview | Put the source's caret there and focus the source (Preview turns into Split; a link only opens) |
+| Escape, in a [maximized image or diagram](maximized-figures.md) | Close it |
+| Left / Right, there | Previous / next image or diagram |
+| Shortcut+C or Shortcut+Insert, there | Copy Image (not for decrypted files) |
+| Zoom keys above (Fit included), Shortcut+mouse wheel, pinch, there | Zoom the image or diagram |
 
 ## Ebook reader
 Zoom works while the page has the focus, as in the previews; the scrolling keys are the web view's own

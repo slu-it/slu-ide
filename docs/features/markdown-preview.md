@@ -11,6 +11,7 @@ and MDX highlighters (`MarkdownLanguages`, `MarkdownHighlighters`);
 - A toolbar above switches between **Source**, **Split** (default) and **Preview**. Clicking the selected mode keeps it.
 - The preview zooms as a document (controls before the mode buttons, keys, Shortcut+wheel, pinch; no Fit):
   [previews.md](previews.md#zooming-documents).
+- Pointing at an image or diagram shows an icon that maximizes it: [maximized-figures.md](maximized-figures.md).
 - Rendering: CommonMark with GitHub's tables, strikethrough, task lists, autolinks and heading anchors; fenced code
   with a known language is highlighted like the code views.
 - Front matter (YAML between `---` and `---` or `...`, TOML between `+++` lines) at the very start of the file, as in

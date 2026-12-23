@@ -70,4 +70,5 @@ the zoom controls, following the document while it is edited.
 - A figure edited in the same update that inserts one before it is taken for its predecessor (`followFigure`).
 - For an SVG image the page does not tell a missing file from a diagram that does not parse (PlantUML draws `<img>`s), so
   the bar says only that it shows the last version.
-- What stays open, such as notebooks, exported pages and full screen: `docs/ideas/maximized-figures-later.md`.
+- What stays open, such as notebooks, exported pages and full screen:
+  [maximized-figures-later.md](../ideas/maximized-figures-later.md).
