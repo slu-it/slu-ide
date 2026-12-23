@@ -13,8 +13,11 @@ internal enum class FigureKind {
 }
 
 /**
- * A figure as the page shows it now: its [html], one `<img>` with nothing but its source or one `<svg>`, its [kind],
- * and whether the page is [dark] (an always light page is not, whatever the window's scheme).
+ * A figure as the page shows it now: its [html], its [kind], and whether the page is [dark] (an always light page is
+ * not, whatever the window's scheme). The html is one `<img>` with nothing but its source, or for a
+ * [FigureKind.DRAWING] one `<svg>` in a `<div>`, which carry the text styles of the page and those of each label (in a
+ * `<style>` in the `<svg>`), so that on any page with `preview.css` it lays out as here, without the stylesheets of the
+ * document.
  */
 internal class FigureContent(
     val html: String,

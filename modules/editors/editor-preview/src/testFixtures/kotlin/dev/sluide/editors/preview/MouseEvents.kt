@@ -4,6 +4,7 @@ import javafx.event.Event
 import javafx.event.EventType
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
+import javafx.scene.web.WebView
 
 /** A primary-button mouse event of [type] at (1, 1), as the mouse makes it: only a press has the button down. */
 fun primaryMouseEvent(type: EventType<MouseEvent>) =
@@ -68,12 +69,26 @@ private fun PreviewFileView.fireAt(
     clickCount: Int,
     stillSincePress: Boolean,
     popupTrigger: Boolean,
+) = webView.fireMouseAt(type, x, y, button, clickCount, stillSincePress, popupTrigger)
+
+/**
+ * Fires a mouse event of [type] at ([x], [y]) of this web view, as a pointer over it makes it: a move or an exit has no
+ * [button], only a press has it down. FX thread.
+ */
+fun WebView.fireMouseAt(
+    type: EventType<MouseEvent>,
+    x: Double,
+    y: Double,
+    button: MouseButton = MouseButton.NONE,
+    clickCount: Int = 0,
+    stillSincePress: Boolean = false,
+    popupTrigger: Boolean = false,
 ) {
-    val scene = webView.localToScene(x, y)
-    val screen = webView.localToScreen(x, y)
+    val scene = localToScene(x, y)
+    val screen = localToScreen(x, y)
     val pressed = type == MouseEvent.MOUSE_PRESSED
     Event.fireEvent(
-        webView,
+        this,
         MouseEvent(
             type,
             scene.x,

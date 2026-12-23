@@ -234,10 +234,16 @@ class PreviewFileView(
 
     /** Receives the page's link and node clicks, zoom and problems ([PageBridge]); the WebView holds it only weakly. */
     internal val bridge =
-        PageBridge(::openLink, { id -> host?.let { preview.openNode(id, it) } }, zoom::zoomed) { message ->
+        PageBridge(
+            openLink = ::openLink,
+            nodeClicked = { id -> host?.let { preview.openNode(id, it) } },
+            zoomChanged = zoom::zoomed,
             // A problem still on its way from the page that a wipe or stop replaced shows nothing.
-            if (!stopped) shownText = lastValid.keptInPage(message)
-        }
+            problemFound = { message -> if (!stopped) shownText = lastValid.keptInPage(message) },
+            // No preview loads FigureAssets yet.
+            figureClicked = {},
+            figuresUpdated = {},
+        )
 
     internal var renderedText: String? = null
     internal var dark = false
