@@ -7,7 +7,10 @@ import javafx.scene.Node
 import javafx.scene.input.MouseEvent
 import javafx.scene.web.WebEngine
 
-/** What the table of contents of a [PreviewFileView] needs of the source and the page: lines, jumps, refreshing. */
+/**
+ * What the table of contents of a [PreviewFileView] needs of the source and the page: lines, jumps, refreshing. A jump
+ * in the preview shown alone first closes the maximized figure ([closeFigure]).
+ */
 internal class PreviewTocLink(
     private val source: CodeEditor,
     private val engine: WebEngine,
@@ -17,6 +20,7 @@ internal class PreviewTocLink(
     private val isDisposed: () -> Boolean,
     private val focusOwner: () -> Node?,
     private val focusText: () -> Unit,
+    private val closeFigure: () -> Unit,
 ) {
     private var pending = false
 
@@ -74,6 +78,8 @@ internal class PreviewTocLink(
     fun navigateTo(heading: Heading) {
         source.showLineAtTop(heading.line)
         val line = source.caretLine
+        // The heading would be under it.
+        if (mode.get() == PreviewMode.PREVIEW) closeFigure()
         if (mode.get() == PreviewMode.PREVIEW && isLoaded()) {
             engine.executeScript("sluide.scrollToLine($line)")
             jump = pageState()?.let { TocJump(line, it) }

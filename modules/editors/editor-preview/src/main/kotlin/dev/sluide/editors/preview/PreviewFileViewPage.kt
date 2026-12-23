@@ -48,6 +48,7 @@ internal fun PreviewFileView.updatedInPlace(arrived: ArrivedPage) {
     if (preview.zooms) engine.executeScript("sluide.applyZoom()")
     scroll.sync()
     highlights?.loaded()
+    figures.refresh()
 }
 
 /** The page of [text] is about to replace the shown one; it is [shownText] once loaded ([onLoaded]) or updated. */
@@ -98,4 +99,6 @@ internal fun PreviewFileView.applyTheme() {
     val page = engine.takeIf { isLoaded && preview.hasOwnScript }
     page?.executeScript("sluide.setDark($dark)")
     preview.themed(dark, page)
+    // Also after every load.
+    figures.refresh()
 }

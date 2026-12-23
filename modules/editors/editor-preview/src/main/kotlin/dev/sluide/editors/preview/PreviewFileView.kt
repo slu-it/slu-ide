@@ -62,6 +62,9 @@ import java.time.Duration
  * while the preview shows. If they also [copy their text formatted][Preview.copiesFormatted], the Copy Formatted button
  * follows them.
  *
+ * If the preview [maximizes figures][Preview.maximizesFigures], the image or diagram whose Maximize icon is clicked
+ * covers the preview ([figures], ADR 0219); the preview's focus is then its.
+ *
  * A preview's own [actions][Preview.actions] are buttons before the mode toggles, also only while the preview shows.
  */
 class PreviewFileView(
@@ -72,6 +75,7 @@ class PreviewFileView(
     private val content: FileContent = DiskContent(file),
     liveFloor: Duration = Duration.ofSeconds(1),
     liveLimit: Duration = Duration.ofMillis(500),
+    figureGathering: Duration = Duration.ofMillis(100),
 ) : EditableFileView {
     init {
         preview.requireCompatible()
@@ -150,10 +154,24 @@ class PreviewFileView(
 
     internal val lastValid = LastValidPage()
 
-    /** The preview side: the web view, with [notice] over it when stopped, under the problem notice and the [banner]. */
+    /** The web view, over it the maximized figure ([figures]) if there is one, over both the [notice] when stopped. */
+    internal val pages = StackPane(webView, noticeView.node)
+
+    /** The preview side: the [pages] under the problem notice and the [banner]. */
     val previewPane =
-        BorderPane(BorderPane(StackPane(webView, noticeView.node)).apply { top = lastValid.notice })
+        BorderPane(BorderPane(pages).apply { top = lastValid.notice })
             .apply { top = banner }
+
+    /** The maximized figure of the page, if the preview [maximizes them][Preview.maximizesFigures]. */
+    internal val figures =
+        FigureLink(
+            webView,
+            pages,
+            { isLoaded },
+            { openLink(it) },
+            copies = !content.confidential,
+            gathering = figureGathering,
+        )
 
     internal val split = SplitView()
     internal val modes = ToggleGroup()
@@ -181,6 +199,7 @@ class PreviewFileView(
             { disposed },
             { pane.scene?.focusOwner },
             { focusText() },
+            { figures.close() },
         )
 
     /** The Export button, if the preview [can be exported][Preview.exports] and the content may leave the view. */
@@ -240,9 +259,8 @@ class PreviewFileView(
             zoomChanged = zoom::zoomed,
             // A problem still on its way from the page that a wipe or stop replaced shows nothing.
             problemFound = { message -> if (!stopped) shownText = lastValid.keptInPage(message) },
-            // No preview loads FigureAssets yet.
-            figureClicked = {},
-            figuresUpdated = {},
+            figureClicked = figures::maximize,
+            figuresUpdated = figures::refresh,
         )
 
     internal var renderedText: String? = null
@@ -281,6 +299,7 @@ class PreviewFileView(
             source.softWrapButton,
             live,
             source.toolbarItems,
+            figures.open,
         )
     internal val buttons = toolbar.buttons
 
@@ -316,7 +335,8 @@ class PreviewFileView(
     override fun showChanges(diff: TextDiff?) = source.showChanges(diff)
 
     /** Focuses the source, or the preview while it is shown alone. */
-    override fun focusText() = if (mode.get() == PreviewMode.PREVIEW) webView.requestFocus() else source.focusText()
+    override fun focusText() =
+        if (mode.get() == PreviewMode.PREVIEW) figures.shownPage.requestFocus() else source.focusText()
 
     /**
      * Focuses the preview while it is shown alone, and a zooming one (a diagram) while it shows, so that the zoom keys
@@ -327,7 +347,7 @@ class PreviewFileView(
         val mode = mode.get()
         if (mode == PreviewMode.PREVIEW || (mode == PreviewMode.SPLIT && preview.zooms && !stopped)) {
             pendingFocus.request(webView) {
-                if (!disposed && !stopped && this.mode.get() != PreviewMode.SOURCE) webView.requestFocus()
+                if (!disposed && !stopped && this.mode.get() != PreviewMode.SOURCE) figures.shownPage.requestFocus()
             }
         } else {
             pendingFocus.request(source.node) { if (!disposed) source.focusText() }
@@ -375,6 +395,7 @@ class PreviewFileView(
         pendingFocus.cancel()
         copyFormatted?.clear()
         toc?.close()
+        figures.close()
         highlights?.dispose()
         live.dispose()
         // Before the blank page cancels a running load: the page that waits for it never shows.
@@ -403,6 +424,7 @@ class PreviewFileView(
         tocLink.forgetJump()
         copyFormatted?.clear()
         toc?.clear()
+        figures.wipe()
         engine.load("")
         // For every view, not only confidential content: scrubbing more is harmless.
         scrubParserCaches()

@@ -5,6 +5,7 @@ import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.modeGroup
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
+import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
 import javafx.collections.ListChangeListener
 import javafx.collections.ObservableList
@@ -33,7 +34,8 @@ private const val LIVE_BLOCKED = "preview-live-blocked"
  * ([actionButtons]) as one group, for every other preview the [zoom] controls as a group of their own (a document's,
  * ADR 0083) with a menu as compact form, and last the mode buttons ([buttons], one per [PreviewMode], in [modes]) as a
  * group with a dropdown as compact form. Choices, actions and the zoom show only while the preview shows, so not in
- * Source; a group without shown nodes takes no room. Everything runs on the FX thread.
+ * Source; a group without shown nodes takes no room. A document's zoom is disabled while a figure is maximized
+ * ([figureOpen]), as it would zoom the page under it. Everything runs on the FX thread.
  */
 internal class PreviewToolbar(
     preview: Preview,
@@ -49,6 +51,7 @@ internal class PreviewToolbar(
     softWrap: Node,
     live: LiveUpdates,
     contributed: ObservableList<Node> = FXCollections.emptyObservableList(),
+    figureOpen: ObservableValue<Boolean>,
 ) {
     val buttons =
         PreviewMode.entries.map { mode ->
@@ -140,7 +143,11 @@ internal class PreviewToolbar(
             if (preview.zooms) {
                 emptyList()
             } else {
-                listOf(ToolbarGroup(listOf(zoom.node), listOf(zoom.compactNode), ToolbarGroup.Rank.ZOOM))
+                listOf(
+                    ToolbarGroup(listOf(zoom.node), listOf(zoom.compactNode), ToolbarGroup.Rank.ZOOM).apply {
+                        disableProperty().bind(figureOpen)
+                    },
+                )
             }
         val own = choiceButtons + actionButtons
         // Without choices and actions the group has no node and takes no room.

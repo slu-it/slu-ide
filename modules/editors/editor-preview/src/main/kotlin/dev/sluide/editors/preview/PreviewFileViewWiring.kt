@@ -29,6 +29,7 @@ internal fun PreviewFileView.wire() {
         split.show(mode, source.node, previewPane)
         scroll.sync()
         live.changed()
+        figures.refresh()
     }
     source.onTextChanged { live.edited() }
     source.onShownLinesChanged { scroll.sync() }

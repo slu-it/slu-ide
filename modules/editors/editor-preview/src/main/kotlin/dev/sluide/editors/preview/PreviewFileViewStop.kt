@@ -5,6 +5,7 @@ import javafx.application.Platform
 /** Shows a blank preview with a notice saying [why], until [resume]. */
 internal fun PreviewFileView.stop(why: String) {
     stopped = true
+    figures.close()
     live.pause()
     inPlace.forget()
     shownText = null

@@ -17,7 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * text (they make its frame) and ends with [appendix]. [beforeBuild] runs first in every build on the build thread, so
  * that a test can hold or slow one. Its [exports] and Copy Formatted ([folds], [copiesFormatted], unless it [zooms])
  * record the text they are given in [exported] and [formattedTexts]; it shows the source's highlight if it
- * [mirrorsHighlights]. Its task boxes are those [taskBoxOf] gives.
+ * [mirrorsHighlights]. Its task boxes are those [taskBoxOf] gives. If it [maximizesFigures], those of its [appendix]
+ * (images, blocks with `data-figure`) can be maximized.
  */
 class FakeLivePreview(
     override val liveUpdate: LiveUpdate? = LiveUpdate.RELOAD,
@@ -27,6 +28,7 @@ class FakeLivePreview(
     override val zooms: Boolean = false,
     override val offersScripts: Boolean = false,
     override val togglesTasks: Boolean = false,
+    override val maximizesFigures: Boolean = false,
 ) : Preview {
     val built = CopyOnWriteArrayList<String>()
     val loaded = CopyOnWriteArrayList<String>()
@@ -170,6 +172,7 @@ class FakeLivePreview(
                     },
                 ).body()
         classesOf(text).forEach(body::addClass)
-        return PreviewPage.built(body, dark, textMarks = true, problem = problem)
+        val assets = if (maximizesFigures) FigureAssets.all else emptyList()
+        return PreviewPage.built(body, dark, assets, textMarks = true, problem = problem)
     }
 }
