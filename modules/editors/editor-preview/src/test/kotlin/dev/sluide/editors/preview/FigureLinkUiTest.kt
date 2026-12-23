@@ -199,6 +199,28 @@ internal class FigureLinkUiTest : MaximizedFigureTestBase() {
         page.await(Color.BLUE)
     }
 
+    @Test
+    fun `an image stays the shown one while its source is typed beside others without a source`() {
+        // What AsciiDoc makes of a missing or a remote image: all of them have the same id.
+        val none = "<p><img alt=\"\"></p>"
+
+        fun page(shown: String) = image("one", "lime") + none + shown + none
+        show(page(image("two", "red")))
+        val page = maximize(2)
+        assertEquals("2 / 2", counter)
+
+        for ((step, colour) in listOf("blue" to Color.BLUE, "red" to Color.RED).withIndex()) {
+            edit("typing $step", page(none))
+            until { fx { assertNotNull(open).kept } }
+            assertEquals("2 / 2", counter)
+
+            edit("typed $step", page(image("two", colour.first)))
+            page.await(colour.second)
+            assertEquals("2 / 2", counter)
+            assertFalse(fx { assertNotNull(open).kept })
+        }
+    }
+
     @ParameterizedTest
     @EnumSource(LiveUpdate::class, names = ["MORPH", "SWAP", "RELOAD"])
     fun `the view closes when its figure is gone`(update: LiveUpdate) {

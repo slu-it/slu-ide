@@ -30,6 +30,16 @@ class PageFiguresTest {
         "the nearest of its duplicates after it, zzaz, 2, azza, 3",
         "the nearest of its duplicates before it, zzzaz, 3, azazz, 2",
         "the lower of two as near, zzaz, 2, qaqa, 1",
+        "edited after an equal one, aa, 1, aX, 1",
+        "edited before an equal one, aa, 0, Xa, 0",
+        "edited between equal ones of its own source, aaa, 1, aXa, 1",
+        "edited back between equal ones, aaa, 1, aba, 1",
+        "unchanged while the next one becomes equal, ab, 0, aa, 0",
+        "one inserted before equal ones, aa, 1, Xaa, 2",
+        "one before equal ones removed, bcaaa, 3, aaa, 1",
+        "removed with an equal one before it, aba, 2, ab, 0",
+        "removed with the nearer equal one after it, xaxbx, 2, xabx, 3",
+        "removed with equal ones as near on both sides, axxbx, 2, axbx, 1",
     )
     fun `a figure is followed to`(
         case: String,

@@ -45,8 +45,16 @@ the zoom controls, following the document while it is edited.
   is painted, and the shown figure stays until the next one has loaded; until then a copy is of the shown one, and a
   change of the next one leaves it opening fitted.
 - **It follows the document** by what the page lists after every load, update, theme change and `figuresChanged`:
-  `followFigure` finds the figure again by its id (a hash of its source), or at its place if it was edited; if there is
-  none the view closes. A drawn figure is asked for every time and swapped if its html, kind or colours differ, keeping
+  `followFigure` finds the figure again, and if there is none the view closes. Its id (a hash of its source) alone does
+  not tell: a copied diagram has its original's, and AsciiDoc's missing and remote images, which lose their source, all
+  have the same. So what changed counts first, which is what is left without the figures that are the same at the start
+  and at the end of both lists:
+  1. a figure in the unchanged start or end stays that figure;
+  2. else it is the nearest with its id within the changed middle;
+  3. else, being edited, the one at the same place in the changed middle, if that has it;
+  4. else, being removed, the nearest with its id anywhere.
+
+  A drawn figure is asked for every time and swapped if its html, kind or colours differ, keeping
   zoom and scroll position: id, state and colours alone would keep a Mermaid diagram's old colours, as it is drawn again
   some time after a theme change without being pending. A figure that is not drawn at the moment (being drawn, failed,
   hidden) keeps what shows; a failed one adds a message to the bar. Changes less than 100 ms apart are gathered into
@@ -72,7 +80,9 @@ the zoom controls, following the document while it is edited.
 - Two web views while a figure is maximized; the second one is emptied and dropped on close.
 - The document's zoom controls are disabled meanwhile: they would zoom the page that cannot be seen.
 - An owner of a new kind of diagram marks its blocks and, if it draws them later, calls `sluide.figuresChanged`.
-- A figure edited in the same update that inserts one before it is taken for its predecessor (`followFigure`).
+- `followFigure` can only go by the ids. A figure edited in the same update that inserts one before it is taken for its
+  predecessor, also if that happens in two steps: a fence opened above the shown figure takes in the rest of the document
+  until it is closed, and the view then stays with the new one.
 - For an SVG image the page does not tell a missing file from a diagram that does not parse (PlantUML draws `<img>`s), so
   the bar says only that it shows the last version.
 - What stays open, such as notebooks, exported pages and full screen:

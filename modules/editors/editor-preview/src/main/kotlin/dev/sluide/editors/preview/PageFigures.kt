@@ -102,11 +102,15 @@ private fun parse(json: Any?): JsonNode? =
 private fun JsonNode.string(name: String): String? = get(name)?.takeIf { it.isString }?.stringValue()
 
 /**
- * Where the figure at [index] of [old] is in [new], the figures after an update of the page: the one of the same
- * source, the nearest to [index] if there are several (the lower of two as near). If none has its source, it was edited
- * or removed: without the figures that are the same at the start and at the end of both lists, the one at the same
- * place in what is left; `null` if there is none there. A figure edited in the same update that inserts one before it
- * is therefore taken for its predecessor.
+ * Where the figure at [index] of [old] is in [new], the figures after an update of the page. An id alone does not tell:
+ * a copied diagram has its original's, and all images without a source have the same. So what changed counts first, the
+ * middle that is left without the figures that are the same at the start and at the end of both lists:
+ * 1. A figure in the unchanged start or end stays that figure.
+ * 2. One in the changed middle is the one of the same source there, the nearest to [index] (the lower of two as near).
+ * 3. If there is none it was edited: it is the one at the same place in the changed middle.
+ * 4. If the middle has no such place it was removed: it is the nearest of the same source anywhere, else `null`.
+ *
+ * A figure edited in the same update that inserts one before it is therefore taken for its predecessor.
  */
 internal fun followFigure(
     old: List<PageFigure>,
@@ -114,16 +118,20 @@ internal fun followFigure(
     new: List<PageFigure>,
 ): Int? {
     val id = (old.getOrNull(index) ?: return null).id
-    new.indices
-        .filter { new[it].id == id }
-        .minByOrNull { abs(it - index) }
-        ?.let { return it }
+    val start = old.zip(new).takeWhile { (before, after) -> before.id == after.id }.size
     val end =
         old
+            .drop(start)
             .asReversed()
-            .zip(new.asReversed())
+            .zip(new.drop(start).asReversed())
             .takeWhile { (before, after) -> before.id == after.id }
             .size
-    // The equal ones at the start need no count: the place after them is the same in both lists.
-    return index.takeIf { it < new.size - end }
+    val middle = start until new.size - end
+
+    fun nearest(places: IntRange) = places.filter { new[it].id == id }.minByOrNull { abs(it - index) }
+    return when {
+        index < start -> index
+        index >= old.size - end -> index + new.size - old.size
+        else -> nearest(middle) ?: index.takeIf { it <= middle.last } ?: nearest(new.indices)
+    }
 }
