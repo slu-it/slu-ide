@@ -66,6 +66,11 @@ class AsciidocPreviewTest {
     private fun paragraphs(html: String) = Jsoup.parse(html).select("p").map { it.text() }
 
     @Test
+    fun `the preview declares that it maximizes figures`() {
+        assertTrue(preview.maximizesFigures)
+    }
+
+    @Test
     fun `the export is HTML, and resolves in the root of the last build, else beside the file`() {
         engine.becomeReady()
         val export = preview.exports.single()

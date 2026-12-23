@@ -5,6 +5,7 @@ import dev.sluide.editors.asciidoc.engine.asciidoctorStylesheet
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.preview.BuiltPage
 import dev.sluide.editors.preview.FenceSessions
+import dev.sluide.editors.preview.FigureAssets
 import dev.sluide.editors.preview.PreviewHtml
 import dev.sluide.editors.preview.PreviewPage
 import org.jsoup.Jsoup
@@ -44,7 +45,9 @@ internal class AsciidocPage(
         return PreviewPage.built(
             body.addClass(AsciidocBody.LIGHT),
             false,
-            listOf(AsciidocBody.RESET) + fences.assets(),
+            // The figure assets always, so that the first image typed does not change the page's frame, and before the
+            // diagrams' own: a diagram script tells the figures' one that it has drawn (ADR 0219).
+            listOf(AsciidocBody.RESET) + FigureAssets.all + fences.assets(),
             extraStyles = listOf(style),
         )
     }

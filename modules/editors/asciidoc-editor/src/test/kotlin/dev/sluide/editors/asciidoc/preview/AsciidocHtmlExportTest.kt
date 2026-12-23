@@ -11,6 +11,8 @@ import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.FenceSession
 import dev.sluide.editors.preview.FetchedImage
+import dev.sluide.editors.preview.FigureAssets
+import dev.sluide.editors.preview.text
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
@@ -197,6 +199,22 @@ class AsciidocHtmlExportTest {
         assertEquals(1, document.select(".diagram-light svg").size, "one Mermaid drawing")
         assertEquals(1, document.select("img.plantuml-light").size, "one PlantUML drawing")
         assertEquals(0, document.select(".diagram-dark, .plantuml-dark").size, document.body().html())
+    }
+
+    @Test
+    fun `an export with an image and a diagram has nothing to maximize them with`() {
+        root.resolve("local.png").writeBytes(byteArrayOf(1, 2, 3))
+        val shaped = AsciidocHtmlExport(engine, { null }, diagramShapes(), { root })
+
+        val html = page("image::local.png[]\n\n[mermaid]\n----\ngraph TD; A-->B\n----\n", shaped).html
+
+        assertEquals(1, Jsoup.parse(html).select("img").size)
+        assertEquals(1, Jsoup.parse(html).select(".diagram-light svg").size)
+        // The icon's class and a name of the script's.
+        for (mark in listOf("figure-maximize", "figuresChanged = function")) {
+            assertTrue(mark in FigureAssets.SCRIPT.text(), mark)
+            assertFalse(mark in html, mark)
+        }
     }
 
     @Test

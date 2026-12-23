@@ -8,6 +8,10 @@ import dev.sluide.editors.preview.FakeFenceRenderer
 import dev.sluide.editors.preview.FenceBlock
 import dev.sluide.editors.preview.FenceRenderer
 import dev.sluide.editors.preview.FenceRenderers
+import dev.sluide.editors.preview.FenceSession
+import dev.sluide.editors.preview.FigureAssets
+import dev.sluide.editors.preview.PageAsset
+import dev.sluide.editors.preview.text
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.junit.jupiter.api.io.TempDir
@@ -122,6 +126,40 @@ class AsciidocPageTest {
         val code = assertNotNull(document.selectFirst("pre.highlight > code.language-kotlin"))
         assertEquals("(1)", code.selectFirst("b.conum")?.text())
         assertNull(code.selectFirst("span.keyword"))
+    }
+
+    @Test
+    fun `every page loads the figure assets, before those of its diagrams`() {
+        val asset = PageAsset("/dev/sluide/editors/asciidoc/preview/fence-asset.js", PageAsset.Kind.SCRIPT)
+        val withAsset =
+            object : FenceRenderer by fake {
+                override val languages = setOf("plantuml")
+
+                override fun session(
+                    rerender: () -> Unit,
+                    runLater: (Runnable) -> Unit,
+                ): FenceSession {
+                    val session = fake.session(rerender, runLater)
+                    return object : FenceSession by session {
+                        override fun assets() = listOf(asset)
+                    }
+                }
+            }
+        val body = """<pre data-asciidoc-diagram="plantuml" data-line="0">a -&gt; b</pre>"""
+        val blocks = listOf(DiagramBlock("plantuml", "a -> b", 0, 1))
+        val fences = FenceRenderers(listOf(withAsset)).sessions({}, Runnable::run)
+
+        val plain = built("<p>x</p>")
+        val diagram = Jsoup.parse(page.built(result(body, blocks), dir, fences, "").html)
+
+        for (document in listOf(plain, diagram)) {
+            assertTrue(FigureAssets.STYLE.text().trim() in document.select("style").map { it.data().trim() })
+        }
+        val scripts = diagram.select("script").map { it.data().trim() }
+        val figures = scripts.indexOf(FigureAssets.SCRIPT.text().trim())
+        assertTrue(figures >= 0, "a page with a diagram")
+        assertTrue(figures < scripts.indexOf(asset.text().trim()), "before the diagrams' scripts")
+        assertTrue(FigureAssets.SCRIPT.text().trim() in plain.select("script").map { it.data().trim() })
     }
 
     @Test

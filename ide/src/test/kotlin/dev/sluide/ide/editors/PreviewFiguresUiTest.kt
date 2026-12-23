@@ -1,8 +1,12 @@
 package dev.sluide.ide.editors
 
+import dev.sluide.editors.asciidoc.AsciidocFileViewer
+import dev.sluide.editors.core.SyntaxHighlighters
 import dev.sluide.editors.markdown.MarkdownFileViewer
+import dev.sluide.editors.preview.FenceRenderers
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.fireMouseAt
+import dev.sluide.filewatcher.FileWatcher
 import javafx.application.ColorScheme
 import javafx.scene.Scene
 import javafx.scene.control.Button
@@ -17,6 +21,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -25,6 +30,7 @@ import java.awt.image.BufferedImage
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.TimeUnit
+import java.util.function.Supplier
 import javax.imageio.ImageIO
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -271,6 +277,48 @@ class PreviewFiguresUiTest {
             drawn != null && drawn != light && page.script(fill) == drawn
         }
         assertEquals(true, page.script("document.body.classList.contains('dark')"))
+    }
+
+    @Test
+    fun `an AsciiDoc file's image and diagram are maximized, light in the dark theme`(robot: FxRobot) {
+        redPng()
+        fx { container.scene.preferences.colorScheme = ColorScheme.DARK }
+        val file =
+            dir.resolve("notes.adoc").apply {
+                writeText("= Figures\n\nimage::red.png[red]\n\n[plantuml]\n----\nAlice -> Bob : hello\n----\n")
+            }
+        // As Spring builds the viewer, with the real engine, which starts when the view opens.
+        AnnotationConfigApplicationContext().use { context ->
+            context.registerBean(SyntaxHighlighters::class.java, Supplier { AllHighlighters.registry })
+            context.registerBean(FenceRenderers::class.java, Supplier { TestFences.registry })
+            context.register(FileWatcher::class.java, AsciidocFileViewer::class.java)
+            context.scan("dev.sluide.editors.asciidoc.engine")
+            context.refresh()
+            val viewer = context.getBean(AsciidocFileViewer::class.java)
+            show(robot, fx { viewer.open(file) as PreviewFileView })
+            awaitFigures(listOf(PNG, PLANTUML))
+
+            val png = maximize(PNG)
+            until("the red image") { png.paintedInTheMiddle() == Color.RED }
+            assertEquals("1 / 2", counter)
+            assertLight(png)
+            closeFigure()
+
+            val plantUml = maximize(PLANTUML)
+            val source = "atob(document.querySelector('$FIGURE').getAttribute('src').split(',')[1])"
+            until("the PlantUML drawing") { plantUml.script("$source.indexOf('Alice') >= 0") == true }
+            assertEquals("2 / 2", counter)
+            assertLight(plantUml)
+
+            fx { shown.dispose() }
+            view = null
+        }
+    }
+
+    private fun assertLight(page: WebView) {
+        assertEquals(false, page.script("document.body.classList.contains('dark')"))
+        val corner = fx { page.snapshot(null, null).pixelReader.getColor(2, 2) }
+        assertTrue(corner.brightness > 0.9, "$corner")
     }
 
     private companion object {

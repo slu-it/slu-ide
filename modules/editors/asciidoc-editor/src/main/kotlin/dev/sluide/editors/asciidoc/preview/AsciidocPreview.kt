@@ -124,6 +124,8 @@ internal class AsciidocPreview(
 
     override val syncsScroll get() = true
 
+    override val maximizesFigures get() = true
+
     /** Block lines only: the page has no source offsets, so a double-click goes to the start of its block's line. */
     override val jumpsToSource get() = true
 
