@@ -450,6 +450,35 @@ zooms; none: the image), `data-zoom-parts` (its parts sized as one stack: a Plan
 (where a click switches between fitted and 100%; none: anywhere) and `data-zoom-fit="room"` (fitted into the room the
 page leaves below a note, else into the window). `MermaidPreview` and `PlantUmlPage` set them.
 
+A page whose images and diagrams can be maximized (`Preview.maximizesFigures`, not together with `zooms`; ADR 0219; no
+preview sets it yet) loads `FigureAssets.all` (`figures.css`, `figures.js`). Its *figures* are every `<img>` (drawn from
+48 px in width and height on, whatever the page zoom), and every block that describes itself by attributes, so that the
+script knows no diagram language:
+- `data-figure`: the selector of the drawing in the block (an `<img>` or `<svg>`; of several the first that is
+  rendered, PlantUML's variant for the scheme). While there is none, the figure is *pending*;
+- `data-figure-failed` (optional): the selector of the error; the figure *failed* if it matches the block itself or an
+  element in it, even beside a drawing;
+- `data-source` (optional): what identifies the figure across updates, else its first image's `src`, else its text.
+
+`MermaidFences.insert` marks `pre.mermaid` (the drawing is `pre.mermaid > svg`: while Mermaid draws, its unfinished
+`<svg>` is in a `<div>` of its own; a fence that does not parse keeps that `<div>` with Mermaid's error drawing,
+`aria-roledescription="error"`), after the sanitiser, which knows neither attribute; `PlantUmlHtml.diagrams` marks
+each diagram, each error box and the note in place of the diagrams ("Drawing the diagram…", no block), so that a fence
+keeps its place among the figures while it is edited; `PlantUmlFences` gives those without an image a `data-source`.
+The list has every figure in the document with its state (`FigureState`), the first of these that applies: hidden if
+it is not rendered (a closed `<details>`), failed if its block shows an error, pending while there is no drawing or
+the image is loading, failed if the image could not be loaded, hidden if a plain image is shown under 48 px in width
+or height, else drawn; only a drawn one has the icon and content. The page answers `sluide.figures.list()` and
+`sluide.figures.content(index)` (`PageFigures.kt`: `figures`, `figure`, and `followFigure`, which finds a figure again
+after an update), and calls `sluideBridge.maximize(index)` for a click on the icon of the figure under the pointer and
+`sluideBridge.figuresChanged()` when an image arrived, a `<details>` was opened or closed, the view's size or zoom
+changed, or an owner's script says so: `mermaid.js` calls `sluide.figuresChanged()`, if the page has it, after each
+drawing. An index is valid only within the FX turn that asked for the list. The content of an inline `<svg>` carries
+the computed text and box styles of its labels, so that it lays out the same on a page without the document's
+stylesheets (Asciidoctor's rule for `p` sizes Mermaid's labels). It is the same at any page zoom and width, unless the
+drawing's own layout changes: lengths are rounded, and those of SVG text corrected
+by the zoom, which WebKit's computed styles divide them by.
+
 Notebooks render their Markdown cells and Markdown outputs through the `MarkdownRendering` bean of the Markdown preview
 (`CommonMarkRendering`): one `MarkdownSession` per view, which renders each piece of Markdown, draws the fences into the
 whole page and names what the page loads (KaTeX with math, the fences' assets). Without the bean a Markdown cell or
