@@ -137,6 +137,13 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   hash) and load nothing remote (ADR 0165).
 - Test with hostile input in every value the code writes: quotes and markup, remote URLs in every spelling (escapes,
   `//host`, mixed case), deep nesting, oversized and lying archives.
+- Paths and text an agent sends over Thoreau MCP are untrusted (ADR 0220). `open_file` refuses a path that is outside
+  the project folder lexically (its normalized form, under the folder's own or its real spelling) before any file
+  system lookup, so an outside alias of the project is refused too; the checked path's real path (symlinks resolved)
+  must then lie inside the folder's real path and be a regular file. Unlike a POSIX shell, `..` is applied to the path
+  as written, before any link is followed (`alias/../x` names the project's `x`). A link that cannot be followed gets
+  the same answer as one that leads out. `create_scratch` removes invisible characters from the name and refuses path
+  separators, blank names, `.` and `..`; `notify` removes invisible and reordering characters and cuts the text.
 
 ## Known deviations (fix when touching them, or decide in an ADR)
 - Enter confirms: `FxDockerDialogs.ask` (Remove, Kill, Prune), `ComposeView.confirm` ("Down and Remove Volumes"),
