@@ -16,7 +16,7 @@
   diffs) are not focused by the area. `focusSelected()` gives the focus back to the selected tab (its content for
   other tabs, the area itself without tabs), e.g. when the git log is collapsed.
 - `openFileOnSide(file, right, range)` shows a file beside the user's work, used by Thoreau MCP's `open_file`
-  (ADR 0220, coming). A file that is not open opens on the right or left side as asked; one that is open already is
+  ([thoreau-mcp.md](thoreau-mcp.md)). A file that is not open opens on the right or left side as asked; one that is open already is
   selected where it is. It never takes the focus, never changes the side the keyboard acts on and adds nothing to Back
   and Forward. What a side shows never changes while the focus is in that side, which would cover what the user works
   in (a terminal tab, say): a new file then opens on the other side (from a single side, the right one opens), an open
@@ -66,7 +66,7 @@
   runs something (`ViewActivity.RUNNING`, style class `tab-activity-running`) and a red dot after it failed
   (`FAILED`, `tab-activity-failed`, lighter in the dark theme); nothing for `NONE`. The view decides how long a
   failure shows (e.g. until its tab is shown again); the tab only displays it.
-- A tab can be marked for attention (`EditorArea.markForAttention`, set by Thoreau MCP's `notify`, ADR 0220, coming):
+- A tab can be marked for attention (`EditorArea.markForAttention`, set by Thoreau MCP's `notify`, [thoreau-mcp.md](thoreau-mcp.md)):
   a small amber dot before its title (style class `tab-attention`, lighter in the dark theme), after the activity marker
   when both show. A tab the user is looking at carries no dot: marking the shown tab while the window has the focus does
   nothing, and a dot goes once its tab is shown (selected on its side) while the window has the focus, or the tab closes.

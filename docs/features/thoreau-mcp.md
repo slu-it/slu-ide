@@ -6,17 +6,48 @@ Thoreau MCP gives the agent in a Docker Sandbox session ([docker-sandbox.md](doc
 Context Protocol (MCP) server in the IDE, so that it can show the user a file, hand over a scratch and ask for the
 user's attention. Each project window has its own server; each session its own token.
 
-This round builds it in steps. The server core and the port and settings exist; the parts marked *coming in this round*
-follow. No session uses the server yet.
+Claude Code 2.1.274 or later in the sandbox is needed.
 
-## Server (exists)
+## What the agent can do
+Its tools are `mcp__thoreau__open_file`, `…create_scratch` and `…notify`. None of them takes the keyboard focus or
+changes what you work in: files open on the side of the editor area away from the session's terminal tab (a side that
+holds the focus keeps what it shows), and are no place for Back and Forward.
+
+- **Show a file** (`open_file`): a file of the project, at a line, column or range (1-based), which is selected. Only
+  regular files inside the project folder (where symbolic links lead counts); a path outside is refused. A file already
+  open is selected where it is.
+- **Hand over a scratch** (`create_scratch`): a scratch file ([scratch-files.md](scratch-files.md)) with the agent's
+  name, extension and text (at most 1 MiB), opened but not revealed in the explorer (Select Opened File does that).
+  These files land in `~/.sluide/scratches/from-agents/`, shown below the explorer's Scratches; a name that is taken
+  gets a number (`plan.md`, `plan_1.md`). An empty one is deleted when closed, as every empty scratch.
+- **Notify you** (`notify`): the session's tab gets an amber dot until you look at it, a notice row under the menu bar
+  (below the trust bar) shows the tab's name and the message, with **Show** (selects the tab) and a button to dismiss
+  it; a new message replaces the old one. If the window is not focused, you also get a notification of your system
+  (macOS and Linux's `notify-send`, titled "Thoreau: <tab name>"). Messages are cut after 500 characters.
+
+## How a session gets it
+Every Claude Code session, and an Environment session only when its `sbxenv.yaml` names `agent: claude` and neither
+`cmd` nor `entrypoint` (a file without an `agent` key gets nothing), starts with a network rule for the port,
+`sbx policy allow network localhost:<port>`, and ends with `-- --mcp-config "$SLUIDE_MCP_CONFIG"`. The token is in the
+session's environment, not in the command you see.
+
+## Known limits
+- Not checked with a real `sbx` yet ([human todos](../todos/human-todos.md)).
+- Claude Code before 2.1.274 cannot connect (see Protocol).
+- The shell expands the variable, so the token is in `sbx`'s process arguments: local users can see it with `ps` while
+  the session runs. With it one can only open project files, create scratches and notify through this window, only
+  while the session runs.
+- Sessions that run while Thoreau is restarted, or while the port or the switch is changed, lose the connection; start a
+  new session.
+
+## Server
 - `McpServer`: HTTP on `127.0.0.1:<port>`, `POST /mcp` only; other methods get 405, other paths 404. It starts
   explicitly (a taken port fails with a bind error) and stops at once, cutting requests in flight.
 - Every request is answered on a virtual thread of its own; the tools run there and may wait.
 - Server name `thoreau`, so Claude Code names the tools `mcp__thoreau__<tool>`. The server's instructions (at most
   4,096 characters) tell the agent when to use the tools.
 
-## Protocol (exists)
+## Protocol
 - MCP revision **2026-07-28 only**, stateless, JSON answers: `server/discover`, `tools/list`, `tools/call`.
 - Request ids may be strings or integers (0 too) and are echoed. A notification is accepted with 202 and no body. A
   batch (a JSON array) is refused.
@@ -27,7 +58,7 @@ follow. No session uses the server yet.
   starts with `initialize`, which gets the unsupported-version error ("this server speaks only 2026-07-28"), shown to
   the user as is.
 
-## Security (exists)
+## Security
 - Bound to `127.0.0.1` only. Inside a sandbox the agent reaches it through the sbx proxy as
   `host.docker.internal:<port>`; the `Host` header is therefore not checked.
 - Every request needs `Authorization: Bearer <token>` with its session's token: random 256 bits, kept in memory only
@@ -40,25 +71,19 @@ follow. No session uses the server yet.
 - The log has one line per request (method, status, duration) and the server's start and stop; never bodies, headers
   or tokens.
 
-## Port and settings (exists)
+## Port and settings
 - On by default for every project. **File → Project Settings… → Thoreau MCP** has:
   - "Give Docker Sandbox sessions the Thoreau MCP server" to turn it off;
   - the port (1024–65535; empty: picked automatically). An invalid port is refused and nothing is stored;
   - the state: "Off", "Port 28712 · starts with the first Docker Sandbox session" (without a stored port "Port picked
     automatically · …"), "Running on 127.0.0.1:28712 · 2 sessions", "No free port in 28700–28799" or "Port 28712 was in
     use; now 28713";
-  - a note that running sessions lose the connection when these settings change, and that Environment sessions whose
-    `sbxenv.yaml` sets `cmd` or `entrypoint`, or an agent other than `claude`, get no MCP server.
+  - a note that running sessions lose the connection when these settings change, and that Environment sessions get
+    the MCP server only when `sbxenv.yaml` names `agent: claude` and neither `cmd` nor `entrypoint` (a file without an
+    `agent` key gets nothing).
 - The port is picked from 28700–28799 (no other project's port) and stored; if it is taken when the server starts, the
   first port of the range that is free and no other project's is picked and stored (it may be lower than the old one).
   With no free port, sessions start without MCP.
 - The switch and the port are stored as plain text in the project's file in `~/.sluide/projects` (field `mcp`). Tokens
   are never stored.
 - The server starts with the window's first session and stops when the window closes.
-
-## Coming in this round
-- **Tools:** `open_file` (a project file at a line, column or range, beside the session's tab without taking the focus),
-  `create_scratch` (a scratch with the agent's text) and `notify` (a marker on the session's tab, a notice row and an OS
-  notification).
-- **Sandbox wiring:** the session command adds the network rule for the port and passes the server with its token as
-  `--mcp-config` through the terminal environment, never on the command line.

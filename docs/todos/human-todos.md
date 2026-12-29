@@ -7,6 +7,23 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Thoreau MCP: agents in Docker Sandbox sessions use the IDE
+
+2026-12-29, [ADR 0220](../adr/0220-thoreau-mcp.md). The agent of a sandbox session can open files, hand over scratches
+and notify you ([thoreau-mcp](../features/thoreau-mcp.md)). The UI tests ran on Linux aarch64 with a stand-in `sbx`
+that only records its arguments; no real `sbx` or `claude`, nothing on macOS.
+
+- [ ] A real `sbx run claude .` session started from Thoreau lists `thoreau` in `/mcp`, and asking the agent to show a
+  file opens it (`open_file`) beside the session's tab.
+- [ ] The global policy rule gets added, and starting more sessions adds no duplicate rules (`sbx policy ls`).
+- [ ] The connection works although macOS prefers `::1` for `localhost`: the server listens on `127.0.0.1` only.
+- [ ] An Environment session with `sbxenv.yaml` (this repository's) gets the arguments and still starts its kits.
+- [ ] With Thoreau in the background, asking the agent to notify you shows a macOS notification (allow it if asked).
+- [ ] Hostile text on macOS: ask the agent to notify you with exactly `-e 'do shell script "touch /tmp/thoreau-ran"'`
+  while Thoreau is in the background. The notification shows it as text, and `/tmp/thoreau-ran` does not exist.
+- [ ] The Claude Code in the sandbox is 2.1.274 or later (`claude --version`).
+- [ ] The amber dot on the session's tab and the notice row look right in light and dark.
+
 ## Maximized images and diagrams (Markdown and AsciiDoc previews)
 
 2026-12-23, [ADR 0219](../adr/0219-maximized-figures.md). Pointing at an image or diagram in the preview shows a

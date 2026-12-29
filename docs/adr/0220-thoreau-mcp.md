@@ -1,7 +1,6 @@
 # 0220. Thoreau MCP: an MCP server per project window for the agents of Docker Sandbox sessions
 
-- Status: accepted; amends [0010](0010-docker-sandbox.md) and [0204](0204-ask-claude.md) (their amendment lines
-  follow with the sandbox wiring in this round)
+- Status: accepted; amends [0010](0010-docker-sandbox.md) and [0204](0204-ask-claude.md)
 - Date: 2026-12-29
 
 ## Context
@@ -117,9 +116,66 @@ Checks per request, in this order (after the path and the method):
   listens on, and revokes every token: running sessions lose the connection (refused while no server listens, 401
   once one is on their port again). The next session starts it again on the stored port.
 
-### Tools and sandbox wiring (to be completed in this round)
-The tools `open_file`, `create_scratch` and `notify`, the session command's network rule and `--mcp-config`, and the
-amendment lines in ADR 0010 and ADR 0204.
+### Tools
+`open_file(path, line?, column?, endLine?, endColumn?)`, `create_scratch(name, extension, content)` and
+`notify(message)` (package `dev.sluide.mcp.tools`, free of JavaFX). The server's `instructions` say when to use them.
+A tool's description says what it does and when to use it, never how Thoreau shows the result (the user's decision).
+They call `McpActions` on the request thread; `ide` (`WindowMcp`) does the window's part on the FX thread and waits at
+most 10 s, after which the agent reads "Thoreau did not respond in time." and work that has not started is dropped.
+The FX thread never waits on the server.
+
+- **Where things show:** on the side of the editor area away from the calling session's tab, on the right when that tab
+  is gone or not yet bound. A file that is open already is selected where it is.
+- **Never takes the focus.** An agent's opens are the app's own: no focus change, no change of the side the keyboard
+  acts on, nothing in Back and Forward. What the side holding the focus shows never changes: a file that would open
+  there opens on the other side, and an open one that the side does not show moves over
+  ([editor-tabs.md](../features/editor-tabs.md), `EditorArea.openFileOnSide`).
+- **open_file** takes a path relative to the project or absolute (the sandbox mounts the project at the same path).
+  Lines and columns are 1-based (columns in UTF-16 units) and clamped to the text; with an end the range is selected.
+  A path whose normalized form is outside the project folder (under its own or its real spelling) is refused before
+  any file system lookup, so that the answer tells nothing about files elsewhere and contacts no automounted host; an
+  outside alias of the project is refused with it. The checked path's real path must then lie inside the folder's real
+  path and be a regular file. `..` is applied to the path as written, before any link is followed. A link that cannot
+  be followed gets the same answer as one that leads out.
+- **create_scratch** removes invisible and reordering characters, line breaks and tabs from the name and refuses
+  blank names, `.`, `..` and path separators; `ide` then applies `safeBaseName` (the characters no file name takes, at
+  most 60 code points). The extension is 1 to 16 letters and digits, the content at most 1 MiB. The file is written on
+  the request thread into the `from-agents` folder of the scratches folder, which keeps what agents made apart from
+  the user's scratches; a taken name gets a number (`ScratchFiles.create` with `CREATE_NEW`, so two sessions never
+  overwrite each other). It is opened as above, and the agent reads its bare name, never its folder. A call that
+  times out after the file was written leaves the file, so a retry gets the next number (`name_1`).
+  - The explorer does not reveal it: its selection would move under the user, who may be about to act on it. The file
+    shows in its tab and under Scratches → `from-agents`, and Select Opened File exists.
+- **notify** removes invisible and reordering characters, empties blank lines, keeps at most one in a row and cuts
+  after 500 characters. In the window it marks the session's tab (`EditorArea.markForAttention`) and shows the message
+  in a **notice row** under the trust bar: the tab's name ("Docker Sandbox" without a tab), the message in one
+  paragraph of at most three lines (all of it in the tooltip), **Show** (selects the session's tab, the user's action)
+  and a button that hides the row. The latest message replaces the shown one. When the window is not focused, an **OS
+  notification** "Thoreau: <tab name>" is sent too, off the FX thread with a 5 s timeout, never through a shell:
+  - macOS: `osascript` with a fixed `on run argv` script; the texts are arguments of their own, the title first, as
+    `osascript` reads options until its first argument that is none. Unverified on macOS: it relies on BSD `getopt`
+    stopping at the first non-option, which the "Thoreau: " title is, so a message that starts with `-` stays text;
+  - Linux: `notify-send --app-name=Thoreau -- <title> <body>`. In the body `&`, `<` and `>` are escaped (it reads
+    markup) and backslashes doubled (it unescapes them, so `\074` would be a `<` again; checked against notify-send
+    0.8.6). The title stays as it is: the summary is plain text;
+  - other systems: none. A tool that cannot be started is logged once.
+
+### Sandbox wiring
+- `ide` sets `DockerSandbox.sessionSetup` ([ADR 0010](0010-docker-sandbox.md)). For a session it asks
+  `ThoreauMcp.prepareSession`, and with a grant adds:
+  - the prefix `sbx policy allow network localhost:<port> >/dev/null 2>&1; ` (the network rule, global as rules need no
+    sandbox name then; a failing rule does not stop the session);
+  - the suffix ` -- --mcp-config "$SLUIDE_MCP_CONFIG"` (the server is named `thoreau`);
+  - the environment variable `SLUIDE_MCP_CONFIG` with the config JSON and the token
+    ([ADR 0120](0120-private-http-environment-variables-in-terminals.md)'s pattern).
+  The tab gets bound to the session when it starts, and the token is revoked when the program ends.
+- Sessions whose agent takes no arguments get nothing. Claude Code sessions get MCP; Environment sessions only when
+  `sbxenv.yaml` names `agent: claude` and neither `cmd` nor `entrypoint` (arguments after `--` would replace them). A
+  file without an `agent` key, or one that cannot be read, gets nothing.
+- **Known limit: the token is in `sbx`'s process arguments.** The shell expands the variable, so while the session
+  runs a local user can see the token with `ps`. It is in neither the shown command nor the tab's tooltip nor the logs.
+  Its reach is limited: opening project files, creating scratches and notifying through this window, only while the
+  session runs ([ideas](../ideas/thoreau-mcp-later.md) has the way around it).
 
 ## Consequences
 - Claude Code before 2.1.274, and any Claude Code run with `MCP_PROTOCOL_NEGOTIATION=legacy`, cannot connect: their

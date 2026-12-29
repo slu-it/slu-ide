@@ -1,0 +1,16 @@
+# Idea: Thoreau MCP, later
+
+**Status:** idea, collected 2026-12-29 while building Thoreau MCP ([ADR 0220](../adr/0220-thoreau-mcp.md)); nothing
+decided or built.
+
+- **Reading the editor's state:** the selection, the open files, so that an agent can be asked about "this".
+- **Diagnostics and diffs:** what the language servers report, and showing a diff or proposed change.
+- **The sbx MCP gateway route** (`sbx mcp add --sandbox-identity-headers`) instead of `--mcp-config` on the command
+  line: the sandbox would identify itself to the server.
+- **Network rules scoped to the sandbox** instead of a global one per port.
+- **Tokens stored through Secrets**, so that running sessions survive a restart of the app.
+- **Per-tool permissions** in Project Settings, and an **audit tab** listing the calls.
+- **The legacy `initialize` handshake** (2025-11-25) for clients older than the 2026-07-28 revision.
+- **Keeping the token out of argv:** Claude Code expands `${VAR}` in `--mcp-config`, so the config could name the
+  variable and `sbx run -e KEY` pass its value into the sandbox. Environment sessions have no `-e`.
+- **The overflow menu** of the tabs does not show the attention dot of a tab that is out of view.

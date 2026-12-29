@@ -46,6 +46,9 @@
     opens. The reasons: "sbx is not installed (not found on the PATH of your login shell).", "No folder is open.", "The folder … does not exist.", "… is not a folder.", "Your home folder
     … does not exist." (e.g. a wrong `user.home`), not below the home folder, or (Environment) "There is no
     sbxenv.yaml in …".
+- **Thoreau MCP:** unless turned off for the project, every session whose agent takes arguments (below) gets the
+  network-rule prefix and `-- --mcp-config "$SLUIDE_MCP_CONFIG"`, shown in the tooltip without the token
+  ([thoreau-mcp.md](thoreau-mcp.md)).
 - **Additions from the app** (`DockerSandbox.sessionSetup`, a `SessionSetup` that `ide` sets; `null` by default, then
   nothing changes): a session's command can get a prefix and a suffix for the agent's arguments, run in the same login
   shell, and its environment can get private `SLUIDE_*` values ([ADR 0220](../adr/0220-thoreau-mcp.md)). Only

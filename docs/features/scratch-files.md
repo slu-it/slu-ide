@@ -5,6 +5,8 @@
 
 Files for notes and experiments outside the project, shared by all project windows, as in IntelliJ.
 
+- **From agents:** the scratches an agent creates over Thoreau MCP go into the subfolder `from-agents`
+  ([thoreau-mcp.md](thoreau-mcp.md)).
 - **Create:** File → New Scratch File… (Ctrl+Shift+N, Cmd+Shift+N on macOS; also from a terminal tab) shows the type
   picker near the top of the window: a filter field above the types, each with its file-type icon, name and
   extension (Plain Text, Markdown, AsciiDoc, JSON, YAML, XML, HTML, CSS, JavaScript, TypeScript, Kotlin, Kotlin

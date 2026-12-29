@@ -1,6 +1,7 @@
 # 0204. Ask Claude pastes prompts into sandbox sessions and never submits them
 
-- Status: accepted; extended by [0205](0205-ask-claude-about-commits.md) (commits in the git log)
+- Status: accepted; extended by [0205](0205-ask-claude-about-commits.md) (commits in the git log); amended by
+  [0220](0220-thoreau-mcp.md) (the way back: agents open files and more)
 - Date: 2026-12-01
 
 ## Context
@@ -54,6 +55,8 @@ A spike against Claude Code 2.1.333 in a pty (recordings in
   ended, screen lines, screen-change notifications and paste, all on the FX thread.
 
 ## Consequences
+- Amendment 2026-12-29: Ask Claude now has a way back. The agent of a sandbox session can show a file, hand over a
+  scratch and notify the user over Thoreau MCP ([ADR 0220](0220-thoreau-mcp.md)).
 - The readiness rule is tied to Claude Code's TUI (measured on 2.1.333, both renderers). A new layout makes READY rarer,
   never wrong in the unsafe direction: a prompt then waits until the user cancels it. The recordings and
   `ClaudeStateTest` are the place to update.
