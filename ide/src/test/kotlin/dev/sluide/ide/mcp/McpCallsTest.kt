@@ -119,6 +119,25 @@ class McpCallsTest {
     }
 
     @Test
+    fun `an interrupted wait passes on, keeps the interrupt, and the work is not done later`() {
+        val queued = mutableListOf<Runnable>()
+        // Interrupted before the FX thread gets to the work, as a stopping server does with its request threads.
+        val hop =
+            FxHop(runLater = {
+                queued += it
+                Thread.currentThread().interrupt()
+            })
+        var ran = false
+
+        assertFailsWith<InterruptedException> { hop.call { ran = true } }
+        // Also clears the flag, for the tests that follow on this thread.
+        assertTrue(Thread.interrupted(), "the interrupt flag is lost")
+        queued.forEach(Runnable::run)
+
+        assertFalse(ran)
+    }
+
+    @Test
     fun `opening a file asks the FX side and passes its answer on`() {
         opens = false
         assertFalse(actions().openFile(folder.resolve("a.txt"), McpRange(1, 0, 1, 0), caller))

@@ -25,14 +25,18 @@ private const val CONFIG_VARIABLE = "SLUIDE_MCP_CONFIG"
 private const val AGENTS_FOLDER = "from-agents"
 
 /**
- * Runs work on the FX thread for a request thread and waits for it, at most [timeout]. Work that did not start in time
- * is not run later: the agent has been told that it failed. Never call it on the FX thread.
+ * Runs work on the FX thread for a request thread and waits for it, at most [timeout]. Work that did not start in time,
+ * or before the waiting thread was interrupted (the server stops), is not run later: the agent has been told that it
+ * failed, and the window may be closed by then. Never call it on the FX thread.
  */
 internal class FxHop(
     private val timeout: Duration = 10.seconds,
     private val runLater: (Runnable) -> Unit = Platform::runLater,
 ) {
-    /** What [work] returns or throws on the FX thread; [TimeoutException] when it did not answer in time. */
+    /**
+     * What [work] returns or throws on the FX thread; [TimeoutException] when it did not answer in time,
+     * [InterruptedException] when the wait was interrupted, with the thread's interrupt flag still set.
+     */
     fun <T> call(work: () -> T): T {
         check(!Platform.isFxApplicationThread()) { "An FX hop on the FX thread would wait for itself" }
         val result = CompletableFuture<T>()
@@ -50,6 +54,10 @@ internal class FxHop(
             throw e.cause ?: e
         } catch (e: TimeoutException) {
             result.cancel(false)
+            throw e
+        } catch (e: InterruptedException) {
+            result.cancel(false)
+            Thread.currentThread().interrupt()
             throw e
         }
     }
