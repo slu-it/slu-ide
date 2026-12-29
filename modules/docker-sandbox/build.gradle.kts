@@ -23,7 +23,10 @@ dependencies {
     // Deliberate module dependency: sbx is looked up in the user's login shell (loginShellFinds, ADR 0087).
     implementation(project(":modules:login-shell"))
     implementation(libs.spring.context)
+    // SnakeYAML reads an Environment session's sbxenv.yaml for its agent and command (ADR 0220).
+    implementation(libs.snakeyaml)
 
+    testImplementation(project(":modules:test-support"))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
 }

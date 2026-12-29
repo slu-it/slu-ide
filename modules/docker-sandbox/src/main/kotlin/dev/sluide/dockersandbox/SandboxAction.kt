@@ -27,4 +27,4 @@ enum class SandboxAction(
     }
 }
 
-private const val ENVIRONMENT_FILE = "sbxenv.yaml"
+internal const val ENVIRONMENT_FILE = "sbxenv.yaml"
