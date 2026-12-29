@@ -69,6 +69,11 @@ class McpProjectSettingsPageUiTest {
         assertEquals("-fx-font-weight: bold;", error.style)
         val note = root.lookupAll(".label").filterIsInstance<Label>().single { it.text.startsWith("Running sessions") }
         assertTrue("preview-caption" in note.styleClass)
+        assertEquals(
+            "Running sessions lose the connection when you change these settings. Environment sessions get the MCP " +
+                "server only when sbxenv.yaml names agent: claude and sets neither cmd nor entrypoint.",
+            note.text,
+        )
         assertEquals(listOf(true, true, true), listOf(error, status, note).map { it.isWrapText })
     }
 

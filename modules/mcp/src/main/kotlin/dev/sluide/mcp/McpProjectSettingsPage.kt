@@ -15,8 +15,8 @@ import java.io.IOException
 import java.nio.file.Path
 
 private const val NOTE =
-    "Running sessions lose the connection when you change these settings. Environment sessions whose sbxenv.yaml " +
-        "sets cmd or entrypoint, or an agent other than claude, get no MCP server."
+    "Running sessions lose the connection when you change these settings. Environment sessions get the MCP " +
+        "server only when sbxenv.yaml names agent: claude and sets neither cmd nor entrypoint."
 
 /**
  * Project Settings → Thoreau MCP (ADR 0220): the project's switch and port, and the state of the window's server. The
