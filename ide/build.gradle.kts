@@ -207,6 +207,8 @@ dependencies {
 
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    // LogCapture (ADR 0186): what a missing notification tool logs, never with the agent's text.
+    testImplementation(project(":modules:test-support"))
     // File views are RichTextFX code areas; the tests read their text.
     testImplementation(libs.richtextfx)
     // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.
