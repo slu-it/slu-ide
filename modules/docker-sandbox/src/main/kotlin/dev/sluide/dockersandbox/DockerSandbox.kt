@@ -60,6 +60,9 @@ class DockerSandbox(
                 failure == null && installed == true
             }.minimalCompletionStage()
 
+    /** What the app adds to the sessions [open] starts, or `null` for nothing. */
+    var sessionSetup: SessionSetup? = null
+
     /** The number of the last session tab; one counter for all actions. */
     private var started = 0
 
@@ -103,7 +106,7 @@ class DockerSandbox(
     /**
      * Runs [action] in a terminal tab in [folder], named "Docker Sandbox 1", "Docker Sandbox 2", … (one counter
      * for all actions), and returns the tab; the tab closes itself when `sbx` exits with 0. Must be called on the FX
-     * thread.
+     * thread. A [sessionSetup] may add to the command and environment; it is told the tab and, once, the session's end.
      *
      * @throws SandboxNotAllowedException if [problem] reports one (e.g. "No folder is open."), also when the menu
      *   should not have offered it.
@@ -118,12 +121,30 @@ class DockerSandbox(
         // Checked again here, on the very folder the terminal starts in, not only when the menu is shown.
         problem(action, folder)?.let { throw SandboxNotAllowedException(it) }
         val number = started + 1
-        return terminals
-            .open(folder, "${SandboxAction.TAB_NAME} $number", action.command, environment, closeOnSuccess = true)
-            .also {
-                started = number
-                sessionTabs.add(it)
-            }
+        val addition = sessionAddition(sessionSetup, action, folder)
+        // Decided once, outside the catch below: without an addition there is nobody to tell.
+        val onStarted: (EditorTab) -> Unit = if (addition == null) ({}) else addition.started
+        val onEnded: () -> Unit = if (addition == null) ({}) else addition.ended
+        val tab =
+            runCatching {
+                terminals.open(
+                    folder,
+                    "${SandboxAction.TAB_NAME} $number",
+                    sessionCommand(action, addition),
+                    sessionEnvironment(environment, addition),
+                    closeOnSuccess = true,
+                )
+            }.onFailure { onEnded() }
+                .getOrThrow()
+        started = number
+        sessionTabs.add(tab, onEnded)
+        try {
+            onStarted(tab)
+        } catch (e: Exception) {
+            // The session runs; what the setup did not get to do is missing.
+            log.log(System.Logger.Level.ERROR, "Telling the session's start failed", e)
+        }
+        return tab
     }
 
     /**

@@ -8,6 +8,7 @@ import dev.sluide.settings.SettingsStore
 import dev.sluide.terminal.TerminalStartException
 import dev.sluide.terminal.Terminals
 import dev.sluide.terminal.settings.TerminalScrollSettings
+import dev.sluide.testsupport.LogCapture
 import javafx.scene.Scene
 import javafx.scene.control.Label
 import javafx.scene.layout.StackPane
@@ -23,6 +24,7 @@ import org.testfx.util.WaitForAsyncUtils
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.CompletableFuture
+import java.util.logging.Level
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.readLines
@@ -210,6 +212,89 @@ class DockerSandboxUiTest {
         robot.interact { askClaude.close() }
         robot.interact { assertEquals(emptyList(), tasks.shown.toList(), "closing drops the waiting prompt") }
         tasks.close()
+    }
+
+    /** A setup that hands out one addition and records what happens to it. */
+    private class RecordingSetup : SessionSetup {
+        val started = mutableListOf<EditorTab>()
+        var ends = 0
+
+        override fun prepare(
+            action: SandboxAction,
+            folder: Path,
+        ) = SessionAddition(
+            prefix = "sbx prefixed; ",
+            argumentsSuffix = " -- --mcp-config \"\$SLUIDE_MCP_CONFIG\"",
+            environment = mapOf("SLUIDE_MCP_CONFIG" to "secret-token"),
+            started = { started += it },
+            ended = { ends++ },
+        )
+    }
+
+    @Test
+    fun `a session takes the setup's prefix, arguments and environment and is told its start and end`(robot: FxRobot) {
+        val setup = RecordingSetup()
+        val sandbox = sandbox().apply { sessionSetup = setup }
+
+        val tab = run(robot, SandboxAction.CLAUDE_CODE, sandbox)
+
+        assertEquals(
+            listOf("prefixed", "run claude . -- --mcp-config secret-token").map { "${project.toRealPath()}: $it" },
+            calls.readLines(),
+        )
+        assertEquals(listOf(tab), setup.started)
+        eventually { assertEquals(1, setup.ends) }
+        assertEquals(
+            "Terminal in $project: sbx prefixed; sbx run claude . -- --mcp-config \"\$SLUIDE_MCP_CONFIG\"",
+            tab.tooltip,
+        )
+    }
+
+    @Test
+    fun `closing a running session's tab tells the setup its end once`(robot: FxRobot) {
+        val setup = RecordingSetup()
+        val sandbox = sandbox(then = "read line\n").apply { sessionSetup = setup }
+        lateinit var tab: EditorTab
+        robot.interact { tab = sandbox.open(SandboxAction.CLAUDE_CODE, project) }
+        assertEquals(0, setup.ends)
+
+        robot.interact { tab.dispose() }
+
+        eventually { assertEquals(1, setup.ends) }
+    }
+
+    @Test
+    fun `a session that cannot be started tells the setup its end at once`(robot: FxRobot) {
+        val setup = RecordingSetup()
+        val sandbox = sandbox().apply { sessionSetup = setup }
+        environment["SHELL"] = root.resolve("no-shell").toString()
+
+        robot.interact {
+            assertFailsWith<TerminalStartException> { sandbox.open(SandboxAction.CLAUDE_CODE, project) }
+        }
+
+        assertEquals(1, setup.ends)
+        assertEquals(emptyList(), setup.started)
+    }
+
+    @Test
+    fun `a session whose setup fails on being told its start still opens and is told its end once`(robot: FxRobot) {
+        var ends = 0
+        val sandbox =
+            sandbox().apply {
+                sessionSetup =
+                    SessionSetup { _, _ ->
+                        SessionAddition("", "", emptyMap(), started = { error("no such tab") }, ended = { ends++ })
+                    }
+            }
+
+        LogCapture(DockerSandbox::class.java.name).use { log ->
+            val tab = run(robot, SandboxAction.CLAUDE_CODE, sandbox)
+
+            assertEquals("Docker Sandbox 1 (exited)", tab.title.value)
+            eventually { assertEquals(1, ends) }
+            assertEquals(listOf(Level.SEVERE to "Telling the session's start failed"), log.lines)
+        }
     }
 
     private fun eventually(assertion: () -> Unit) {

@@ -41,6 +41,22 @@ class SessionTabsTest {
         assertEquals(listOf(second), sessions.running)
     }
 
+    @Test
+    fun `a session's end is told once, when its program ends`() {
+        val session = tab("Docker Sandbox 1")
+        val program = FakeTerminalProgram().also { programs[session] = it }
+        var ends = 0
+        sessions.add(session) { ends++ }
+        assertEquals(0, ends, "while it runs")
+
+        program.ended.set(true)
+        assertEquals(1, ends)
+
+        program.ended.set(false)
+        program.ended.set(true)
+        assertEquals(1, ends)
+    }
+
     /**
      * A window that never asks for its sessions must not keep its ended ones (their terminals and scrollback). The
      * program stays reachable here, so a listener left on its `ended` would keep the tab too.
