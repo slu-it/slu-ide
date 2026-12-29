@@ -1,51 +1,29 @@
 package dev.sluide.editors.area
 
-import dev.sluide.editors.core.ViewActivity
 import javafx.animation.Animation
 import javafx.animation.KeyFrame
 import javafx.animation.Timeline
 import javafx.css.PseudoClass
-import javafx.event.EventTarget
-import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.ContextMenu
-import javafx.scene.control.Label
 import javafx.scene.control.MenuButton
 import javafx.scene.control.MenuItem
-import javafx.scene.control.ProgressIndicator
-import javafx.scene.control.SeparatorMenuItem
 import javafx.scene.control.Tooltip
-import javafx.scene.input.MouseButton
-import javafx.scene.layout.HBox
 import javafx.scene.layout.Pane
 import javafx.scene.layout.Region
-import javafx.scene.shape.Circle
 import javafx.scene.shape.Rectangle
 import javafx.util.Duration
-import javafx.util.Subscription
-import kotlin.math.abs
 
 private val SELECTED: PseudoClass = PseudoClass.getPseudoClass("selected")
 
 /** The style class of the selected header of the side that is not current while split. */
 private const val MUTED = "editor-tab-muted"
 
-/** How far the mouse has to move with the button down before a tab header is dragged. */
-private const val DRAG_THRESHOLD = 5.0
-
 /** The width of the insertion marker of [TabStrip.showInsertMarker]. */
 private const val MARKER_WIDTH = 2.0
 
 /** How often the row scrolls by one tab while a header is dragged beyond its edge. */
 private val AUTO_SCROLL_INTERVAL: Duration = Duration.millis(300.0)
-
-/** The style class of the marker a tab header shows for its view's [ViewActivity]. */
-private const val ACTIVITY_MARKER = "tab-activity"
-
-/** The style class of the icon a tab header shows before its title. */
-internal const val TAB_ICON_STYLE_CLASS = "tab-icon"
-
-private const val ACTIVITY_DOT_RADIUS = 3.5
 
 /**
  * The row of tab headers of one [side] above the editor content. When the headers do not fit, arrow buttons scroll the
@@ -59,7 +37,7 @@ internal class TabStrip(
     /** Asked before tabs are closed, e.g. about unsaved changes or running programs; `true` closes them. */
     private val confirmClose: (tabs: List<EditorTab>) -> Boolean = { true },
     /** Selects a tab the user chose, by a click on its header or in the overflow menu; the editor area focuses it. */
-    private val choose: (EditorTab) -> Unit = editorTabs::select,
+    val choose: (EditorTab) -> Unit = editorTabs::select,
     /** Moves a tab to a side at an index of that side's row, e.g. by the context menu; the area focuses it. */
     private val moveTo: (EditorTab, Side, Int) -> Unit = { tab, to, index -> editorTabs.moveTo(tab, to, index) },
 ) : Region() {
@@ -163,7 +141,7 @@ internal class TabStrip(
 
     private fun rebuildHeaders() {
         val old = headers.associateBy { it.tab }
-        headers = editorTabs.tabsOf(side).map { old[it] ?: TabHeader(it) }
+        headers = editorTabs.tabsOf(side).map { old[it] ?: TabHeader(it, this) }
         (old.values - headers.toSet()).forEach { it.dispose() }
         // The dragged tab was closed meanwhile, e.g. because its file was deleted.
         if (drag?.header?.let { it !in headers } == true) endDrag()
@@ -348,6 +326,36 @@ internal class TabStrip(
         setOnAction { action() }
     }
 
+    /** Closes [tab] as its close button and a middle click do. */
+    fun closeTab(tab: EditorTab) = close(listOf(tab)) { editorTabs.close(tab) }
+
+    fun createMenu(tab: EditorTab): ContextMenu = tabContextMenu(tab, side, editorTabs, menuHooks, ::close, moveTo)
+
+    /** A header was dragged with the pointer at [sceneX], [sceneY]; [moved] once it is far enough to start a drag. */
+    fun headerDragged(
+        header: TabHeader,
+        grab: Double,
+        moved: Boolean,
+        sceneX: Double,
+        sceneY: Double,
+    ) {
+        // A header that was closed meanwhile still gets the gesture, but must not start a drag.
+        if (header !in headers) return
+        if (drag == null && moved) startDrag(Drag(header, grab))
+        if (drag?.header === header) dragTo(sceneX, sceneY)
+    }
+
+    /** The primary button was released after a press on [header]; drops it if it was dragged. */
+    fun headerReleased(
+        header: TabHeader,
+        sceneX: Double,
+        sceneY: Double,
+    ) {
+        if (drag?.header !== header) return
+        endDrag()
+        drops.drop(header.tab, side, sceneX, sceneY)
+    }
+
     /** Runs [action], which closes [tabs], unless closing them is not confirmed ([confirmClose]). */
     private fun close(
         tabs: List<EditorTab>,
@@ -355,9 +363,6 @@ internal class TabStrip(
     ) {
         if (confirmClose(tabs)) action()
     }
-
-    private fun Node.contains(target: EventTarget): Boolean =
-        generateSequence(target as? Node) { it.parent }.any { it === this }
 
     /** What the window offers in the context menus of the tabs. */
     val menuHooks = TabMenuHooks()
@@ -367,188 +372,4 @@ internal class TabStrip(
 
     /** The tooltip of the header of [tab]. */
     fun tooltipOf(tab: EditorTab): Tooltip = headers.single { it.tab === tab }.tooltip
-
-    private class Press(
-        /** Where the primary button was pressed, in scene coordinates. */
-        val sceneX: Double,
-        val sceneY: Double,
-        /** The pressed point's x in the header. */
-        val grab: Double,
-    )
-
-    /**
-     * One tab: its title (with a tooltip) and a close button. Clicking it selects the tab, dragging it moves the tab,
-     * right-clicking opens a menu with close actions.
-     */
-    private inner class TabHeader(
-        val tab: EditorTab,
-    ) : HBox() {
-        val menu: ContextMenu by lazy(::createMenu)
-
-        /** The tooltip of the header, showing [EditorTab.tooltip]. */
-        val tooltip: Tooltip
-
-        /**
-         * What the header follows of its tab; ended by [dispose]. The activity may be a constant shared by all views,
-         * which would keep the header, and its tab's views, alive.
-         */
-        private val subscriptions = mutableListOf<Subscription>()
-
-        /** Where the primary button was pressed, while it may still start a drag. */
-        private var press: Press? = null
-
-        init {
-            styleClass += "editor-tab"
-            // Positioned and sized by TabStrip.layoutChildren; the viewport Pane must not resize it to its pref size.
-            isManaged = false
-            val close =
-                Button("×").apply {
-                    styleClass += "close-button"
-                    isFocusTraversable = false
-                    setOnAction { close(listOf(tab)) { editorTabs.close(tab) } }
-                }
-            val title = Label().apply { textProperty().bind(tab.title) }
-            // Headers are unmanaged, so a longer or shorter title does not lay out the strip again by itself.
-            title.textProperty().subscribe { _ -> this@TabStrip.requestLayout() }
-            val icon = tab.icon()?.apply { styleClass += TAB_ICON_STYLE_CLASS }
-            if (icon != null) children.add(icon)
-            children.addAll(title, close)
-            tooltip = Tooltip(tab.tooltip)
-            Tooltip.install(this, tooltip)
-            if (tab is OpenFile) {
-                // A file tab follows its file when it is renamed.
-                subscriptions += tab.pathProperty.subscribe { _ -> tooltip.text = tab.tooltip }
-            }
-            subscriptions += tab.activity.subscribe(::showActivity)
-            if (tab is OpenFile) {
-                subscriptions +=
-                    bindTabLock(this, title, tab.editor.readOnlyMarked, { tab.editor.lockMarkerText }) {
-                        this@TabStrip.requestLayout()
-                    }
-            }
-            // Pressing the close button must not select the tab first. Consuming the press on the button instead
-            // would keep the button from arming, so it would never fire.
-            setOnMousePressed { event ->
-                if (event.button == MouseButton.PRIMARY && !close.contains(event.target)) {
-                    choose(tab)
-                    press = Press(event.sceneX, event.sceneY, event.x)
-                }
-            }
-            setOnMouseDragged { event ->
-                val press = press ?: return@setOnMouseDragged
-                // A header that was closed meanwhile still gets the gesture, but must not start a drag.
-                if (this !in headers) return@setOnMouseDragged
-                val moved =
-                    abs(event.sceneX - press.sceneX) > DRAG_THRESHOLD ||
-                        abs(event.sceneY - press.sceneY) > DRAG_THRESHOLD
-                if (drag == null && moved) startDrag(Drag(this, press.grab))
-                if (drag?.header === this) dragTo(event.sceneX, event.sceneY)
-            }
-            setOnMouseReleased { event ->
-                if (event.button != MouseButton.PRIMARY) return@setOnMouseReleased
-                press = null
-                if (drag?.header === this) {
-                    endDrag()
-                    drops.drop(tab, side, event.sceneX, event.sceneY)
-                }
-            }
-            setOnMouseClicked { if (it.button == MouseButton.MIDDLE) close(listOf(tab)) { editorTabs.close(tab) } }
-            setOnContextMenuRequested { event ->
-                menu.show(this, event.screenX, event.screenY)
-                event.consume()
-            }
-        }
-
-        /** Stops following the tab, once the header is no longer shown. */
-        fun dispose() {
-            press = null
-            subscriptions.forEach { it.unsubscribe() }
-            subscriptions.clear()
-        }
-
-        /** Shows [activity] as a marker before the title: a spinner while running, a red dot after a failure. */
-        private fun showActivity(activity: ViewActivity) {
-            children.removeIf { it.styleClass.contains(ACTIVITY_MARKER) }
-            val marker =
-                when (activity) {
-                    ViewActivity.NONE -> null
-                    ViewActivity.RUNNING -> ProgressIndicator().apply { styleClass += "tab-activity-running" }
-                    ViewActivity.FAILED -> Circle(ACTIVITY_DOT_RADIUS).apply { styleClass += "tab-activity-failed" }
-                }
-            if (marker != null) children.add(0, marker.apply { styleClass += ACTIVITY_MARKER })
-            this@TabStrip.requestLayout()
-        }
-
-        private fun createMenu(): ContextMenu {
-            fun item(
-                text: String,
-                action: () -> Unit,
-            ) = MenuItem(text).apply { setOnAction { action() } }
-
-            // The confirmation can take long enough for the tab to close itself (EditorTab.closeRequested) meanwhile.
-            fun ifOpen(action: () -> Unit) {
-                if (tab in editorTabs.tabs) action()
-            }
-            val closeOthers =
-                item("Close Others") { close(editorTabs.othersOf(tab)) { ifOpen { editorTabs.closeOthers(tab) } } }
-            val closeLeft =
-                item(
-                    "Close Tabs to the Left",
-                ) { close(editorTabs.leftOf(tab)) { ifOpen { editorTabs.closeLeftOf(tab) } } }
-            val closeRight =
-                item(
-                    "Close Tabs to the Right",
-                ) { close(editorTabs.rightOf(tab)) { ifOpen { editorTabs.closeRightOf(tab) } } }
-            val moveRight =
-                item("Move to Right Side") { moveTo(tab, Side.RIGHT, editorTabs.tabsOf(Side.RIGHT).size) }
-            val moveLeft =
-                item("Move to Left Side") { moveTo(tab, Side.LEFT, editorTabs.tabsOf(Side.LEFT).size) }
-            val file = tab as? OpenFile
-            val history = item("Show History") { file?.let { menuHooks.showHistory?.invoke(it.path) } }
-            val select = item("Select in Explorer") { file?.let { menuHooks.selectInExplorer?.invoke(it.path) } }
-            val fileItems = listOf(SeparatorMenuItem(), history, select)
-            // The view's own items with their separator, read again on each showing.
-            var viewItems = emptyList<MenuItem>()
-            return ContextMenu(
-                item("Close") { close(listOf(tab)) { editorTabs.close(tab) } },
-                SeparatorMenuItem(),
-                closeOthers,
-                closeLeft,
-                closeRight,
-                SeparatorMenuItem(),
-                item("Close All") { close(editorTabs.tabsOf(side).toList()) { editorTabs.closeAll(side) } },
-            ).apply {
-                styleClass += "tab-context-menu"
-                setOnShowing {
-                    items.removeAll(listOf(moveRight, moveLeft))
-                    items.add(1, if (side == Side.LEFT) moveRight else moveLeft)
-                    moveRight.isDisable = !editorTabs.split.get() && editorTabs.tabsOf(Side.LEFT).size <= 1
-                    val sideTabs = editorTabs.tabsOf(side)
-                    val index = sideTabs.indexOf(tab)
-                    closeOthers.isDisable = sideTabs.size <= 1
-                    closeLeft.isDisable = index <= 0
-                    closeRight.isDisable = index >= sideTabs.lastIndex
-                    // Only for files, and only while the window offers it.
-                    items.removeAll(fileItems)
-                    items.removeAll(viewItems)
-                    viewItems = emptyList()
-                    if (file != null) {
-                        val offered =
-                            listOfNotNull(
-                                history.takeIf { menuHooks.showHistory != null },
-                                select.takeIf { menuHooks.selectInExplorer != null },
-                            )
-                        if (offered.isNotEmpty()) items.addAll(listOf(fileItems.first()) + offered)
-                        history.isDisable = !menuHooks.canShowHistory(file.path)
-                        select.isDisable = !menuHooks.canSelectInExplorer(file.path)
-                        val own = file.editor.tabMenuItems
-                        if (own.isNotEmpty()) {
-                            viewItems = listOf(SeparatorMenuItem()) + own
-                            items.addAll(viewItems)
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
