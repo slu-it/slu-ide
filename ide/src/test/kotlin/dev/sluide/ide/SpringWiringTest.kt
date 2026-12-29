@@ -140,6 +140,8 @@ import dev.sluide.ide.jshell.JShellWiring
 import dev.sluide.javacommon.JavaProjectSettings
 import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
+import dev.sluide.mcp.McpProjectSettingsPage
+import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.media.MediaFileViewer
 import dev.sluide.media.MediaPreferences
 import dev.sluide.media.PlaybackCoordinator
@@ -508,6 +510,8 @@ class SpringWiringTest {
                         PythonTestsContribution::class.java,
                         FindInFilesWiring::class.java,
                         JShellWiring::class.java,
+                        ThoreauMcp::class.java,
+                        McpProjectSettingsPage::class.java,
                     )
                 val scoped =
                     context.beanFactory.beanDefinitionNames.filter {

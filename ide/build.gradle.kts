@@ -20,6 +20,8 @@ springBoot {
 dependencies {
     implementation(libs.spring.boot.starter)
     implementation(project(":modules:file-explorer"))
+    // The Thoreau MCP window bean and its Project Settings page, found by component scan (ADR 0220).
+    implementation(project(":modules:mcp"))
     // The editors' base: MainWindow and the diff and compare tabs use FileViewers, the code views and the diff views.
     implementation(project(":modules:editors:editor-core"))
     // The language viewers, .env and ignore-file editors, found by component scan; the window uses IgnoreRuleEffects.
