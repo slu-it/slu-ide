@@ -1,8 +1,6 @@
 package dev.sluide.editors.area
 
 import dev.sluide.editors.core.ViewActivity
-import javafx.event.EventTarget
-import javafx.scene.Node
 import javafx.scene.control.Button
 import javafx.scene.control.ContextMenu
 import javafx.scene.control.Label
@@ -80,10 +78,9 @@ internal class TabHeader(
                     strip.requestLayout()
                 }
         }
-        // Pressing the close button must not select the tab first. Consuming the press on the button instead
-        // would keep the button from arming, so it would never fire.
+        // A press on the close button does not get here (the button consumes it), so it does not select the tab.
         setOnMousePressed { event ->
-            if (event.button == MouseButton.PRIMARY && !close.contains(event.target)) {
+            if (event.button == MouseButton.PRIMARY) {
                 strip.choose(tab)
                 press = Press(event.sceneX, event.sceneY, event.x)
             }
@@ -147,7 +144,4 @@ internal class TabHeader(
         /** The pressed point's x in the header. */
         val grab: Double,
     )
-
-    private fun Node.contains(target: EventTarget): Boolean =
-        generateSequence(target as? Node) { it.parent }.any { it === this }
 }

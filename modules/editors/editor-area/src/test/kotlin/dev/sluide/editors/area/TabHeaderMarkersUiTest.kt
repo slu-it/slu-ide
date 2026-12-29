@@ -8,6 +8,7 @@ import javafx.beans.property.SimpleStringProperty
 import javafx.scene.Node
 import javafx.scene.control.Label
 import javafx.scene.control.TextField
+import javafx.scene.layout.Region
 import javafx.scene.paint.Color
 import javafx.scene.shape.Circle
 import javafx.scene.shape.Rectangle
@@ -91,7 +92,10 @@ class TabHeaderMarkersUiTest : EditorAreaUiFixture() {
         assertEquals(0, locks().size)
 
         view.lockMarkerText = "Encrypted, locked"
+        val unlockedWidth = onFx { (header as Region).width }
         robot.interact { view.readOnlyMarked.set(true) }
+        robot.interact { stage.scene.root.layout() }
+        assertTrue(onFx { (header as Region).width } > unlockedWidth)
         assertEquals(1, locks().size)
         assertEquals(0, header.childrenUnmodifiable.indexOf(locks().single()))
         assertSame(header.childrenUnmodifiable[1], tabLabel(robot, "lib.busy"))
@@ -268,6 +272,39 @@ class TabHeaderMarkersUiTest : EditorAreaUiFixture() {
                 header.childrenUnmodifiable.takeWhile { it !is Label }.map { it.styleClass.first { c -> "tab-" in c } }
             },
         )
+    }
+
+    @Test
+    fun `a header grows with each marker it gets, one attention dot per marked tab`(robot: FxRobot) {
+        val first = BusyTab("First")
+        val second = BusyTab("Second")
+        robot.interact {
+            editor.open(first)
+            editor.open(second)
+            editor.open(BusyTab("Front"))
+        }
+        val header = tabLabel(robot, "First").parent as Region
+
+        /** The header's width once the strip has laid out what it was asked to. */
+        fun widthAfter(change: () -> Unit): Double {
+            robot.interact {
+                change()
+                stage.scene.root.applyCss()
+                stage.scene.root.layout()
+            }
+            return onFx { header.width }
+        }
+        val plain = widthAfter {}
+
+        val running = widthAfter { first.activity.set(ViewActivity.RUNNING) }
+        assertTrue(running > plain, "activity: $running <= $plain")
+
+        val marked = widthAfter { editor.markForAttention(first) }
+        assertTrue(marked > running, "attention: $marked <= $running")
+
+        robot.interact { editor.markForAttention(second) }
+        assertEquals(1, attentionMarkers(robot, "First").size)
+        assertEquals(1, attentionMarkers(robot, "Second").size)
     }
 
     @ParameterizedTest

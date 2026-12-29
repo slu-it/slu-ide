@@ -39,11 +39,11 @@ internal class TabStrip(
     /** The tabs whose headers show the attention dot ([TabAttention]). */
     private val attention: ObservableSet<EditorTab>,
     /** Asked before tabs are closed, e.g. about unsaved changes or running programs; `true` closes them. */
-    private val confirmClose: (tabs: List<EditorTab>) -> Boolean = { true },
+    private val confirmClose: (tabs: List<EditorTab>) -> Boolean,
     /** Selects a tab the user chose, by a click on its header or in the overflow menu; the editor area focuses it. */
-    val choose: (EditorTab) -> Unit = editorTabs::select,
+    val choose: (EditorTab) -> Unit,
     /** Moves a tab to a side at an index of that side's row, e.g. by the context menu; the area focuses it. */
-    private val moveTo: (EditorTab, Side, Int) -> Unit = { tab, to, index -> editorTabs.moveTo(tab, to, index) },
+    private val moveTo: (EditorTab, Side, Int) -> Unit,
 ) : Region() {
     /** Where a dragged header can be dropped besides its own row: the other side's row or the right half of the area. */
     internal var drops: TabDropTargets = NoDropTargets

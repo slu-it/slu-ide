@@ -52,7 +52,6 @@ internal fun tabContextMenu(
         SeparatorMenuItem(),
         item("Close All") { close(editorTabs.tabsOf(side).toList()) { editorTabs.closeAll(side) } },
     ).apply {
-        styleClass += "tab-context-menu"
         setOnShowing {
             items.removeAll(listOf(moveRight, moveLeft))
             items.add(1, if (side == Side.LEFT) moveRight else moveLeft)
