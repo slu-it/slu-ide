@@ -39,4 +39,10 @@ class ComposeFileViewer(
 
     override fun open(file: Path): FileView =
         ComposeView(file, CodeEditors.open(file, sourceHighlighter, "#"), store, { settings.executable.get() })
+
+    /**
+     * None: the view reads the configuration with `docker compose config` when it opens, which follows remote
+     * `include:` entries, so an agent's open shows the file as plain text (ADR 0220).
+     */
+    override fun openSourceOnly(file: Path): FileView? = null
 }

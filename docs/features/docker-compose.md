@@ -77,6 +77,9 @@ Compose files open as YAML source beside a Compose pane that starts, stops and w
 - The services, profiles, project name and unresolved variables come from `docker compose config --format json` with
   every profile. It is read when the view opens, after each save (or reload from disk), shortly (300 ms) after the
   project name or environment change, and when the engine becomes available.
+- A compose file an agent opens over Thoreau MCP shows as plain text, so `config`, which follows remote `include:`
+  entries, does not run for it (`ComposeFileViewer.openSourceOnly`, ADR 0220). To get the Compose view, close the tab
+  and open the file yourself (explorer, Open File).
 - The options (Detached, profiles, flags, project name, env files, variables) are stored per file in the project data
   (field `compose`, [ADR 0090](../adr/0090-per-project-metadata-store.md)), 300 ms after the last change and when the
   view closes; a moved file keeps them.

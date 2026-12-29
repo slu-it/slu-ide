@@ -220,6 +220,20 @@ class ComposeViewUiTest {
     private fun args(lines: List<String>) = lines.filter { it.startsWith("arg=") }.map { it.removePrefix("arg=") }
 
     @Test
+    fun `has no view for an open the user did not ask for, as reading the configuration can reach the network`(
+        robot: FxRobot,
+    ) {
+        val viewer = ComposeFileViewer(ComposeStore(projectData), DockerSettings(settingsStore))
+
+        // On the FX thread, where the view it must not create would be made; one made anyway is disposed after.
+        robot.interact {
+            val view = viewer.openSourceOnly(file)
+            (view as? ComposeView)?.let(views::add)
+            assertNull(view)
+        }
+    }
+
+    @Test
     fun `opens in Split, and Up runs in the file's folder with the variables of the Environment section`(
         robot: FxRobot,
     ) {
