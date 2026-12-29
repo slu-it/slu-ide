@@ -69,6 +69,24 @@ class FileViewers(
     }
 
     /**
+     * The viewer and the view of [file], for which [viewerFor] chose [viewer], for an open the user did not ask for
+     * ([FileViewer.openSourceOnly]): the viewer's own view of that kind, else, if the viewer cannot promise one,
+     * [DefaultTextFileViewer]'s plain text; `null` if that cannot open the file either.
+     */
+    @Throws(IOException::class)
+    fun openSourceOnly(
+        viewer: FileViewer,
+        file: Path,
+    ): Pair<FileViewer, FileView>? {
+        viewer.openSourceOnly(file)?.let { return viewer to it }
+        val plain = plainTextViewerFor(file) ?: return null
+        return plain to plain.open(file)
+    }
+
+    /** The viewer of plain text for [file] when its own viewer has no view for an open the user did not ask for. */
+    internal fun plainTextViewerFor(file: Path): DefaultTextFileViewer? = fallback.takeIf { it.canOpen(file) }
+
+    /**
      * The viewer to show content of a file named [name] with, or `null` if none can: of the registered
      * [ContentFileViewer]s (the default text viewer last) that [open its content][ContentFileViewer.opensContent]
      * (a [PathFileViewer] only if its path matches), the one [viewerFor] ranks first by name.

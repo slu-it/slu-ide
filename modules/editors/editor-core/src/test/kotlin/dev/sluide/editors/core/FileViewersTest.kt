@@ -601,4 +601,49 @@ class FileViewersTest {
         assertFalse(inFolders("ci.yml", "workflows"))
         assertFalse(inFolders("/ci.yml", "workflows"))
     }
+
+    /** A view standing for what a viewer opened, told apart by its [name]. */
+    private class NamedView(
+        val name: String,
+    ) : FileView {
+        override val node get() = error("not needed")
+
+        override fun reload() {}
+    }
+
+    /** Opens `.prv` files, for an open the user did not ask for with the view [sourceOnly] (none: cannot promise). */
+    private class SourceOnlyViewer(
+        private val sourceOnly: FileView?,
+    ) : FileViewer {
+        override fun canOpen(file: Path) = file.extension == "prv"
+
+        override fun open(file: Path): FileView = NamedView("usual")
+
+        override fun openSourceOnly(file: Path) = sourceOnly
+    }
+
+    @Test
+    fun `an open the user did not ask for gets the viewer's view for it`() {
+        val view = NamedView("source only")
+        val viewer = SourceOnlyViewer(view)
+        val file = dir.resolve("a.prv").apply { writeText("x") }
+
+        assertEquals(viewer to view, FileViewers(listOf(viewer), fallback).openSourceOnly(viewer, file))
+    }
+
+    @Test
+    fun `plain text, where a viewer cannot promise such a view, is the default text viewer for a text file only`() {
+        val viewers = FileViewers(listOf(SourceOnlyViewer(null)), fallback)
+
+        assertSame(fallback, viewers.plainTextViewerFor(dir.resolve("a.prv").apply { writeText("x") }))
+        assertNull(viewers.plainTextViewerFor(dir.resolve("b.prv").apply { writeBytes(byteArrayOf(0, 1, 2, 0)) }))
+    }
+
+    @Test
+    fun `a viewer that cannot promise such a view gives way to plain text, which a binary file does not have`() {
+        val viewer = SourceOnlyViewer(null)
+        val file = dir.resolve("a.prv").apply { writeBytes(byteArrayOf(0, 1, 2, 0)) }
+
+        assertNull(FileViewers(listOf(viewer), fallback).openSourceOnly(viewer, file))
+    }
 }

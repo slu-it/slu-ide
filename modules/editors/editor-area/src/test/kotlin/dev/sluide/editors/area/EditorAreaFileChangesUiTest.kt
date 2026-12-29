@@ -4,6 +4,9 @@ import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.LineChange
 import dev.sluide.editors.core.PythonSampleViewer
 import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.SplitPreviewViewer
 import javafx.beans.property.SimpleStringProperty
 import javafx.scene.control.Label
 import javafx.scene.layout.Pane
@@ -171,6 +174,37 @@ class EditorAreaFileChangesUiTest : EditorAreaUiFixture() {
 
         assertEquals(emptyList(), area.tabs)
         assertEquals(0, area.watchCount)
+    }
+
+    @Test
+    fun `a tab opened source-only that is renamed to another type opens source-only again, each time`(robot: FxRobot) {
+        val area = areaWith(robot, SplitPreviewViewer())
+        val agents = textFile("agents.txt")
+        val users = textFile("users.txt")
+        robot.interact {
+            assertTrue(area.openFileOnSide(agents, right = true, null, sourceOnly = true))
+            assertTrue(area.open(users))
+        }
+
+        fun rename(
+            from: Path,
+            to: String,
+        ) = dir.resolve(to).also { target ->
+            robot.interact {
+                from.moveTo(target)
+                area.moved(from, target)
+            }
+        }
+        val preview = rename(agents, "agents.prv")
+        val usersPreview = rename(users, "users.prv")
+
+        robot.interact {
+            assertEquals(PreviewMode.SOURCE, (area.viewOf(preview) as PreviewFileView).mode.get())
+            assertTrue(checkNotNull(area.editorTabs.find(preview)).showsDiffs, "a source shows its changes")
+            assertEquals(PreviewMode.SPLIT, (area.viewOf(usersPreview) as PreviewFileView).mode.get(), "the user's")
+        }
+        val again = rename(rename(preview, "agents2.txt"), "agents2.prv")
+        robot.interact { assertEquals(PreviewMode.SOURCE, (area.viewOf(again) as PreviewFileView).mode.get()) }
     }
 
     @Test

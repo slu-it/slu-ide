@@ -1,24 +1,28 @@
 package dev.sluide.editors.area
 
 import dev.sluide.editors.core.FileView
+import dev.sluide.editors.core.FileViewers
 import java.io.IOException
 import java.nio.file.Path
 
 /**
  * Opens a new tab for [path], which is not open, with the first viewer that can show it, selected if [select];
  * `null` if no viewer can show or read it, or [accept] rejects its view, which is then disposed. With [right] the tab
- * opens on that side as [EditorArea.openOnSide] does, and [select] does not count.
+ * opens on that side as [EditorArea.openOnSide] does, and [select] does not count. With [sourceOnly] the view is the
+ * one for an open the user did not ask for ([FileViewers.openSourceOnly]), and the tab keeps it so
+ * ([OpenFile.sourceOnly]).
  */
 internal fun EditorArea.openTab(
     path: Path,
     select: Boolean,
     right: Boolean? = null,
+    sourceOnly: Boolean = false,
     accept: (FileView) -> Boolean = { true },
 ): OpenFile? {
-    val viewer = fileViewers.viewerFor(path) ?: return null
-    val view =
+    val found = fileViewers.viewerFor(path) ?: return null
+    val (viewer, view) =
         try {
-            viewer.open(path)
+            if (sourceOnly) fileViewers.openSourceOnly(found, path) ?: return null else found to found.open(path)
         } catch (e: IOException) {
             warn("Cannot open", path, e)
             return null
@@ -27,9 +31,9 @@ internal fun EditorArea.openTab(
     val showsDiffs = fileViewers.showsDiffs(viewer)
     val openFile =
         if (right == null) {
-            editorTabs.open(path, hosted(view), showsDiffs, viewer, select)
+            editorTabs.open(path, hosted(view), showsDiffs, viewer, select, sourceOnly)
         } else {
-            OpenFile(path, hosted(view), showsDiffs, viewer).also { openOnSide(it, right) }
+            OpenFile(path, hosted(view), showsDiffs, viewer, sourceOnly).also { openOnSide(it, right) }
         }
     showChanges(openFile)
     watch(openFile)
@@ -61,20 +65,21 @@ internal fun EditorArea.follow(
         onChangedOnDisk(openFile)
         return
     }
-    val view =
+    val opened =
         viewer?.let {
             try {
-                hosted(it.open(path))
+                if (openFile.sourceOnly) fileViewers.openSourceOnly(it, path) else it to it.open(path)
             } catch (e: IOException) {
                 warn("Cannot reopen", path, e)
                 null
             }
         }
-    if (viewer == null || view == null) {
+    if (opened == null) {
         editorTabs.close(openFile)
         return
     }
-    val replacement = OpenFile(path, view, fileViewers.showsDiffs(viewer), viewer)
+    val (shownBy, view) = opened
+    val replacement = OpenFile(path, hosted(view), fileViewers.showsDiffs(shownBy), shownBy, openFile.sourceOnly)
     editorTabs.replace(openFile, replacement)
     showChanges(replacement)
     watch(replacement)

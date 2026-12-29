@@ -163,6 +163,7 @@ internal class EditorTabs {
     /**
      * Adds a tab for [path] showing [view], opened by [viewer], like [open] of a tab: with [select] `false` it is
      * selected only if the left side has no selected tab, e.g. for a file another file's view edits (ADR 0057).
+     * [sourceOnly] tells that [view] is one for an open the user did not ask for ([OpenFile.sourceOnly]).
      */
     fun open(
         path: Path,
@@ -170,9 +171,10 @@ internal class EditorTabs {
         showsDiffs: Boolean = false,
         viewer: FileViewer? = null,
         select: Boolean = true,
+        sourceOnly: Boolean = false,
     ): OpenFile {
         require(find(path) == null) { "Already open: $path" }
-        return OpenFile(path, view, showsDiffs, viewer).also { open(it, select) }
+        return OpenFile(path, view, showsDiffs, viewer, sourceOnly).also { open(it, select) }
     }
 
     /**

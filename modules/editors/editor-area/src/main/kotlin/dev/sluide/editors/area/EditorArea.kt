@@ -318,11 +318,17 @@ class EditorArea(
      * [openOnSide]'s rules); one that is open already is selected where it is. What a side shows never changes while
      * the focus is in that side, which would cover what the user works in: a new file then opens on the other side, and
      * an open one that the side does not show moves to the other side and is shown there. One it shows stays as it is.
+     *
+     * With [sourceOnly], for an open the user did not ask for (an agent's, ADR 0220), a file that is not open gets the
+     * view its viewer opens for that ([FileViewers.openSourceOnly]): one that loads nothing remote until the user acts
+     * in it, a preview in Source rendering nothing, else plain text. Its tab stays so when its file is renamed. A file
+     * that is open already keeps its view and mode, which are the user's.
      */
     fun openFileOnSide(
         file: Path,
         right: Boolean,
         range: TextRange?,
+        sourceOnly: Boolean = false,
     ): Boolean {
         val path = file.toAbsolutePath().normalize()
         val focused = focusedSide()
@@ -333,7 +339,7 @@ class EditorArea(
             } else {
                 val requested = if (right) Side.RIGHT else Side.LEFT
                 val side = if (requested == focused) requested.other else requested
-                openTab(path, select = false, right = side == Side.RIGHT) ?: return false
+                openTab(path, select = false, right = side == Side.RIGHT, sourceOnly) ?: return false
             }
         range?.let(openFile.editor::revealRange)
         return true

@@ -1,10 +1,14 @@
 package dev.sluide.editors.area
 
+import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.ExtensionFileViewer
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewer
 import dev.sluide.editors.core.PythonSampleViewer
+import dev.sluide.editors.core.TextRange
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.editors.preview.PreviewOnlyViewer
 import dev.sluide.editors.preview.SourceFirstZoomingViewer
 import dev.sluide.editors.preview.SplitPreviewViewer
@@ -32,6 +36,7 @@ import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import kotlin.io.path.extension
 import kotlin.io.path.name
+import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -358,6 +363,49 @@ class EditorAreaViewsUiTest : EditorAreaUiFixture() {
     }
 
     @Test
+    fun `a file opened source-only on a side gets its viewer's view for that, plain text where there is none`(
+        robot: FxRobot,
+    ) {
+        val area = areaWith(robot, SplitPreviewViewer(), NoSourceOnlyViewer())
+        val agents = textFile("agents.prv")
+        val users = textFile("users.prv")
+        val other = textFile("other.remote")
+        val binary = dir.resolve("binary.remote").apply { writeBytes(byteArrayOf(0, 1, 2, 0)) }
+
+        robot.interact {
+            assertTrue(area.openFileOnSide(agents, right = true, null, sourceOnly = true))
+            assertTrue(area.openFileOnSide(users, right = true, null))
+            assertTrue(area.openFileOnSide(other, right = true, null, sourceOnly = true))
+            assertFalse(area.openFileOnSide(binary, right = true, null, sourceOnly = true), "no plain text of it")
+        }
+
+        robot.interact {
+            assertEquals(PreviewMode.SOURCE, (area.viewOf(agents) as PreviewFileView).mode.get())
+            assertEquals(PreviewMode.SPLIT, (area.viewOf(users) as PreviewFileView).mode.get())
+            val plain = checkNotNull(area.editorTabs.find(other))
+            assertTrue(plain.viewer is DefaultTextFileViewer)
+            assertTrue(plain.editor.node.lookup(".code-area") is CodeArea, "plain text")
+            assertNull(area.viewOf(binary))
+        }
+    }
+
+    @Test
+    fun `a file open already keeps its view and mode when opened source-only`(robot: FxRobot) {
+        val area = areaWith(robot, SplitPreviewViewer())
+        val file = textFile("notes.prv", "one\ntwo\n")
+        robot.interact { area.open(file) }
+        val view = onFx { area.viewOf(file) }
+
+        robot.interact { assertTrue(area.openFileOnSide(file, right = true, TextRange(1, 0, 1, 3), sourceOnly = true)) }
+
+        robot.interact {
+            assertEquals(1, area.tabs.size, "no second tab")
+            assertSame(view, area.viewOf(file))
+            assertEquals(PreviewMode.SPLIT, (view as PreviewFileView).mode.get())
+        }
+    }
+
+    @Test
     fun `a zooming preview that opens as source, in Split, focuses its diagram`(robot: FxRobot) {
         val field = fieldAbove(robot, listOf(SourceFirstZoomingViewer()))
         val graph = textFile("graph.dgm", "a -> b\n")
@@ -415,3 +463,14 @@ private class FakeImageView(
 
 /** The class of a web view, which the editor module does not see. */
 private const val WEB_VIEW = "WebView"
+
+/** Stands for a viewer whose views reach the network on open: `.remote` files, no view for an open the user did not ask for. */
+private class NoSourceOnlyViewer : ExtensionFileViewer {
+    override val fileExtensions = setOf("remote")
+
+    override fun canOpen(file: Path) = file.extension in fileExtensions
+
+    override fun open(file: Path): FileView = FakeImageView(file)
+
+    override fun openSourceOnly(file: Path): FileView? = null
+}

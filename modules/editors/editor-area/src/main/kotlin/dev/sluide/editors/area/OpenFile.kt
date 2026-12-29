@@ -28,6 +28,8 @@ internal class OpenFile(
     val showsDiffs: Boolean = false,
     /** The viewer that opened the [editor], if known. */
     val viewer: FileViewer? = null,
+    /** Whether the [editor] is the view for an open the user did not ask for; the file opens so again when renamed. */
+    val sourceOnly: Boolean = false,
 ) : EditorTab {
     /** The file's path; title and tooltip follow it. */
     val pathProperty = SimpleObjectProperty(path)

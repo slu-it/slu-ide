@@ -57,6 +57,14 @@ internal class EditorTabsTest : EditorTabsFixture() {
     }
 
     @Test
+    fun `a file opened with a view for an open the user did not ask for keeps that in its tab`() {
+        val tab = tabs.open(Path.of("/project", "a.md"), CountingView(), sourceOnly = true)
+
+        assertTrue(tab.sourceOnly)
+        assertFalse(open("b.md").sourceOnly)
+    }
+
+    @Test
     fun `opening without selecting keeps the selection, unless nothing is selected`() {
         val a = tabs.open(Path.of("/project", "a.txt"), CountingView(), select = false)
         assertSame(a, tabs.selected.get())
