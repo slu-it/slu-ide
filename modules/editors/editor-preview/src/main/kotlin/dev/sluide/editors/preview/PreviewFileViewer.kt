@@ -40,6 +40,10 @@ abstract class PreviewFileViewer protected constructor(
 
     override fun open(file: Path): FileView = PreviewFileView(file, sourceHighlighter, newPreview(), comment)
 
+    /** The view in Source, rendering nothing until the user shows the preview ([PreviewFileView], ADR 0220). */
+    override fun openSourceOnly(file: Path): FileView =
+        PreviewFileView(file, sourceHighlighter, newPreview(), comment, sourceOnly = true)
+
     /**
      * Whether this viewer shows content of a file named [name] ([ContentFileViewer]); no by default, as most previews
      * read the shown path themselves (HTML is served from it). Markdown, JSON and YAML say yes by [hasExtension].

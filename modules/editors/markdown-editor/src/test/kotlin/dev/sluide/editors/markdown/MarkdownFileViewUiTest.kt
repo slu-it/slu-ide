@@ -10,6 +10,7 @@ import dev.sluide.editors.markdown.TestFences
 import dev.sluide.editors.preview.Preview
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.RequestRecorder
 import dev.sluide.editors.preview.clickAt
 import dev.sluide.editors.preview.sourceArea
 import javafx.beans.property.SimpleObjectProperty
@@ -132,6 +133,36 @@ class MarkdownFileViewUiTest {
         assertTrue("keyword" in area.getStyleOfChar(1))
         assertEquals("Hello world", view.script("document.querySelector('h1').textContent"))
         assertEquals("1", view.script("document.querySelector('td').textContent"))
+    }
+
+    @Test
+    fun `a view opened source-only shows its source and fetches no remote image, one the user opens does`(
+        robot: FxRobot,
+    ) {
+        RequestRecorder().use { server ->
+            val agents = dir.resolve("agents.md").apply { writeText("![](${server.url("/agents.png")})\n") }
+            val users = dir.resolve("users.md").apply { writeText("![](${server.url("/users.png")})\n") }
+            val viewer = MarkdownFileViewer(TestHighlighters.registry, TestFences.registry)
+            val sourceOnly = fx { viewer.openSourceOnly(agents) as PreviewFileView }
+            val opened = fx { viewer.open(users) as PreviewFileView }
+            robot.interact { container.children.setAll(sourceOnly.node, opened.node) }
+            assertTrue(server.await("/users.png"), "the page of the view the user opens fetches its image")
+
+            // The signal that the source-only view fetched nothing: had it rendered when it opened, its page would be
+            // built and loaded long before the other view's second page, built after it on the same thread.
+            users.writeText("![](${server.url("/later.png")})\n")
+            robot.interact { opened.reload() }
+            assertTrue(server.await("/later.png"), "the other view's second page fetches its image")
+            awaitLoaded(opened)
+
+            assertEquals(listOf("/users.png", "/later.png"), server.requested)
+            assertEquals(PreviewMode.SOURCE, fx { sourceOnly.mode.get() })
+            assertEquals(null, fx { sourceOnly.webView.scene }, "only the source shows")
+            robot.interact {
+                sourceOnly.dispose()
+                opened.dispose()
+            }
+        }
     }
 
     @Test

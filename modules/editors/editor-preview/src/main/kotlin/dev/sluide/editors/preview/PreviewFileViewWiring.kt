@@ -27,6 +27,8 @@ internal fun PreviewFileView.wire() {
         source.statusLineCaretShown.set(mode != PreviewMode.PREVIEW)
         modes.selectToggle(buttons.first { it.userData == mode })
         split.show(mode, source.node, previewPane)
+        // The user showed a preview opened source-only for the first time: it renders from now on.
+        if (start.release(mode)) render()
         scroll.sync()
         live.changed()
         figures.refresh()

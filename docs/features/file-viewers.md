@@ -23,7 +23,12 @@ the root package of editor-core as API, listed at the end. editor-core keeps the
 highlighters and diffs; simple-editors the language viewers, .env and the ignore files.
 
 - `FileViewer` is the extension point: `canOpen(file)` decides cheaply whether the viewer can show a file, and
-  `open(file)` creates a `FileView` for it. A `FileView` has the JavaFX `node` and `reload()`, which re-reads the file
+  `open(file)` creates a `FileView` for it. `openSourceOnly(file)` creates the view for an open the user did not ask for (an
+  agent's over Thoreau MCP, ADR 0220), which loads nothing remote until the user acts in it: by default `open(file)`;
+  previews start in Source and render nothing (`PreviewFileViewer`); `null` means the file opens as plain text
+  (`FileViewers.openSourceOnly`), as compose files do. A viewer whose view reaches the network or runs a tool on open
+  without the project trust check must override it; the trust-gated ones (Gradle, Cargo, language servers) do not, a
+  known limit of ADR 0220. A `FileView` has the JavaFX `node` and `reload()`, which re-reads the file
   and keeps the scroll position and caret; the editor calls it when the file changes on disk. It never throws away
   unsaved changes. Views in which the file can be edited are `EditableFileView`s with `dirty` and `save()`
   ([text-editing.md](text-editing.md)): code views, plain text and the previews' source. Images and diffs are read-only.

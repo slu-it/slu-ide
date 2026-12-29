@@ -6,10 +6,10 @@ import java.io.IOException
 /**
  * Renders the text the preview is to show into it, unless it was asked for already: the editor's while the view
  * [follows][LiveUpdates.followed] it (within the budget), else the saved one. Previews that [build][Preview.build] their pages build it
- * off the FX thread; the others [load][Preview.load] it.
+ * off the FX thread; the others [load][Preview.load] it. Nothing while the view is [held][PreviewStart.held].
  */
 internal fun PreviewFileView.render() {
-    if (stopped) return
+    if (stopped || start.held) return
     val followed = live.followed()
     val text = followed ?: source.savedText
     if (text == renderedText) return

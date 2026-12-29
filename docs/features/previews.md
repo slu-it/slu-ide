@@ -22,6 +22,11 @@ Every preview shows the highlighted source beside the rendered file in a `WebVie
 saved or changes on disk, or follows the unsaved text while live preview is on ("Live updates" below); links open in
 the system browser or a Thoreau tab and never navigate the preview (`FileViewHost`, [file-viewers.md](file-viewers.md)).
 
+A file an agent opens over Thoreau MCP opens source-only (`PreviewFileViewer.openSourceOnly`, ADR 0220): in **Source**,
+whatever the preview's own first mode, and nothing is rendered, not even off screen, so the page loads nothing the file
+references (remote images, styles, frames) until the user switches to Split or Preview, or exports it (an export that
+embeds remote images fetches them, as a click of the user's). From then on it is a preview like any other.
+
 Characters outside the BMP (emoji) display in every preview: pages load through `loadPage`, see
 [ADR 0190](../adr/0190-pages-reach-webkit-with-astral-chars-escaped.md).
 

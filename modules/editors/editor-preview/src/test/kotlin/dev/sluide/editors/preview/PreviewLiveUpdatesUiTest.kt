@@ -182,6 +182,21 @@ class PreviewLiveUpdatesUiTest {
     }
 
     @Test
+    fun `switching to Source keeps the page of the unsaved text and builds nothing`(robot: FxRobot) {
+        val preview = FakeLivePreview()
+        val view = open(robot, preview)
+        robot.edit(view, "one")
+        awaitPage(view, "one")
+        val prepared = preview.prepared.get()
+
+        // A build of the saved text would be prepared on the FX thread during the switch itself.
+        robot.interact { view.mode.set(PreviewMode.SOURCE) }
+
+        assertEquals(prepared, preview.prepared.get())
+        assertEquals("one", fx { view.shownText })
+    }
+
+    @Test
     fun `a page built from an older text never shows once a newer text is asked for`(robot: FxRobot) {
         val preview = FakeLivePreview()
         val view = open(robot, preview)

@@ -67,6 +67,10 @@ import java.time.Duration
  * covers the preview ([figures], ADR 0219); the preview's focus is then its.
  *
  * A preview's own [actions][Preview.actions] are buttons before the mode toggles, also only while the preview shows.
+ *
+ * Opened [sourceOnly] for someone other than the user (`FileViewer.openSourceOnly`, ADR 0220), the view starts in
+ * Source and renders nothing, so that the page loads nothing the file references, until the user first switches to
+ * Split or Preview ([PreviewStart]).
  */
 class PreviewFileView(
     file: Path,
@@ -77,6 +81,7 @@ class PreviewFileView(
     liveFloor: Duration = Duration.ofSeconds(1),
     liveLimit: Duration = Duration.ofMillis(500),
     figureGathering: Duration = Duration.ofMillis(100),
+    sourceOnly: Boolean = false,
 ) : EditableFileView {
     init {
         preview.requireCompatible()
@@ -107,7 +112,10 @@ class PreviewFileView(
         }
     }
 
-    val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(preview.defaultMode)
+    /** Whether the view renders yet: opened source-only, it waits for the user to show the preview. */
+    internal val start = PreviewStart(sourceOnly, preview.defaultMode)
+
+    val mode: ObjectProperty<PreviewMode> = SimpleObjectProperty(start.mode)
 
     internal val scroll = PreviewScroll(engine, preview, mode::get, { source.topLine }) { isLoaded }
 

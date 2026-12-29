@@ -11,6 +11,7 @@ Safety of file operations, runs, secrets and network: `safety.md`.
   A new view with a second side uses `SourceSplit`; moving previews onto it is planned (`features/file-viewers.md`).
 - **Default mode:** Split, unless the second side is useless without the first or the first is rarely needed:
   Preview alone for notebooks, SVG, PEM; Source for Bicep, workflow graphs, and Gradle (until a wrapper is found).
+  A preview an agent opens (Thoreau MCP) starts in Source and renders nothing until the user switches (ADR 0220).
 - **Focus on open** goes to the source editor (ADR 0050). Exceptions: a view showing only its second side, and
   zooming previews in Split. Opening from the explorer or the git log always focuses the tab: its editor, or the
   web view of a file that opens as Preview alone (SVG, notebooks, PEM).

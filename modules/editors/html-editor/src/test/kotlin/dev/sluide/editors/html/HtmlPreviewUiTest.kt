@@ -5,6 +5,7 @@ import dev.sluide.editors.core.CoreHighlighters
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
+import dev.sluide.editors.preview.RequestRecorder
 import dev.sluide.editors.preview.sourceArea
 import dev.sluide.textediting.CommentSyntax
 import javafx.application.ColorScheme
@@ -133,6 +134,38 @@ class HtmlPreviewUiTest {
                 null,
             ),
         )
+    }
+
+    @Test
+    fun `a page opened source-only shows its source and fetches no remote image, one the user opens does`(
+        robot: FxRobot,
+    ) {
+        RequestRecorder().use { server ->
+            val agents = dir.resolve("agents.html").apply { writeText("<img src=\"${server.url("/agents.png")}\">") }
+            val users = dir.resolve("users.html").apply { writeText("<img src=\"${server.url("/users.png")}\">") }
+            val sourceOnly = fx { HtmlFileViewer().openSourceOnly(agents) as PreviewFileView }
+            val opened = fx { HtmlFileViewer().open(users) as PreviewFileView }
+            robot.interact { container.children.setAll(sourceOnly.node, opened.node) }
+            assertTrue(server.await("/users.png"), "the page the user opens fetches its image")
+
+            // The signal that the source-only view fetched nothing: had it rendered when it opened, its page would be
+            // loaded long before the other view's second page, which starts after the first one's image was asked for.
+            users.writeText("<img src=\"${server.url("/later.png")}\">")
+            robot.interact { opened.reload() }
+            assertTrue(server.await("/later.png"), "the other view's second page fetches its image")
+            WaitForAsyncUtils.waitFor(10, TimeUnit.SECONDS) {
+                fx { opened.webView.engine.loadWorker.state == Worker.State.SUCCEEDED }
+            }
+            WaitForAsyncUtils.waitForFxEvents()
+
+            assertEquals(listOf("/users.png", "/later.png"), server.requested)
+            assertEquals(PreviewMode.SOURCE, fx { sourceOnly.mode.get() })
+            assertEquals(null, fx { sourceOnly.webView.scene }, "only the source shows")
+            robot.interact {
+                sourceOnly.dispose()
+                opened.dispose()
+            }
+        }
     }
 
     @Test

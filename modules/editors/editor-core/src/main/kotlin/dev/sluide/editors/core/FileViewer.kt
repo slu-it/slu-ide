@@ -19,6 +19,18 @@ interface FileViewer {
     /** Creates the view for [file], which [canOpen] accepted. */
     @Throws(IOException::class)
     fun open(file: Path): FileView
+
+    /**
+     * Creates the view for [file], which [canOpen] accepted, for an open the user did not ask for, such as an agent's
+     * over Thoreau MCP (ADR 0220): until the user acts in it, the view loads and fetches nothing remote. A preview shows
+     * its source alone and renders nothing until the user switches to Split or Preview. By default [open], for viewers
+     * whose views load nothing remote on their own; a viewer whose view reaches the network or runs a tool on open
+     * without the project trust check cannot promise this and returns `null`, and the file is then shown as plain text
+     * ([FileViewers.openSourceOnly]). Trust-gated runs on open (Gradle, Cargo, language servers) still start, a known
+     * limit of ADR 0220.
+     */
+    @Throws(IOException::class)
+    fun openSourceOnly(file: Path): FileView? = open(file)
 }
 
 /**

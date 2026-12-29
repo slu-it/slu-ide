@@ -5,7 +5,10 @@ import javafx.scene.Group
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.lang.ref.WeakReference
+import java.nio.file.Path
+import kotlin.test.Test
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class FileViewDefaultsTest {
     private val view =
@@ -37,6 +40,18 @@ class FileViewDefaultsTest {
             Thread.sleep(10)
         }
         assertNull(captured.get())
+    }
+
+    @Test
+    fun `a viewer whose views load nothing remote opens its usual view for an open the user did not ask for`() {
+        val viewer =
+            object : FileViewer {
+                override fun canOpen(file: Path) = true
+
+                override fun open(file: Path): FileView = view
+            }
+
+        assertSame(view, viewer.openSourceOnly(Path.of("a.txt")))
     }
 
     /**
