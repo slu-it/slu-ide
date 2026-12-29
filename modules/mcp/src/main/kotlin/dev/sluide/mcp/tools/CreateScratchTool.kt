@@ -23,8 +23,7 @@ class CreateScratchTool(
     override val description =
         "Creates a scratch file (a file outside the project) with the given content and opens it in the user's IDE, " +
             "Thoreau. Use it to hand over longer generated text the user may keep, such as a draft, a script or a " +
-            "report, instead of pasting it. The user sees it in an editor beside this session's terminal. It never " +
-            "takes the keyboard focus."
+            "report, instead of pasting it. A name that is taken gets a number added; the result names the file."
 
     override val inputSchema: ObjectNode =
         argumentsSchema(

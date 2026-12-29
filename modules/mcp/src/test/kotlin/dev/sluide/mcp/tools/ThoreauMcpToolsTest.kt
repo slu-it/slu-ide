@@ -73,7 +73,7 @@ class ThoreauMcpToolsTest {
             )
             val extension = listed.getValue("create_scratch")["inputSchema"]["properties"]["extension"]
             assertEquals("^[A-Za-z0-9]{1,16}$", extension["pattern"].stringValue())
-            listed.values.forEach { assertTrue("focus" in it["description"].stringValue()) }
+            listed.values.forEach { assertTrue(it["description"].stringValue().contains("Thoreau")) }
             assertEquals(200, call.status)
             assertEquals(false, json(call.body)["result"]["isError"].booleanValue())
             assertEquals(

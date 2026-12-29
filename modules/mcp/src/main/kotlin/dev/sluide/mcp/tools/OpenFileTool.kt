@@ -27,9 +27,8 @@ class OpenFileTool(
     override val name = "open_file"
 
     override val description =
-        "Opens a file of the project in the user's IDE, Thoreau, and scrolls to a place in it. Use it to show the " +
-            "user the code an answer, a change or a problem is about. The user sees the file in an editor beside " +
-            "this session's terminal, with the range selected when an end is given. It never takes the keyboard focus."
+        "Opens a file of the project in the user's IDE, Thoreau, at a place in it, with the range selected when an " +
+            "end is given. Use it to show the user the code an answer, a change or a problem is about."
 
     override val inputSchema: ObjectNode =
         argumentsSchema(

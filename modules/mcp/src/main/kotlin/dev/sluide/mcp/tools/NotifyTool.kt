@@ -19,9 +19,8 @@ class NotifyTool(
     override val name = "notify"
 
     override val description =
-        "Tells the user something in their IDE, Thoreau. Use it once when a long task is done or when you need the " +
-            "user's input. The user sees the message in a notice row, this session's tab is marked, and an operating " +
-            "system notification appears if the window is in the background. It never takes the keyboard focus."
+        "Notifies the user in their IDE, Thoreau. Use it once when a long task is done or when you need the user's " +
+            "input."
 
     override val inputSchema: ObjectNode =
         argumentsSchema(
