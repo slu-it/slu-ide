@@ -12,19 +12,11 @@ import dev.sluide.encryptedfiles.LockChoice
 import dev.sluide.encryptedfiles.SluencException
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import javafx.beans.property.ReadOnlyBooleanWrapper
-import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableBooleanValue
-import javafx.event.Event
-import javafx.event.EventHandler
 import javafx.scene.Node
 import javafx.scene.control.MenuItem
-import javafx.scene.input.KeyCode
-import javafx.scene.input.KeyEvent
-import javafx.scene.input.MouseEvent
-import javafx.scene.input.ScrollEvent
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.StackPane
-import javafx.util.Subscription
 import java.io.IOException
 import java.nio.file.Path
 
@@ -63,17 +55,6 @@ internal class EncryptedFileView(
     /** Whether the field had the focus when Unlock was pressed: it gets it back if the unlock fails. */
     private var focusAfterUnlock = false
 
-    /**
-     * Whether a key press locked the tab (idle lock, Lock All): its typed character must not reach the field. Ends
-     * when a key is released or the next key is pressed.
-     */
-    private var swallowTyped = false
-
-    /** The keys of the scene that are down: a lock by a key hands the focus over while its key is still held. */
-    private val keysDown = mutableSetOf<KeyCode>()
-    private val keyDownFilter = EventHandler<KeyEvent> { keysDown += it.code }
-    private val keyUpFilter = EventHandler<KeyEvent> { keysDown -= it.code }
-
     /** Why the last save before a lock failed, or why the idle lock did not lock; in the strip until a save or lock. */
     private var saveError: String? = null
 
@@ -107,17 +88,8 @@ internal class EncryptedFileView(
     private val lockItem = MenuItem("Lock").apply { setOnAction { lock() } }
     private val changePasswordItem = MenuItem(CHANGE_PASSWORD_TEXT).apply { setOnAction { changePassword() } }
 
-    private val idleLock = idleLockFactory(settings::currentIdleLockMinutes, ::idleFired)
-    private val idleSettingListener = ChangeListener<Number> { _, _, _ -> idleLock.settingChanged() }
-    private var idleOn = false
-
-    /** The idle time is checked again when the tab's window gets the focus back, e.g. after the computer slept. */
-    private val windowFocus: Subscription =
-        root
-            .sceneProperty()
-            .flatMap { it.windowProperty() }
-            .flatMap { it.focusedProperty() }
-            .subscribe { focused -> if (focused == true) idleLock.check() }
+    private val input =
+        IdleLockInput(root, idleLockFactory(settings::currentIdleLockMinutes, ::idleFired), settings) { isUnlocked }
 
     /**
      * Asked before locking with unsaved changes ("`<name>` has unsaved changes."): Save, Don't Save or Cancel. A dialog
@@ -156,19 +128,6 @@ internal class EncryptedFileView(
         }
 
     init {
-        // While unlocked, a key press, mouse press or scroll in the tab counts as activity (the idle lock).
-        root.addEventFilter(KeyEvent.KEY_PRESSED, ::activity)
-        root.addEventFilter(MouseEvent.MOUSE_PRESSED, ::activity)
-        root.addEventFilter(ScrollEvent.SCROLL, ::activity)
-        root.addEventFilter(KeyEvent.KEY_TYPED) { if (swallowTyped) it.consume() }
-        root.addEventFilter(KeyEvent.KEY_RELEASED) { swallowTyped = false }
-        root.sceneProperty().subscribe { old, new ->
-            old?.removeEventFilter(KeyEvent.KEY_PRESSED, keyDownFilter)
-            old?.removeEventFilter(KeyEvent.KEY_RELEASED, keyUpFilter)
-            new?.addEventFilter(KeyEvent.KEY_PRESSED, keyDownFilter)
-            new?.addEventFilter(KeyEvent.KEY_RELEASED, keyUpFilter)
-            keysDown.clear()
-        }
         session.onChange = ::render
         registry.register(this)
         if (handover != null) {
@@ -259,21 +218,6 @@ internal class EncryptedFileView(
     }
 
     /**
-     * A key press, mouse press or scroll in the tab. If the idle time had already passed (the computer slept) the tab
-     * locks instead, and the event, meant for content that is gone, goes no further; nor do the characters a locking
-     * key press types until it is released, so none lands in the password field.
-     */
-    private fun activity(event: Event) {
-        if (event.eventType == KeyEvent.KEY_PRESSED) swallowTyped = false
-        val wasUnlocked = isUnlocked
-        idleLock.activity()
-        if (wasUnlocked && !isUnlocked) {
-            event.consume()
-            swallowTyped = event.eventType == KeyEvent.KEY_PRESSED
-        }
-    }
-
-    /**
      * Locks the tab without asking, saving unsaved changes first if [saveFirst] (else dropping them); also stops an
      * unlock in progress. Returns `false`, staying unlocked with the error in the strip, if the save failed.
      */
@@ -349,10 +293,7 @@ internal class EncryptedFileView(
         } finally {
             val closedEmpty = session.dispose()
             disposed = true
-            idleLock.stop()
-            windowFocus.unsubscribe()
-            settings.idleLockMinutes.removeListener(idleSettingListener)
-            idleOn = false
+            input.dispose()
             wipeField(lockedPane.field)
             registry.closed(this, path, closedEmpty)
         }
@@ -414,22 +355,9 @@ internal class EncryptedFileView(
         if (session.state == SessionState.UNLOCKED) showUnlocked() else showLocked()
         lockItem.isDisable = !isUnlocked
         changePasswordItem.isDisable = !isUnlocked
-        followIdleLock()
+        input.follow()
         markedWrapper.set(!isUnlocked)
         registry.stateChanged()
-    }
-
-    /** Counts the idle time while unlocked, by the setting as it changes. */
-    private fun followIdleLock() {
-        if (isUnlocked == idleOn) return
-        idleOn = isUnlocked
-        if (idleOn) {
-            settings.idleLockMinutes.addListener(idleSettingListener)
-            idleLock.start()
-        } else {
-            settings.idleLockMinutes.removeListener(idleSettingListener)
-            idleLock.stop()
-        }
     }
 
     private fun showLocked() {
@@ -507,8 +435,7 @@ internal class EncryptedFileView(
             session.lock(message)
         }
         if (hadFocus) {
-            // Lock All's Ctrl+Alt+Shift+L types an 'L' (an AltGr character on Linux and Windows) into the new focus.
-            swallowTyped = keysDown.isNotEmpty()
+            input.swallowHeldKey()
             lockedPane.field.requestFocus()
         }
     }

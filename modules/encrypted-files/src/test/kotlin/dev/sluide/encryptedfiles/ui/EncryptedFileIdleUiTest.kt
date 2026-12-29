@@ -98,6 +98,23 @@ class EncryptedFileIdleUiTest {
         robot.interact { views.settings.idleLockMinutes.set(0) }
         robot.interact { time.advance(Duration.ofMinutes(100)) }
         assertTrue(views.fx { view.isUnlocked })
+        robot.interact { views.settings.idleLockMinutes.set(1) }
+        robot.interact { time.advance(Duration.ofMinutes(1)) }
+        assertFalse(views.fx { view.isUnlocked }, "on again")
+        robot.interact { view.dispose() }
+    }
+
+    @Test
+    fun `a tab locked and unlocked again follows the idle setting once`(robot: FxRobot) {
+        val time = FakeIdleTime()
+        val (_, view) = openUnlocked(robot, time)
+        robot.interact { view.lock() }
+        views.unlock(view, robot)
+        val before = time.delays.size
+
+        robot.interact { views.settings.idleLockMinutes.set(2) }
+
+        assertEquals(before + 1, time.delays.size, "the timer is set anew once")
         robot.interact { view.dispose() }
     }
 
@@ -142,15 +159,119 @@ class EncryptedFileIdleUiTest {
         // The press's typed character goes to the password field, which now has the focus: it is dropped, and
         // typing after the key's release reaches the field again.
         val field = views.fx { view.node.lookup(".encrypted-password") as TextInputControl }
-        robot.interact { field.fireEvent(key(KeyEvent.KEY_TYPED, "a")) }
+        robot.interact {
+            field.fireEvent(activityEvent(Activity.MOUSE))
+            field.fireEvent(key(KeyEvent.KEY_TYPED, "a"))
+        }
         assertEquals("", views.fx { field.text })
         robot.interact {
             field.fireEvent(key(KeyEvent.KEY_RELEASED, ""))
             field.fireEvent(key(KeyEvent.KEY_TYPED, "b"))
         }
         assertEquals("b", views.fx { field.text })
+
+        // Without a release the next press ends it too.
+        views.unlock(view, robot)
+        time.sleep(Duration.ofMinutes(5))
+        robot.interact { views.area(view).fireEvent(activityEvent(Activity.KEY)) }
+        val again = views.fx { view.node.lookup(".encrypted-password") as TextInputControl }
+        robot.interact {
+            again.fireEvent(activityEvent(Activity.KEY))
+            again.fireEvent(key(KeyEvent.KEY_TYPED, "c"))
+        }
+        assertEquals("c", views.fx { again.text })
         robot.interact { view.dispose() }
     }
+
+    @Test
+    fun `a lock with no key held leaves typing into the password field alone`(robot: FxRobot) {
+        val time = FakeIdleTime()
+        val (_, view) = openUnlocked(robot, time)
+        robot.interact {
+            val area = views.area(view)
+            area.requestFocus()
+            area.fireEvent(pressed(KeyCode.A))
+            area.fireEvent(KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.A, false, false, false, false))
+            view.lock()
+        }
+
+        val field = views.fx { view.node.lookup(".encrypted-password") as TextInputControl }
+        robot.interact { field.fireEvent(key(KeyEvent.KEY_TYPED, "p")) }
+
+        assertEquals("p", views.fx { field.text })
+        assertEquals(0, time.pending, "a locked tab counts no idle time")
+        robot.interact { view.dispose() }
+    }
+
+    @Test
+    fun `a key held while the tab left its scene does not count after it is back`(robot: FxRobot) {
+        val (_, view) = openUnlocked(robot, FakeIdleTime())
+        val failures = mutableListOf<Throwable>()
+        robot.interact {
+            views.area(view).requestFocus()
+            views.area(view).fireEvent(pressed(KeyCode.A))
+            // What a listener throws goes to the thread's handler, not to the caller.
+            val thread = Thread.currentThread()
+            val handler = thread.uncaughtExceptionHandler
+            thread.setUncaughtExceptionHandler { _, e -> failures += e }
+            try {
+                views.container.children.remove(view.node)
+                views.container.children.add(view.node)
+            } finally {
+                thread.uncaughtExceptionHandler = handler
+            }
+        }
+        views.awaitFx { views.area(view).scene != null }
+        robot.interact {
+            views.area(view).requestFocus()
+            view.lock()
+        }
+
+        val field = views.fx { view.node.lookup(".encrypted-password") as TextInputControl }
+        robot.interact { field.fireEvent(key(KeyEvent.KEY_TYPED, "p")) }
+
+        assertEquals(emptyList<Throwable>(), failures)
+        assertEquals("p", views.fx { field.text })
+        robot.interact { view.dispose() }
+    }
+
+    @Test
+    fun `a key press in a locked tab reaches its field`(robot: FxRobot) {
+        val view = views.open(views.create(dir.resolve("notes.txt.sluenc"), "one\n"), robot)
+        val field = views.fx { view.node.lookup(".encrypted-password") as TextInputControl }
+        var reached = false
+        robot.interact { field.addEventHandler(KeyEvent.KEY_PRESSED) { reached = true } }
+
+        robot.interact { field.fireEvent(pressed(KeyCode.A)) }
+
+        assertTrue(reached)
+        robot.interact { view.dispose() }
+    }
+
+    @Test
+    fun `a render while unlocked does not start the idle time anew`(robot: FxRobot) {
+        val time = FakeIdleTime()
+        val (_, view) = openUnlocked(robot, time)
+
+        robot.interact { time.advance(Duration.ofSeconds(59)) }
+        robot.interact { view.save() }
+        robot.interact { time.advance(Duration.ofSeconds(2)) }
+
+        assertFalse(views.fx { view.isUnlocked })
+        robot.interact { view.dispose() }
+    }
+
+    @Test
+    fun `a disposed tab counts no idle time`(robot: FxRobot) {
+        val time = FakeIdleTime()
+        val (_, view) = openUnlocked(robot, time)
+
+        robot.interact { view.dispose() }
+
+        assertEquals(0, time.pending)
+    }
+
+    private fun pressed(code: KeyCode) = KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false)
 
     private fun key(
         type: EventType<KeyEvent>,
@@ -163,12 +284,13 @@ class EncryptedFileIdleUiTest {
         val (_, view) = openUnlocked(robot, time)
         val other = views.fx { Stage().apply { scene = Scene(Pane(), 100.0, 100.0) } }
         try {
+            time.sleep(Duration.ofMinutes(5))
             robot.interact {
                 other.show()
                 other.requestFocus()
             }
             views.awaitFx { !stage.isFocused }
-            time.sleep(Duration.ofMinutes(5))
+            assertTrue(views.fx { view.isUnlocked }, "losing the focus checks nothing")
 
             robot.interact { stage.requestFocus() }
 
