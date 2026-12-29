@@ -6,7 +6,8 @@ Thoreau MCP gives the agent in a Docker Sandbox session ([docker-sandbox.md](doc
 Context Protocol (MCP) server in the IDE, so that it can show the user a file, hand over a scratch and ask for the
 user's attention. Each project window has its own server; each session its own token.
 
-This round builds it in steps. What exists so far is the server core; the parts marked *coming in this round* follow.
+This round builds it in steps. The server core and the port and settings exist; the parts marked *coming in this round*
+follow. No session uses the server yet.
 
 ## Server (exists)
 - `McpServer`: HTTP on `127.0.0.1:<port>`, `POST /mcp` only; other methods get 405, other paths 404. It starts
@@ -39,9 +40,23 @@ This round builds it in steps. What exists so far is the server core; the parts 
 - The log has one line per request (method, status, duration) and the server's start and stop; never bodies, headers
   or tokens.
 
+## Port and settings (exists)
+- On by default for every project. **File → Project Settings… → Thoreau MCP** has:
+  - "Give Docker Sandbox sessions the Thoreau MCP server" to turn it off;
+  - the port (1024–65535; empty: picked automatically). An invalid port is refused and nothing is stored;
+  - the state: "Off", "Port 28712 · starts with the first Docker Sandbox session" (without a stored port "Port picked
+    automatically · …"), "Running on 127.0.0.1:28712 · 2 sessions", "No free port in 28700–28799" or "Port 28712 was in
+    use; now 28713";
+  - a note that running sessions lose the connection when these settings change, and that Environment sessions whose
+    `sbxenv.yaml` sets `cmd` or `entrypoint`, or an agent other than `claude`, get no MCP server.
+- The port is picked from 28700–28799 (no other project's port) and stored; if it is taken when the server starts, the
+  first port of the range that is free and no other project's is picked and stored (it may be lower than the old one).
+  With no free port, sessions start without MCP.
+- The switch and the port are stored as plain text in the project's file in `~/.sluide/projects` (field `mcp`). Tokens
+  are never stored.
+- The server starts with the window's first session and stops when the window closes.
+
 ## Coming in this round
-- **Port and settings:** a port from 28700–28799 stored per project, re-picked when taken; Project Settings → Thoreau
-  MCP to turn it off or change the port; the server starts with the window's first session and stops with the window.
 - **Tools:** `open_file` (a project file at a line, column or range, beside the session's tab without taking the focus),
   `create_scratch` (a scratch with the agent's text) and `notify` (a marker on the session's tab, a notice row and an OS
   notification).

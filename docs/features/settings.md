@@ -89,6 +89,7 @@
 - Page area (both dialogs): every page sits in a scroll pane (width fitted, no horizontal bar). A page taller than the
   area scrolls vertically instead of squeezing its wrapped text to one line; a page that fits grows to the area's
   height, so a growing table still fills it.
+- **Thoreau MCP** page: the project's MCP server switch and port ([thoreau-mcp.md](thoreau-mcp.md)).
 - Pages come from modules: a window bean (`@Scope("window")`) implementing `ProjectSettingsPage` (`path`, `node`,
   `load(folder)`, `apply(folder)`). They are loaded with the window's project folder each time the dialog opens.
   `ProjectSettings` (window bean) holds the pages ordered by path; `ProjectSettings.show(path)` opens the dialog at

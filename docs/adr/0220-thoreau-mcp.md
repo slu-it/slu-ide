@@ -91,9 +91,31 @@ Checks per request, in this order (after the path and the method):
   three, else "other method"), the status and the duration. Never bodies, headers or tokens (`docs/safety.md`,
   "Secrets").
 
-### Ports and settings (to be completed in this round)
-The port range, its storage in the project data, the re-pick on a taken port, the window bean that starts the server
-lazily and mints a token per session, and the Project Settings page.
+### Ports and settings
+- **Range:** 28700–28799, below the ephemeral ports of Linux (32768 and up) and macOS (49152 and up), so that no
+  outgoing connection takes a project's port by chance. A user may choose any port from 1024 to 65535.
+- **Picking** (`McpPorts.pick`): the first port of the range that no other remembered project stores and that can be
+  bound on `127.0.0.1` now.
+- **Storage:** the `mcp` field of the project data (ADR 0090), e.g. `{"port": 28712, "enabled": false}`; `enabled` is
+  written only when false (MCP is on by default), unknown fields are kept, unusable values count as the defaults. Plain
+  text and no secret: a token is never stored.
+- **Window bean** `ThoreauMcp` (ADR 0014) owns the server, the tokens and the sessions' tabs. `prepareSession(folder)`
+  runs on the FX thread right before a session's terminal starts and **binds before it returns**: the spike showed that
+  Claude Code gives up after about 6 s for the whole session if the server is not listening when it starts. Reading the
+  projects for the taken ports (tens of small files) and one bind are quick enough for the FX thread. The server starts
+  with the first session, serves the later ones and stops when the window closes. It returns `null` when MCP is off or
+  no port can be bound; the session then starts without MCP, and the reason is logged once and shown on the page.
+- **Re-pick:** when the stored port cannot be bound, the first port of the range that can be, that no other project
+  stores and that has not just failed is picked (it may be lower than the stored one), stored and logged; the port in
+  a session's config is the one bound at its `prepareSession`.
+- **Tokens per session:** `prepareSession` mints one for a new `McpSessionId` and puts it into the grant's
+  `--mcp-config` JSON (`http://host.docker.internal:<port>/mcp`, `Authorization: Bearer …`); `end(session)` revokes
+  it. Tokens are in memory only and the grant has no `toString` that would show one.
+- **Project Settings → Thoreau MCP** (`McpProjectSettingsPage`): the switch, the port (empty: picked automatically), the
+  server's state and a note. An invalid port stores nothing and keeps the dialog open; unchanged values write nothing.
+  After a change, `settingsChanged(folder)` stops the server when MCP is now off or the port differs from the one it
+  listens on, and revokes every token: running sessions lose the connection (refused while no server listens, 401
+  once one is on their port again). The next session starts it again on the stored port.
 
 ### Tools and sandbox wiring (to be completed in this round)
 The tools `open_file`, `create_scratch` and `notify`, the session command's network rule and `--mcp-config`, and the
@@ -103,8 +125,8 @@ amendment lines in ADR 0010 and ADR 0204.
 - Claude Code before 2.1.274, and any Claude Code run with `MCP_PROTOCOL_NEGOTIATION=legacy`, cannot connect: their
   `initialize` gets the unsupported-version error, which they show verbatim.
 - Tokens live only as long as the window's server: after a revocation, a settings change or a restart of the window
-  or the app, a running session gets 401 and Claude marks the server as needing re-authentication; the session has to
-  be restarted.
+  or the app, a running session loses the connection (once a server is on its port again it gets 401, and Claude marks
+  the server as needing re-authentication); the session has to be restarted.
 - The server has to be bound before the session's `claude` starts, so the start of a session waits for the bind.
 - The spike's recordings are the fake: the tests replay them against the real server (`McpServerReplayTest`). A new
   Claude Code version is recorded again.
