@@ -19,6 +19,15 @@ private const val INVALID_PARAMS = -32602
 private const val HEADER_MISMATCH = -32020
 private const val UNSUPPORTED_VERSION = -32022
 
+private const val MAX_INSTRUCTIONS = 4096
+
+/** Throws [IllegalArgumentException] for [instructions] longer than the server may send. */
+internal fun requireShortEnough(instructions: String) {
+    require(instructions.length <= MAX_INSTRUCTIONS) {
+        "The instructions must be at most $MAX_INSTRUCTIONS characters long."
+    }
+}
+
 /** The code of the recordings' 401 body, from JSON-RPC's range for servers. */
 private const val UNAUTHORIZED = -32001
 
@@ -72,7 +81,7 @@ internal class McpProtocol(
     private val calls: CallLimit = CallLimit(),
 ) {
     init {
-        require(instructions.length <= 4096) { "The instructions must be at most 4096 characters long." }
+        requireShortEnough(instructions)
     }
 
     /** Checks the headers that decide whether a request is heard at all: `Origin`, then the bearer token. */
