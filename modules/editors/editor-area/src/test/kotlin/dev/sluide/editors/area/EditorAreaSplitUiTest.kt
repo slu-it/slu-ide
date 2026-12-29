@@ -1,9 +1,12 @@
 package dev.sluide.editors.area
 
+import dev.sluide.editors.core.TextRange
+import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.css.PseudoClass
 import javafx.event.Event
 import javafx.scene.Node
+import javafx.scene.Scene
 import javafx.scene.control.Label
 import javafx.scene.control.MenuItem
 import javafx.scene.control.SeparatorMenuItem
@@ -15,18 +18,24 @@ import javafx.scene.layout.Region
 import javafx.scene.paint.Color
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
 import org.testfx.util.WaitForAsyncUtils
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.io.path.writeBytes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -158,6 +167,192 @@ class EditorAreaSplitUiTest : EditorAreaUiFixture() {
         assertSame(tests, editor.editorTabs.selectedOf(Side.RIGHT).get())
         assertEquals(Side.LEFT, current())
         assertTrue(focusIn(editorOf(b)))
+    }
+
+    /** The selection of the code view in [tab]. */
+    private fun selected(tab: EditorTab) = fx { (editorOf(tab).lookup(".code-area") as CodeArea).selectedText }
+
+    @Test
+    fun `a file opened on the right side is revealed there without the focus or the current side`(robot: FxRobot) {
+        open(robot, textFile("a.txt"))
+        val a = tabOf("a.txt")
+        eventually(robot) { assertTrue(focusIn(editorOf(a))) }
+        val file = textFile("b.txt", "one\ntwo\n")
+
+        val shown = fx { editor.openFileOnSide(file, right = true, TextRange(1, 0, 1, 3)) }
+
+        assertTrue(shown)
+        val b = tabOf("b.txt")
+        assertEquals(Side.RIGHT, fx { editor.editorTabs.sideOf(b) })
+        assertSame(b, fx { editor.editorTabs.selectedOf(Side.RIGHT).get() })
+        assertEquals("two", selected(b))
+        assertEquals(Side.LEFT, current())
+        assertSame(a, editor.selectedTab)
+        eventually(robot) { assertTrue(focusIn(editorOf(a))) }
+    }
+
+    @Test
+    fun `a file opened on the left side goes there while the user works on the right`(robot: FxRobot) {
+        val (_, b, c) = openThreeAndMoveLast(robot)
+        eventually(robot) { assertTrue(focusIn(editorOf(c))) }
+        val file = textFile("d.txt")
+
+        assertTrue(fx { editor.openFileOnSide(file, right = false, null) })
+
+        val d = tabOf("d.txt")
+        assertEquals(Side.LEFT, fx { editor.editorTabs.sideOf(d) })
+        assertSame(d, fx { editor.editorTabs.selectedOf(Side.LEFT).get() })
+        assertEquals("", selected(d))
+        assertEquals(Side.RIGHT, current())
+        assertSame(c, editor.selectedTab)
+        assertTrue(focusIn(editorOf(c)))
+        assertFalse(shownIn(b, Side.LEFT))
+    }
+
+    @Test
+    fun `a file that is open already is selected and revealed where it is`(robot: FxRobot) {
+        val (a, b, c) = openThreeAndMoveLast(robot)
+        eventually(robot) { assertTrue(focusIn(editorOf(c))) }
+
+        assertTrue(fx { editor.openFileOnSide(dir.resolve("sub/../a.txt"), right = true, TextRange(0, 0, 0, 7)) })
+
+        assertEquals(listOf(a, b), fx { editor.editorTabs.tabsOf(Side.LEFT).toList() })
+        assertSame(a, fx { editor.editorTabs.selectedOf(Side.LEFT).get() })
+        assertEquals("content", selected(a))
+        assertEquals(Side.RIGHT, current())
+        assertTrue(focusIn(editorOf(c)))
+    }
+
+    @Test
+    fun `a file no viewer can show is not opened on a side`(robot: FxRobot) {
+        open(robot, textFile("a.txt"))
+        val file = dir.resolve("data.bin").apply { writeBytes(byteArrayOf(0, 1, 2, 0, 3)) }
+
+        assertFalse(fx { editor.openFileOnSide(file, right = true, TextRange(0, 0, 0, 1)) })
+
+        assertFalse(isSplit())
+        assertEquals(1, fx { editor.tabs.size })
+    }
+
+    /**
+     * Waits for two pulses: the focus that left the scene is moved elsewhere by the scene's next pulse, not at once.
+     */
+    private fun awaitPulses(robot: FxRobot) {
+        repeat(2) {
+            val pulsed = CountDownLatch(1)
+            robot.interact {
+                stage.scene.addPostLayoutPulseListener { pulsed.countDown() }
+                Platform.requestNextPulse()
+            }
+            assertTrue(pulsed.await(5, TimeUnit.SECONDS))
+        }
+    }
+
+    @ParameterizedTest(name = "asked for the right side: {0}")
+    @ValueSource(booleans = [true, false])
+    fun `a new file asked for on the side with the focus opens on the other one`(
+        right: Boolean,
+        robot: FxRobot,
+    ) {
+        // The focus is on the side asked for: c on the right, a alone on the left.
+        val focused =
+            if (right) {
+                openThreeAndMoveLast(robot).last()
+            } else {
+                open(robot, textFile("a.txt"))
+                tabOf("a.txt")
+            }
+        eventually(robot) { assertTrue(focusIn(editorOf(focused))) }
+        val side = fx { editor.editorTabs.current.get() }
+        val file = textFile("new.txt")
+
+        assertTrue(fx { editor.openFileOnSide(file, right, null) })
+        awaitPulses(robot)
+
+        assertEquals(if (right) Side.LEFT else Side.RIGHT, fx { editor.editorTabs.sideOf(tabOf("new.txt")) })
+        assertSame(focused, fx { editor.editorTabs.selectedOf(side).get() })
+        assertTrue(focusIn(editorOf(focused)))
+        assertEquals(side, current())
+    }
+
+    @ParameterizedTest(name = "asked for the right side: {0}")
+    @ValueSource(booleans = [true, false])
+    fun `a file hidden on the side with the focus moves to the other side and is shown there`(
+        right: Boolean,
+        robot: FxRobot,
+    ) {
+        open(robot, textFile("a.txt"))
+        val a = tabOf("a.txt")
+        // Stands for a terminal the user types in, in the same side as the file.
+        val terminal = FieldTab("Terminal", focusOnShow = true)
+        robot.interact { editor.open(terminal) }
+        eventually(robot) { assertTrue(focusIn(terminal.content)) }
+
+        assertTrue(fx { editor.openFileOnSide(dir.resolve("a.txt"), right, TextRange(0, 0, 0, 7)) })
+        awaitPulses(robot)
+
+        assertEquals(listOf<EditorTab>(terminal), fx { editor.editorTabs.tabsOf(Side.LEFT).toList() })
+        assertSame(a, fx { editor.editorTabs.selectedOf(Side.RIGHT).get() })
+        assertTrue(shownIn(a, Side.RIGHT))
+        assertEquals("content", selected(a))
+        assertTrue(shownIn(terminal, Side.LEFT))
+        assertTrue(focusIn(terminal.content))
+        assertEquals(Side.LEFT, current())
+        assertSame(terminal, editor.selectedTab)
+    }
+
+    @Test
+    fun `a file shown on the side with the focus is only revealed`(robot: FxRobot) {
+        open(robot, textFile("b.txt"), textFile("a.txt"))
+        val a = tabOf("a.txt")
+        eventually(robot) { assertTrue(focusIn(editorOf(a))) }
+
+        assertTrue(fx { editor.openFileOnSide(dir.resolve("a.txt"), right = true, TextRange(0, 0, 0, 7)) })
+        awaitPulses(robot)
+
+        assertFalse(isSplit())
+        assertSame(a, editor.selectedTab)
+        assertEquals("content", selected(a))
+        assertTrue(focusIn(editorOf(a)))
+    }
+
+    @Test
+    fun `with the focus on neither side, the current side does not count`(robot: FxRobot) {
+        open(robot, textFile("a.txt"), textFile("b.txt"))
+        robot.interact { editor.requestFocus() }
+
+        assertTrue(fx { editor.openFileOnSide(textFile("new.txt"), right = false, null) })
+        assertTrue(fx { editor.openFileOnSide(dir.resolve("a.txt"), right = true, null) })
+
+        assertFalse(isSplit())
+        assertSame(tabOf("a.txt"), editor.selectedTab)
+        assertEquals(3, fx { editor.editorTabs.tabsOf(Side.LEFT).size })
+
+        assertTrue(fx { editor.openFileOnSide(textFile("other.txt"), right = true, null) })
+        assertEquals(Side.RIGHT, fx { editor.editorTabs.sideOf(tabOf("other.txt")) })
+    }
+
+    @ParameterizedTest(name = "in a scene: {0}")
+    @ValueSource(booleans = [true, false])
+    fun `an area without a focus owner opens a file on the side asked for`(
+        inScene: Boolean,
+        robot: FxRobot,
+    ) {
+        val first = textFile("a.txt")
+        val second = textFile("b.txt")
+
+        fx {
+            val area = EditorArea(editor.fileViewers, watcher, fontSettings)
+            // Before the area is in a scene: the first file's request for the focus is still pending in this run.
+            assertTrue(area.openFileOnSide(first, right = false, null))
+            // A scene that was never shown has no focus owner.
+            if (inScene) Scene(area)
+            assertNull(area.scene?.focusOwner)
+
+            assertTrue(area.openFileOnSide(second, right = true, null))
+
+            assertEquals(true, area.isOnRight(second))
+        }
     }
 
     @Test

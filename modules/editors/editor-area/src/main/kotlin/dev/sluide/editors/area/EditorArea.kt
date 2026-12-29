@@ -6,6 +6,7 @@ import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FileViewers
 import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.WindowServices
 import dev.sluide.filewatcher.FileWatcher
 import dev.sluide.settings.FontArea
@@ -303,6 +304,56 @@ class EditorArea(
             editorTabs.show(tab)
         } else {
             editorTabs.openOn(tab, if (right) Side.RIGHT else Side.LEFT)
+        }
+    }
+
+    /**
+     * Shows [file] beside the user's work, e.g. for a place an agent wants the user to see, and then, if [range] is
+     * given, lets its view reveal it ([FileView.revealRange]). Never moves the focus or changes the side the keyboard
+     * acts on, and, unlike a jump of the user's, is no place for Back and Forward (ADR 0146). Returns `false` if no
+     * viewer can show or read the file. FX thread.
+     *
+     * A file that is not open opens like [open] does, on the right side if [right], else on the left one (with
+     * [openOnSide]'s rules); one that is open already is selected where it is. What a side shows never changes while
+     * the focus is in that side, which would cover what the user works in: a new file then opens on the other side, and
+     * an open one that the side does not show moves to the other side and is shown there. One it shows stays as it is.
+     */
+    fun openFileOnSide(
+        file: Path,
+        right: Boolean,
+        range: TextRange?,
+    ): Boolean {
+        val path = file.toAbsolutePath().normalize()
+        val focused = focusedSide()
+        val existing = editorTabs.find(path)
+        val openFile =
+            if (existing != null) {
+                existing.also { showBeside(it, focused) }
+            } else {
+                val requested = if (right) Side.RIGHT else Side.LEFT
+                val side = if (requested == focused) requested.other else requested
+                openTab(path, select = false, right = side == Side.RIGHT) ?: return false
+            }
+        range?.let(openFile.editor::revealRange)
+        return true
+    }
+
+    /** The side the focus is in, `null` if it is in neither (the explorer, a terminal outside the area, nowhere). */
+    private fun focusedSide(): Side? {
+        val owner = scene?.focusOwner ?: return null
+        return listOf(leftPane, rightPane).firstOrNull { owner.isInside(it) }?.side
+    }
+
+    /** Shows the open [tab] without changing what the [focused] side shows. */
+    private fun showBeside(
+        tab: EditorTab,
+        focused: Side?,
+    ) {
+        val side = editorTabs.sideOf(tab)
+        if (side != focused) {
+            editorTabs.show(tab)
+        } else if (editorTabs.selectedOf(side).get() !== tab) {
+            editorTabs.moveTo(tab, side.other, makeCurrent = false)
         }
     }
 

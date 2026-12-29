@@ -72,7 +72,13 @@ interface EditorTab {
 }
 
 /** The two sides of the editor area, each with its own row of tabs (ADR 0134). */
-internal enum class Side { LEFT, RIGHT }
+internal enum class Side {
+    LEFT,
+    RIGHT,
+    ;
+
+    val other: Side get() = if (this == LEFT) RIGHT else LEFT
+}
 
 /**
  * The tabs open in the editor area, each on one [Side], and the selected one of each side (ADR 0134). New tabs open
@@ -263,14 +269,15 @@ internal class EditorTabs {
 
     /**
      * Moves [tab] to the other [side], at [index] there, selects it there and makes that side current. On its old side
-     * the selection goes to its right neighbour, else its left one, if it was selected there. [tabs] reports a
-     * permutation: the tab is not closed, not disposed. [side] must not be the tab's own; [move] moves it within that.
+     * the selection goes to its right neighbour, else its left one, if it was selected there. Without [makeCurrent]
+     * the current side stays, for a move by the app. [tabs] reports a permutation: the tab is not closed, not disposed. [side] must not be the tab's own; [move] moves it within that.
      * The only tab, without a split, stays where it is: the left side would at once take the right side's tabs again.
      */
     fun moveTo(
         tab: EditorTab,
         side: Side,
         index: Int = tabsOf(side).size,
+        makeCurrent: Boolean = true,
     ) {
         val from = sideOf(tab)
         require(from != side) { "Already on the $side side: ${tab.title.value}" }
@@ -286,7 +293,7 @@ internal class EditorTabs {
         target.add(index, tab)
         if (chosen[from] === tab) chosen[from] = neighbour(source, sourceIndex)
         chosen[side] = tab
-        chosenSide = side
+        if (makeCurrent) chosenSide = side
         publish()
     }
 

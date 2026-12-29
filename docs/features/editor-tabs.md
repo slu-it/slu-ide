@@ -15,6 +15,16 @@
   the focus there. A new tab starts at the top, one shown again keeps caret and scroll. Other tabs (terminals, commit
   diffs) are not focused by the area. `focusSelected()` gives the focus back to the selected tab (its content for
   other tabs, the area itself without tabs), e.g. when the git log is collapsed.
+- `openFileOnSide(file, right, range)` shows a file beside the user's work, used by Thoreau MCP's `open_file`
+  (ADR 0220, coming). A file that is not open opens on the right or left side as asked; one that is open already is
+  selected where it is. It never takes the focus, never changes the side the keyboard acts on and adds nothing to Back
+  and Forward. What a side shows never changes while the focus is in that side, which would cover what the user works
+  in (a terminal tab, say): a new file then opens on the other side (from a single side, the right one opens), an open
+  file that the side does not show moves to the other side and is shown there, and one the side shows stays where it
+  is. With a `TextRange` (0-based lines, columns in UTF-16 units, kept within the text) the view reveals it
+  (`FileView.revealRange`): the range is selected, or the caret put at its start if it is empty, and its first line
+  scrolled to; a preview shown alone, or a second side shown alone, turns into Split. A tab showing its diff gets the
+  selection in the editor underneath. Views without a caret (images) only open.
 - Files are shown in the editor font from the settings ([settings.md](settings.md)); open views follow font changes.
   Code, plain text and the sources of previews can be edited and saved ([text-editing.md](text-editing.md)).
 - A file tab whose editor has unsaved changes (`EditableFileView.dirty`) shows a dot before its name (`● a.txt`),

@@ -20,9 +20,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class EditorTabsTest {
-    private val tabs = EditorTabs()
-
+internal class EditorTabsTest : EditorTabsFixture() {
     private class CountingView : FileView {
         var disposed = 0
 
@@ -48,22 +46,6 @@ class EditorTabsTest {
         name: String,
         view: FileView = CountingView(),
     ) = tabs.open(Path.of("/project", name), view)
-
-    private class DisposableTab(
-        name: String,
-    ) : EditorTab {
-        var disposed = 0
-
-        override val title = SimpleStringProperty(name)
-        override val tooltip = name
-        override val content = Group()
-
-        override fun dispose() {
-            disposed++
-        }
-    }
-
-    private fun names() = tabs.tabs.map { it.title.value }
 
     @Test
     fun `opening appends a tab and selects it`() {
@@ -452,48 +434,6 @@ class EditorTabsTest {
         assertFalse(file.isDirty)
     }
 
-    /**
-     * Opens tabs named [left] and [right] and moves the [right] ones to the right side. Each side then has its last tab
-     * selected, and the right side is current.
-     */
-    private fun sides(
-        left: List<String>,
-        right: List<String>,
-    ): Map<String, DisposableTab> {
-        val opened = (left + right).associateWith { DisposableTab(it).also(tabs::open) }
-        right.forEach { tabs.moveTo(opened.getValue(it), Side.RIGHT) }
-        return opened
-    }
-
-    private fun names(side: Side) = tabs.tabsOf(side).map { it.title.value }
-
-    private fun selectedName(side: Side) =
-        tabs
-            .selectedOf(side)
-            .get()
-            ?.title
-            ?.value
-
-    /** Records the changes of [EditorTabs.tabs] [action] makes: "permutation", "removed n" or "added n". */
-    private fun listChanges(action: () -> Unit): List<String> {
-        val changes = mutableListOf<String>()
-        val listener =
-            ListChangeListener<EditorTab> { change ->
-                while (change.next()) {
-                    changes +=
-                        when {
-                            change.wasPermutated() -> "permutation"
-                            change.wasRemoved() -> "removed ${change.removedSize}"
-                            else -> "added ${change.addedSize}"
-                        }
-                }
-            }
-        tabs.tabs.addListener(listener)
-        action()
-        tabs.tabs.removeListener(listener)
-        return changes
-    }
-
     @Test
     fun `new tabs open on the left side, a selected one makes it current, one in the background changes nothing`() {
         sides(listOf("a"), listOf("r"))
@@ -566,74 +506,6 @@ class EditorTabsTest {
         tabs.closeAll(Side.RIGHT)
         tabs.makeCurrent(Side.RIGHT)
         assertEquals(Side.LEFT, tabs.current.get(), "no right side to make current")
-    }
-
-    @ParameterizedTest(name = "moving {0} with {1} selected leaves {2} selected on the left")
-    @CsvSource("b, b, c", "c, c, b", "a, b, b")
-    fun `moving a tab to the other side is a permutation that selects it there`(
-        moved: String,
-        selectedBefore: String,
-        selectedAfter: String,
-    ) {
-        val opened = sides(listOf("a", "b", "c"), listOf("r"))
-        tabs.select(opened.getValue(selectedBefore))
-        val tab = opened.getValue(moved)
-
-        val changes = listChanges { tabs.moveTo(tab, Side.RIGHT) }
-
-        assertEquals(listOf("permutation"), changes, "not a close and an open")
-        assertEquals(listOf("r", moved), names(Side.RIGHT))
-        assertEquals(names(Side.LEFT) + names(Side.RIGHT), names())
-        assertSame(tab, tabs.selected.get())
-        assertEquals(Side.RIGHT, tabs.current.get())
-        assertEquals(selectedAfter, selectedName(Side.LEFT))
-        assertEquals(0, tab.disposed)
-    }
-
-    @Test
-    fun `a tab moves to the other side at a position, never to its own side`() {
-        val opened = sides(listOf("a", "b"), listOf("x", "y"))
-
-        tabs.moveTo(opened.getValue("a"), Side.RIGHT, 1)
-        assertEquals(listOf("x", "a", "y"), names(Side.RIGHT))
-        tabs.moveTo(opened.getValue("y"), Side.LEFT, 0)
-        assertEquals(listOf("y", "b", "x", "a"), names())
-        assertEquals(Side.LEFT, tabs.current.get())
-
-        assertFailsWith<IllegalArgumentException> { tabs.moveTo(opened.getValue("b"), Side.LEFT) }
-        assertFailsWith<IllegalArgumentException> { tabs.moveTo(opened.getValue("b"), Side.RIGHT, 3) }
-        assertFailsWith<IllegalArgumentException> { tabs.moveTo(DisposableTab("other"), Side.RIGHT) }
-    }
-
-    @Test
-    fun `the only tab stays on the left side when it is moved to the right`() {
-        val only = DisposableTab("only").also(tabs::open)
-        val notified = mutableListOf<String>()
-        tabs.tabsOf(Side.LEFT).addListener(ListChangeListener { notified += "left" })
-        tabs.split.addListener { _ -> notified += "split" }
-
-        val changes = listChanges { tabs.moveTo(only, Side.RIGHT) }
-
-        assertEquals(emptyList(), changes)
-        assertEquals(emptyList<String>(), notified, "not opened and collapsed again")
-        assertEquals(Side.LEFT, tabs.sideOf(only))
-        assertSame(only, tabs.selected.get())
-    }
-
-    @Test
-    fun `a listener that makes a side current while a move is published does not undo the move's current side`() {
-        // The right side is current with r selected; b, selected on the left, moves there and a takes its place.
-        val b = sides(listOf("a", "b"), listOf("r")).getValue("b")
-        // As a side's pane does when its selection changes and it takes the focus.
-        tabs.selectedOf(Side.LEFT).addListener { _ -> tabs.makeCurrent(Side.LEFT) }
-        val values = mutableListOf<String?>()
-        tabs.selected.addListener { _, _, tab -> values += tab?.title?.value }
-
-        tabs.moveTo(b, Side.RIGHT)
-
-        assertEquals(Side.RIGHT, tabs.current.get())
-        assertSame(b, tabs.selected.get())
-        assertEquals(listOf<String?>("b"), values)
     }
 
     @ParameterizedTest
