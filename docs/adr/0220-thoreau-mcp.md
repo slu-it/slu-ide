@@ -112,9 +112,11 @@ Checks per request, in this order (after the path and the method):
   it. Tokens are in memory only and the grant has no `toString` that would show one.
 - **Project Settings → Thoreau MCP** (`McpProjectSettingsPage`): the switch, the port (empty: picked automatically), the
   server's state and a note. An invalid port stores nothing and keeps the dialog open; unchanged values write nothing.
-  After a change, `settingsChanged(folder)` stops the server when MCP is now off or the port differs from the one it
-  listens on, and revokes every token: running sessions lose the connection (refused while no server listens, 401
-  once one is on their port again). The next session starts it again on the stored port.
+  A port the user did not change stays as stored, which a session may have picked while the dialog was open.
+  After a change, `settingsChanged(folder)` stops the server only when MCP is now off or the stored port (also none)
+  differs from the one it listens on, and only stopping it revokes every token: running sessions then lose the
+  connection (refused while no server listens, 401 once one is on their port again), and the next session starts it
+  again. Any other change keeps the server and the tokens.
 
 ### Tools
 `open_file(path, line?, column?, endLine?, endColumn?)`, `create_scratch(name, extension, content)` and
@@ -149,9 +151,10 @@ The FX thread never waits on the server.
 - **notify** removes invisible and reordering characters, empties blank lines, keeps at most one in a row and cuts
   after 500 characters. In the window it marks the session's tab (`EditorArea.markForAttention`) and shows the message
   in a **notice row** under the trust bar: the tab's name ("Docker Sandbox" without a tab), the message in one
-  paragraph of at most three lines (all of it in the tooltip), **Show** (selects the session's tab, the user's action)
-  and a button that hides the row. The latest message replaces the shown one. When the window is not focused, an **OS
-  notification** "Thoreau: <tab name>" is sent too, off the FX thread with a 5 s timeout, never through a shell:
+  paragraph of at most three lines (all of it in the tooltip), **Show** (selects the session's tab, the user's action;
+  gone once that tab is closed) and a button that hides the row. The latest message replaces the shown one. When the
+  window is not focused, an **OS notification** "Thoreau: <tab name>" is sent too, off the FX thread with a 5 s
+  timeout, never through a shell:
   - macOS: `osascript` with a fixed `on run argv` script; the texts are arguments of their own, the title first, as
     `osascript` reads options until its first argument that is none. Unverified on macOS: it relies on BSD `getopt`
     stopping at the first non-option, which the "Thoreau: " title is, so a message that starts with `-` stays text;

@@ -26,6 +26,7 @@ dependencies {
     // SnakeYAML reads an Environment session's sbxenv.yaml for its agent and command (ADR 0220).
     implementation(libs.snakeyaml)
 
+    // Test-only module dependency: LogCapture for what sessions, their setup and reading sbxenv.yaml log (ADR 0186).
     testImplementation(project(":modules:test-support"))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)

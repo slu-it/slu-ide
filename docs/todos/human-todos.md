@@ -11,7 +11,10 @@ Sections are newest first; Linux checks of every round already passed and are le
 
 2026-12-29, [ADR 0220](../adr/0220-thoreau-mcp.md). The agent of a sandbox session can open files, hand over scratches
 and notify you ([thoreau-mcp](../features/thoreau-mcp.md)). The UI tests ran on Linux aarch64 with a stand-in `sbx`
-that only records its arguments; no real `sbx` or `claude`, nothing on macOS.
+that only records its arguments. A real-app check there on 2026-12-29 ran real Claude Code 2.1.358 behind a stand-in
+`sbx`: `/mcp` listed `thoreau` with 3 tools, `open_file` showed the range on the far side without moving the focus,
+`create_scratch` wrote into `from-agents`, `notify` showed the row and the amber dot on a covered tab, and Show worked.
+What remains is the real `sbx` (policy rule, proxy, `host.docker.internal`), the Environment session and macOS.
 
 - [ ] A real `sbx run claude .` session started from Thoreau lists `thoreau` in `/mcp`, and asking the agent to show a
   file opens it (`open_file`) beside the session's tab.
