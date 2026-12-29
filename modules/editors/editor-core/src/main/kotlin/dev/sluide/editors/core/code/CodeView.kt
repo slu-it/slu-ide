@@ -11,6 +11,7 @@ import dev.sluide.editors.core.StyledRange
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.TextDiff
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.textediting.CommentSyntax
 import dev.sluide.textediting.IndentStyle
@@ -458,6 +459,8 @@ internal class CodeView(
         line: Int,
         column: Int,
     ) = goToLine.goTo(line, column)
+
+    override fun revealRange(range: TextRange) = goToLine.reveal(range)
 
     /** Focuses the text, keeping caret and scroll position; the text of a view in a split pane once it is shown. */
     override fun focus() = pendingFocus.request(area) { if (!disposed) area.requestFocus() }

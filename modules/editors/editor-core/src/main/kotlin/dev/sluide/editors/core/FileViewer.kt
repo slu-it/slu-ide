@@ -156,6 +156,15 @@ interface FileView {
     ) = showLine(line)
 
     /**
+     * Shows [range] of the text without ever taking the focus, e.g. for a place an agent wants the user to see: an
+     * empty range puts the caret at its start, any other is selected (anchor at its start, caret at its end; a range
+     * given end first is turned round). Every value is kept within the text. The range's first line is scrolled to as
+     * [showLine] does; if the view hides the text, it shows it first, as jumping to a line does. Does nothing in views
+     * without a caret, as by default. FX thread.
+     */
+    fun revealRange(range: TextRange) {}
+
+    /**
      * Lets the view open other files and web pages, e.g. when a link in it is clicked. Set by whoever shows the view;
      * views that never open anything ignore it.
      */
@@ -183,6 +192,17 @@ interface FileView {
      */
     val fileDrop: FileDropTarget? get() = null
 }
+
+/**
+ * A stretch of a view's text as the editor shows it (unsaved changes included): lines and columns are 0-based, columns
+ * count UTF-16 units. The end is exclusive.
+ */
+data class TextRange(
+    val startLine: Int,
+    val startColumn: Int,
+    val endLine: Int,
+    val endColumn: Int,
+)
 
 /**
  * A place in a view that takes dropped files ([FileView.fileDrop]); the points are screen coordinates. The drag

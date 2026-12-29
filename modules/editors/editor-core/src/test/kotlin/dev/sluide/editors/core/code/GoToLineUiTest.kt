@@ -1,10 +1,14 @@
 package dev.sluide.editors.core.code
 
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.press
 import javafx.scene.Scene
+import javafx.scene.control.IndexRange
+import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
+import org.fxmisc.richtext.model.TwoDimensional.Bias
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
@@ -164,6 +168,91 @@ class GoToLineUiTest {
 
         assertEquals(40, first(view))
         assertEquals(45, fx { view.area.currentParagraph })
+    }
+
+    @ParameterizedTest(name = "revealRange({0}, {1}, {2}, {3}) selects from {4}:{5} to the caret at {6}:{7}")
+    @CsvSource(
+        "2, 1, 4, 3,      2, 1, 4, 3",
+        "4, 3, 2, 1,      2, 1, 4, 3",
+        "60, 3, 60, 3,    60, 3, 60, 3",
+        "60, 0, 60, 4,    60, 0, 60, 4",
+        "98, 2, 500, 99,  98, 2, 99, 8",
+        "-5, -2, 1, 2,    0, 0, 1, 2",
+    )
+    fun `revealRange selects the range kept within the text and leaves the focus where it is`(
+        startLine: Int,
+        startColumn: Int,
+        endLine: Int,
+        endColumn: Int,
+        anchorLine: Int,
+        anchorColumn: Int,
+        caretLine: Int,
+        caretColumn: Int,
+        robot: FxRobot,
+    ) {
+        val view = open(robot)
+        val elsewhere = focusElsewhere(robot, view)
+
+        robot.interact { view.revealRange(TextRange(startLine, startColumn, endLine, endColumn)) }
+
+        fx {
+            val anchor = view.area.getAbsolutePosition(anchorLine, anchorColumn)
+            val caret = view.area.getAbsolutePosition(caretLine, caretColumn)
+            assertEquals(anchor to caret, view.area.anchor to view.area.caretPosition)
+            assertEquals(IndexRange(anchor, caret), view.area.selection)
+        }
+        assertTrue(fx { elsewhere.isFocused })
+    }
+
+    /** A field beside the view, holding the focus. */
+    private fun focusElsewhere(
+        robot: FxRobot,
+        view: CodeView,
+    ): TextField {
+        val field = TextField()
+        robot.interact {
+            container.children.setAll(view.node, field)
+            field.requestFocus()
+        }
+        return field
+    }
+
+    @ParameterizedTest(name = "a range from line {0} to line {1} shows line {2} first")
+    @CsvSource("50, 90, 50", "1, 80, 0", "1, 3, 0")
+    fun `revealRange scrolls to the range's first line as a jump does, also when the range ends far below`(
+        startLine: Int,
+        endLine: Int,
+        expectedFirst: Int,
+        robot: FxRobot,
+    ) {
+        val view = open(robot, lines = 200)
+
+        robot.interact { view.revealRange(TextRange(startLine, 0, endLine, 2)) }
+
+        assertEquals(expectedFirst, first(view))
+        assertEquals(0.0, firstLineTop(view), 0.5, "shown from its start")
+        assertEquals(endLine, fx { view.area.currentParagraph }, "the caret at the end")
+    }
+
+    @Test
+    fun `revealRange before the view is laid out selects at once and shows the first line once it is shown`(
+        robot: FxRobot,
+    ) {
+        val file = dir.resolve("lines.txt").apply { writeText((1..200).joinToString("\n") { "line $it" }) }
+        val view = WaitForAsyncUtils.asyncFx<CodeView> { CodeView(file, null) }.get()
+
+        robot.interact { view.revealRange(TextRange(120, 0, 160, 3)) }
+        assertEquals("line 121", fx { view.area.selectedText }.substringBefore("\n"))
+        robot.interact { container.children.setAll(view.node) }
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (System.nanoTime() < deadline && fx { view.area.firstVisibleParToAllParIndex() } != 120) {
+            WaitForAsyncUtils.waitForFxEvents()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertEquals(120, first(view))
+        assertEquals(160 to 3, fx { view.area.currentParagraph to view.area.caretColumn })
+        assertEquals(120, fx { view.area.offsetToPosition(view.area.anchor, Bias.Forward).major })
     }
 
     @Test

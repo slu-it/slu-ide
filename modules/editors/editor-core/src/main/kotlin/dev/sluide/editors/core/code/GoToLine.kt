@@ -1,5 +1,6 @@
 package dev.sluide.editors.core.code
 
+import dev.sluide.editors.core.TextRange
 import dev.sluide.textediting.parseGoTo
 import javafx.scene.control.TextInputDialog
 import javafx.scene.input.KeyCode
@@ -36,6 +37,13 @@ internal class GoToLine(
         line: Int,
         column: Int = 0,
     ) = moveTo(area.offsetOf(line, column))
+
+    /** Selects [range] (kept within the text, its ends in either order) and shows its first line; no focus change. */
+    fun reveal(range: TextRange) {
+        val one = area.offsetOf(range.startLine, range.startColumn)
+        val other = area.offsetOf(range.endLine, range.endColumn)
+        jumpScroll.jump(minOf(one, other), maxOf(one, other))
+    }
 
     private fun moveTo(offset: Int) {
         jumpScroll.jump(offset)
