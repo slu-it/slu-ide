@@ -30,6 +30,7 @@ import dev.sluide.editors.jsonyaml.schema.JsonSchemas
 import dev.sluide.editors.jsonyaml.schema.SchemaCopies
 import dev.sluide.editors.jsonyaml.schema.testJsonSchemas
 import dev.sluide.editors.preview.LivePreview
+import dev.sluide.editors.preview.SplitPreviewViewer
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.settings.EncryptedFilesSettings
 import dev.sluide.encryptedfiles.ui.EncryptedFileViewer
@@ -504,7 +505,15 @@ abstract class MainWindowUiFixture {
         val encrypted = EncryptedFileViewer(encryptedFiles, settings, provider)
         all =
             FileViewers(
-                listOf(fallback, BinaryFileViewer(), encrypted, JShellFileViewer(), CargoFileViewer()),
+                // SplitPreviewViewer: a preview (`.prv`) for the tests of opens that show the source only.
+                listOf(
+                    fallback,
+                    BinaryFileViewer(),
+                    encrypted,
+                    JShellFileViewer(),
+                    CargoFileViewer(),
+                    SplitPreviewViewer(),
+                ),
                 fallback,
             )
         all

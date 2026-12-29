@@ -1,6 +1,8 @@
 package dev.sluide.ide
 
 import dev.sluide.dockersandbox.SandboxAction
+import dev.sluide.editors.preview.PreviewFileView
+import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.ide.mcp.FxHop
 import dev.sluide.ide.mcp.OsNotifications
 import dev.sluide.ide.mcp.WindowMcp
@@ -190,12 +192,19 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
         focusExplorer(robot)
         val file = session.folder.resolve("notes.txt")
         session.folder.resolve("data.dat").writeBytes(byteArrayOf(0, 1, 2, 0))
+        val page = session.folder.resolve("page.prv").apply { writeText("text\n") }
 
         call(session, "open_file", mapOf("path" to "notes.txt"))
         val refused = call(session, "open_file", mapOf("path" to "data.dat"))
+        call(session, "open_file", mapOf("path" to "page.prv"))
 
         assertEquals(false, onFx { editorArea.isOnRight(file) })
         assertTrue("Thoreau cannot show this file." in refused.body(), refused.body())
+        assertEquals(
+            PreviewMode.SOURCE,
+            onFx { (editorArea.viewOf(page) as PreviewFileView).mode.get() },
+            "source only",
+        )
     }
 
     @Test
@@ -214,6 +223,14 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
         assertEquals(true, onFx { editorArea.isOnRight(scratch) })
         assertEquals(notes, onFx { fileExplorer.selectionModel.selectedItem?.value })
         assertSame(focused, onFx { stage.scene.focusOwner })
+
+        call(session, "create_scratch", mapOf("name" to "page", "extension" to "prv", "content" to "text"))
+        val page = scratchFiles.folder.resolve("from-agents/page.prv")
+        assertEquals(
+            PreviewMode.SOURCE,
+            onFx { (editorArea.viewOf(page) as PreviewFileView).mode.get() },
+            "source only",
+        )
 
         // An empty one is deleted when its tab closes, also in the agents' folder.
         call(session, "create_scratch", mapOf("name" to "empty", "extension" to "md", "content" to ""))

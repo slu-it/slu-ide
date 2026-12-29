@@ -71,13 +71,13 @@ internal class WindowMcp(
         file: Path,
         range: McpRange?,
         caller: McpSessionId,
-    ): Boolean = editorArea.openFileOnSide(file, rightFor(caller), range?.toTextRange())
+    ): Boolean = editorArea.openFileOnSide(file, rightFor(caller), range?.toTextRange(), sourceOnly = true)
 
     override fun showScratch(
         file: Path,
         caller: McpSessionId,
     ) {
-        editorArea.openFileOnSide(file, rightFor(caller), null)
+        editorArea.openFileOnSide(file, rightFor(caller), null, sourceOnly = true)
     }
 
     override fun notice(

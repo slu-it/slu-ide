@@ -11,7 +11,11 @@ Claude Code 2.1.274 or later in the sandbox is needed.
 ## What the agent can do
 Its tools are `mcp__thoreau__open_file`, `…create_scratch` and `…notify`. None of them takes the keyboard focus or
 changes what you work in: files open on the side of the editor area away from the session's terminal tab (a side that
-holds the focus keeps what it shows), and are no place for Back and Forward.
+holds the focus keeps what it shows), and are no place for Back and Forward. A file that is not open yet shows its
+source only, so that its preview fetches nothing the agent wrote into it: a Markdown, HTML or other preview opens in
+**Source** and renders nothing until you switch to Split or Preview (or export it), and a compose file opens as plain
+text (`EditorArea.openFileOnSide(…, sourceOnly = true)`, [editor-tabs.md](editor-tabs.md)). A file that is open already
+keeps its view and mode. What a trusted project runs when a file opens still runs (see Known limits).
 
 - **Show a file** (`open_file`): a file of the project, at a line, column or range (1-based), which is selected. Only
   regular files inside the project folder (where symbolic links lead counts); a path outside is refused. A file already
@@ -33,6 +37,11 @@ session's environment, not in the command you see.
 
 ## Known limits
 - Not checked with a real `sbx` yet ([human todos](../todos/human-todos.md)).
+- In a trusted project, an agent's open starts what opening the file starts for you: the Gradle view of a build file
+  loads its task list (running the build scripts, maybe downloading the wrapper's distribution), the Cargo view of a
+  `Cargo.toml` runs `cargo metadata`, and a `.rs` or `.java` file starts rust-analyzer or jdtls, which may run build
+  scripts, download crates or import the Gradle build. The trust given before still counts: changes the agent made
+  outside Thoreau are not asked about again ([safety.md](../safety.md), ADR 0220).
 - Claude Code before 2.1.274 cannot connect (see Protocol).
 - The shell expands the variable, so the token is in `sbx`'s process arguments: local users can see it with `ps` while
   the session runs. With it one can only open project files, create scratches and notify through this window, only

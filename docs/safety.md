@@ -80,7 +80,10 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
 
 ## Network
 - Fetching from remotes, registries or the web is an explicit action (ADR 0043, 0076): no background fetch.
-  Decided exceptions on open: Markdown and HTML previews load remote images and resources (ADR 0016, 0017, 0018);
+  Decided exceptions on open: Markdown and HTML previews load remote images and resources (ADR 0016, 0017, 0018) of
+  files the user opens; a file an agent opens over Thoreau MCP shows its source only, a preview rendering nothing until
+  the user switches to Split or Preview or exports it, and a compose file as plain text (`FileViewer.openSourceOnly`,
+  ADR 0220), while the trust-gated runs on open below (Gradle, Cargo, rust-analyzer, jdtls) still start for it;
   the TODOs panel fetches the web images of Markdown, bounded to 10 s and 20 MiB and checked before decoding
   (ADR 0175); a trusted Gradle task-list load may download the wrapper's distribution (ADR 0085); a trusted Java build import downloads
   the build's dependencies, their source jars and the Gradle distribution (ADR 0179); a click on Download (or Update
@@ -158,6 +161,9 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   `ImageLimits.readFile`; its header check still runs before anything is decoded (ADR 0175).
 - Gradle's trust check runs only at window open (no `recheck`), so a wrapper that arrives or changes later loads
   without a new question (contradicts ADR 0085).
+- An agent's open over Thoreau MCP starts the trust-gated runs on open as the user's open does (Gradle's task list,
+  `cargo metadata`, rust-analyzer, jdtls), and what the agent changed in the sandbox runs under the trust given before,
+  as trust is not asked again for changes made outside Thoreau (a known limit of ADR 0220, kept by the user's decision).
 - Cargo's trust check sees the Cargo workspaces present when it runs: a folder without a `Cargo.toml` then is clean,
   so a crate that arrives later (a pull, a copy) loads in rust-analyzer, build scripts and proc macros included,
   without a question (ADR 0215). A Cargo manifest, config or `rust-toolchain` file saved in Thoreau is asked about again at the
@@ -166,5 +172,6 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   runs a saved config under the existing decision, as its gate waits with `awaitAllows` and a running server is not
   stopped when the state becomes Ask.
 - `docker compose config` runs on attach and save without a trust check (ADR 0119); it follows `extends`, `env_file`
-  and `include:` to any path, and remote `include:` entries reach the network on open (not decided anywhere).
+  and `include:` to any path, and remote `include:` entries reach the network on open (not decided anywhere; an
+  agent's open over Thoreau MCP shows the file as plain text, ADR 0220).
 - Plain-text storage is stated only on `docs/features/docker.md`, not on the Compose, Dockerfile or shell-script pages.
