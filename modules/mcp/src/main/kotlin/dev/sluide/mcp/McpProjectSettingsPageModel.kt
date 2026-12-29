@@ -25,22 +25,23 @@ internal class McpProjectSettingsPageModel(
     /** Why [port] cannot be applied; empty when it can. */
     val error: ReadOnlyStringProperty = errorWrapper.readOnlyProperty
 
-    /** What is stored, as loaded or last applied. */
-    private var stored = McpSettings()
+    /** What the page's fields held when loaded or last applied. */
+    private var shown = McpSettings()
 
     init {
         port.subscribe { text -> errorWrapper.set(if (isValid(text)) "" else INVALID_PORT) }
     }
 
     fun load(folder: Path) {
-        stored = settings.read(folder)
-        enabled.set(stored.enabled)
-        port.set(stored.port?.toString().orEmpty())
+        shown = settings.read(folder)
+        enabled.set(shown.enabled)
+        port.set(shown.port?.toString().orEmpty())
     }
 
     /**
-     * Stores the draft for the project in [folder], if it differs from what is stored: an OK for another page writes
-     * no data file and cuts no session off.
+     * Stores the draft for the project in [folder], if the user changed it: an OK for another page writes no data file
+     * and cuts no session off. A port the user did not change stays as stored, which a session may have picked since
+     * the page was loaded.
      *
      * @throws IOException when the port is invalid (nothing is stored) or the settings cannot be saved.
      */
@@ -49,9 +50,12 @@ internal class McpProjectSettingsPageModel(
         val text = port.get()
         if (!isValid(text)) throw IOException(INVALID_PORT)
         val draft = McpSettings(portOf(text), enabled.get())
-        if (draft == stored) return
-        if (!settings.write(folder, draft)) throw IOException("Cannot store the Thoreau MCP settings of the project.")
-        stored = draft
+        if (draft == shown) return
+        val port = if (draft.port == shown.port) settings.read(folder).port else draft.port
+        if (!settings.write(folder, draft.copy(port = port))) {
+            throw IOException("Cannot store the Thoreau MCP settings of the project.")
+        }
+        shown = draft
         changed(folder)
     }
 

@@ -84,6 +84,25 @@ class McpProjectSettingsPageModelTest {
         assertEquals(listOf(project), changed)
     }
 
+    @Test
+    fun `a port stored since the page was loaded stays, when the page's port was not changed`() {
+        model.load(project)
+        // The first session picks a port while the dialog is open.
+        settings.write(project, McpSettings(28712))
+        model.enabled.set(false)
+
+        model.apply(project)
+
+        assertEquals(McpSettings(28712, enabled = false), settings.read(project))
+
+        // The field still shows no port, which is still no change of it.
+        model.enabled.set(true)
+        model.apply(project)
+
+        assertEquals(McpSettings(28712), settings.read(project))
+        assertEquals(listOf(project, project), changed)
+    }
+
     @ParameterizedTest
     @ValueSource(strings = ["1023", "65536", "abc", "28712.5", "-1", "99999999999"])
     fun `an invalid port shows an error and stores nothing`(text: String) {
