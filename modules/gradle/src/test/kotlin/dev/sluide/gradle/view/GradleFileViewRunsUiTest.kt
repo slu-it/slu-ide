@@ -1,14 +1,21 @@
 package dev.sluide.gradle.view
 
+import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.ViewActivity
 import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.control.ListView
+import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
+import javafx.scene.layout.Pane
 import javafx.stage.Stage
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -39,6 +46,33 @@ class GradleFileViewRunsUiTest : GradleFileViewUiFixture() {
     }
 
     private fun status(view: GradleFileView) = view.runPane.status.text
+
+    @ParameterizedTest(name = "from {0} to {1}")
+    @CsvSource("OTHER, SPLIT", "SOURCE, SOURCE")
+    fun `revealRange shows the source beside the tasks and selects there without taking the focus`(
+        from: SplitMode,
+        expected: SplitMode,
+        robot: FxRobot,
+    ) {
+        val view = loaded(robot)
+        val elsewhere = TextField()
+        // Hidden with the source alone: then a field outside the view holds the focus.
+        val focused = if (from == SplitMode.OTHER) view.tasks.tree else elsewhere
+        robot.interact {
+            view.split.mode.set(from)
+            (view.node.scene.root as Pane).children.add(elsewhere)
+            focused.requestFocus()
+        }
+
+        robot.interact { view.revealRange(TextRange(0, 0, 0, 1)) }
+
+        robot.interact {
+            assertEquals(expected, view.split.mode.get())
+            val area = view.node.lookup(".code-area") as CodeArea
+            assertEquals(area.text.take(1), area.selectedText)
+            assertSame(focused, view.node.scene.focusOwner)
+        }
+    }
 
     @Test
     fun `a double-click runs the task and the focus stays in the tree, Enter runs the selection in tree order`(

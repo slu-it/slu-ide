@@ -43,6 +43,7 @@ dependencies {
     testImplementation(testFixtures(project(":modules:rust-common")))
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    testImplementation(libs.richtextfx)
     // The TOML sample viewer that CargoFileViewerTest compares the Cargo viewer with, from editor-core's test fixtures.
     testImplementation(testFixtures(project(":modules:editors:editor-core")))
 }

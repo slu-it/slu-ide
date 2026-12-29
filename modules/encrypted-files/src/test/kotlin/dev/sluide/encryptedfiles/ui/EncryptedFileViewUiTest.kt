@@ -2,6 +2,7 @@ package dev.sluide.encryptedfiles.ui
 
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.FileViewers
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.preview.SplitPreviewViewer
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.KdfParams
@@ -316,6 +317,33 @@ class EncryptedFileViewUiTest {
         assertFalse(fx { view.dirty.get() })
         assertFalse(String(file.readBytes(), Charsets.ISO_8859_1).contains("MARKER-2"))
         assertEquals("MARKER-2 first\n", decrypt(file))
+        robot.interact { view.dispose() }
+    }
+
+    @Test
+    fun `revealRange selects in the unlocked view's text without taking the focus`(robot: FxRobot) {
+        val file = create("notes.txt.sluenc", "first line\n")
+        val view = open(file, robot)
+        unlock(view, robot)
+        robot.interact { elsewhere.requestFocus() }
+
+        robot.interact { view.revealRange(TextRange(0, 0, 0, 5)) }
+
+        assertEquals("first", fx { area(view).selectedText })
+        assertTrue(fx { elsewhere.isFocused })
+        robot.interact { view.dispose() }
+    }
+
+    @Test
+    fun `revealRange leaves a locked view locked and the focus where it is`(robot: FxRobot) {
+        val view = open(create("notes.txt.sluenc", "first line\n"), robot)
+        robot.interact { elsewhere.requestFocus() }
+
+        robot.interact { view.revealRange(TextRange(0, 0, 0, 1)) }
+
+        assertFalse(fx { view.isUnlocked })
+        assertNull(innerClass(view))
+        assertTrue(fx { elsewhere.isFocused })
         robot.interact { view.dispose() }
     }
 

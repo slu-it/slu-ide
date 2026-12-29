@@ -2,6 +2,7 @@ package dev.sluide.jshell.view
 
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.jshell.FakeAgent
 import dev.sluide.jshell.JShellFileViewer
@@ -9,9 +10,12 @@ import javafx.event.Event
 import javafx.geometry.Point2D
 import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
+import javafx.scene.layout.Pane
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -274,6 +278,30 @@ class JShellViewRunUiTest : JShellViewUiFixture() {
         robot.interact { view.showLine(0) }
         assertEquals(SplitMode.SOURCE, fx { view.split.mode.get() }, "the source shows already")
         assertEquals(0, fx { editorOf.caretLine })
+    }
+
+    @ParameterizedTest(name = "from {0} to {1}")
+    @CsvSource("OTHER, SPLIT", "SOURCE, SOURCE")
+    fun `revealRange shows the source beside the transcript and selects there without taking the focus`(
+        from: SplitMode,
+        expected: SplitMode,
+        robot: FxRobot,
+    ) {
+        val view = open(robot, "int x = 5;\nint y = 6;\n", withHost = false)
+        val elsewhere = TextField()
+        // Hidden with the source alone: then a field outside the view holds the focus.
+        val focused = if (from == SplitMode.OTHER) view.transcript.area else elsewhere
+        robot.interact {
+            view.split.mode.set(from)
+            (view.node.scene.root as Pane).children.add(elsewhere)
+            focused.requestFocus()
+        }
+
+        robot.interact { view.revealRange(TextRange(1, 0, 1, 3)) }
+
+        assertEquals(expected, fx { view.split.mode.get() })
+        assertEquals("int", fx { codeArea(robot).selectedText })
+        assertTrue(fx { focused.isFocused })
     }
 
     @Test

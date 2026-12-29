@@ -31,6 +31,7 @@ dependencies {
     testImplementation(gradleTestKit())
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
+    testImplementation(libs.richtextfx)
 
     // The sample viewers (Kotlin, Groovy) that the tests compare the build files' viewers with, from editor-core's test
     // fixtures.

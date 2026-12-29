@@ -230,6 +230,11 @@ highlighters and diffs; simple-editors the language viewers, .env and the ignore
   `openFile(file, line, column)` goes to a column too (UTF-16 units, [ADR 0141](../adr/0141-editor-api-for-language-features.md)) through
   `FileView.showPosition` (by default `showLine`): code views, previews and the Gradle, Cargo, shell script, Dockerfile and
   Compose views put the caret there.
+  `FileView.revealRange(TextRange)` selects a stretch of the text and shows its first line without ever taking the
+  focus (0-based, UTF-16 columns, kept within the text; nothing by default): code views, previews and the JShell,
+  Gradle, Cargo, shell script, Dockerfile and Compose views implement it, showing a hidden source beside their second
+  side, as does the view of an encrypted file while unlocked. `EditorArea.openFileOnSide` uses it
+  ([editor-tabs.md](editor-tabs.md)).
   `windowService(type)` gives the service the window registered under exactly `type` (`WindowServices`), e.g. the
   HTTP client's session, or `null` ([ADR 0026](../adr/0026-http-client-window-session.md),
   [ADR 0070](../adr/0070-window-services.md)). `save(file)` saves the open file's editor text as File → Save does

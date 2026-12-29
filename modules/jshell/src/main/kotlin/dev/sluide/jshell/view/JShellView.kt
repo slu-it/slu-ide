@@ -7,6 +7,7 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SourceSplit
 import dev.sluide.editors.core.SplitMode
 import dev.sluide.editors.core.TextEditableView
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.ToolbarGroup
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.WrappingToolbar
@@ -414,6 +415,11 @@ internal class JShellView(
     ) {
         if (split.mode.get() == SplitMode.OTHER) split.mode.set(SplitMode.SPLIT)
         editor.showPosition(line, column)
+    }
+
+    override fun revealRange(range: TextRange) {
+        if (split.mode.get() == SplitMode.OTHER) split.mode.set(SplitMode.SPLIT)
+        editor.revealRange(range)
     }
 
     override fun focusText() {

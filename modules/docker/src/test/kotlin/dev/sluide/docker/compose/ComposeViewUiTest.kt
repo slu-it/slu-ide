@@ -16,6 +16,7 @@ import dev.sluide.docker.run.DockerRunStore
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.WrappingToolbar
 import dev.sluide.editors.core.groupContents
 import dev.sluide.projectdata.ProjectDataStore
@@ -33,12 +34,16 @@ import javafx.scene.control.TextField
 import javafx.scene.control.ToggleButton
 import javafx.scene.input.MouseButton
 import javafx.scene.input.MouseEvent
+import javafx.scene.layout.Pane
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -53,6 +58,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -396,6 +402,31 @@ class ComposeViewUiTest {
             true,
             null,
         ).copyFor(node, node)
+
+    @ParameterizedTest(name = "from {0} to {1}")
+    @CsvSource("OTHER, SPLIT", "SOURCE, SOURCE")
+    fun `revealRange shows the source beside the pane and selects there without taking the focus`(
+        from: SplitMode,
+        expected: SplitMode,
+        robot: FxRobot,
+    ) {
+        val view = open(robot)
+        val elsewhere = TextField()
+        robot.interact {
+            view.split.mode.set(from)
+            (view.node.scene.root as Pane).children.add(elsewhere)
+            elsewhere.requestFocus()
+        }
+
+        robot.interact { view.revealRange(TextRange(0, 0, 0, 1)) }
+
+        robot.interact {
+            assertEquals(expected, view.split.mode.get())
+            val area = view.node.lookup(".code-area") as CodeArea
+            assertEquals(area.text.take(1), area.selectedText)
+            assertSame(elsewhere, view.node.scene.focusOwner)
+        }
+    }
 
     @Test
     fun `Soft Wrap is the first toolbar button, toggles, and hides while only the second side shows`(robot: FxRobot) {

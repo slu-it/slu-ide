@@ -12,6 +12,7 @@ import dev.sluide.docker.hasHighlightedText
 import dev.sluide.docker.settings.DockerSettings
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.groupContents
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.settings.FontSettings
@@ -22,15 +23,20 @@ import javafx.application.Platform
 import javafx.beans.property.SimpleStringProperty
 import javafx.scene.Scene
 import javafx.scene.control.ListCell
+import javafx.scene.control.TextField
 import javafx.scene.control.ToggleButton
 import javafx.scene.control.skin.ComboBoxListViewSkin
+import javafx.scene.layout.Pane
 import javafx.scene.layout.StackPane
 import javafx.scene.text.Text
 import javafx.stage.Stage
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -44,6 +50,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -315,6 +322,31 @@ class DockerfileViewUiTest {
 
         assertEquals(listOf("build", "-f", file.toString()), args(loggedRun(robot)).take(3))
         assertEquals(SplitMode.SPLIT, view.split.mode.get())
+    }
+
+    @ParameterizedTest(name = "from {0} to {1}")
+    @CsvSource("OTHER, SPLIT", "SOURCE, SOURCE")
+    fun `revealRange shows the source beside the pane and selects there without taking the focus`(
+        from: SplitMode,
+        expected: SplitMode,
+        robot: FxRobot,
+    ) {
+        val view = open(robot)
+        val elsewhere = TextField()
+        robot.interact {
+            view.split.mode.set(from)
+            (view.node.scene.root as Pane).children.add(elsewhere)
+            elsewhere.requestFocus()
+        }
+
+        robot.interact { view.revealRange(TextRange(0, 0, 0, 1)) }
+
+        robot.interact {
+            assertEquals(expected, view.split.mode.get())
+            val area = view.node.lookup(".code-area") as CodeArea
+            assertEquals(area.text.take(1), area.selectedText)
+            assertSame(elsewhere, view.node.scene.focusOwner)
+        }
     }
 
     @Test

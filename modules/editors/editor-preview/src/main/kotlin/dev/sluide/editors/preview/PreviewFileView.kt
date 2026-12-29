@@ -11,6 +11,7 @@ import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FocusWhenShown
 import dev.sluide.editors.core.SyntaxHighlighter
 import dev.sluide.editors.core.TextDiff
+import dev.sluide.editors.core.TextRange
 import dev.sluide.textediting.CommentSyntax
 import javafx.beans.property.BooleanProperty
 import javafx.beans.property.ObjectProperty
@@ -378,6 +379,12 @@ class PreviewFileView(
         if (mode.get() == PreviewMode.PREVIEW) mode.set(PreviewMode.SPLIT)
         source.showPosition(line, column)
         pendingFocus.request(source.node) { if (!disposed) source.focusText() }
+    }
+
+    /** Selects [range] of the source, showing it beside the preview if the preview shows alone; no focus change. */
+    override fun revealRange(range: TextRange) {
+        if (mode.get() == PreviewMode.PREVIEW) mode.set(PreviewMode.SPLIT)
+        source.revealRange(range)
     }
 
     /** Reads and saves the file at [to] from now on, keeping the source's text and unsaved changes, and renders it there. */

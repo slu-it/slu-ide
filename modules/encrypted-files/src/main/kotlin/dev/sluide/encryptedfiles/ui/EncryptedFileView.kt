@@ -6,6 +6,7 @@ import dev.sluide.editors.core.FileContent
 import dev.sluide.editors.core.FileView
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.FocusWhenShown
+import dev.sluide.editors.core.TextRange
 import dev.sluide.encryptedfiles.EncryptedFiles
 import dev.sluide.encryptedfiles.FileKey
 import dev.sluide.encryptedfiles.LockChoice
@@ -337,6 +338,10 @@ internal class EncryptedFileView(
         column: Int,
     ) {
         inner?.showPosition(line, column)
+    }
+
+    override fun revealRange(range: TextRange) {
+        inner?.revealRange(range)
     }
 
     private fun unlock() {

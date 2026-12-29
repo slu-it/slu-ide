@@ -5,6 +5,7 @@ import dev.sluide.commandruns.ArgumentHistories
 import dev.sluide.commandruns.CommandRunSession
 import dev.sluide.editors.core.FileViewHost
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.ViewActivity
 import dev.sluide.editors.core.groupContents
 import dev.sluide.projectdata.ProjectDataStore
@@ -16,15 +17,19 @@ import javafx.event.Event
 import javafx.scene.Node
 import javafx.scene.Scene
 import javafx.scene.control.ListView
+import javafx.scene.control.TextField
 import javafx.scene.control.ToggleButton
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyEvent
 import javafx.scene.layout.StackPane
 import javafx.stage.Stage
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -44,6 +49,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -364,6 +370,30 @@ class ShellScriptViewUiTest {
             // Shown again: the failure no longer marks the tab.
             view.focus()
             assertEquals(ViewActivity.NONE, view.activity.value)
+        }
+    }
+
+    @ParameterizedTest(name = "from {0} to {1}")
+    @CsvSource("OTHER, SPLIT", "SOURCE, SOURCE")
+    fun `revealRange shows the source beside the output and selects there without taking the focus`(
+        from: SplitMode,
+        expected: SplitMode,
+        robot: FxRobot,
+    ) {
+        val view = open(robot, script())
+        val elsewhere = TextField()
+        robot.interact {
+            view.split.mode.set(from)
+            root.children.add(elsewhere)
+            elsewhere.requestFocus()
+        }
+
+        robot.interact { view.revealRange(TextRange(0, 2, 0, 11)) }
+
+        robot.interact {
+            assertEquals(expected, view.split.mode.get())
+            assertEquals("/bin/bash", (view.node.lookup(".code-area") as CodeArea).selectedText)
+            assertSame(elsewhere, root.scene.focusOwner)
         }
     }
 

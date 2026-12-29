@@ -2,6 +2,7 @@ package dev.sluide.cargo.view
 
 import dev.sluide.cargo.model.PackageAction
 import dev.sluide.editors.core.SplitMode
+import dev.sluide.editors.core.TextRange
 import dev.sluide.editors.core.ViewActivity
 import javafx.application.Platform
 import javafx.event.Event
@@ -10,13 +11,18 @@ import javafx.scene.control.Button
 import javafx.scene.control.ButtonType
 import javafx.scene.control.DialogPane
 import javafx.scene.control.ListView
+import javafx.scene.control.TextField
 import javafx.scene.input.KeyCode
 import javafx.scene.input.KeyCodeCombination
 import javafx.scene.input.KeyEvent
+import javafx.scene.layout.Pane
 import javafx.stage.Stage
 import javafx.stage.Window
+import org.fxmisc.richtext.CodeArea
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -373,6 +379,32 @@ class CargoFileViewRunsUiTest : CargoFileViewUiFixture() {
 
         robot.interact { view.showPosition(1, 2) }
         robot.interact { assertEquals(SplitMode.SPLIT, view.split.mode.get()) }
+    }
+
+    @ParameterizedTest(name = "from {0} to {1}")
+    @CsvSource("OTHER, SPLIT", "SOURCE, SOURCE")
+    fun `revealRange shows the source beside the packages and selects there without taking the focus`(
+        from: SplitMode,
+        expected: SplitMode,
+        robot: FxRobot,
+    ) {
+        val view = loaded(robot)
+        val elsewhere = TextField()
+        // Hidden with the source alone: then a field outside the view holds the focus.
+        val focused = if (from == SplitMode.OTHER) view.packages.tree else elsewhere
+        robot.interact {
+            view.split.mode.set(from)
+            (view.node.scene.root as Pane).children.add(elsewhere)
+            focused.requestFocus()
+        }
+
+        robot.interact { view.revealRange(TextRange(0, 0, 0, 1)) }
+
+        robot.interact {
+            assertEquals(expected, view.split.mode.get())
+            assertEquals("[", (view.node.lookup(".code-area") as CodeArea).selectedText)
+            assertSame(focused, view.node.scene.focusOwner)
+        }
     }
 
     @Test
