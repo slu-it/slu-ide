@@ -56,6 +56,12 @@
   runs something (`ViewActivity.RUNNING`, style class `tab-activity-running`) and a red dot after it failed
   (`FAILED`, `tab-activity-failed`, lighter in the dark theme); nothing for `NONE`. The view decides how long a
   failure shows (e.g. until its tab is shown again); the tab only displays it.
+- A tab can be marked for attention (`EditorArea.markForAttention`, set by Thoreau MCP's `notify`, ADR 0220, coming):
+  a small amber dot before its title (style class `tab-attention`, lighter in the dark theme), after the activity marker
+  when both show. A tab the user is looking at carries no dot: marking the shown tab while the window has the focus does
+  nothing, and a dot goes once its tab is shown (selected on its side) while the window has the focus, or the tab closes.
+  A shown tab in a window without the focus is marked until the window gets the focus. Marking twice is the same as
+  once, and a tab that is not open is ignored.
 - A file tab whose view is read-only locked as library code (`FileView.readOnlyMarked`, see
   [library-code.md](library-code.md)) shows a small muted lock icon (style class `tab-lock`, tooltip `FileView.lockMarkerText`, "Library code,
   read-only" by default, read each time the icon is shown) right before its title, so after the activity marker when both show. It goes away when the flag turns

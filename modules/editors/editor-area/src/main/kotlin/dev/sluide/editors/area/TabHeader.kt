@@ -24,6 +24,10 @@ private const val ACTIVITY_MARKER = "tab-activity"
 internal const val TAB_ICON_STYLE_CLASS = "tab-icon"
 
 private const val ACTIVITY_DOT_RADIUS = 3.5
+private const val ATTENTION_DOT_RADIUS = 3.5
+
+/** The style class of the dot a tab header shows while the tab is marked for attention. */
+internal const val TAB_ATTENTION = "tab-attention"
 
 /**
  * One tab: its title (with a tooltip) and a close button. Clicking it selects the tab, dragging it moves the tab,
@@ -120,6 +124,19 @@ internal class TabHeader(
                 ViewActivity.FAILED -> Circle(ACTIVITY_DOT_RADIUS).apply { styleClass += "tab-activity-failed" }
             }
         if (marker != null) children.add(0, marker.apply { styleClass += ACTIVITY_MARKER })
+        strip.requestLayout()
+    }
+
+    /** Shows the attention dot before the title, after the activity marker, or removes it. */
+    fun showAttention(marked: Boolean) {
+        val dot = children.firstOrNull { TAB_ATTENTION in it.styleClass }
+        if (marked == (dot != null)) return
+        if (marked) {
+            val index = children.indexOfFirst { ACTIVITY_MARKER !in it.styleClass }
+            children.add(index, Circle(ATTENTION_DOT_RADIUS).apply { styleClass += TAB_ATTENTION })
+        } else {
+            children.remove(dot)
+        }
         strip.requestLayout()
     }
 

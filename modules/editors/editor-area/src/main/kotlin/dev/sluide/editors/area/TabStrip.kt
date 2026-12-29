@@ -3,6 +3,8 @@ package dev.sluide.editors.area
 import javafx.animation.Animation
 import javafx.animation.KeyFrame
 import javafx.animation.Timeline
+import javafx.collections.ObservableSet
+import javafx.collections.SetChangeListener
 import javafx.css.PseudoClass
 import javafx.scene.control.Button
 import javafx.scene.control.ContextMenu
@@ -34,6 +36,8 @@ internal class TabStrip(
     private val editorTabs: EditorTabs,
     /** The side whose tabs the row shows. */
     private val side: Side,
+    /** The tabs whose headers show the attention dot ([TabAttention]). */
+    private val attention: ObservableSet<EditorTab>,
     /** Asked before tabs are closed, e.g. about unsaved changes or running programs; `true` closes them. */
     private val confirmClose: (tabs: List<EditorTab>) -> Boolean = { true },
     /** Selects a tab the user chose, by a click on its header or in the overflow menu; the editor area focuses it. */
@@ -88,7 +92,10 @@ internal class TabStrip(
         }
         editorTabs.current.subscribe { _ -> updateHeaderStates() }
         editorTabs.split.subscribe { _ -> updateHeaderStates() }
+        attention.addListener(SetChangeListener { _ -> showAttention() })
     }
+
+    private fun showAttention() = headers.forEach { it.showAttention(it.tab in attention) }
 
     private fun isInactive() = editorTabs.split.get() && editorTabs.current.get() != side
 
@@ -146,6 +153,7 @@ internal class TabStrip(
         // The dragged tab was closed meanwhile, e.g. because its file was deleted.
         if (drag?.header?.let { it !in headers } == true) endDrag()
         updateHeaderStates()
+        showAttention()
         // Only when tabs were opened or closed: a moved tab keeps its header in the scene, so a drag in progress keeps
         // getting the mouse events. The order of the children does not matter, layoutChildren places them.
         if (viewport.children.size != headers.size || !viewport.children.containsAll(headers)) {

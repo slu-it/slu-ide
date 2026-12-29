@@ -39,8 +39,15 @@ class EditorArea(
     fontSettings: FontSettings,
 ) : BorderPane() {
     internal val editorTabs = EditorTabs()
-    internal val tabStrip = TabStrip(editorTabs, Side.LEFT, ::confirmClosing, ::selectChosen, ::moveTab)
-    private val rightStrip = TabStrip(editorTabs, Side.RIGHT, ::confirmClosing, ::selectChosen, ::moveTab)
+    private val attention =
+        TabAttention(
+            editorTabs,
+            sceneProperty().flatMap { it.windowProperty() }.flatMap { it.focusedProperty() }.orElse(false),
+        )
+    internal val tabStrip =
+        TabStrip(editorTabs, Side.LEFT, attention.marked, ::confirmClosing, ::selectChosen, ::moveTab)
+    private val rightStrip =
+        TabStrip(editorTabs, Side.RIGHT, attention.marked, ::confirmClosing, ::selectChosen, ::moveTab)
     private val leftPane = SidePane(Side.LEFT, tabStrip, editorTabs, ::focusChosen)
     private val rightPane = SidePane(Side.RIGHT, rightStrip, editorTabs, ::focusChosen)
 
@@ -413,6 +420,13 @@ class EditorArea(
 
     /** The selected tab, if any. */
     val selectedTab: EditorTab? get() = editorTabs.selected.get()
+
+    /**
+     * Marks the header of [tab] with a dot until the user looks at the tab: until it is shown (selected on its side)
+     * while the window has the focus, or closed ([TabAttention]). Nothing when the user is looking at it now, or when
+     * it is not open. FX thread.
+     */
+    fun markForAttention(tab: EditorTab) = attention.mark(tab)
 }
 
 /** The [OpenFile.hasDiff] of tabs that do not show files. */

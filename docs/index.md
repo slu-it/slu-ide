@@ -274,7 +274,7 @@ updated when the summary or keywords no longer fit.
 ### Editor
 | Feature | Summary | Keywords |
 |---|---|---|
-| [editor-tabs.md](features/editor-tabs.md) | Tab area for files and other `EditorTab`s | tabs, unsaved ●, close confirmation, tab menu, split, side by side, Move to Right Side, drag between sides, `onFileClosed`, activity marker, `tabMenuItems`, `lockMarkerText` |
+| [editor-tabs.md](features/editor-tabs.md) | Tab area for files and other `EditorTab`s | tabs, unsaved ●, close confirmation, tab menu, split, Move to Right Side, drag between sides, `onFileClosed`, activity marker, `markForAttention`, `tabMenuItems`, `lockMarkerText` |
 | [text-editing.md](features/text-editing.md) | Editing, saving and editor keys for code and text | save, Save All, changes on disk, line endings, indentation, find/replace, go to line, encoding, Windows-1252 |
 | [soft-wrap.md](features/soft-wrap.md) | Soft wrap: long lines wrap at the visible edge in every file editor, by one user-wide switch | soft wrap, wrap, long lines, Shortcut+Alt+Z, Soft Wrap button, context menu, `SoftWrap`, shared.json, `LongLineWrap` |
 | [status-line.md](features/status-line.md) | The status line below every file editor: caret position, feature items, metrics, narrow widths, hiding metrics | status line, caret position, Ln Col, characters, lines, words, file size, encoding, line endings, Go to Line, `statusLine` |

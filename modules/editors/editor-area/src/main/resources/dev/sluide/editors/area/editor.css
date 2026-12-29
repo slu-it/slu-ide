@@ -51,6 +51,9 @@
 
 .tab-activity-failed { -fx-fill: #d32f2f; }
 
+/* The dot of a tab that waits for the user (EditorArea.markForAttention): amber, apart from the failure red. */
+.tab-attention { -fx-fill: #c77700; }
+
 /* The lock of a read-only library code view (FileView.readOnlyMarked), a FontIcon, muted. */
 .tab-lock {
     -fx-icon-color: -fx-text-base-color;
@@ -60,6 +63,8 @@
 
 @media (prefers-color-scheme: dark) {
     .tab-activity-failed { -fx-fill: #ef6461; }
+
+    .tab-attention { -fx-fill: #ffb84d; }
 }
 
 /* While the area is split, the selected header of the side that is not current is muted: no accent, and a colour

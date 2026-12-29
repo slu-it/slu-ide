@@ -1,15 +1,21 @@
 package dev.sluide.editors.area
 
+import com.sun.javafx.stage.WindowHelper
 import dev.sluide.editors.core.ViewActivity
+import javafx.application.ColorScheme
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.scene.Node
 import javafx.scene.control.Label
 import javafx.scene.control.TextField
+import javafx.scene.paint.Color
+import javafx.scene.shape.Circle
 import javafx.scene.shape.Rectangle
 import javafx.stage.Stage
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.testfx.api.FxRobot
 import org.testfx.framework.junit5.ApplicationExtension
 import org.testfx.framework.junit5.Start
@@ -17,10 +23,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /**
- * UI tests of what a tab header shows besides the title: the activity marker, the read-only lock and the icon. Needs a
- * display, see the `uiTest` Gradle task.
+ * UI tests of what a tab header shows besides the title: the activity and attention markers, the read-only lock and the
+ * icon. Needs a display, see the `uiTest` Gradle task.
  */
 @Tag("ui")
 @ExtendWith(ApplicationExtension::class)
@@ -155,5 +162,132 @@ class TabHeaderMarkersUiTest : EditorAreaUiFixture() {
         robot.interact { strip.overflowMenu.show() }
         val graphics = strip.overflowMenu.items.associate { it.text to it.graphic }
         assertIs<Rectangle>(graphics["Iconic"], "the overflow item of the tab with an icon shows it")
+    }
+
+    /** The attention markers of the header of the tab [name], which all come before its title. */
+    private fun attentionMarkers(
+        robot: FxRobot,
+        name: String,
+    ): List<Node> {
+        val header = tabLabel(robot, name).parent
+        return onFx {
+            header.childrenUnmodifiable.takeWhile { it !is Label }.filter { TAB_ATTENTION in it.styleClass }
+        }
+    }
+
+    /** Gives the stage the focus or takes it, as the toolkit does; no window manager moves it on the test display. */
+    private fun windowFocus(
+        robot: FxRobot,
+        focused: Boolean,
+    ) = robot.interact { WindowHelper.setFocused(stage, focused) }
+
+    @Test
+    fun `a tab marked for attention shows one dot before its title until it is selected`(robot: FxRobot) {
+        val waiting = BusyTab("Waiting")
+        robot.interact {
+            editor.open(waiting)
+            editor.open(BusyTab("Front"))
+        }
+        windowFocus(robot, true)
+
+        robot.interact {
+            editor.markForAttention(waiting)
+            editor.markForAttention(waiting)
+        }
+        val dot = attentionMarkers(robot, "Waiting").single()
+        assertTrue(dot.isVisible && dot.isManaged)
+        assertTrue(dot.boundsInParent.width > 0)
+
+        // Beside the activity marker, which stays first, and it does not replace it.
+        robot.interact { waiting.activity.set(ViewActivity.RUNNING) }
+        val header = tabLabel(robot, "Waiting").parent
+        assertEquals(
+            listOf("tab-activity-running", TAB_ATTENTION),
+            header.childrenUnmodifiable.takeWhile { it !is Label }.map { it.styleClass.first { c -> "tab-" in c } },
+        )
+
+        robot.interact { editor.select(waiting) }
+        assertEquals(emptyList(), attentionMarkers(robot, "Waiting"))
+    }
+
+    @Test
+    fun `the shown tab is marked only while the window has no focus, until it gets it again`(robot: FxRobot) {
+        val shown = BusyTab("Shown")
+        robot.interact { editor.open(shown) }
+        windowFocus(robot, true)
+
+        robot.interact { editor.markForAttention(shown) }
+        assertEquals(emptyList(), attentionMarkers(robot, "Shown"))
+
+        windowFocus(robot, false)
+        robot.interact { editor.markForAttention(shown) }
+        assertEquals(1, attentionMarkers(robot, "Shown").size)
+
+        windowFocus(robot, true)
+        assertEquals(emptyList(), attentionMarkers(robot, "Shown"))
+    }
+
+    @Test
+    fun `a mark goes with its tab to a new header and ends when the tab closes`(robot: FxRobot) {
+        val left = BusyTab("Left")
+        val waiting = BusyTab("Waiting")
+        robot.interact {
+            editor.open(left)
+            editor.openOnSide(waiting, right = true)
+            editor.openOnSide(BusyTab("Front"), right = true)
+            editor.select(editor.tabs.last())
+        }
+        windowFocus(robot, true)
+        robot.interact { editor.markForAttention(waiting) }
+
+        // Without tabs on the left, the right side's tabs become the left side's, with new headers.
+        robot.interact { editor.close(left) }
+        assertEquals(1, attentionMarkers(robot, "Waiting").size)
+
+        robot.interact { editor.close(waiting) }
+        robot.interact { editor.open(waiting) }
+        robot.interact { editor.open(BusyTab("Other")) }
+        assertEquals(emptyList(), attentionMarkers(robot, "Waiting"), "a closed tab is not marked when reopened")
+    }
+
+    @Test
+    fun `the attention dot goes after an activity marker that is there already`(robot: FxRobot) {
+        val waiting = BusyTab("Waiting")
+        robot.interact {
+            editor.open(waiting)
+            editor.open(BusyTab("Front"))
+            waiting.activity.set(ViewActivity.FAILED)
+        }
+
+        robot.interact { editor.markForAttention(waiting) }
+
+        val header = tabLabel(robot, "Waiting").parent
+        assertEquals(
+            listOf("tab-activity-failed", TAB_ATTENTION),
+            onFx {
+                header.childrenUnmodifiable.takeWhile { it !is Label }.map { it.styleClass.first { c -> "tab-" in c } }
+            },
+        )
+    }
+
+    @ParameterizedTest
+    @CsvSource("LIGHT, 0xc77700", "DARK, 0xffb84d")
+    fun `the attention dot is painted amber in both themes, not the failure red`(
+        scheme: ColorScheme,
+        expected: String,
+        robot: FxRobot,
+    ) {
+        val waiting = BusyTab("Waiting")
+        robot.interact {
+            stage.scene.preferences.colorScheme = scheme
+            editor.open(waiting)
+            editor.open(BusyTab("Front"))
+            editor.markForAttention(waiting)
+            stage.scene.root.applyCss()
+        }
+
+        val dot = assertIs<Circle>(attentionMarkers(robot, "Waiting").single())
+
+        assertEquals(Color.web(expected), onFx { dot.fill })
     }
 }
