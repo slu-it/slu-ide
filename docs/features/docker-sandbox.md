@@ -46,6 +46,19 @@
     opens. The reasons: "sbx is not installed (not found on the PATH of your login shell).", "No folder is open.", "The folder … does not exist.", "… is not a folder.", "Your home folder
     … does not exist." (e.g. a wrong `user.home`), not below the home folder, or (Environment) "There is no
     sbxenv.yaml in …".
+- **Additions from the app** (`DockerSandbox.sessionSetup`, a `SessionSetup` that `ide` sets; `null` by default, then
+  nothing changes): a session's command can get a prefix and a suffix for the agent's arguments, run in the same login
+  shell, and its environment can get private `SLUIDE_*` values ([ADR 0220](../adr/0220-thoreau-mcp.md)). Only
+  `SLUIDE_*` names of the environment are taken. A setup that fails is logged, and the session starts without it (or,
+  when it fails on being told the tab, goes on). The tooltip
+  shows the command with both, so secrets go into the environment only. The setup is told the session's tab, and once
+  its end: when the program ends (also because the tab was closed) or the shell cannot be started.
+  - The setup is asked only when the agent takes arguments (`acceptsAgentArguments`): always for Claude Code; for
+    Environment only when `sbxenv.yaml` names `agent: claude` and neither `cmd` nor `entrypoint` (arguments after `--`
+    would replace them). The file is untrusted: a regular file (a symbolic link or a pipe is refused) of at most 1 MiB,
+    read without following links on a thread of its own, which the start waits for at most 1 s (a sandbox can swap a
+    pipe in after the check), then parsed with SnakeYAML's safe constructor, no duplicate keys, at most 20 aliases of collections and about 20 levels
+    of nesting. Anything else means no addition; the session starts as usual.
 - Structure: `DockerSandbox` (window-scoped Spring bean: `sbxInstalled`, `problem(action, folder)`,
   `open(action, folder)`, `consoleProblem()`, `openConsole()`; `problem` and `open` take the folder as `Path?`, `null`
   meaning no folder is open), `SandboxAction` (title, command, required file), `SandboxFolder` (the folder rule),

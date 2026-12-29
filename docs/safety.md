@@ -103,6 +103,11 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   file of at most 5 MiB whose real path (symlinks resolved) is inside the project folder, or inside the file's own
   folder when the file is outside any project; `..` out of that folder, links out, absolute paths and `//host`
   spellings give nothing, and remote values are never fetched without a click (`LocalSchemas.refFor`, ADR 0200).
+- A project's `sbxenv.yaml`, read to decide whether a Docker Sandbox session's agent takes arguments: only a regular
+  file, with links followed neither on the check nor on the open, at most 1 MiB, SnakeYAML's `SafeConstructor`, no
+  duplicate keys, at most 20 aliases of collections and a nesting limit of 20. It is read on a thread of its own that
+  the FX thread waits for at most 1 s, as a sandbox can swap a pipe in after the check; anything refused means no
+  arguments (`acceptsAgentArguments`, ADR 0220).
 - An AsciiDoc `include::` is read only by our include processor, never by Asciidoctor (SECURE mode): only a regular
   file whose real path (symlinks resolved) is inside the conversion's root; no URL in any scheme; at most 64 levels
   deep and 1,000 includes per conversion; at most 5 MiB per file and 16 MiB over all includes of one conversion,
