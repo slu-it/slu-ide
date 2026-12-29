@@ -15,6 +15,7 @@ import dev.sluide.databases.Databases
 import dev.sluide.docker.Docker
 import dev.sluide.docker.DockerSession
 import dev.sluide.docker.settings.DockerSettings
+import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.editors.area.EditorArea
 import dev.sluide.editors.core.DefaultTextFileViewer
 import dev.sluide.editors.core.ExtensionFileViewer
@@ -65,6 +66,7 @@ import dev.sluide.jshell.JShellSession
 import dev.sluide.jshell.SessionEvent
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.librarycode.LibraryCodeSettings
+import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.ProjectPicker
 import dev.sluide.projects.RecentProjects
@@ -233,6 +235,7 @@ abstract class MainWindowUiFixture {
     fun close() {
         Platform.runLater { otherStages.forEach { it.hide() } }
         WaitForAsyncUtils.waitForFxEvents()
+        Platform.runLater { thoreauMcps.forEach(ThoreauMcp::close) }
         terminals.close()
         gitStatus.close()
         projectTrust.close()
@@ -475,6 +478,10 @@ abstract class MainWindowUiFixture {
         mainWindow = mainWindow(projectService, fileExplorer, editorArea, CompletableFuture.completedFuture(true))
         mainWindow.show(stage)
     }
+
+    /** The sandboxes and Thoreau MCP servers of the windows made. */
+    internal val dockerSandboxes = mutableListOf<DockerSandbox>()
+    internal val thoreauMcps = mutableListOf<ThoreauMcp>()
 
     /** The registry of the encrypted files' tabs, shared by the window and the viewer of `.sluenc` files. */
     internal val encryptedFiles = EncryptedFiles()

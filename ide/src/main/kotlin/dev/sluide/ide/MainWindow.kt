@@ -51,12 +51,14 @@ import dev.sluide.ide.git.wouldCommit
 import dev.sluide.ide.github.RemoteCache
 import dev.sluide.ide.github.WindowWorkflowSources
 import dev.sluide.ide.help.windowHelp
+import dev.sluide.ide.mcp.WindowMcp
 import dev.sluide.ide.scratches.WindowScratches
 import dev.sluide.ide.tests.WindowTestRuns
 import dev.sluide.ide.todos.WindowTodos
 import dev.sluide.ide.tools.GitLogClaude
 import dev.sluide.ide.tools.WindowTools
 import dev.sluide.ide.trust.WindowTrust
+import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
@@ -103,6 +105,7 @@ class MainWindow(
     private val editorArea: EditorArea,
     terminals: Terminals,
     dockerSandbox: DockerSandbox,
+    thoreauMcp: ThoreauMcp,
     private val gitStatus: GitStatusService,
     gitLogView: GitLogView,
     fileViewers: FileViewers,
@@ -235,6 +238,9 @@ class MainWindow(
             isOpenElsewhere = { projectWindows.isOpenElsewhere(it, this) },
             showError = { stage, message -> showError(stage, message) },
         )
+
+    /** The Thoreau MCP tools, the notice row and what Docker Sandbox sessions get (ADR 0220). */
+    internal val mcp = WindowMcp(thoreauMcp, dockerSandbox, editorArea, scratchFiles)
 
     /** Lock Encrypted File and Lock All Encrypted Files in the File menu (ADR 0162). */
     private val encrypted = WindowEncryptedFiles(encryptedFiles, editorArea)
@@ -398,6 +404,7 @@ class MainWindow(
                             help = help,
                         ),
                         trust.bar,
+                        mcp.noticeBar,
                     )
                 center = split
                 stylesheets += checkNotNull(MainWindow::class.java.getResource("main-window.css")).toExternalForm()
@@ -473,6 +480,7 @@ class MainWindow(
         cargoViews.reviewTrust = { trust.review(stage) }
         cargoViews.runInTerminal = { folder, name, command -> tools.runInReusedTerminal(stage, folder, name, command) }
         windowTestRuns.wire(stage)
+        mcp.wire(stage)
         // It warns about private environment files that git would commit.
         httpSession.wouldCommit = { gitStatus.snapshot.get().wouldCommit(it) }
         lifecycle.wire(stage, split)

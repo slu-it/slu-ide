@@ -41,6 +41,7 @@ import dev.sluide.ide.find.FindInFilesWiring
 import dev.sluide.ide.jshell.JShellWiring
 import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
+import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.projecttrust.ProjectTrust
 import dev.sluide.pythontests.PythonTestLauncher
 import dev.sluide.pythontests.PythonTests
@@ -63,6 +64,7 @@ internal val WINDOW_BEANS: Array<Class<*>> =
         EditorArea::class.java,
         Terminals::class.java,
         DockerSandbox::class.java,
+        ThoreauMcp::class.java,
         GitStatusService::class.java,
         GitLogView::class.java,
         Reviews::class.java,

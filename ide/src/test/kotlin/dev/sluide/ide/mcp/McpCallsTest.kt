@@ -162,6 +162,11 @@ class McpCallsTest {
     }
 
     @Test
+    fun `the notice row shows a message as one paragraph`() {
+        assertEquals("a b c  d", noticeText("\n a\n\n  b\u2028c  d\n"))
+    }
+
+    @Test
     fun `a notification is told on the FX side`() {
         actions(FxHop(1.seconds) { it.run() }).notify("done", caller)
 

@@ -1,6 +1,7 @@
 /*
  * The main window (MainWindow): the bar under the menu bar that says which tools of the folder are off until it is
- * trusted (ADR 0053), a warning like the editor's banners.
+ * trusted (ADR 0053), a warning like the editor's banners, and under it the notice row of Thoreau MCP's notify
+ * (ADR 0220), with looked-up colours only.
  */
 
 .trust-bar {
@@ -16,6 +17,18 @@
         -fx-background-color: #4a4128;
         -fx-border-color: transparent transparent #6b5d33 transparent;
     }
+}
+
+.mcp-notice-bar {
+    -fx-spacing: 8;
+    -fx-padding: 4 8 4 8;
+    -fx-alignment: center-left;
+    -fx-background-color: -fx-control-inner-background-alt;
+    -fx-border-color: transparent transparent -fx-box-border transparent;
+}
+
+.mcp-notice-title {
+    -fx-font-weight: bold;
 }
 
 /* The collapsed explorer column (ExplorerPanel, ADR 0104), like the TODO panel's stripe at the right. */

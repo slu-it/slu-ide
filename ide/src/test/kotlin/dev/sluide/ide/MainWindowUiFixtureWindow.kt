@@ -76,6 +76,7 @@ import dev.sluide.ide.translation.NoTranslationEngine
 import dev.sluide.ide.translation.noModelInstaller
 import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
+import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.media.PlaybackCoordinator
 import dev.sluide.pythontests.PythonTestLauncher
 import dev.sluide.pythontests.PythonTestsContribution
@@ -159,7 +160,8 @@ internal fun MainWindowUiFixture.mainWindow(
         fileExplorer,
         editorArea,
         terminals,
-        DockerSandbox(terminals, home, shellEnvironment, sbxInstalled),
+        DockerSandbox(terminals, home, shellEnvironment, sbxInstalled).also(dockerSandboxes::add),
+        ThoreauMcp(projectData).also(thoreauMcps::add),
         gitStatus,
         GitLogView(
             GitLog(git),
