@@ -246,6 +246,7 @@ updated when the summary or keywords no longer fit.
 | [0217](adr/0217-test-runs-and-rust-tests.md) | Tests tab and test-run engine: login shell in a pty, plain libtest output, rust-analyzer runnables, path mapping | Tests tab, `TestRuns`, `TestOutputParser`, libtest, Run Tests, `test-runs`, pty4j, `rust-tests`, `RustTests`, rerun failed, ANSI escapes, gutter ▶ | see 0087, 0088, 0061, 0215, 0216; amended by 0218 |
 | [0218](adr/0218-python-tests-through-pytest.md) | Python tests run through pytest; test results from a report file, started tests, durations | pytest, Python tests, report file, `reportVariable`, `ReportFile`, `TestStarted`, test duration, crashed test, headline, tree path, runner script | amends 0217; see 0151, 0087, 0089 |
 | [0219](adr/0219-maximized-figures.md) | Images and diagrams of a preview open maximized in a second web view that follows the document | maximize, figure, `FigureView`, `FigureLink`, `figures.js`, `figure-view.js`, `data-figure`, `followFigure`, `maximizesFigures`, viewBox, Copy Image, pan | amends 0033, 0083; see 0050, 0203, 0207, 0209 |
+| [0220](adr/0220-thoreau-mcp.md) | Thoreau MCP: an MCP server per window on 127.0.0.1 for sandbox agents, revision 2026-07-28 only | Thoreau MCP, MCP, Model Context Protocol, 2026-07-28, server/discover, bearer token, Docker Sandbox, Claude Code, host.docker.internal, `McpServer` | amends 0010, 0204; see 0018, 0060 |
 | [template](adr/template.md) | Template for new ADRs | template | |
 
 ## Features
@@ -333,6 +334,7 @@ updated when the summary or keywords no longer fit.
 | [terminal.md](features/terminal.md) | Shell terminals as editor tabs; one-command terminals in other views | New Terminal, Ctrl+Shift+T, shell, scrollback, embedded terminal, TerminalProgram, window title, bracketed paste |
 | [ask-claude.md](features/ask-claude.md) | Ask Claude ▸ Explain Selection / File, Commit, Changes: a prompt pasted into a Claude Code sandbox session | Ask Claude, Explain Selection, Explain File, Claude Code, `sbx`, session chooser, prompt, context menu, plain text, Markdown |
 | [docker-sandbox.md](features/docker-sandbox.md) | Claude Code or an environment in a Docker sandbox terminal | `sbx`, Claude Code, `sbxenv.yaml`, Docker Sandbox menu, Management Console, SBX |
+| [thoreau-mcp.md](features/thoreau-mcp.md) | Thoreau MCP: Docker Sandbox agents call the IDE over MCP (server core so far; tools coming) | Thoreau MCP, MCP, Model Context Protocol, 2026-07-28, server/discover, bearer token, Docker Sandbox, Claude Code, host.docker.internal |
 | [http-client.md](features/http-client.md) | `.http` request files run from the editor; Copy as cURL, Paste cURL as Request | `.http`, `.rest`, variables, environments, OAuth2, response pane, New HTTP Client Setup, cURL, completion |
 | [http-client-env-editor.md](features/http-client-env-editor.md) | Visual editor for the HTTP client environment files | `http-client.env.json`, private env file, tree table, locks |
 | [gradle.md](features/gradle.md) | Gradle view: task tree and task runs in an embedded terminal | `build.gradle.kts`, wrapper, task tree, run tasks, argument history, trust |

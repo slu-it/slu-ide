@@ -91,7 +91,9 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   and, when missing, rustup's rust-src (ADR 0215). A new exception needs an ADR.
 - Local servers bind `127.0.0.1` with a token in the path and serve only the project folder, or the file's own folder
   when it is outside any project, without hidden files (ADR 0018); the HTML preview's unsaved text is served from memory only for a
-  page that passes the same checks (ADR 0209).
+  page that passes the same checks (ADR 0209). The Thoreau MCP server binds `127.0.0.1` too but takes its token as
+  `Authorization: Bearer` per agent session, refuses any request with an `Origin` header and serves no files, only
+  its tools (ADR 0220).
 
 ## Untrusted input
 - Content from outside the project's control (archives, documents, HTML, XML, CSS, markup in user files) is parsed

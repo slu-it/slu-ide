@@ -60,8 +60,9 @@ secrets), and finishes with the status and size.
 
 Raw executors and threads that stay on purpose: the request executor of the HTTP client (`RequestExecutor`, it logs its
 failures itself and turns every throwable into a result), the virtual-thread executor of the preview server
-(`PreviewServer`), the executors of the terminal (`TerminalSession`, shared with JediTerm), the reader threads of git
-processes (`GitCli`, they are part of a command that logs itself) and the watcher thread (`FileWatcher`).
+(`PreviewServer`) and that of the Thoreau MCP server (`McpServer`, [ADR 0220](0220-thoreau-mcp.md)), the executors of
+the terminal (`TerminalSession`, shared with JediTerm), the reader threads of git processes (`GitCli`, they are part of
+a command that logs itself) and the watcher thread (`FileWatcher`).
 
 Refresh loop: the explorer reports the changed paths (`onFilesChanged(Set<Path>)`, empty for F5: unknown), and the window
 skips the git status refresh when every one is in the log folder, so that the log lines of a refresh cannot trigger the

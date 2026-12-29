@@ -1,0 +1,110 @@
+# 0220. Thoreau MCP: an MCP server per project window for the agents of Docker Sandbox sessions
+
+- Status: accepted; amends [0010](0010-docker-sandbox.md) and [0204](0204-ask-claude.md) (their amendment lines
+  follow with the sandbox wiring in this round)
+- Date: 2026-12-29
+
+## Context
+Agents that Thoreau starts in Docker Sandbox sessions ([ADR 0010](0010-docker-sandbox.md)), Claude Code above all, work
+in a terminal tab and cannot reach the IDE: they cannot show the user a file at a line, hand over generated text as a
+scratch, or say that they need the user's attention. Ask Claude ([ADR 0204](0204-ask-claude.md)) goes only one way, from
+the editor into the session's input. The Model Context Protocol (MCP) is how Claude Code calls tools of other programs,
+and it can reach an HTTP server on the host: inside a sandbox through the sbx proxy as
+`host.docker.internal:<port>`, which the proxy forwards to the host's `localhost` once a network rule allows the port.
+
+A spike (S0, 2026-12-29) ran real Claude Code 2.1.358 against a stub server; its recordings and fake contracts are in
+`modules/mcp/src/test/resources/claude-code-mcp/` (README.md there). It measured:
+- Claude Code speaks revision 2026-07-28 by default since 2.1.274: it starts with `server/discover`, sends
+  `tools/list` and `tools/call` as single, stateless POSTs with the headers `MCP-Protocol-Version`, `Mcp-Method` and
+  (on `tools/call`) `Mcp-Name`, in lower case, and the protocol version again in each request's `_meta`
+  (`io.modelcontextprotocol/protocolVersion`, namespaced keys, plus keys no revision defines). Ids are strings or
+  integers, 0 included. It never sends `Origin`, `initialize` (after a good discover), notifications, GET or DELETE.
+- The discover result must advertise `capabilities.tools` without `listChanged` (with it Claude opens a
+  `subscriptions/listen` stream; with `capabilities: {}` it lists no tools). A bad `resultType` on `tools/list` drops
+  all tools; missing `resultType`, `ttlMs` and `cacheScope` are filled in.
+- A 401 is shown to the user with its body appended, and after it the server needs re-authentication for the rest of
+  the session; a restarted server on the same port that knows the token is used again without a new discover.
+- **The server must be up before `claude` starts:** Claude tries at 0, +0.5, +2 and +6 s and then gives up for the
+  session.
+- `isError` results and JSON-RPC errors reach the agent the same way, as bare text.
+
+## Decision
+### Route and server
+- Direct route over HTTP: the session's Claude Code calls Thoreau's server itself. **One server per project window**,
+  bound to `127.0.0.1` (explicitly, not the JDK's loopback address, which is `::1` when IPv6 is preferred; as
+  [ADR 0018](0018-html-preview-server.md)), `POST /mcp` only.
+- Hand-written on the JDK's `com.sun.net.httpserver` with Jackson 3, like the preview server (ADR 0018): no MCP SDK, no
+  Ktor. Module `modules/mcp`, package `dev.sluide.mcp`: `McpServer` (the thin HTTP layer), `McpProtocol` (the
+  protocol, testable without HTTP), `McpTokens`, `McpTool` with `McpToolResult`, `McpSessionId`.
+- Every request runs on a virtual thread of its own, where the tools run and may block. The executor is a raw
+  `Executors.newVirtualThreadPerTaskExecutor()`, as the preview server's (ADR 0060 lists it as a raw executor that stays):
+  the server catches every throwable of answering a request, Errors included (a tool's `TODO()`, a stack
+  overflow), logs it at ERROR with its stack trace and answers 500. It does not rethrow: the client gets an answer, the
+  failure is logged once, and the request's virtual thread ends anyway. So the module needs no `background-tasks` and
+  no JavaFX.
+- `start()` throws `BindException` when the port is taken (the caller picks another); `stop()` stops at once (no grace
+  period) and interrupts the tools of requests in flight; the server can be started again after it stopped.
+
+### Protocol: revision 2026-07-28 only
+- The user's choice, and Claude Code's default since 2.1.274. No `initialize` handshake.
+- Stateless Streamable HTTP with JSON responses only (no SSE). Other methods than POST get 405 (`Allow: POST`), other
+  paths 404.
+- Methods: `server/discover`, `tools/list`, `tools/call`; the revision has no `ping`. A notification (no id) is checked
+  like a request and then accepted with 202 and no body.
+- Discover answers exactly `resultType: "complete"`, `supportedVersions: ["2026-07-28"]`, `capabilities: {tools: {}}`,
+  `_meta: {"io.modelcontextprotocol/serverInfo": {name: "thoreau", version}}` (the jar's `Implementation-Version`, else
+  `dev`), `instructions` (at most 4,096 characters), `ttlMs: 0`, `cacheScope: "private"`. `tools/list` answers the
+  tools with `resultType`, `ttlMs` and `cacheScope`, without pagination; `tools/call` answers
+  `{resultType, content: [{type: "text", text}], isError}`.
+- A batch (a JSON array) is an invalid request (-32600): the revision's `JSONRPCMessage` is one request, notification
+  or response.
+- An unknown tool is a JSON-RPC error -32602 (HTTP 200). A tool that throws an exception (unchecked or checked, an
+  `IOException` too) is an `isError` result with a generic text, and the log names the tool and the exception, never
+  the arguments; a tool's exception messages must not quote argument values either. A tool is interrupted only when the
+  server stops, which has closed the connection already: no result reaches the agent, an INFO line names the tool,
+  and its thread keeps the interrupt.
+  An Error thrown by a tool is no tool result: the server answers 500, as above.
+
+### Security
+Checks per request, in this order (after the path and the method):
+1. any `Origin` header, even an empty one and even with a valid token → 403;
+2. `Authorization: Bearer <token>` (the scheme in any case) missing, unknown or revoked → 401 with
+   `WWW-Authenticate: Bearer` and a generic body that never echoes the token ("Unauthorized: this session's Thoreau MCP
+   token is not valid. Restart the session in Thoreau.", code -32001 as in the recordings);
+3. a body over 2 MiB → 413: at most 2 MiB and one byte are read, whatever `Content-Length` says or a chunked body
+   does not say; a body that is not one JSON value → 400 -32700; no JSON-RPC 2.0 request → 400 -32600;
+4. `initialize`, a missing protocol version, or one other than 2026-07-28 (the `MCP-Protocol-Version` header, else
+   the `_meta` one) → 400 -32022 with `data: {supported: ["2026-07-28"], requested}` (`initialize`'s requested is
+   its `params.protocolVersion`), so a legacy client fails clearly instead of half-working;
+5. a protocol header missing or not matching the body → 400 -32020: `MCP-Protocol-Version` ≠ the `_meta` version,
+   `Mcp-Method` ≠ `method`, on `tools/call` `Mcp-Name` ≠ `params.name`;
+6. an unknown method → 404 -32601.
+
+- `Host` is not checked: requests arrive through the sbx proxy as `host.docker.internal:<port>`. The token in a
+  header takes the place of ADR 0018's token in the path.
+- **Tokens:** random 256 bits, URL-safe Base64, in memory only, exactly one per session (minting again replaces it).
+  They are kept as SHA-256 hashes and looked up by the hash of what was sent: the time a lookup takes depends on the
+  hash of what was sent, which tells nothing about a valid token.
+- **Rate limit:** at most 20 `tools/call` per 10 s per session, as a sliding window of the calls that passed; a call
+  over it is an `isError` result "Too many calls; wait a few seconds." (HTTP 200) and does not run the tool.
+- **Logs:** start and stop with the address, and one line per request with the method (only if it is one of the
+  three, else "other method"), the status and the duration. Never bodies, headers or tokens (`docs/safety.md`,
+  "Secrets").
+
+### Ports and settings (to be completed in this round)
+The port range, its storage in the project data, the re-pick on a taken port, the window bean that starts the server
+lazily and mints a token per session, and the Project Settings page.
+
+### Tools and sandbox wiring (to be completed in this round)
+The tools `open_file`, `create_scratch` and `notify`, the session command's network rule and `--mcp-config`, and the
+amendment lines in ADR 0010 and ADR 0204.
+
+## Consequences
+- Claude Code before 2.1.274, and any Claude Code run with `MCP_PROTOCOL_NEGOTIATION=legacy`, cannot connect: their
+  `initialize` gets the unsupported-version error, which they show verbatim.
+- Tokens live only as long as the window's server: after a revocation, a settings change or a restart of the window
+  or the app, a running session gets 401 and Claude marks the server as needing re-authentication; the session has to
+  be restarted.
+- The server has to be bound before the session's `claude` starts, so the start of a session waits for the bind.
+- The spike's recordings are the fake: the tests replay them against the real server (`McpServerReplayTest`). A new
+  Claude Code version is recorded again.
