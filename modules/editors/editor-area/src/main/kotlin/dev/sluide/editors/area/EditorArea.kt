@@ -15,6 +15,7 @@ import dev.sluide.settings.FontSpec
 import javafx.beans.value.ObservableBooleanValue
 import javafx.beans.value.ObservableValue
 import javafx.collections.ListChangeListener
+import javafx.collections.ObservableList
 import javafx.scene.layout.BorderPane
 import org.springframework.context.annotation.Scope
 import org.springframework.stereotype.Component
@@ -460,8 +461,11 @@ class EditorArea(
     /** The paths of all open files in tab order. */
     val openPaths: List<Path> get() = editorTabs.files.map { it.path }
 
-    /** All open tabs in tab order. */
-    val tabs: List<EditorTab> get() = editorTabs.tabs
+    /**
+     * All open tabs in tab order, observable and unmodifiable. A move, also to the other side, is a permutation of the
+     * list, not a removal and an addition.
+     */
+    val tabs: ObservableList<EditorTab> get() = editorTabs.tabs
 
     /** Number of open files currently watched, for tests. */
     internal val watchCount: Int get() = watches.size

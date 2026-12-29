@@ -1,6 +1,8 @@
 package dev.sluide.ide.mcp
 
 import dev.sluide.editors.area.EditorTab
+import javafx.collections.ListChangeListener
+import javafx.collections.ObservableList
 import javafx.scene.control.Button
 import javafx.scene.control.Label
 import javafx.scene.control.Tooltip
@@ -24,10 +26,12 @@ internal fun noticeText(message: String): String = message.trim().replace(LINE_B
 
 /**
  * The notice row of a window (ADR 0220): the latest message an agent sent with `notify`, under the session tab's name,
- * with Show, which calls [select] for that tab, and a button that hides the row. Hidden until there is a message. The
- * message wraps to at most three lines; its tooltip has all of it. Neither button takes the focus.
+ * with Show, which calls [select] for that tab, and a button that hides the row. Show is there only while the tab is
+ * one of the open [tabs]; the row lets go of a closed one. Hidden until there is a message. The message wraps to at
+ * most three lines; its tooltip has all of it. Neither button takes the focus.
  */
 internal class McpNoticeBar(
+    private val tabs: ObservableList<EditorTab>,
     private val select: (EditorTab) -> Unit,
 ) : HBox() {
     private var tab: EditorTab? = null
@@ -69,6 +73,7 @@ internal class McpNoticeBar(
             message.maxHeight = line * (MAX_LINES + 0.5)
         }
         setShown(false)
+        tabs.addListener(ListChangeListener { offerShow(tab) })
     }
 
     /** Shows [text] of the session whose tab is [tab] (`null`: it has none) and is called [title]. */
@@ -77,7 +82,6 @@ internal class McpNoticeBar(
         title: String,
         text: String,
     ) {
-        this.tab = tab
         name.text = title
         message.text = noticeText(text)
         message.tooltip =
@@ -86,9 +90,15 @@ internal class McpNoticeBar(
                 maxWidth = TOOLTIP_WIDTH
                 maxHeight = TOOLTIP_HEIGHT
             }
+        offerShow(tab)
+        setShown(true)
+    }
+
+    /** Offers Show for [candidate] while it is open. */
+    private fun offerShow(candidate: EditorTab?) {
+        tab = candidate.takeIf { it in tabs }
         show.isVisible = tab != null
         show.isManaged = tab != null
-        setShown(true)
     }
 
     private fun setShown(shown: Boolean) {

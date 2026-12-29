@@ -86,7 +86,7 @@ internal class TestsTabUiTest : TestsViewUiFixture() {
         robot.interact { area.closeSelected() }
 
         assertEquals(listOf(listOf("Tests are still running.")), asked)
-        assertEquals(listOf(tab), onFx { area.tabs })
+        assertEquals(listOf(tab), onFx { area.tabs.toList() })
         assertTrue(onFx { runs.running.get() })
         assertEquals(0, processes.single().stops)
 

@@ -264,11 +264,19 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
         robot.interact { barButton("mcp-notice-close").fire() }
         assertFalse(onFx { bar().isVisible || bar().isManaged })
 
-        // Show of a tab that was closed since does nothing.
+        // Show stays while the session's tab is open, whatever other tabs close.
         val closed = sessionTab()
+        call(session, "notify", mapOf("message" to "Tests are green."))
+        robot.interact { editorArea.close(checkNotNull(notes)) }
+        assertTrue(onFx { show.isVisible && show.isManaged })
+
+        // Its tab closed: nothing left to show, the message stays, also for a later notify that names the tab.
         robot.interact { editorArea.close(closed) }
-        robot.interact { barButton("mcp-notice-show").fire() }
-        assertSame(notes, onFx { editorArea.selectedTab })
+        assertTrue(onFx { bar().isVisible })
+        assertEquals("Tests are green.", onFx { barLabel("mcp-notice-message").text })
+        assertFalse(onFx { show.isVisible || show.isManaged }, "Show after the tab closed")
+        robot.interact { bar().display(closed, "Docker Sandbox 1", "Late.") }
+        assertFalse(onFx { show.isVisible || show.isManaged }, "Show for a closed tab")
     }
 
     @Test

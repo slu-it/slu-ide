@@ -35,7 +35,7 @@ internal class WindowMcp(
     internal var windowFocused: (Stage) -> Boolean = Stage::isFocused
 
     /** The notice row of the latest message, under the trust bar. */
-    val noticeBar = McpNoticeBar { tab -> if (tab in editorArea.tabs) editorArea.select(tab) }
+    val noticeBar = McpNoticeBar(editorArea.tabs, editorArea::select)
 
     /** Set by [wire], which also gives the server the tools that lead here. */
     private lateinit var stage: Stage

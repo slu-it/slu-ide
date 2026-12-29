@@ -407,7 +407,7 @@ class EditorAreaTabsUiTest : EditorAreaUiFixture() {
 
         assertTrue(robot.lookup(".editor-tab.dragging").queryAll<Node>().isEmpty())
         releaseOn(robot, label, 80.0)
-        assertEquals(tabs.drop(1), editor.tabs)
+        assertEquals(tabs.drop(1), editor.tabs.toList())
         assertTrue(robot.lookup(".editor-tab.dragging").queryAll<Node>().isEmpty())
     }
 
