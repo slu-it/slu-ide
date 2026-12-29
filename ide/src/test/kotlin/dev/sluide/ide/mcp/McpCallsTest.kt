@@ -138,6 +138,23 @@ class McpCallsTest {
     }
 
     @Test
+    fun `work still queued when the hop is closed is not done`() {
+        lateinit var hop: FxHop
+        // Closed before the FX thread gets to the work, while the request thread still waits for it.
+        hop =
+            FxHop(50.milliseconds) {
+                hop.close()
+                it.run()
+            }
+        var ran = false
+
+        val outcome = runCatching { hop.call { ran = true } }
+
+        assertFalse(ran)
+        assertTrue(outcome.exceptionOrNull() is TimeoutException, "$outcome")
+    }
+
+    @Test
     fun `opening a file asks the FX side and passes its answer on`() {
         opens = false
         assertFalse(actions().openFile(folder.resolve("a.txt"), McpRange(1, 0, 1, 0), caller))

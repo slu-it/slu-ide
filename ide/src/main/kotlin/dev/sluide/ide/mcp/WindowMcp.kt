@@ -25,7 +25,7 @@ internal class WindowMcp(
     private val dockerSandbox: DockerSandbox,
     private val editorArea: EditorArea,
     private val scratchFiles: ScratchFiles,
-    private val hop: FxHop = FxHop(),
+    internal val hop: FxHop = FxHop(),
     notifications: OsNotifications = OsNotifications(),
 ) : McpUi {
     /** Shows an OS notification; tests replace it. */
@@ -53,6 +53,9 @@ internal class WindowMcp(
             listOf(OpenFileTool({ folder }, actions), CreateScratchTool(actions), NotifyTool(actions))
         dockerSandbox.sessionSetup = SessionSetup { _, sessionFolder -> prepare(sessionFolder) }
     }
+
+    /** FX thread, before the window's tabs close: calls still queued do nothing in the closed window. */
+    fun close() = hop.close()
 
     private fun prepare(sessionFolder: Path): SessionAddition? {
         folder = sessionFolder

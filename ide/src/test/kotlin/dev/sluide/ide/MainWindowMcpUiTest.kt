@@ -424,6 +424,20 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
     }
 
     @Test
+    fun `work an agent's call has queued is not done in a disposed window`(robot: FxRobot) {
+        var ran = false
+        robot.interact { mainWindow.dispose() }
+        val request = Thread { runCatching { mainWindow.mcp.hop.call { ran = true } } }.apply { start() }
+        // Waiting, so the work is queued, or done already; the FX job after it runs when the work has had its turn.
+        eventually(robot) { assertTrue(request.state in setOf(Thread.State.TIMED_WAITING, Thread.State.TERMINATED)) }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertFalse(onFx { ran })
+        request.interrupt()
+        request.join()
+    }
+
+    @Test
     fun `the window's focus is its stage's`(robot: FxRobot) {
         assertFalse(onFx { mainWindow.mcp.windowFocused(Stage()) })
         assertEquals(onFx { stage.isFocused }, onFx { mainWindow.mcp.windowFocused(stage) })

@@ -25,14 +25,26 @@ private const val CONFIG_VARIABLE = "SLUIDE_MCP_CONFIG"
 private const val AGENTS_FOLDER = "from-agents"
 
 /**
- * Runs work on the FX thread for a request thread and waits for it, at most [timeout]. Work that did not start in time,
- * or before the waiting thread was interrupted (the server stops), is not run later: the agent has been told that it
- * failed, and the window may be closed by then. Never call it on the FX thread.
+ * Runs work on the FX thread for a request thread and waits for it, at most [timeout]. Never call [call] on the FX
+ * thread. Queued work does not start:
+ * - after [close] returned: the guarantee for a closing window, as both happen on the FX thread;
+ * - after the waiting thread gave the work up, because [timeout] passed or it was interrupted (the server stops). It
+ *   does so only once it wakes up, so until then the work may still start.
+ *
+ * Work that has started runs to its end.
  */
 internal class FxHop(
     private val timeout: Duration = 10.seconds,
     private val runLater: (Runnable) -> Unit = Platform::runLater,
 ) {
+    /** FX thread only, like the queued work that reads it. */
+    private var closed = false
+
+    /** FX thread: the window closes, no queued work starts anymore. A request thread still waiting times out. */
+    fun close() {
+        closed = true
+    }
+
     /**
      * What [work] returns or throws on the FX thread; [TimeoutException] when it did not answer in time,
      * [InterruptedException] when the wait was interrupted, with the thread's interrupt flag still set.
@@ -41,7 +53,7 @@ internal class FxHop(
         check(!Platform.isFxApplicationThread()) { "An FX hop on the FX thread would wait for itself" }
         val result = CompletableFuture<T>()
         runLater {
-            if (result.isCancelled) return@runLater
+            if (closed || result.isCancelled) return@runLater
             try {
                 result.complete(work())
             } catch (e: Throwable) {
