@@ -63,7 +63,8 @@ internal interface CenterNatives {
  * the first send, on [executor]. Each send asks for the permission and waits in a queue for the answer: granted posts
  * all that wait; refused by macOS (an error) drops them; not granted without an error reads the stored permission,
  * which drops them when the user denied it, posts them when allowed, and keeps them while the user has not decided.
- * Denied and refused are logged once each (never with the texts). The clicks of the latest [MAX_CLICKS] posted
+ * Denied and refused are logged once each (never with the texts); a request or a read that fails is logged by its
+ * exception class each time. The clicks of the latest [MAX_CLICKS] posted
  * notifications are kept; each runs at most once.
  */
 internal class MacNotificationCenter(
@@ -107,7 +108,7 @@ internal class MacNotificationCenter(
                     // In case macOS never answers.
                     if (pending.size > MAX_PENDING) pending.removeFirst()
                 }
-                natives.requestAuthorization()
+                tryNative("Asking for the notification permission", natives::requestAuthorization)
             }
         }
     }
@@ -149,7 +150,7 @@ internal class MacNotificationCenter(
 
             // Denied, or not decided yet while the first prompt is open: only the stored permission tells.
             refusal == null -> {
-                natives.readSettings()
+                tryNative("Reading the notification permission", natives::readSettings)
             }
 
             else -> {
@@ -197,6 +198,18 @@ internal class MacNotificationCenter(
         } catch (e: Exception) {
             // Not the message: it may quote the notification's texts.
             warn("A notification's click failed: ${e.javaClass.name}")
+        }
+    }
+
+    /** Runs [call]; a failure is logged by its exception class, and later sends and answers go on. */
+    private fun tryNative(
+        what: String,
+        call: () -> Unit,
+    ) {
+        try {
+            call()
+        } catch (e: Exception) {
+            warn("$what failed: ${e.javaClass.name}")
         }
     }
 

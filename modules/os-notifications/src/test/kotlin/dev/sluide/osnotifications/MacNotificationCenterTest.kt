@@ -23,6 +23,9 @@ class MacNotificationCenterTest {
         val bundle: Boolean = true,
         val failure: Throwable? = null,
     ) : CenterNatives {
+        /** How many of the next requests or settings reads throw. */
+        var failingRequests = 0
+        var failingReads = 0
         var setUps = 0
         var requests = 0
         var settingsReads = 0
@@ -38,10 +41,12 @@ class MacNotificationCenterTest {
 
         override fun requestAuthorization() {
             requests++
+            if (failingRequests-- > 0) throw IllegalStateException("secret detail")
         }
 
         override fun readSettings() {
             settingsReads++
+            if (failingReads-- > 0) throw IllegalStateException("secret detail")
         }
 
         override fun post(
@@ -138,6 +143,42 @@ class MacNotificationCenterTest {
         assertEquals(2, natives.identifiers.toSet().size)
         natives.identifiers.forEach { assertEquals(it, UUID.fromString(it).toString()) }
         assertEquals(emptyList(), warnings)
+    }
+
+    @Test
+    fun `a request that fails is logged by its exception, and later sends still ask and are posted`() {
+        val natives = FakeNatives().apply { failingRequests = 1 }
+        // As NamedThreads: what a task throws ends only that task.
+        val escaped = mutableListOf<Throwable>()
+        val center =
+            MacNotificationCenter(
+                natives,
+                executor = { runCatching(it::run).onFailure(escaped::add) },
+                warn = { warnings += it },
+            )
+
+        center.send("t", "first") {}
+        center.send("t", "second") {}
+        natives.events.answered(true, null)
+
+        assertEquals(listOf("Asking for the notification permission failed: java.lang.IllegalStateException"), warnings)
+        assertEquals(emptyList(), escaped)
+        assertEquals(2, natives.requests)
+        assertEquals(listOf("first", "second"), natives.posted.map { it.third })
+    }
+
+    @Test
+    fun `a settings read that fails is logged by its exception, and later answers still count`() {
+        val natives = FakeNatives().apply { failingReads = 1 }
+        val center = center(natives)
+        center.send("t", "m") {}
+
+        val escaped = runCatching { natives.events.answered(false, null) }.exceptionOrNull()
+        natives.events.answered(true, null)
+
+        assertEquals(listOf("Reading the notification permission failed: java.lang.IllegalStateException"), warnings)
+        assertEquals(null, escaped)
+        assertEquals(listOf("m"), natives.posted.map { it.third })
     }
 
     @Test
