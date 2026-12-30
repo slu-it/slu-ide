@@ -1,11 +1,14 @@
 package dev.sluide.ide
 
+import dev.sluide.dockersandbox.DockerSandbox
 import dev.sluide.dockersandbox.SandboxAction
+import dev.sluide.editors.area.EditorTab
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.ide.mcp.FxHop
 import dev.sluide.ide.mcp.WindowMcp
 import dev.sluide.mcp.McpSessionId
+import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.mcp.tools.THOREAU_MCP_INSTRUCTIONS
 import javafx.scene.control.Button
 import javafx.scene.control.Label
@@ -24,6 +27,8 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Path
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readLines
@@ -49,6 +54,17 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
 
     /** What the OS notifications were asked to show. */
     private val notified = mutableListOf<Pair<String, String>>()
+
+    /** What a click on the last OS notification does. */
+    private var click: () -> Unit = {}
+
+    private fun recordNotifications() =
+        onFx {
+            mainWindow.mcp.sendOsNotification = { title, message, onClick ->
+                notified += title to message
+                click = onClick
+            }
+        }
 
     private fun <T> onFx(read: () -> T): T = WaitForAsyncUtils.asyncFx<T> { read() }.get()
 
@@ -77,7 +93,7 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
         val folder = home.resolve("work/project").createDirectories()
         folder.resolve("notes.txt").writeText("one\ntwo words\nthree\n")
         folder.resolve("other.txt").writeText("other\n")
-        onFx { mainWindow.mcp.sendOsNotification = { title, message -> notified += title to message } }
+        recordNotifications()
         robot.interact { projectService.open(folder) }
         robot.interact { sandboxItems(robot)[0].fire() }
         eventually(robot) { assertTrue(args.exists(), "the session's sbx did not run") }
@@ -342,7 +358,7 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
 
     @Test
     fun `a notify of a session without a tab shows the row without Show`(robot: FxRobot) {
-        onFx { mainWindow.mcp.sendOsNotification = { title, message -> notified += title to message } }
+        recordNotifications()
         onFx { mainWindow.mcp.windowFocused = { false } }
 
         robot.interact { mainWindow.mcp.notice("hello", McpSessionId("unknown")) }
@@ -394,6 +410,122 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
         }
 
         assertEquals(listOf("Thoreau: Docker Sandbox" to "hello"), asked)
+    }
+
+    /** A session that notified the unfocused window while the user looked at another tab, which is returned. */
+    private fun notifiedSession(robot: FxRobot): EditorTab {
+        val session = startSession(robot)
+        robot.interact { editorArea.open(session.folder.resolve("other.txt")) }
+        val other = onFx { checkNotNull(editorArea.selectedTab) }
+        onFx { mainWindow.mcp.windowFocused = { false } }
+        call(session, "notify", mapOf("message" to "Done."))
+        return other
+    }
+
+    /** Clicks, and fails on what the click throws, there or in the work it queues on the FX thread. */
+    private fun clickFromAnotherThread() {
+        val thrown = CopyOnWriteArrayList<Throwable>()
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, error -> thrown += error }
+        try {
+            Thread { click() }.apply { start() }.join()
+            WaitForAsyncUtils.waitForFxEvents()
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(previous)
+        }
+        assertEquals(emptyList<Throwable>(), thrown)
+    }
+
+    @Test
+    fun `a click on the OS notification selects the session's tab, from any thread`(robot: FxRobot) {
+        val other = notifiedSession(robot)
+
+        clickFromAnotherThread()
+
+        assertSame(sessionTab(), onFx { editorArea.selectedTab })
+
+        // On the FX thread, as macOS may call it: queued, not run inside the caller.
+        robot.interact { editorArea.select(other) }
+        onFx {
+            click()
+            assertSame(other, editorArea.selectedTab)
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+        assertSame(sessionTab(), onFx { editorArea.selectedTab })
+    }
+
+    @Test
+    fun `a click does nothing once the window closes, also one still queued`(robot: FxRobot) {
+        val other = notifiedSession(robot)
+
+        onFx {
+            click()
+            mainWindow.mcp.close()
+        }
+        WaitForAsyncUtils.waitForFxEvents()
+
+        assertSame(other, onFx { editorArea.selectedTab })
+    }
+
+    @Test
+    fun `a click for a session's tab that was closed meanwhile selects nothing`(robot: FxRobot) {
+        val other = notifiedSession(robot)
+        // Held over the click, which holds it weakly: a collected tab would not reach the check.
+        val closed = sessionTab()
+        robot.interact { editorArea.close(closed) }
+        assertSame(other, onFx { editorArea.selectedTab })
+
+        clickFromAnotherThread()
+
+        assertSame(other, onFx { editorArea.selectedTab })
+        assertFalse(onFx { closed in editorArea.tabs })
+    }
+
+    @Test
+    fun `a click leaves its window de-iconified and focused`(robot: FxRobot) {
+        // A window of this test's own: the shared one stays as it is.
+        lateinit var mcp: WindowMcp
+        lateinit var own: Stage
+        lateinit var away: Stage
+        onFx {
+            own = Stage().apply { show() }
+            away = Stage().apply { show() }
+            mcp =
+                WindowMcp(
+                    ThoreauMcp(projectData).also(thoreauMcps::add),
+                    DockerSandbox(terminals, home, shellEnvironment, CompletableFuture.completedFuture(false)),
+                    editorArea(),
+                    scratchFiles,
+                    notify = { _, _, onClick -> click = onClick },
+                )
+            mcp.wire(own)
+            mcp.windowFocused = { false }
+            mcp.notice("hello", McpSessionId("unknown"))
+        }
+        try {
+            eventually(robot) {
+                away.requestFocus()
+                assertFalse(own.isFocused)
+            }
+
+            clickFromAnotherThread()
+            eventually(robot) { assertTrue(own.isFocused, "the window did not get the focus") }
+
+            // The change, not the state after it: without a window manager the toolkit may report the iconify again.
+            val changes = mutableListOf<Boolean>()
+            robot.interact {
+                own.isIconified = true
+                own.iconifiedProperty().addListener { _, _, iconified -> changes += iconified }
+            }
+            clickFromAnotherThread()
+            assertTrue(false in onFx { changes.toList() }, "the window stayed iconified")
+        } finally {
+            robot.interact {
+                mcp.close()
+                own.close()
+                away.close()
+            }
+        }
     }
 
     @Test
