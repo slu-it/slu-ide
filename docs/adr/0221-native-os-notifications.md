@@ -1,6 +1,6 @@
 # 0221. Thoreau's own OS notifications: UNUserNotificationCenter on macOS, notify-send on Linux
 
-- Status: accepted; amends [0220](0220-thoreau-mcp.md)
+- Status: accepted; amends [0220](0220-thoreau-mcp.md). Amended 2026-12-30: native library instead of JNA callbacks
 - Date: 2026-12-30
 
 ## Context
@@ -10,20 +10,50 @@ Script Editor's icon, and a click opened Script Editor. The user asked for Thore
 notifies, and for a click that leads back to the session. Only the process that posts a notification owns it: macOS
 gives it the posting app's name and icon and sends the click back to that app.
 
+The first macOS backend called the Objective-C runtime through JNA, with JNA callbacks as blocks and delegate methods.
+`Thoreau.app` crashed right after the user allowed notifications at the first prompt (`SIGABRT` from the JVM's
+`JFR Sampler Thread`): macOS called the authorization block on a GCD thread
+(`com.apple.usernotifications.UNUserNotificationServiceConnection.call-out`), JNA attached that thread to the JVM to
+run the callback, and JFR (always on: the `diagnostics` module's ring buffer) suspends Java threads with
+`pthread_kill`, which fails on GCD workqueue threads ("not created by pthread_create"); HotSpot then aborts. Every
+callback from macOS (the authorization and settings answers, `willPresent`, `didReceive`) carried that risk. An
+Objective-C exception raised inside an `objc_msgSend` that JNA made unwound into the JVM and ended the process too.
+Neither can be caught in Kotlin.
+
 ## Decision
 - A foundation module `os-notifications` (package `dev.sluide.osnotifications`) holds the singleton `OsNotifications`
   with `send(title, message, onClick)`: any thread, returns at once; `onClick` runs at most once, on any thread, when
   the user clicks. It holds no window state, only the clicks windows hand in; Spring closes it at app exit. A backend
   per system behind `NotificationBackend`, chosen from `os.name`: macOS `MacNotificationCenter`, Linux
   `NotifySendBackend`, none elsewhere. `WindowMcp` gets the singleton's `send` from `MainWindow`.
-- **macOS:** the Thoreau process posts through `UNUserNotificationCenter` itself, over JNA (already a dependency for the
-  Keychain, [ADR 0122](0122-saved-secrets.md)); no new library and no `osascript` any more.
+- **macOS:** the Thoreau process posts through `UNUserNotificationCenter` itself, through a small native library of
+  its own (`libsluidenotifications.dylib`); no `osascript` any more. **No Java code ever runs on a thread macOS owns.**
+  - The library: `modules/os-notifications/src/main/objc/notifications.m` (Objective-C, ARC) holds every call into
+    `UNUserNotificationCenter` and every block and delegate method macOS calls, with a real delegate class
+    (`SluideNotificationDelegate`), one instance for the process. The module's build compiles it with `clang` on macOS
+    only (task `compileNotificationsLibrary`: macOS 12.0 deployment target, the build machine's architecture only, as
+    the fat jar's other natives; the linker signs it ad hoc, which is all the ad-hoc signed app needs) into the class
+    path folder `darwin-aarch64/` or `darwin-x86-64/`. JNA (already a dependency for the Keychain,
+    [ADR 0122](0122-saved-secrets.md)) loads it from there at the first send (`NotificationsLibrary`, texts as UTF-8),
+    extracting it as it does its own `jnidispatch`. Linux and Windows builds have no library: loading fails, and the
+    backend logs "No OS notifications: …" once.
+  - The events: the blocks and delegate methods macOS calls on its GCD threads only put an event (answered with
+    granted and the error's domain and code, settings with the authorization status, clicked with the request's
+    identifier) into a native queue (a ring of 128 under a lock; a full queue drops the new event) and signal a
+    semaphore. The thread "OS notification events" (`EventPump` on a `NamedThreads` daemon platform thread,
+    [ADR 0060](0060-logging-conventions.md), started by the first successful set-up) waits in `sluideNextEvent` for the next one and hands it to the backend, in order. No JNA callback exists.
+  - Exception guards: every exported function that messages Objective-C, and every block and delegate method, runs in
+    an autorelease pool inside `@try`/`@catch` (`NSException *` and `id`); a caught exception is the return code
+    `EXCEPTION`, which the Kotlin side turns into an exception naming the call (never the texts). The delegate calls
+    its completion handlers exactly once, also when reading the response fails.
   - Only from a real app bundle: `[NSBundle mainBundle]` has a path ending in `.app` and a bundle identifier
     (`Thoreau.app`, bundle id `dev.sluide.ide`, [ADR 0011](0011-native-app-packaging.md); its launcher runs the JVM
-    in-process). Without one, `[UNUserNotificationCenter currentNotificationCenter]` raises an Objective-C exception
-    that ends the process, so it is never called: the plain jar and the Gradle test JVM get no OS notification, logged
-    once. Some JDKs' `java` carries a bundle identifier of its own; its folder is no app, so both are checked.
-  - Set up lazily at the first send, on a `NamedThreads` thread, never on the FX thread: the center and a delegate.
+    in-process). Without one, `[UNUserNotificationCenter currentNotificationCenter]` raises, so the library's set-up
+    checks the bundle first and answers `NO_BUNDLE` without asking for the center: the plain jar and the Gradle test JVM
+    get no OS notification, logged once. Some JDKs' `java` carries a bundle identifier of its own; its folder is no
+    app, so both are checked.
+  - Set up lazily at the first send, on a `NamedThreads` thread, never on the FX thread: the center and the delegate,
+    once per process.
   - Permission: each send asks with `requestAuthorizationWithOptions:completionHandler:`, alerts only (no sound, no
     badge). macOS asks the user the first time and afterwards only reports the stored answer, so allowing it later in
     System Settings → Notifications → Thoreau takes effect at the next notification. Sends wait in a queue (the latest
@@ -32,26 +62,19 @@ gives it the posting app's name and icon and sends the click back to that app.
     (`getNotificationSettingsWithCompletionHandler:`, `authorizationStatus`): **denied** drops them, allowed posts
     them, and not determined keeps them, as a second request may be answered so while the first prompt is still open
     (two sessions notify before the user decides), and the first request's answer follows. Denied and refused are
-    logged once each, naming which, never with the texts. A post that fails is logged by its exception class and the
-    others are still posted.
+    logged once each, naming which, never with the texts. A post, a request or a settings read that fails is logged
+    by its exception class, and later sends, posts and answers go on.
   - Posting: `UNMutableNotificationContent` (title, body, no sound) in a `UNNotificationRequest` with a UUID identifier
     and no trigger, added without a completion handler.
-  - The delegate is a class made at runtime from `NSObject` (`objc_allocateClassPair`, `class_addMethod`, the
-    `UNUserNotificationCenterDelegate` protocol when the runtime has it), once per process.
-    `willPresentNotification` answers banner | list, so a notification shows while Thoreau is the active app too (the
-    window that got the notify is not focused, another Thoreau window is). `didReceiveNotificationResponse` runs the
-    click of the request's identifier and drops it, then calls the completion handler. The clicks of the latest 100
-    notifications are kept, the oldest dropped. A click that throws is logged by its exception class; nothing thrown
-    crosses into native code.
-  - Interop rules: `objc_msgSend` is called with a fixed prototype per call (JNA's `Function` with an argument array),
-    never variadically, as arm64 passes variadic arguments differently. Texts go in through `stringWithUTF8String:`
-    as UTF-8 bytes and come out through `UTF8String`. Native calls on our threads run in an autorelease pool.
-  - Blocks: the authorization and the settings answers are global block literals (isa `_NSConcreteGlobalBlock`, flags
-    `BLOCK_IS_GLOBAL`, invoke a JNA callback, descriptor {0, 32}); `_Block_copy` returns such a block as it is, so
-    the blocks and their callbacks stay referenced for the app's life, one block per kind that routes to the backend,
-    not one per call. Blocks macOS hands in (the delegate's completion handlers) are called through their invoke
-    pointer (offset 16) with the block as first argument. The delegate class, its instance and its callbacks stay
-    referenced too.
+  - `willPresentNotification` answers banner | list, so a notification shows while Thoreau is the active app too (the
+    window that got the notify is not focused, another Thoreau window is). `didReceiveNotificationResponse` queues the
+    click of the request's identifier and calls the completion handler; the backend runs the click and drops it. The
+    clicks of the latest 100 notifications are kept, the oldest dropped. A click that throws is logged by its
+    exception class; so is any event whose delivery throws, and the event thread goes on.
+  - Test entry points (`sluideTest…`, exported for `UserNotificationsTest` only): they call the real blocks and the
+    delegate from a GCD worker thread (`dispatch_async`, not `dispatch_sync`, which may run the block on the calling
+    thread) and report that it was another thread, hand `didReceive` a response that raises when read, check the
+    bundle rule for a given path and identifier, and raise an `NSException` inside the functions' guard.
 - **Linux:** `notify-send`, run with argument lists off the calling thread, the texts escaped as in
   [ADR 0220](0220-thoreau-mcp.md). The behavior was measured with libnotify 0.8.6 and dunst 1.12.2; the recordings are
   in `modules/os-notifications/src/test/resources/notify-send/`.
@@ -85,9 +108,13 @@ gives it the posting app's name and icon and sends the click back to that app.
 - On Linux the click is the server's default action: dunst runs it on a middle click (`mouse_middle_click`) or
   `dunstctl action`, while its left click only closes the notification.
 - Running from the jar (`./gradlew :ide:bootRun`, `java -jar`) shows no OS notification on macOS.
-- The Objective-C side is tested on CI's macOS job only (`UserNotificationsTest`: NSString round trip, a block called
-  by Foundation, a block's class and copy, the delegate's `willPresent` and `didReceive` without a notification, the
-  authorization and settings blocks, no center without a bundle); the block layout, the queue, the logs and the clicks
-  are tested on every system. What needs the app bundle and the permission (the set-up past the bundle check, asking,
-  reading the settings, posting, the prompt, the icon and the click) is checked by hand in `Thoreau.app`
-  (`docs/todos/human-todos.md`).
+- Building on macOS needs the Xcode Command Line Tools' `clang` (`xcode-select --install`); a missing `clang` fails the
+  build there. Linux and Windows builds carry no library, so a fat jar built there shows no OS notification on macOS.
+- The native side is tested on CI's macOS job only (`UserNotificationsTest` against the real library: no bundle answers
+  `NO_BUNDLE` and the bundle rule's cases, nothing is asked or posted before a set-up, the authorization and settings
+  blocks called on a GCD thread arrive as events, in order, a full queue drops the newest, a long text is cut at a
+  character boundary, `willPresent` answers banner | list, `didReceive` with a nil response or one that raises
+  completes once and queues nothing, a raised exception becomes the `EXCEPTION` code); the event layout and decoding,
+  the return codes, the event thread, the backend's queue, the logs and the clicks are tested on every system. What needs the app bundle and the permission (the
+  set-up past the bundle check, asking, reading the settings, posting, the prompt, the icon and the click) is checked
+  by hand in `Thoreau.app` (`docs/todos/human-todos.md`).

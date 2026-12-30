@@ -40,6 +40,8 @@ Details: [`docs/index.md`](docs/index.md).
 
 ## Requirements
 - JDK 25
+- On macOS, the Xcode Command Line Tools (`xcode-select --install`): the build compiles the notifications library
+  with their `clang`
 - A display (to run the UI)
 - Optional: `git` on the `PATH` for git status and diffs, `sbx` for Docker sandboxes, `docker` (or `podman`) for
   the Docker tab, espeak-ng for read aloud
