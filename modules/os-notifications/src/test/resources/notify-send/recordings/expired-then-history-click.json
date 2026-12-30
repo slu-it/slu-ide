@@ -1,0 +1,37 @@
+{
+ "case": "expired-then-history-click",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "-t",
+    "2000",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "Wait timeout expired\n",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 2.02,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 2.71,
+   "do": "dunstctl history-pop",
+   "result": ""
+  },
+  {
+   "at": 3.32,
+   "do": "dunstctl action 0",
+   "result": ""
+  }
+ ]
+}

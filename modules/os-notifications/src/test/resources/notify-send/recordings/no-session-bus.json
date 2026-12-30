@@ -1,0 +1,30 @@
+{
+ "case": "no-session-bus",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "\n(notify-send:6769): libnotify-WARNING **: 12:04:58.532: Failed to connect to proxy\nActions are not supported by this notifications server. Displaying non-interactively.\nCould not connect: No such file or directory\n",
+   "stdoutAt": [],
+   "exit": 137,
+   "endedAt": 20.71,
+   "stillRunningWhenHarnessKilled": true
+  }
+ ],
+ "events": [
+  {
+   "at": 20.71,
+   "do": "still running after 20s more; harness kills it",
+   "result": ""
+  }
+ ]
+}

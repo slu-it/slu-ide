@@ -1,0 +1,62 @@
+{
+ "case": "sigkill",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 137,
+   "endedAt": 0.72,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 0.72,
+   "do": "counts",
+   "result": {
+    "displayed": "1",
+    "waiting": "0",
+    "history": "0"
+   }
+  },
+  {
+   "at": 0.72,
+   "do": "sent SIGKILL to notify-send",
+   "result": ""
+  },
+  {
+   "at": 1.74,
+   "do": "counts",
+   "result": {
+    "displayed": "1",
+    "waiting": "0",
+    "history": "0"
+   }
+  },
+  {
+   "at": 2.06,
+   "do": "mouse button 2 on popup",
+   "result": ""
+  },
+  {
+   "at": 2.67,
+   "do": "counts",
+   "result": {
+    "displayed": "0",
+    "waiting": "0",
+    "history": "1"
+   }
+  }
+ ]
+}

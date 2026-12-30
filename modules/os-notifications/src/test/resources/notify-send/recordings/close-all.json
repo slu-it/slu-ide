@@ -1,0 +1,39 @@
+{
+ "case": "close-all",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 0.71,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 0.71,
+   "do": "dunstctl close-all",
+   "result": ""
+  },
+  {
+   "at": 1.34,
+   "do": "counts",
+   "result": {
+    "displayed": "0",
+    "waiting": "0",
+    "history": "1"
+   }
+  }
+ ]
+}

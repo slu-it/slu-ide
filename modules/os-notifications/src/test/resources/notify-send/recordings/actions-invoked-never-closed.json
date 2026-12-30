@@ -1,0 +1,26 @@
+{
+ "case": "actions-invoked-never-closed",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "default\n",
+   "stderr": "",
+   "stdoutAt": [
+    1.01
+   ],
+   "exit": 0,
+   "endedAt": 1.01,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": []
+}

@@ -1,0 +1,34 @@
+{
+ "case": "expired-default",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 10.03,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 10.04,
+   "do": "counts",
+   "result": {
+    "displayed": "0",
+    "waiting": "0",
+    "history": "1"
+   }
+  }
+ ]
+}

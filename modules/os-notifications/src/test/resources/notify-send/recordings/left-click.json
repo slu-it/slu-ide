@@ -1,0 +1,39 @@
+{
+ "case": "left-click",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 0.93,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 1.03,
+   "do": "mouse button 1 on popup",
+   "result": ""
+  },
+  {
+   "at": 1.65,
+   "do": "counts",
+   "result": {
+    "displayed": "0",
+    "waiting": "0",
+    "history": "1"
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "case": "unknown-option",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--nonsense",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "Unknown option --nonsense\n",
+   "stdoutAt": [],
+   "exit": 1,
+   "endedAt": 0.0,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": []
+}

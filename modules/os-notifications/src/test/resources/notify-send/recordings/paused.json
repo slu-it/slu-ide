@@ -1,0 +1,46 @@
+{
+ "case": "paused",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "-t",
+    "2000",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.61,
+   "stdout": "",
+   "stderr": "Wait timeout expired\n",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 2.63,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 0.0,
+   "do": "dunstctl set-paused true",
+   "result": ""
+  },
+  {
+   "at": 5.33,
+   "do": "counts",
+   "result": {
+    "displayed": "0",
+    "waiting": "1",
+    "history": "0"
+   }
+  },
+  {
+   "at": 5.34,
+   "do": "dunstctl set-paused false",
+   "result": ""
+  }
+ ]
+}

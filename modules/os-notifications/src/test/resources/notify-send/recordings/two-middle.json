@@ -1,0 +1,42 @@
+{
+ "case": "two-middle",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--action=other=Other",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "default\n",
+   "stderr": "",
+   "stdoutAt": [
+    0.92
+   ],
+   "exit": 0,
+   "endedAt": 0.92,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 1.03,
+   "do": "mouse button 2 on popup",
+   "result": ""
+  },
+  {
+   "at": 1.64,
+   "do": "counts",
+   "result": {
+    "displayed": "0",
+    "waiting": "0",
+    "history": "1"
+   }
+  }
+ ]
+}

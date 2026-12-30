@@ -1,0 +1,40 @@
+{
+ "case": "hostile-body",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "&lt;b&gt;x&lt;/b&gt; &amp; \\\\074 -e"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 0.75,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 0.71,
+   "do": "intended body",
+   "result": "<b>x</b> & \\074 -e"
+  },
+  {
+   "at": 0.75,
+   "do": "dunstctl close",
+   "result": ""
+  },
+  {
+   "at": 1.36,
+   "do": "dunstctl history",
+   "result": "{\n\t\"type\" : \"aa{sv}\",\n\t\"data\" : [\n\t\t[\n\t\t\t{\n\t\t\t\t\"body\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"&lt;b&gt;x&lt;/b&gt; &amp; \\\\074 -e\"\n\t\t\t\t},\n\t\t\t\t\"message\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"<b>T</b>\\n&lt;b&gt;x&lt;/b&gt; &amp; \\\\074 -e\"\n\t\t\t\t},\n\t\t\t\t\"summary\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"T\"\n\t\t\t\t},\n\t\t\t\t\"appname\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"Thoreau\"\n\t\t\t\t},\n\t\t\t\t\"category\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"\"\n\t\t\t\t},\n\t\t\t\t\"default_action_name\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"default\"\n\t\t\t\t},\n\t\t\t\t\"icon_path\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"\"\n\t\t\t\t},\n\t\t\t\t\"id\" : {\n\t\t\t\t\t\"type\" : \"i\",\n\t\t\t\t\t\"data\" : 2\n\t\t\t\t},\n\t\t\t\t\"timestamp\" : {\n\t\t\t\t\t\"type\" : \"x\",\n\t\t\t\t\t\"data\" : 3112608145\n\t\t\t\t},\n\t\t\t\t\"timeout\" : {\n\t\t\t\t\t\"type\" : \"x\",\n\t\t\t\t\t\"data\" : 10000000\n\t\t\t\t},\n\t\t\t\t\"progress\" : {\n\t\t\t\t\t\"type\" : \"i\",\n\t\t\t\t\t\"data\" : -1\n\t\t\t\t},\n\t\t\t\t\"urgency\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"NORMAL\"\n\t\t\t\t},\n\t\t\t\t\"stack_tag\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"\"\n\t\t\t\t},\n\t\t\t\t\"urls\" : {\n\t\t\t\t\t\"type\" : \"s\",\n\t\t\t\t\t\"data\" : \"\"\n\t\t\t\t}\n\t\t\t}\n\t\t]\n\t]\n}"
+  }
+ ]
+}

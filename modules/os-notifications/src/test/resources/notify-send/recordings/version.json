@@ -1,0 +1,21 @@
+{
+ "case": "version",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--version"
+   ],
+   "started": 0.0,
+   "stdout": "notify-send 0.8.6\n",
+   "stderr": "",
+   "stdoutAt": [
+    0.0
+   ],
+   "exit": 0,
+   "endedAt": 0.0,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": []
+}

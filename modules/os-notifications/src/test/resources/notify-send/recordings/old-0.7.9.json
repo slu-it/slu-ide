@@ -1,0 +1,72 @@
+{
+ "case": "old-0.7.9",
+ "binary": "notify-send.c 0.7.9 compiled against libnotify 0.8.6",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--version"
+   ],
+   "stdout": "${SCRATCH}/old/notify-send 0.7.9\n",
+   "stderr": "",
+   "exit": 0,
+   "endedAfter": 0.0
+  },
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "stdout": "",
+   "stderr": "Unknown option --action=default=Show\n",
+   "exit": 1,
+   "endedAfter": 0.0
+  },
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "stdout": "",
+   "stderr": "Unknown option --wait\n",
+   "exit": 1,
+   "endedAfter": 0.0
+  },
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--",
+    "T",
+    "B"
+   ],
+   "stdout": "",
+   "stderr": "Unknown option --action=default=Show\n",
+   "exit": 1,
+   "endedAfter": 0.0
+  },
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--",
+    "T",
+    "B"
+   ],
+   "stdout": "",
+   "stderr": "",
+   "exit": 0,
+   "endedAfter": 0.0
+  }
+ ]
+}

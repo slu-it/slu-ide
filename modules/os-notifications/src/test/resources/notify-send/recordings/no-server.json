@@ -1,0 +1,30 @@
+{
+ "case": "no-server",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "\n(notify-send:6505): libnotify-WARNING **: 12:03:52.596: Failed to connect to proxy\nActions are not supported by this notifications server. Displaying non-interactively.\nGDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.Notifications was not provided by any .service files\n",
+   "stdoutAt": [],
+   "exit": 137,
+   "endedAt": 40.71,
+   "stillRunningWhenHarnessKilled": true
+  }
+ ],
+ "events": [
+  {
+   "at": 40.71,
+   "do": "still running after 40s more; harness kills it",
+   "result": ""
+  }
+ ]
+}

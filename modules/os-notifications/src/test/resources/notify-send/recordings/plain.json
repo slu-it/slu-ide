@@ -1,0 +1,32 @@
+{
+ "case": "plain",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 0.02,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 0.72,
+   "do": "counts",
+   "result": {
+    "displayed": "1",
+    "waiting": "0",
+    "history": "0"
+   }
+  }
+ ]
+}

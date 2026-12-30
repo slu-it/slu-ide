@@ -1,0 +1,30 @@
+{
+ "case": "noactions-never-closed",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "Actions are not supported by this notifications server. Displaying non-interactively.\n",
+   "stdoutAt": [],
+   "exit": 137,
+   "endedAt": 8.71,
+   "stillRunningWhenHarnessKilled": true
+  }
+ ],
+ "events": [
+  {
+   "at": 8.7,
+   "do": "still running after 8s more; harness kills it",
+   "result": ""
+  }
+ ]
+}

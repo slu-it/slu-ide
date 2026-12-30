@@ -1,0 +1,26 @@
+{
+ "case": "ignores-expiry-t2000",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "-t",
+    "2000",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "Wait timeout expired\n",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 2.02,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": []
+}

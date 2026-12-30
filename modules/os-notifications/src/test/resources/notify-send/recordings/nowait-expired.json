@@ -1,0 +1,35 @@
+{
+ "case": "nowait-expired",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "-t",
+    "2000",
+    "--action=default=Show",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "Wait timeout expired\n",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 2.01,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 2.03,
+   "do": "counts",
+   "result": {
+    "displayed": "0",
+    "waiting": "0",
+    "history": "1"
+   }
+  }
+ ]
+}

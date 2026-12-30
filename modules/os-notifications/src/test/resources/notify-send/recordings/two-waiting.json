@@ -1,0 +1,68 @@
+{
+ "case": "two-waiting",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "first",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "default\n",
+   "stderr": "",
+   "stdoutAt": [
+    1.42
+   ],
+   "exit": 0,
+   "endedAt": 1.42,
+   "stillRunningWhenHarnessKilled": false
+  },
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "second",
+    "B"
+   ],
+   "started": 0.7,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 10.73,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 1.41,
+   "do": "counts",
+   "result": {
+    "displayed": "2",
+    "waiting": "0",
+    "history": "0"
+   }
+  },
+  {
+   "at": 1.42,
+   "do": "dunstctl action 0",
+   "result": ""
+  },
+  {
+   "at": 2.03,
+   "do": "counts",
+   "result": {
+    "displayed": "1",
+    "waiting": "0",
+    "history": "1"
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "case": "noactions-never-closed-t3000",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "-t",
+    "3000",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "Actions are not supported by this notifications server. Displaying non-interactively.\nWait timeout expired\n",
+   "stdoutAt": [],
+   "exit": 1,
+   "endedAt": 3.01,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": []
+}

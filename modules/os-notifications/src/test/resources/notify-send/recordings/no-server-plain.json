@@ -1,0 +1,22 @@
+{
+ "case": "no-server-plain",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.Notifications was not provided by any .service files\n",
+   "stdoutAt": [],
+   "exit": 1,
+   "endedAt": 0.0,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": []
+}

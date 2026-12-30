@@ -1,0 +1,49 @@
+{
+ "case": "history-pop-click",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 0,
+   "endedAt": 0.71,
+   "stillRunningWhenHarnessKilled": false
+  }
+ ],
+ "events": [
+  {
+   "at": 0.71,
+   "do": "dunstctl close",
+   "result": ""
+  },
+  {
+   "at": 1.32,
+   "do": "dunstctl history-pop",
+   "result": ""
+  },
+  {
+   "at": 1.93,
+   "do": "dunstctl action 0",
+   "result": ""
+  },
+  {
+   "at": 2.55,
+   "do": "counts",
+   "result": {
+    "displayed": "1",
+    "waiting": "0",
+    "history": "0"
+   }
+  }
+ ]
+}

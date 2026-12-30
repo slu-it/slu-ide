@@ -1,0 +1,35 @@
+{
+ "case": "server-terminated-while-waiting",
+ "processes": [
+  {
+   "argv": [
+    "notify-send",
+    "--app-name=Thoreau",
+    "--action=default=Show",
+    "--wait",
+    "--",
+    "T",
+    "B"
+   ],
+   "started": 0.0,
+   "stdout": "",
+   "stderr": "",
+   "stdoutAt": [],
+   "exit": 137,
+   "endedAt": 15.72,
+   "stillRunningWhenHarnessKilled": true
+  }
+ ],
+ "events": [
+  {
+   "at": 0.71,
+   "do": "sent SIGTERM to dunst",
+   "result": ""
+  },
+  {
+   "at": 15.72,
+   "do": "still running after 15s more; harness kills it",
+   "result": ""
+  }
+ ]
+}
