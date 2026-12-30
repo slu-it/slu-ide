@@ -41,7 +41,8 @@ Neither can be caught in Kotlin.
     granted and the error's domain and code, settings with the authorization status, clicked with the request's
     identifier) into a native queue (a ring of 128 under a lock; a full queue drops the new event) and signal a
     semaphore. The thread "OS notification events" (`EventPump` on a `NamedThreads` daemon platform thread,
-    [ADR 0060](0060-logging-conventions.md), started by the first successful set-up) waits in `sluideNextEvent` for the next one and hands it to the backend, in order. No JNA callback exists.
+    [ADR 0060](0060-logging-conventions.md), started by the first successful set-up) waits in `sluideNextEvent` for
+    the next one and hands it to the backend, in order. No JNA callback exists.
   - Exception guards: every exported function that messages Objective-C, and every block and delegate method, runs in
     an autorelease pool inside `@try`/`@catch` (`NSException *` and `id`); a caught exception is the return code
     `EXCEPTION`, which the Kotlin side turns into an exception naming the call (never the texts). The delegate calls
@@ -115,6 +116,6 @@ Neither can be caught in Kotlin.
   blocks called on a GCD thread arrive as events, in order, a full queue drops the newest, a long text is cut at a
   character boundary, `willPresent` answers banner | list, `didReceive` with a nil response or one that raises
   completes once and queues nothing, a raised exception becomes the `EXCEPTION` code); the event layout and decoding,
-  the return codes, the event thread, the backend's queue, the logs and the clicks are tested on every system. What needs the app bundle and the permission (the
-  set-up past the bundle check, asking, reading the settings, posting, the prompt, the icon and the click) is checked
-  by hand in `Thoreau.app` (`docs/todos/human-todos.md`).
+  the return codes, the event thread, the backend's queue, the logs and the clicks are tested on every system. What
+  needs the app bundle and the permission (the set-up past the bundle check, asking, reading the settings, posting,
+  the prompt, the icon and the click) is checked by hand in `Thoreau.app` (`docs/todos/human-todos.md`).
