@@ -18,7 +18,7 @@ private const val MAX_PENDING = 100
 private const val NOT_DETERMINED = 0L
 private const val DENIED = 1L
 
-/** What macOS tells the macOS backend, on framework threads. */
+/** What macOS tells the macOS backend, on the event thread of [UserNotifications], in order. */
 internal interface CenterEvents {
     /** The answer to [CenterNatives.requestAuthorization]: whether granted, and the error macOS gave or `null`. */
     fun answered(
@@ -33,7 +33,10 @@ internal interface CenterEvents {
     fun clicked(identifier: String)
 }
 
-/** What the macOS backend needs of `UNUserNotificationCenter`: [UserNotifications] over JNA, a fake in tests. */
+/**
+ * What the macOS backend needs of `UNUserNotificationCenter`: [UserNotifications] over the native library, a fake in
+ * tests.
+ */
 internal interface CenterNatives {
     /**
      * Gets the center and gives it a delegate that tells [events]; `false`, without asking for the center, when
@@ -81,7 +84,7 @@ internal class MacNotificationCenter(
     /** Whether [natives] are set up, `null` before the first send; [executor] only. */
     private var ready: Boolean? = null
 
-    /** Guards [pending] and [clicks]; answers and clicks come on framework threads. */
+    /** Guards [pending] and [clicks]; answers and clicks come on the event thread. */
     private val lock = Any()
 
     /** Sent, waiting for the answer to the permission; the latest [MAX_PENDING]. */
@@ -122,7 +125,7 @@ internal class MacNotificationCenter(
             false
         }
 
-    /** What macOS tells, on its threads. */
+    /** What macOS tells, on the event thread. */
     private val events =
         object : CenterEvents {
             override fun answered(
