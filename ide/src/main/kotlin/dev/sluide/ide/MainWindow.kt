@@ -59,6 +59,7 @@ import dev.sluide.ide.tools.GitLogClaude
 import dev.sluide.ide.tools.WindowTools
 import dev.sluide.ide.trust.WindowTrust
 import dev.sluide.mcp.ThoreauMcp
+import dev.sluide.osnotifications.OsNotifications
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.RecentProjects
 import dev.sluide.projecttrust.ProjectTrust
@@ -106,6 +107,7 @@ class MainWindow(
     terminals: Terminals,
     dockerSandbox: DockerSandbox,
     thoreauMcp: ThoreauMcp,
+    osNotifications: OsNotifications,
     private val gitStatus: GitStatusService,
     gitLogView: GitLogView,
     fileViewers: FileViewers,
@@ -240,7 +242,7 @@ class MainWindow(
         )
 
     /** The Thoreau MCP tools, the notice row and what Docker Sandbox sessions get (ADR 0220). */
-    internal val mcp = WindowMcp(thoreauMcp, dockerSandbox, editorArea, scratchFiles)
+    internal val mcp = WindowMcp(thoreauMcp, dockerSandbox, editorArea, scratchFiles, osNotifications::send)
 
     /** Lock Encrypted File and Lock All Encrypted Files in the File menu (ADR 0162). */
     private val encrypted = WindowEncryptedFiles(encryptedFiles, editorArea)

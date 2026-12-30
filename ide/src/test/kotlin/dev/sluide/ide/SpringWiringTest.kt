@@ -145,6 +145,7 @@ import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.media.MediaFileViewer
 import dev.sluide.media.MediaPreferences
 import dev.sluide.media.PlaybackCoordinator
+import dev.sluide.osnotifications.OsNotifications
 import dev.sluide.pdf.PdfFileViewer
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.LegacyRecentProjects
@@ -311,6 +312,7 @@ class SpringWiringTest {
                         DatabasesSettingsPage::class.java,
                         Databases::class.java,
                         Secrets::class.java,
+                        OsNotifications::class.java,
                         Diagnostics::class.java,
                         SecretsSettingsPage::class.java,
                         MediaPreferences::class.java,
@@ -399,6 +401,8 @@ class SpringWiringTest {
                 context.getBean(TrustedProjects::class.java)
                 // Two constructors: Spring takes the @Autowired one; creating it does not touch the secret store.
                 context.getBean(Secrets::class.java)
+                // Two constructors as well; creating it loads no native library and starts no thread.
+                context.getBean(OsNotifications::class.java)
                 // Two constructors as well; creating it reads nothing (shared.json is read on first use).
                 context.getBean(MediaPreferences::class.java)
                 // Two constructors: Spring takes the @Autowired one; creating it starts no recorder thread.

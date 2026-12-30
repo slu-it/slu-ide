@@ -63,6 +63,7 @@ import dev.sluide.javacommon.JavaProjectSettings
 import dev.sluide.jsonschema.SchemaStore
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.media.PlaybackCoordinator
+import dev.sluide.osnotifications.OsNotifications
 import dev.sluide.projectdata.ProjectDataStore
 import dev.sluide.projects.ProjectPicker
 import dev.sluide.projects.RecentProjects
@@ -215,6 +216,7 @@ class ProjectWindowsUiTest {
                 register(QueryHistory::class.java)
                 register(DatabasesSettings::class.java)
                 register(Secrets::class.java)
+                register(OsNotifications::class.java)
                 register(Diagnostics::class.java)
                 register(ResourceMonitor::class.java)
                 // Read Aloud with an engine that is never ready: no test synthesizes or opens a sound line.

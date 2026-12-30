@@ -196,6 +196,9 @@ dependencies {
     implementation(project(":modules:editors:editor-intelligence"))
     // Saved secrets: values encrypted with one key in the OS secret store; Secrets is a singleton (ADR 0122).
     implementation(project(":modules:secrets"))
+    // Thoreau's OS notifications: OsNotifications is a singleton found by component scan; MainWindow hands it to the
+    // window's Thoreau MCP for notify (ADR 0221).
+    implementation(project(":modules:os-notifications"))
     // Encrypted files: EncryptedFileViewer is a FileViewer and EncryptedFiles a singleton, both found by component scan
     // (ADR 0162).
     implementation(project(":modules:encrypted-files"))
@@ -207,8 +210,6 @@ dependencies {
 
     testImplementation(libs.testfx.core)
     testImplementation(libs.testfx.junit5)
-    // LogCapture (ADR 0186): what a missing notification tool logs, never with the agent's text.
-    testImplementation(project(":modules:test-support"))
     // File views are RichTextFX code areas; the tests read their text.
     testImplementation(libs.richtextfx)
     // The registry of the core languages (syntaxHighlighters) from editor-core's test fixtures.

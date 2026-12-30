@@ -19,17 +19,18 @@ import java.nio.file.Path
 /**
  * The window's side of Thoreau MCP (ADR 0220): the server's tools act on this window, and its Docker Sandbox sessions
  * get the server. FX thread; the tools call in from the server's request threads through [HoppingMcpActions].
+ * [notify] shows an OS notification: the app's `OsNotifications.send`.
  */
 internal class WindowMcp(
     private val thoreauMcp: ThoreauMcp,
     private val dockerSandbox: DockerSandbox,
     private val editorArea: EditorArea,
     private val scratchFiles: ScratchFiles,
+    notify: (title: String, message: String, onClick: () -> Unit) -> Unit,
     internal val hop: FxHop = FxHop(),
-    notifications: OsNotifications = OsNotifications(),
 ) : McpUi {
-    /** Shows an OS notification; tests replace it. */
-    internal var sendOsNotification: (String, String) -> Unit = notifications::send
+    /** Shows an OS notification, whose click does nothing yet; tests replace it. */
+    internal var sendOsNotification: (String, String) -> Unit = { title, message -> notify(title, message) {} }
 
     /** Whether the window has the focus; tests replace it. */
     internal var windowFocused: (Stage) -> Boolean = Stage::isFocused

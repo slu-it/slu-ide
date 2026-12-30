@@ -4,7 +4,6 @@ import dev.sluide.dockersandbox.SandboxAction
 import dev.sluide.editors.preview.PreviewFileView
 import dev.sluide.editors.preview.PreviewMode
 import dev.sluide.ide.mcp.FxHop
-import dev.sluide.ide.mcp.OsNotifications
 import dev.sluide.ide.mcp.WindowMcp
 import dev.sluide.mcp.McpSessionId
 import dev.sluide.mcp.tools.THOREAU_MCP_INSTRUCTIONS
@@ -377,15 +376,6 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
     @Test
     fun `a notice of an unfocused window goes out through the notifications it was given`(robot: FxRobot) {
         val asked = mutableListOf<Pair<String, String>>()
-        var runs = 0
-        val notifications =
-            OsNotifications(
-                command = { title, message ->
-                    asked += title to message
-                    listOf("unused")
-                },
-                executor = { runs++ },
-            )
 
         onFx {
             val mcp =
@@ -394,7 +384,7 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
                     dockerSandboxes.first(),
                     editorArea,
                     scratchFiles,
-                    notifications = notifications,
+                    notify = { title, message, _ -> asked += title to message },
                 )
             // Wiring also takes over the fixture window's server and sandboxes, which this test does not use; it is the
             // way to give this second WindowMcp its stage.
@@ -404,7 +394,6 @@ class MainWindowMcpUiTest : MainWindowUiFixture() {
         }
 
         assertEquals(listOf("Thoreau: Docker Sandbox" to "hello"), asked)
-        assertEquals(1, runs)
     }
 
     @Test

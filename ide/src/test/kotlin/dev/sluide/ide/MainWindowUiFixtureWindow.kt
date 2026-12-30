@@ -78,6 +78,7 @@ import dev.sluide.jshell.completion.JShellCompletionContribution
 import dev.sluide.librarycode.LibraryCodeSettings
 import dev.sluide.mcp.ThoreauMcp
 import dev.sluide.media.PlaybackCoordinator
+import dev.sluide.osnotifications.OsNotifications
 import dev.sluide.pythontests.PythonTestLauncher
 import dev.sluide.pythontests.PythonTestsContribution
 import dev.sluide.pythontests.pythonTestsWritingTo
@@ -162,6 +163,8 @@ internal fun MainWindowUiFixture.mainWindow(
         terminals,
         DockerSandbox(terminals, home, shellEnvironment, sbxInstalled).also(dockerSandboxes::add),
         ThoreauMcp(projectData).also(thoreauMcps::add),
+        // The tests that notify while the window is not focused replace WindowMcp.sendOsNotification.
+        OsNotifications(),
         gitStatus,
         GitLogView(
             GitLog(git),
