@@ -1,6 +1,7 @@
 # 0220. Thoreau MCP: an MCP server per project window for the agents of Docker Sandbox sessions
 
-- Status: accepted; amends [0010](0010-docker-sandbox.md) and [0204](0204-ask-claude.md)
+- Status: accepted; amends [0010](0010-docker-sandbox.md) and [0204](0204-ask-claude.md); amended by
+  [0221](0221-native-os-notifications.md) (OS notifications posted by Thoreau itself, no `osascript`)
 - Date: 2026-12-29
 
 ## Context
@@ -169,14 +170,13 @@ The FX thread never waits on the server.
   in a **notice row** under the trust bar: the tab's name ("Docker Sandbox" without a tab), the message in one
   paragraph of at most three lines (all of it in the tooltip), **Show** (selects the session's tab, the user's action;
   gone once that tab is closed) and a button that hides the row. The latest message replaces the shown one. When the
-  window is not focused, an **OS notification** "Thoreau: <tab name>" is sent too, off the FX thread with a 5 s
-  timeout, never through a shell:
-  - macOS: `osascript` with a fixed `on run argv` script; the texts are arguments of their own, the title first, as
-    `osascript` reads options until its first argument that is none. Unverified on macOS: it relies on BSD `getopt`
-    stopping at the first non-option, which the "Thoreau: " title is, so a message that starts with `-` stays text;
-  - Linux: `notify-send --app-name=Thoreau -- <title> <body>`. In the body `&`, `<` and `>` are escaped (it reads
-    markup) and backslashes doubled (it unescapes them, so `\074` would be a `<` again; checked against notify-send
-    0.8.6). The title stays as it is: the summary is plain text;
+  window is not focused, an **OS notification** "Thoreau: <tab name>" is sent too, off the FX thread, never through
+  a shell:
+  - macOS: posted by Thoreau itself through `UNUserNotificationCenter` ([ADR 0221](0221-native-os-notifications.md),
+    which replaced `osascript`);
+  - Linux (5 s timeout): `notify-send --app-name=Thoreau -- <title> <body>`. In the body `&`, `<` and `>` are escaped
+    (it reads markup) and backslashes doubled (it unescapes them, so `\074` would be a `<` again; checked against
+    notify-send 0.8.6). The title stays as it is: the summary is plain text;
   - other systems: none. A tool that cannot be started is logged once.
 
 ### Sandbox wiring

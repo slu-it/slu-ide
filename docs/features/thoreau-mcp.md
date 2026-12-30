@@ -26,8 +26,12 @@ keeps its view and mode. What a trusted project runs when a file opens still run
   gets a number (`plan.md`, `plan_1.md`). An empty one is deleted when closed, as every empty scratch.
 - **Notify you** (`notify`): the session's tab gets an amber dot until you look at it, a notice row under the menu bar
   (below the trust bar) shows the tab's name and the message, with **Show** (selects the tab; gone once that tab is
-  closed) and a button to dismiss it; a new message replaces the old one. If the window is not focused, you also get a notification of your system
-  (macOS and Linux's `notify-send`, titled "Thoreau: <tab name>"). Messages are cut after 500 characters.
+  closed) and a button to dismiss it; a new message replaces the old one. If the window is not focused, you also get
+  a notification of your system, titled "Thoreau: <tab name>". Messages are cut after 500 characters.
+  - macOS: the notification comes from Thoreau, with its name and icon. Thoreau asks for the permission at its first
+    notification, once; to allow it later, use System Settings → Notifications → Thoreau. Started from the plain jar
+    instead of `Thoreau.app`, Thoreau shows no OS notification ([ADR 0221](../adr/0221-native-os-notifications.md)).
+  - Linux: through `notify-send`.
 
 ## How a session gets it
 Every Claude Code session, and an Environment session only when its `sbxenv.yaml` names `agent: claude` and neither
