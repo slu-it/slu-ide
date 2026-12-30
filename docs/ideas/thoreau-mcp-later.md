@@ -20,3 +20,6 @@ decided or built.
 - **Trust asked again after changes from outside:** in a trusted project an agent's open still starts the trust-gated
   runs (Gradle's task list, `cargo metadata`, rust-analyzer, jdtls) on files the agent may have changed (ADR 0220,
   known limit); a recheck when such files change on disk would close it for every open, the user's too.
+- **More from the OS notification:** buttons in it, a sound, grouping per session, and Windows notifications.
+- **Raising the window on a click:** X11's focus-stealing prevention may only flag the taskbar entry, and Wayland
+  needs the click's activation token passed on.
