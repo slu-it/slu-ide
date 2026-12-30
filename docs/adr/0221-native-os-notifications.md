@@ -52,14 +52,32 @@ gives it the posting app's name and icon and sends the click back to that app.
     not one per call. Blocks macOS hands in (the delegate's completion handlers) are called through their invoke
     pointer (offset 16) with the block as first argument. The delegate class, its instance and its callbacks stay
     referenced too.
-- **Linux** is unchanged for now: `notify-send --app-name=Thoreau -- <title> <body>` with the escaping, the 5 s timeout
-  and the one-time log of a missing tool of [ADR 0220](0220-thoreau-mcp.md); a click does nothing yet.
+- **Linux:** `notify-send`, run with argument lists off the calling thread, the texts escaped as in
+  [ADR 0220](0220-thoreau-mcp.md). The behavior was measured with libnotify 0.8.6 and dunst 1.12.2; the recordings are
+  in `modules/os-notifications/src/test/resources/notify-send/`.
+  - Once per backend, at the first send, `notify-send --version`; its last word is the version (old builds print their
+    full path first). From 0.7.10 on the command is
+    `notify-send --app-name=Thoreau --action=default=Show --wait -- <title> <body>`. An older or unreadable version gets
+    the plain command without a click, as an old `notify-send` rejects `--action` and shows nothing.
+  - The click: the process runs until the notification is gone, and only `default` as the first line of its stdout is
+    a click. A close and an expiry print nothing and exit with 0; a server without actions exits with 1. Each process
+    is waited for on a virtual thread of its own.
+  - No `-t`: it would bound the wait, but lose the clicks on a notification that the server keeps longer.
+  - The wait can last forever (no notification service, no session bus, the server killed, a server without actions
+    that never closes), so a waiting process is killed after 1 h, the oldest is killed when a sixth starts, and all are
+    killed at app exit. Killing leaves the notification on screen, and a later click reaches nobody: only `SIGINT`
+    would close it, and Java's `Process` API cannot send it. A process that has ended is never killed for a newer
+    one, as the JDK closes its stdout on destroy even then, which would lose a click it printed.
+  - The version probe and the plain command are killed after 5 s. A `notify-send` that cannot be started is logged
+    once. A click that throws is logged by its exception class; the texts are never logged.
 - Elsewhere nothing is shown, as before.
 
 ## Consequences
 - Unverified risk: macOS may refuse notifications to the ad-hoc signed app ([ADR 0011](0011-native-app-packaging.md));
   then there is no OS notification, and the log says it was refused with the error's domain and code. The notice row
   and the tab's dot are unaffected either way.
+- On Linux the click is the server's default action: dunst runs it on a middle click (`mouse_middle_click`) or
+  `dunstctl action`, while its left click only closes the notification.
 - Running from the jar (`./gradlew :ide:bootRun`, `java -jar`) shows no OS notification on macOS.
 - The Objective-C side is tested on CI's macOS job only (`UserNotificationsTest`: NSString round trip, a block called
   by Foundation, a block's class and copy, the delegate's `willPresent` and `didReceive` without a notification, the
