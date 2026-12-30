@@ -7,6 +7,31 @@ Windows machine). Tick each box (`- [x]`) once you verified it. When something i
 the ticked items (and sections that are empty). Items starting with "Decide:" wait for your decision, not for a check.
 Sections are newest first; Linux checks of every round already passed and are left out.
 
+## Thoreau's own OS notifications (macOS and Linux)
+
+2026-12-30, [ADR 0221](../adr/0221-native-os-notifications.md). Thoreau MCP's `notify` now posts the macOS
+notification from Thoreau itself (`UNUserNotificationCenter`), no longer through Script Editor, and a click brings the
+window forward and selects the session's tab ([thoreau-mcp](../features/thoreau-mcp.md)). Nothing of the macOS path
+could run here: its Objective-C tests run in CI's macOS job, the rest needs `Thoreau.app` (a release, or a local
+`./gradlew :ide:jpackageDmg`). For each check, put Thoreau in the background and ask the agent of a sandbox session to
+notify you. Log lines are in `~/.sluide/logs`.
+
+- [ ] The first notification brings up macOS's permission prompt, naming Thoreau; after Allow it shows with Thoreau's
+  name and icon, and without a sound.
+- [ ] Clicking it brings Thoreau's window to the front, de-iconified if it was minimized, and selects the session's tab.
+  With two project windows, the window that got the notify comes forward. A click after closing the session's tab
+  only brings the window.
+- [ ] Ask two sessions to notify before answering the first prompt, then Allow: both notifications show, and no "not
+  allowed" line is logged.
+- [ ] With another Thoreau window focused (Thoreau active), the notification still shows as a banner and stays in
+  Notification Center.
+- [ ] macOS accepts the ad-hoc signed app: no "macOS refused them" line in the log. If there is one, note its domain
+  and code here.
+- [ ] After Don't Allow (System Settings → Notifications → Thoreau), nothing shows and "No OS notifications: they are
+  not allowed for Thoreau" is logged once; allowing it again there makes the next one show.
+- [ ] Started from the plain jar, nothing shows and "Thoreau does not run from its app bundle" is logged once.
+- [ ] CI's macOS job passes `UserNotificationsTest` (the Objective-C tests no Linux run can execute).
+
 ## Thoreau MCP: agents in Docker Sandbox sessions use the IDE
 
 2026-12-29, [ADR 0220](../adr/0220-thoreau-mcp.md). The agent of a sandbox session can open files, hand over scratches

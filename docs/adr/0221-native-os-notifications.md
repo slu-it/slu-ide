@@ -70,6 +70,12 @@ gives it the posting app's name and icon and sends the click back to that app.
     one, as the JDK closes its stdout on destroy even then, which would lose a click it printed.
   - The version probe and the plain command are killed after 5 s. A `notify-send` that cannot be started is logged
     once. A click that throws is logged by its exception class; the texts are never logged.
+- **The click in the window** (`WindowMcp`): the window that got the notify is de-iconified, raised and focused, and
+  the calling session's tab is selected if it is still open (as the notice row's Show); a closed tab leaves only the
+  window, a closed window nothing. The click is queued with `Platform.runLater`, not the waiting `FxHop`, as on macOS
+  it may arrive on the AppKit main thread, which is the FX thread there. It holds the window and the tab weakly, since
+  the backends keep clicks long after a window may have closed (macOS the latest 100, Linux up to 1 h), and a flag set
+  when the window closes makes a click still queued do nothing.
 - Elsewhere nothing is shown, as before.
 
 ## Consequences
