@@ -64,7 +64,7 @@ internal interface CenterNatives {
  * notifications are kept; each runs at most once.
  */
 internal class MacNotificationCenter(
-    private val natives: CenterNatives,
+    private val natives: CenterNatives = UserNotifications(),
     private val executor: Executor = NamedThreads.single("OS notifications"),
     private val warn: (String) -> Unit = { log.log(WARNING, it) },
 ) : NotificationBackend {

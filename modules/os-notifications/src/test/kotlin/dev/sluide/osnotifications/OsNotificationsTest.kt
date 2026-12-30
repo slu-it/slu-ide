@@ -27,6 +27,7 @@ class OsNotificationsTest {
 
     @ParameterizedTest
     @CsvSource(
+        "Mac OS X, MacNotificationCenter",
         "Linux, NotifySendBackend",
         "Windows 11, NoNotifications",
         "FreeBSD, NoNotifications",

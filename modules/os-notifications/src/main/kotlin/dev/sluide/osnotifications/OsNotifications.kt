@@ -54,6 +54,7 @@ internal object NoNotifications : NotificationBackend {
 internal object NotificationBackends {
     fun forPlatform(osName: String = System.getProperty("os.name")): NotificationBackend =
         when {
+            osName.startsWith("Mac") -> MacNotificationCenter()
             osName.startsWith("Linux") -> NotifySendBackend()
             else -> NoNotifications
         }
