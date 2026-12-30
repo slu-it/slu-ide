@@ -25,8 +25,8 @@ keeps its view and mode. What a trusted project runs when a file opens still run
   These files land in `~/.sluide/scratches/from-agents/`, shown below the explorer's Scratches; a name that is taken
   gets a number (`plan.md`, `plan_1.md`). An empty one is deleted when closed, as every empty scratch.
 - **Notify you** (`notify`): the session's tab gets an amber dot until you look at it, a notice row under the menu bar
-  (below the trust bar) shows the tab's name and the message, with **Show** (selects the tab) and a button to dismiss
-  it; a new message replaces the old one. If the window is not focused, you also get a notification of your system
+  (below the trust bar) shows the tab's name and the message, with **Show** (selects the tab; gone once that tab is
+  closed) and a button to dismiss it; a new message replaces the old one. If the window is not focused, you also get a notification of your system
   (macOS and Linux's `notify-send`, titled "Thoreau: <tab name>"). Messages are cut after 500 characters.
 
 ## How a session gets it

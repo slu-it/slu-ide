@@ -83,7 +83,8 @@ The short form that loads with production code is `.claude/rules/safety.md`; kee
   Decided exceptions on open: Markdown and HTML previews load remote images and resources (ADR 0016, 0017, 0018) of
   files the user opens; a file an agent opens over Thoreau MCP shows its source only, a preview rendering nothing until
   the user switches to Split or Preview or exports it, and a compose file as plain text (`FileViewer.openSourceOnly`,
-  ADR 0220), while the trust-gated runs on open below (Gradle, Cargo, rust-analyzer, jdtls) still start for it;
+  ADR 0220), while the trust-gated runs on open (Gradle's task list, `cargo metadata`, rust-analyzer, jdtls; see Known
+  deviations) still start for it;
   the TODOs panel fetches the web images of Markdown, bounded to 10 s and 20 MiB and checked before decoding
   (ADR 0175); a trusted Gradle task-list load may download the wrapper's distribution (ADR 0085); a trusted Java build import downloads
   the build's dependencies, their source jars and the Gradle distribution (ADR 0179); a click on Download (or Update
