@@ -18,9 +18,9 @@ notify you. Log lines are in `~/.sluide/logs`.
 
 - [ ] The first notification brings up macOS's permission prompt, naming Thoreau; after Allow it shows with Thoreau's
   name and icon, and without a sound.
-- [ ] Clicking it brings Thoreau's window to the front, de-iconified if it was minimized, and selects the session's tab.
-  With two project windows, the window that got the notify comes forward. A click after closing the session's tab
-  only brings the window.
+- [ ] Clicking it brings Thoreau's window to the front with the focus, de-iconified if it was minimized, and selects
+  the session's tab. With two project windows, the window that got the notify comes forward. A click after closing
+  the session's tab only brings the window.
 - [ ] Ask two sessions to notify before answering the first prompt, then Allow: both notifications show, and no "not
   allowed" line is logged.
 - [ ] With another Thoreau window focused (Thoreau active), the notification still shows as a banner and stays in
