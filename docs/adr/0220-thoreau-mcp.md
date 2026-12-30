@@ -1,7 +1,8 @@
 # 0220. Thoreau MCP: an MCP server per project window for the agents of Docker Sandbox sessions
 
 - Status: accepted; amends [0010](0010-docker-sandbox.md) and [0204](0204-ask-claude.md); amended by
-  [0221](0221-native-os-notifications.md) (OS notifications posted by Thoreau itself, no `osascript`)
+  [0221](0221-native-os-notifications.md) (OS notifications posted by Thoreau itself, no `osascript`; a click leads
+  to the session)
 - Date: 2026-12-29
 
 ## Context
@@ -174,9 +175,10 @@ The FX thread never waits on the server.
   a shell:
   - macOS: posted by Thoreau itself through `UNUserNotificationCenter` ([ADR 0221](0221-native-os-notifications.md),
     which replaced `osascript`);
-  - Linux (5 s timeout): `notify-send --app-name=Thoreau -- <title> <body>`. In the body `&`, `<` and `>` are escaped
-    (it reads markup) and backslashes doubled (it unescapes them, so `\074` would be a `<` again; checked against
-    notify-send 0.8.6). The title stays as it is: the summary is plain text;
+  - Linux: `notify-send --app-name=Thoreau`, from libnotify 0.7.10 on with `--action=default=Show --wait` so that a
+    click is seen, otherwise the plain command (5 s timeout) ([ADR 0221](0221-native-os-notifications.md)). In the
+    body `&`, `<` and `>` are escaped (it reads markup) and backslashes doubled (it unescapes them, so `\074` would be
+    a `<` again; checked against notify-send 0.8.6). The title stays as it is: the summary is plain text;
   - other systems: none. A tool that cannot be started is logged once.
 
 ### Sandbox wiring
