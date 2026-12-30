@@ -75,6 +75,9 @@ Details, examples and the stories behind these rules: `docs/testing.md`, ADR 008
 - Deleting a test: open the test that keeps it covered first. Remove the imports a deletion leaves behind.
 - Find menu and toolbar items by their text or id, never by position: another package's new item moves them
   (Rust round, a Code menu entry broke a merge).
+- TestFX reuses one stage for all UI test classes of a module: never resize, move or restyle the shared stage in a
+  test (narrow the node under test instead); a 400 px stage left by one test failed two width tests of later classes
+  in the full run only (Thoreau MCP round).
 - Test classes stay under about 800 lines; split by topic (`docs/testing.md`, "Writing UI tests").
 - CI also runs on macOS and slower x64 runners: tests touching files, processes, timing, recursion or git
   encodings follow `docs/testing.md`, "Portability".

@@ -25,3 +25,6 @@ paths:
 - A `MenuItem` or `Button` whose text comes from the user or the project (a test name, a file name) sets
   `isMnemonicParsing = false`: both parse mnemonics by default (a `Label` does not) and drop the first `_` ("Run Test
   ignoredplain" for `ignored_plain`, Rust tests round).
+- When the focused node leaves the scene (its tab is covered or replaced), JavaFX does not drop the focus: on the next
+  pulse `Scene` focusCleanup moves it to the first focus-traversable node of the window (a toolbar button). Code that
+  must not move the focus never changes what the focused side shows (`EditorArea.openFileOnSide`, ADR 0220).

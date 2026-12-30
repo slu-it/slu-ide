@@ -14,3 +14,9 @@ decided or built.
 - **Keeping the token out of argv:** Claude Code expands `${VAR}` in `--mcp-config`, so the config could name the
   variable and `sbx run -e KEY` pass its value into the sandbox. Environment sessions have no `-e`.
 - **The overflow menu** of the tabs does not show the attention dot of a tab that is out of view.
+- **Agent-written Markdown in the TODOs panel:** the panel fetches the web images of Markdown files in the project
+  (ADR 0175). An agent in the sandbox can write such a file without Thoreau MCP, so the host fetches its images
+  without a click; MCP opens are source-only (ADR 0220), this path is not.
+- **Trust asked again after changes from outside:** in a trusted project an agent's open still starts the trust-gated
+  runs (Gradle's task list, `cargo metadata`, rust-analyzer, jdtls) on files the agent may have changed (ADR 0220,
+  known limit); a recheck when such files change on disk would close it for every open, the user's too.
