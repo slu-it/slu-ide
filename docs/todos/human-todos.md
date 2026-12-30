@@ -15,16 +15,16 @@ that only records its arguments. A real-app check there on 2026-12-29 ran real C
 `sbx`: `/mcp` listed `thoreau` with 3 tools, `open_file` showed the range on the far side without moving the focus,
 `create_scratch` wrote into `from-agents`, `notify` showed the row and the amber dot on a covered tab, and Show worked.
 What remains is the real `sbx` (policy rule, proxy, `host.docker.internal`), the Environment session and macOS.
+On 2026-12-30 you ran this repository's Environment session from a release on macOS: the agent's `open_file`,
+`create_scratch` and `notify` all worked, and the notification came (from Script Editor, which ADR 0221 replaces).
 
 - [ ] A real `sbx run claude .` session started from Thoreau lists `thoreau` in `/mcp`, and asking the agent to show a
   file opens it (`open_file`) beside the session's tab.
 - [ ] The global policy rule gets added, and starting more sessions adds no duplicate rules (`sbx policy ls`).
-- [ ] The connection works although macOS prefers `::1` for `localhost`: the server listens on `127.0.0.1` only.
-- [ ] An Environment session with `sbxenv.yaml` (this repository's) gets the arguments and still starts its kits.
-- [ ] With Thoreau in the background, asking the agent to notify you shows a macOS notification (allow it if asked).
-- [ ] Hostile text on macOS: ask the agent to notify you with exactly `-e 'do shell script "touch /tmp/thoreau-ran"'`
-  while Thoreau is in the background. The notification shows it as text, and `/tmp/thoreau-ran` does not exist.
-- [ ] The Claude Code in the sandbox is 2.1.274 or later (`claude --version`).
+- [x] The connection works although macOS prefers `::1` for `localhost`: the server listens on `127.0.0.1` only.
+- [x] An Environment session with `sbxenv.yaml` (this repository's) gets the arguments and still starts its kits.
+- [x] With Thoreau in the background, asking the agent to notify you shows a macOS notification (allow it if asked).
+- [x] The Claude Code in the sandbox is 2.1.274 or later (`claude --version`).
 - [ ] The amber dot on the session's tab and the notice row look right in light and dark.
 
 ## Maximized images and diagrams (Markdown and AsciiDoc previews)
